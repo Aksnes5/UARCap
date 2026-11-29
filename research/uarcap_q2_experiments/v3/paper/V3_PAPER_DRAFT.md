@@ -121,7 +121,9 @@ The ordering is stable but the absolute values are low. We interpret this as ref
 
 The reused V2 length-control arm reports 99/120 within the target length band, 13 below, and 8 above for ARM_A0; this is a machine-assisted diagnostic, not a new human evaluation. The V2 budget arms have mean lengths 13.96–14.35 words and R-Short CIDEr values around 33.9–34.3 points; these are supplementary machine metrics and are not used for the primary claim.
 
-The requested 32-frame and 64-frame arms are not formal results: 26 and 25 frame directories exist, respectively, but no prediction files exist. The Video-LLaMA modality arm produced 16 failures and zero predictions because the frozen adapter rejects multi-arm batches. These arms are reported as incomplete/withdrawn rather than imputed.
+The requested 32-frame and 64-frame arms are not formal results: 26 and 25 frame directories exist, respectively, but no prediction files exist.
+
+The bounded V3 technical pilots clarify the engineering limits without creating a formal frame-budget claim. Qwen 32-frame completed 100/100 rows with zero errors (A0 50/50, NEG 49/50 on the fixed 50-item subset). Qwen 64-frame produced only 8 valid rows; 32 rows exceeded the 8,192-token context with prompts of about 9,229 tokens. Both Video-LLaMA frame pilots failed at checkpoint load because the frozen EVCap checkpoint has a 16-frame positional embedding (`[16,768]`) and the model was constructed for 32 or 64 frames (`[32,768]`). These are engineering findings, not performance results. The Video-LLaMA modality arm produced 16 failures and zero predictions because the frozen adapter rejects multi-arm batches. These arms are reported as incomplete/withdrawn rather than imputed.
 
 The adapted local CapST smoke used the public CaReBench prompts with a local Gemma-3-27B-FP8 judge. It produced 6 scored rows from 18 judge calls with 2 parse failures. It is labelled `LOCALLY_REPRODUCED_CAPST_LOCAL_GEMMA`, is not the official Azure GPT CapST metric, and is not used as a leaderboard-comparable result. A full adapted run is scheduled only if it can be completed with explicit coverage and parse-failure reporting.
 
