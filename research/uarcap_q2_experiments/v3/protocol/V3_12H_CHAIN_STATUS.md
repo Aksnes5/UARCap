@@ -12,6 +12,8 @@
 | Post-full coordinator | `uarcap-v3-postfull.service` active (oneshot), enabled, `Restart=on-failure` |
 | Linger | `yes`; user session state `active` |
 | Stop request | absent |
+| 01:53 timer | **PASS**: `01:53:10` start, `01:53:11` finish, exit 0; one runner, one GPU job, no recovery |
+| Next timer | `02:23:10` CST |
 | GPU owner | one fixed Video-LLaMA full process; 16,552 MiB resident |
 | Full progress at generation | 1,531 / 11,860 condition rows; 0 errors, 0 parse failures |
 | Projected full completion | approximately 05:30 CST at the observed rate |
