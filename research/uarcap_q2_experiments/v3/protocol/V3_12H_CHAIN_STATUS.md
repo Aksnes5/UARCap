@@ -17,8 +17,8 @@
 | GPU owner | one fixed Video-LLaMA full process; 16,552 MiB resident |
 | Full progress | **COMPLETED**: 11,860 / 11,860 rows; 0 errors; 0 parse failures |
 | Full evaluator | COMPLETED: NEG−A0 −2.08 pp; source-cluster 95% CI [−2.79, −1.34]; Holm p = 5.35e−8 |
-| Adapted CapST | first engine attempt failed: missing `libnvrtc-builtins.so.13.0`; runner unit fixed with CUDA/NVRTC env; **retry now running** |
-| Frame pilots | 32-frame Qwen COMPLETED 100 rows/0 errors; 64-frame Qwen COMPLETED 40 rows/32 context-limit errors; both Video-LLaMA pilots FAILED at fixed 16-frame positional embedding |
+| Adapted CapST | first engine attempt failed: missing `libnvrtc-builtins.so.13.0`; runner unit fixed with CUDA/NVRTC env; **retry running: 3/95 chunks, 0 parse failures** |
+| Frame pilots | 32-frame Qwen COMPLETED 100 rows/0 errors (A0 50/50, NEG 49/50); 64-frame Qwen COMPLETED 40 rows/32 context-limit errors; both Video-LLaMA pilots FAILED at fixed 16-frame positional embedding |
 | Planned next | CapST completion; final snapshot; final report; final paper |
 
 ## What is running
