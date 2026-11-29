@@ -180,7 +180,7 @@ def main() -> int:
         "text_only_diagnostics": diag,
         "videollama": {"selected_scope": "full" if vl is vl_full else "smoke_100", "full": vl_full, "smoke_100": vl_smoke},
         "v2_controlled_length": {"status": length.get("status"), "compliance": length.get("contrasts", {}).get("ARM_A0", {}).get("compliance")},
-        "v2_factorial": {"status": factorial.get("status")},
+        "v2_factorial": {"status": factorial.get("status"), "interaction": factorial.get("contrasts", {}).get("interaction", {})},
         "v2_budget_arm_means": budget,
         "v2_visual_risk": {"rows": len(visual.get("rows", [])), "status_counts": dict(visual_risk_counts)},
         "artifact_audit": audit,
@@ -226,7 +226,7 @@ def main() -> int:
     md += ["", "The option-text scorer is a conditional mean log-probability interface over the four complete option texts; it is not free-form generation and does not use a letter-token prior. A smoke result is not a formal cross-model claim.", "",
            "## V2 controlled sensitivity and budget (reused, machine-assisted)", "",
            f"- Length-control status: `{length.get('status')}`; compliance for ARM_A0: `{json.dumps(length.get('contrasts', {}).get('ARM_A0', {}).get('compliance'), ensure_ascii=False)}`",
-           f"- Factorial status: `{factorial.get('status')}`",
+           f"- Factorial status: `{factorial.get('status')}`; interaction (T×F) n_contra_ref mean = `{factorial.get('contrasts', {}).get('interaction', {}).get('n_contra_ref', {}).get('mean')}`, 95% CI `{factorial.get('contrasts', {}).get('interaction', {}).get('n_contra_ref', {}).get('ci95')}`",
            "", "| Model | Arm | n | Words | Support rate | R-Short CIDEr |", "|---|---|---:|---:|---:|---:|"]
     for r in budget if isinstance(budget, list) else []:
         md.append(f"| {r.get('model_id')} | {r.get('arm')} | {r.get('n')} | {r.get('words')} | {r.get('support_rate')} | {r.get('R-Short_CIDEr_points')} |")
