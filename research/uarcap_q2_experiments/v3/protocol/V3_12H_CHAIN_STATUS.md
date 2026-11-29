@@ -1,0 +1,44 @@
+# V3 12-hour unattended chain — live status
+
+**Generated:** 2026-11-30 01:30 CST (2026-11-29 17:30 UTC)
+**Mode:** zero new human annotation; no new dataset; no network/service changes outside the V3 chain.
+
+## Current state
+
+| Item | State |
+|---|---|
+| Runner | `uarcap-v3-runner.service` active, enabled, `Restart=on-failure` |
+| Maintenance | `uarcap-v3-maintenance.timer` active, 30-minute period, `Persistent=true` |
+| Post-full coordinator | `uarcap-v3-postfull.service` active (oneshot), enabled, `Restart=on-failure` |
+| Linger | `yes`; user session state `active` |
+| Stop request | absent |
+| GPU owner | one fixed Video-LLaMA full process; 16,552 MiB resident |
+| Full progress at generation | 1,531 / 11,860 condition rows; 0 errors, 0 parse failures |
+| Projected full completion | approximately 05:30 CST at the observed rate |
+| Planned next | CPU official-answer evaluation; adapted local CapST with a hard 6 h cap; final snapshot |
+
+## What is running
+
+1. Fixed Video-LLaMA option-text full run: 2,783 items × five conditions, `--limit 2783`, fixed `item_id` order, no result-based selection.
+2. The runner is the only GPU scheduler; no second GPU process is started while it is active.
+3. A post-full oneshot waits for the full receipt, waits for the CPU evaluator artifact, then stops the runner briefly, patches stale terminal bookkeeping, and restarts it. This avoids a permanently idle runner after the full result.
+
+## 12-hour reserve status
+
+`V3_12H_UNATTENDED_EXECUTION_READY=CONDITIONAL`
+
+The GPU chain is projected to cover the full run plus the adapted CapST supplement. The adapted CapST throughput has not yet been measured on the full 6,360-row input, so a 12-hour GPU reserve cannot be certified from wall-clock evidence yet. The 6-hour CapST cap and the final snapshot bound the chain; if the cap is reached, the final report will show `FAILED/TIMEOUT` and will not invent rows.
+
+This status will be updated only from real receipts. The exact string `V3_12H_UNATTENDED_EXECUTION_READY=YES` will be used only after:
+- the full Video-LLaMA receipt is `COMPLETED` with 11,860 rows;
+- the evaluator artifact exists;
+- the adapted CapST run either completes or is formally bounded as incomplete;
+- the final snapshot is generated from those artifacts;
+- the maintenance timer and runner are still active after the chain.
+
+## Failure handling
+
+- Full-run partial/failure: maintenance detects a non-active, below-expected full run and resets only that task to `READY`, then restarts the runner. Predictions are append-only and resume from the last successful row.
+- CapST timeout: the runner's 6-hour timeout terminates it; the final snapshot still runs because it does not depend on CapST.
+- Runner death: `Restart=on-failure` and the maintenance timer can restart it; no second runner is started while one is live.
+- No task kills another project's GPU job; the shared GPU lock is used by every V3 GPU script.

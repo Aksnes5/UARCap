@@ -151,8 +151,8 @@ def main() -> int:
         elif tid == "v3_capst_local_full":
             t["status"] = "READY"
             t["priority"] = 65
-            t["timeout_sec"] = 28800
-            t["note"] = "adapted local CapST over all existing prediction rows; run after Video-LLaMA; NOT official CapST; 8h cap"
+            t["timeout_sec"] = 21600
+            t["note"] = "adapted local CapST over all existing prediction rows; run after Video-LLaMA; NOT official CapST; 6h cap"
         elif tid == "v3_final_snapshot":
             t["status"] = "PENDING"
             t["priority"] = 70
