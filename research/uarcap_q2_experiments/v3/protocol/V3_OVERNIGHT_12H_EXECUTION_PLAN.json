@@ -1,0 +1,223 @@
+{
+  "schema": "uarcap_q2_v3.overnight_plan.v1",
+  "utc": "2026-11-30T00:52:00+08:00",
+  "v3_sha": "321efcdd331d84e76bac658651344d84e3eee94e",
+  "human_annotations": 0,
+  "service": "uarcap-v3-runner.service",
+  "maintenance": "uarcap-v3-maintenance.timer",
+  "interval_min": 30,
+  "tasks": [
+    {
+      "id": "v3_audit_official_ground_truth",
+      "status": "COMPLETED",
+      "requires_gpu": false,
+      "depends_on": [],
+      "estimated_gpu_hours": 0.0,
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/audit_official_ground_truth.py --carebench-meta /home/bn/uarcap_q2_runtime/data/carebench/json/metadata.json --carebench-video-dir /home/bn/uarcap_q2_runtime/data/carebench/videos --vidhalluc-dir /home/bn/uarcap_q2_runtime/data/vidhalluc --formal-manifest /home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/FORMAL_CAREBENCH_ANALYSIS_MANIFEST.json --out /home/bn/uarcap_q2_runtime/v3/protocol",
+      "expected": [
+        "protocol/OFFICIAL_GROUND_TRUTH_AUDIT.md",
+        "protocol/OFFICIAL_GROUND_TRUTH_FIELD_MAP.json"
+      ]
+    },
+    {
+      "id": "v3_build_vidhalluc_manifest",
+      "status": "COMPLETED",
+      "requires_gpu": false,
+      "depends_on": [],
+      "estimated_gpu_hours": 0.0,
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/build_vidhalluc_intervention.py --vidhalluc-dir /home/bn/uarcap_q2_runtime/data/vidhalluc --v2-used-ids /home/bn/uarcap_q2_runtime/v3/samples/v2_used_vidhalluc_ids.txt --out-dir /home/bn/uarcap_q2_runtime/v3/samples",
+      "expected": [
+        "samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl",
+        "samples/V3_VIDHALLUC_SAMPLE_FLOW.json"
+      ]
+    },
+    {
+      "id": "v3_carebench_pycoco_smoke",
+      "status": "COMPLETED",
+      "requires_gpu": false,
+      "depends_on": [],
+      "estimated_gpu_hours": 0.0,
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/eval_carebench_pycoco.py --formal-candidates /home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/formal_candidates.jsonl --predictions formal:qwen:/home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/qwen/predictions.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/smoke_carebench_pycoco --limit 20 --skip-spice",
+      "expected": [
+        "outputs/smoke_carebench_pycoco/carebench_pycoco_summary.json"
+      ]
+    },
+    {
+      "id": "v3_carebench_pycoco_full",
+      "status": "COMPLETED",
+      "requires_gpu": false,
+      "depends_on": [
+        "v3_carebench_pycoco_smoke"
+      ],
+      "estimated_gpu_hours": 0.0,
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/eval_carebench_pycoco.py --formal-candidates /home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/formal_candidates.jsonl --predictions formal:qwen:/home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/qwen/predictions.jsonl --predictions formal:videollama:/home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/videollama/predictions.jsonl --predictions budget:qwen:/home/bn/uarcap_q2_runtime/outputs/laptop-20261126-v2/budget/qwen/predictions.jsonl --predictions budget:videollama:/home/bn/uarcap_q2_runtime/outputs/laptop-20261126-v2/budget/videollama/predictions.jsonl --predictions length:qwen:/home/bn/uarcap_q2_runtime/outputs/laptop-20261126-v2/length/qwen/predictions.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/carebench_pycoco_full",
+      "expected": [
+        "outputs/carebench_pycoco_full/carebench_pycoco_summary.json",
+        "outputs/carebench_pycoco_full/carebench_pycoco_per_item.jsonl"
+      ]
+    },
+    {
+      "id": "v3_capst_local_smoke",
+      "status": "FAILED",
+      "requires_gpu": true,
+      "depends_on": [],
+      "estimated_gpu_hours": 0.0,
+      "cmd": "/home/bn/frozen200_venv_20261108/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/capst_local_judge.py --formal-candidates /home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/formal_candidates.jsonl --predictions formal:qwen:/home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/qwen/predictions.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/smoke_capst_local --limit 12",
+      "expected": [
+        "outputs/smoke_capst_local/CAPST_LOCAL_SUMMARY.json"
+      ]
+    },
+    {
+      "id": "v3_capst_local_full",
+      "status": "READY",
+      "requires_gpu": true,
+      "depends_on": [
+        "v3_capst_local_smoke"
+      ],
+      "estimated_gpu_hours": 0.0,
+      "cmd": "/home/bn/frozen200_venv_20261108/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/capst_local_judge.py --formal-candidates /home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/formal_candidates.jsonl --predictions formal:qwen:/home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/qwen/predictions.jsonl --predictions formal:videollama:/home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/videollama/predictions.jsonl --predictions budget:qwen:/home/bn/uarcap_q2_runtime/outputs/laptop-20261126-v2/budget/qwen/predictions.jsonl --predictions budget:videollama:/home/bn/uarcap_q2_runtime/outputs/laptop-20261126-v2/budget/videollama/predictions.jsonl --predictions length:qwen:/home/bn/uarcap_q2_runtime/outputs/laptop-20261126-v2/length/qwen/predictions.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/capst_local_full",
+      "expected": [
+        "outputs/capst_local_full/CAPST_LOCAL_SUMMARY.json",
+        "outputs/capst_local_full/capst_local_per_item.jsonl"
+      ]
+    },
+    {
+      "id": "v3_vidhalluc_qwen_smoke",
+      "status": "COMPLETED",
+      "requires_gpu": true,
+      "depends_on": [],
+      "estimated_gpu_hours": 0.0,
+      "cmd": "/home/bn/frozen200_venv_20261108/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/run_vidhalluc_mcq_qwen.py --manifest /home/bn/uarcap_q2_runtime/v3/samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/smoke_vidhalluc_qwen --limit-items 3 --conditions A0,NEU,NEG,POS_ORACLE_SELF",
+      "expected": [
+        "outputs/smoke_vidhalluc_qwen/predictions.jsonl"
+      ]
+    },
+    {
+      "id": "v3_vidhalluc_qwen_full",
+      "status": "COMPLETED",
+      "requires_gpu": true,
+      "depends_on": [
+        "v3_vidhalluc_qwen_smoke"
+      ],
+      "estimated_gpu_hours": 0.0,
+      "cmd": "/home/bn/frozen200_venv_20261108/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/run_vidhalluc_mcq_qwen.py --manifest /home/bn/uarcap_q2_runtime/v3/samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/vidhalluc_qwen_full --conditions A0,NEU,NEG,POS_EXTERNAL,POS_ORACLE_SELF",
+      "expected": [
+        "outputs/vidhalluc_qwen_full/predictions.jsonl",
+        "outputs/vidhalluc_qwen_full/run_receipt.json"
+      ]
+    },
+    {
+      "id": "v3_vidhalluc_eval",
+      "status": "COMPLETED",
+      "requires_gpu": false,
+      "depends_on": [
+        "v3_vidhalluc_qwen_full"
+      ],
+      "estimated_gpu_hours": 0.0,
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/eval_vidhalluc_intervention.py --manifest /home/bn/uarcap_q2_runtime/v3/samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl --predictions /home/bn/uarcap_q2_runtime/v3/outputs/vidhalluc_qwen_full/predictions.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/vidhalluc_qwen_full/eval",
+      "expected": [
+        "outputs/vidhalluc_qwen_full/eval/V3_VIDHALLUC_INTERVENTION_RESULTS.json"
+      ]
+    },
+    {
+      "id": "v3_reports_and_go_no_go",
+      "status": "COMPLETED",
+      "requires_gpu": false,
+      "depends_on": [
+        "v3_vidhalluc_eval",
+        "v3_carebench_pycoco_full"
+      ],
+      "estimated_gpu_hours": 0.0,
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/compose_v3_deliverables.py --root /home/bn/uarcap_q2_runtime/v3",
+      "expected": [
+        "protocol/V3_FINAL_EXPERIMENT_MATRIX.json",
+        "protocol/V3_ZERO_HUMAN_FINAL_GO_NO_GO.md"
+      ]
+    },
+    {
+      "id": "v3_text_only_diagnostics",
+      "status": "COMPLETED",
+      "requires_gpu": true,
+      "depends_on": [],
+      "estimated_gpu_hours": 0.0,
+      "cmd": "env VLLM_USE_FLASHINFER_SAMPLER=0 PATH=/home/bn/anaconda3/envs/videollama2/bin:$PATH /home/bn/frozen200_venv_20261108/bin/python scripts/run_text_only_diagnostics.py --manifest /home/bn/uarcap_q2_runtime/v3/samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/text_only_full --batch-size 64",
+      "expected": [
+        "outputs/text_only_full/summary.json",
+        "outputs/text_only_full/run_receipt.json"
+      ]
+    },
+    {
+      "id": "v3_second_model_videollama",
+      "status": "SKIPPED",
+      "requires_gpu": true,
+      "depends_on": [],
+      "estimated_gpu_hours": 0.0,
+      "cmd": "",
+      "expected": []
+    },
+    {
+      "id": "v3_videollama_optiontext_smoke",
+      "status": "RUNNING",
+      "requires_gpu": true,
+      "depends_on": [],
+      "estimated_gpu_hours": 0.2,
+      "cmd": "env PYTHONPATH=/home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments TORCH_HOME=/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/torch_cache HUGGINGFACE_HUB_CACHE=/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/hf_cache TRANSFORMERS_CACHE=/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/hf_cache HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/venv/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/run_vidhalluc_mcq_videollama.py --manifest /home/bn/uarcap_q2_runtime/v3/samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/videollama_smoke_optiontext_100 --limit 100 --conditions A0,NEU,NEG,POS_EXTERNAL,POS_ORACLE_SELF",
+      "expected": [
+        "outputs/videollama_smoke_optiontext_100/predictions.jsonl",
+        "outputs/videollama_smoke_optiontext_100/run_receipt.json"
+      ]
+    },
+    {
+      "id": "v3_videollama_optiontext_full",
+      "status": "READY",
+      "requires_gpu": true,
+      "depends_on": [
+        "v3_videollama_optiontext_smoke"
+      ],
+      "estimated_gpu_hours": 6.0,
+      "cmd": "env PYTHONPATH=/home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments TORCH_HOME=/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/torch_cache HUGGINGFACE_HUB_CACHE=/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/hf_cache TRANSFORMERS_CACHE=/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/hf_cache HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/venv/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/run_vidhalluc_mcq_videollama.py --manifest /home/bn/uarcap_q2_runtime/v3/samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/videollama_optiontext_full --limit 2783 --conditions A0,NEU,NEG,POS_EXTERNAL,POS_ORACLE_SELF",
+      "expected": [
+        "outputs/videollama_optiontext_full/predictions.jsonl",
+        "outputs/videollama_optiontext_full/run_receipt.json"
+      ]
+    },
+    {
+      "id": "v3_videollama_eval",
+      "status": "PENDING",
+      "requires_gpu": false,
+      "depends_on": [
+        "v3_videollama_optiontext_full"
+      ],
+      "estimated_gpu_hours": 0.05,
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/eval_vidhalluc_intervention.py --manifest /home/bn/uarcap_q2_runtime/v3/samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl --predictions /home/bn/uarcap_q2_runtime/v3/outputs/videollama_optiontext_full/predictions.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/videollama_optiontext_full/eval",
+      "expected": [
+        "outputs/videollama_optiontext_full/eval/V3_VIDHALLUC_INTERVENTION_RESULTS.json"
+      ]
+    },
+    {
+      "id": "v3_final_snapshot",
+      "status": "COMPLETED",
+      "requires_gpu": false,
+      "depends_on": [
+        "v3_videollama_eval",
+        "v3_carebench_pycoco_full",
+        "v3_vidhalluc_eval",
+        "v3_text_only_diagnostics"
+      ],
+      "estimated_gpu_hours": 0.05,
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/compose_v3_deliverables.py --root /home/bn/uarcap_q2_runtime/v3",
+      "expected": [
+        "protocol/V3_FINAL_EXPERIMENT_MATRIX.json",
+        "protocol/V3_ZERO_HUMAN_FINAL_GO_NO_GO.md"
+      ]
+    }
+  ],
+  "estimated_remaining_gpu_hours": 6.0,
+  "estimate_basis": "Video-LLaMA option-text smoke: 190 rows / 278.6 s = 0.68 rows/s; full 13,915 rows / 0.68 = 20,400 s = 5.7 h, rounded 6 h; plus eval/final. This is below 12 h of GPU work; CPU stats and retries fill part of the window.",
+  "reserve_12h": false,
+  "notes": [
+    "No result-based subset selection.",
+    "Full 2783-item fixed set; 5 conditions; 4 option-text forwards per row.",
+    "Any failed task is isolated; other tasks continue."
+  ]
+}

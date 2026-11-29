@@ -1,0 +1,71 @@
+{
+  "schema": "uarcap_q2_v3.final_execution_dag.v1",
+  "nodes": [
+    "v3_audit_official_ground_truth",
+    "v3_build_vidhalluc_manifest",
+    "v3_carebench_pycoco_smoke",
+    "v3_carebench_pycoco_full",
+    "v3_capst_local_smoke",
+    "v3_capst_local_full",
+    "v3_vidhalluc_qwen_smoke",
+    "v3_vidhalluc_qwen_full",
+    "v3_vidhalluc_eval",
+    "v3_reports_and_go_no_go",
+    "v3_text_only_diagnostics",
+    "v3_second_model_videollama",
+    "v3_videollama_optiontext_smoke",
+    "v3_videollama_optiontext_full",
+    "v3_videollama_eval",
+    "v3_final_snapshot"
+  ],
+  "edges": [
+    {
+      "from": "v3_carebench_pycoco_smoke",
+      "to": "v3_carebench_pycoco_full"
+    },
+    {
+      "from": "v3_capst_local_smoke",
+      "to": "v3_capst_local_full"
+    },
+    {
+      "from": "v3_vidhalluc_qwen_smoke",
+      "to": "v3_vidhalluc_qwen_full"
+    },
+    {
+      "from": "v3_vidhalluc_qwen_full",
+      "to": "v3_vidhalluc_eval"
+    },
+    {
+      "from": "v3_vidhalluc_eval",
+      "to": "v3_reports_and_go_no_go"
+    },
+    {
+      "from": "v3_carebench_pycoco_full",
+      "to": "v3_reports_and_go_no_go"
+    },
+    {
+      "from": "v3_videollama_optiontext_smoke",
+      "to": "v3_videollama_optiontext_full"
+    },
+    {
+      "from": "v3_videollama_optiontext_full",
+      "to": "v3_videollama_eval"
+    },
+    {
+      "from": "v3_videollama_eval",
+      "to": "v3_final_snapshot"
+    },
+    {
+      "from": "v3_carebench_pycoco_full",
+      "to": "v3_final_snapshot"
+    },
+    {
+      "from": "v3_vidhalluc_eval",
+      "to": "v3_final_snapshot"
+    },
+    {
+      "from": "v3_text_only_diagnostics",
+      "to": "v3_final_snapshot"
+    }
+  ]
+}
