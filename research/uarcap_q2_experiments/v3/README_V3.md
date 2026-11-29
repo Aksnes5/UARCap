@@ -37,12 +37,13 @@
 | Text-only (no video) | 81.57% |
 | Evidence-only positive | 90.66% (728 items) |
 | Evidence-only negative | 57.97% (728 items) |
-| Video-LLaMA option-text 100-item pilot | 423/423 rows; A0 55%, NEG 50%; not a formal claim |
+| Video-LLaMA option-text full | 11,860/11,860 rows; A0 46.39%, NEG 44.30% |
+| Video-LLaMA NEG − A0 | −2.08 pp; source-cluster 95% CI [−2.79, −1.34]; Holm p = 5.35e−8 |
+| Video-LLaMA POS_EXTERNAL − A0 | +2.20 pp; Holm p = 0.00463 |
 | Adapted CapST smoke | 6 rows; 18 calls; 2 parse failures; not official CapST |
 
-The Video-LLaMA full result and the adapted CapST full result are not complete until
-their `run_receipt.json` / `CAPST_LOCAL_SUMMARY.json` says `COMPLETED` and the
-evaluator has read the full files.
+The Video-LLaMA full result is complete. The adapted CapST full result is not complete until
+its `CAPST_LOCAL_SUMMARY.json` says `COMPLETED`; a failed engine attempt is preserved in the log.
 
 ## Reproduction commands
 
