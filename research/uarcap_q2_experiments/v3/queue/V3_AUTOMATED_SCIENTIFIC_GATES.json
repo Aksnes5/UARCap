@@ -1,0 +1,56 @@
+{
+  "schema": "uarcap_q2_v3.automated_scientific_gates.v1",
+  "human_signature_required": false,
+  "gates": [
+    {
+      "id": "G1_OFFICIAL_TRUTH_AUDITED",
+      "status": "PASS",
+      "check": "OFFICIAL_GROUND_TRUTH_AUDIT.md + field map exist; every truth claim names its official source"
+    },
+    {
+      "id": "G2_SAMPLE_FROZEN",
+      "status": "PASS",
+      "check": "manifest SHA-256 frozen before V3 model output; V2-used clips excluded"
+    },
+    {
+      "id": "G3_SMOKE_PASS",
+      "status": "PASS",
+      "check": "CaReBench pycocoevalcap smoke, SPICE smoke, VidHalluc Qwen smoke with 0 parse failures"
+    },
+    {
+      "id": "G4_FORMAL_ARTIFACTS",
+      "status": "PENDING",
+      "check": "expected row/denominator counts met; failures and missingness reported"
+    },
+    {
+      "id": "G5_STATS_COMPUTED",
+      "status": "PENDING",
+      "check": "paired bootstrap, cluster bootstrap, McNemar/Holm, transition matrices"
+    },
+    {
+      "id": "G6_CLAIMS_MAPPED",
+      "status": "PENDING",
+      "check": "each manuscript claim points to an artifact and evidence grade"
+    },
+    {
+      "id": "G7_NO_HUMAN_WAIT",
+      "status": "PASS",
+      "check": "V3 queue has no WAITING_HUMAN_* status"
+    },
+    {
+      "id": "G8_VERSION_PINNED",
+      "status": "PENDING",
+      "check": "V2 SHA and V3 code SHA recorded; predictions trace to code SHA"
+    },
+    {
+      "id": "G9_TRANSPARENCY",
+      "status": "PENDING",
+      "check": "unresolved/parse-fail/missing samples reported with bounds"
+    },
+    {
+      "id": "G10_GPU_RELEASED",
+      "status": "PENDING",
+      "check": "GPU idle after final task; lock released"
+    }
+  ]
+}

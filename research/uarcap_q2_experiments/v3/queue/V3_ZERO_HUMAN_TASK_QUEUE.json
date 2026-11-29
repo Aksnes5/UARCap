@@ -1,0 +1,161 @@
+{
+  "schema": "uarcap_q2_v3.zero_human_task_queue.v1",
+  "branch": "antigravity/uarcap-q2-v3-zero-human-official-ground-truth",
+  "human_annotation_requirement": 0,
+  "human_adjudication_requirement": 0,
+  "user_video_review_requirement": 0,
+  "forbidden_statuses": [
+    "WAITING_HUMAN_VALIDATION",
+    "WAITING_HUMAN_ADJUDICATION",
+    "WAITING_USER_ANNOTATION"
+  ],
+  "tasks": [
+    {
+      "id": "v3_audit_official_ground_truth",
+      "priority": 5,
+      "requires_gpu": false,
+      "cwd": "/home/bn/uarcap_q2_runtime/v3",
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/audit_official_ground_truth.py --carebench-meta /home/bn/uarcap_q2_runtime/data/carebench/json/metadata.json --carebench-video-dir /home/bn/uarcap_q2_runtime/data/carebench/videos --vidhalluc-dir /home/bn/uarcap_q2_runtime/data/vidhalluc --formal-manifest /home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/FORMAL_CAREBENCH_ANALYSIS_MANIFEST.json --out /home/bn/uarcap_q2_runtime/v3/protocol",
+      "expected": [
+        "protocol/OFFICIAL_GROUND_TRUTH_AUDIT.md",
+        "protocol/OFFICIAL_GROUND_TRUTH_FIELD_MAP.json"
+      ],
+      "depends_on": [],
+      "gate": "G1_OFFICIAL_TRUTH_AUDITED",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "v3_build_vidhalluc_manifest",
+      "priority": 6,
+      "requires_gpu": false,
+      "cwd": "/home/bn/uarcap_q2_runtime/v3",
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/build_vidhalluc_intervention.py --vidhalluc-dir /home/bn/uarcap_q2_runtime/data/vidhalluc --v2-used-ids /home/bn/uarcap_q2_runtime/v3/samples/v2_used_vidhalluc_ids.txt --out-dir /home/bn/uarcap_q2_runtime/v3/samples",
+      "expected": [
+        "samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl",
+        "samples/V3_VIDHALLUC_SAMPLE_FLOW.json"
+      ],
+      "depends_on": [],
+      "gate": "G2_SAMPLE_FROZEN",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "v3_carebench_pycoco_smoke",
+      "priority": 10,
+      "requires_gpu": false,
+      "cwd": "/home/bn/uarcap_q2_runtime/v3",
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/eval_carebench_pycoco.py --formal-candidates /home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/formal_candidates.jsonl --predictions formal:qwen:/home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/qwen/predictions.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/smoke_carebench_pycoco --limit 20 --skip-spice",
+      "expected": [
+        "outputs/smoke_carebench_pycoco/carebench_pycoco_summary.json"
+      ],
+      "depends_on": [],
+      "gate": "G3_SMOKE_PASS",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "v3_carebench_pycoco_full",
+      "priority": 20,
+      "requires_gpu": false,
+      "cwd": "/home/bn/uarcap_q2_runtime/v3",
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/eval_carebench_pycoco.py --formal-candidates /home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/formal_candidates.jsonl --predictions formal:qwen:/home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/qwen/predictions.jsonl --predictions formal:videollama:/home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/videollama/predictions.jsonl --predictions budget:qwen:/home/bn/uarcap_q2_runtime/outputs/laptop-20261126-v2/budget/qwen/predictions.jsonl --predictions budget:videollama:/home/bn/uarcap_q2_runtime/outputs/laptop-20261126-v2/budget/videollama/predictions.jsonl --predictions length:qwen:/home/bn/uarcap_q2_runtime/outputs/laptop-20261126-v2/length/qwen/predictions.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/carebench_pycoco_full",
+      "expected": [
+        "outputs/carebench_pycoco_full/carebench_pycoco_summary.json",
+        "outputs/carebench_pycoco_full/carebench_pycoco_per_item.jsonl"
+      ],
+      "depends_on": [
+        "v3_carebench_pycoco_smoke"
+      ],
+      "gate": "G4_FORMAL_ARTIFACTS",
+      "status": "READY"
+    },
+    {
+      "id": "v3_capst_local_smoke",
+      "priority": 30,
+      "requires_gpu": true,
+      "cwd": "/home/bn/uarcap_q2_runtime/v3",
+      "cmd": "/home/bn/frozen200_venv_20261108/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/capst_local_judge.py --formal-candidates /home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/formal_candidates.jsonl --predictions formal:qwen:/home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/qwen/predictions.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/smoke_capst_local --limit 12",
+      "expected": [
+        "outputs/smoke_capst_local/CAPST_LOCAL_SUMMARY.json"
+      ],
+      "depends_on": [],
+      "gate": "G3_SMOKE_PASS",
+      "status": "READY"
+    },
+    {
+      "id": "v3_capst_local_full",
+      "priority": 40,
+      "requires_gpu": true,
+      "cwd": "/home/bn/uarcap_q2_runtime/v3",
+      "cmd": "/home/bn/frozen200_venv_20261108/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/capst_local_judge.py --formal-candidates /home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/formal_candidates.jsonl --predictions formal:qwen:/home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/qwen/predictions.jsonl --predictions formal:videollama:/home/bn/uarcap_q2_runtime/outputs/formal_candidate_unvalidated/videollama/predictions.jsonl --predictions budget:qwen:/home/bn/uarcap_q2_runtime/outputs/laptop-20261126-v2/budget/qwen/predictions.jsonl --predictions budget:videollama:/home/bn/uarcap_q2_runtime/outputs/laptop-20261126-v2/budget/videollama/predictions.jsonl --predictions length:qwen:/home/bn/uarcap_q2_runtime/outputs/laptop-20261126-v2/length/qwen/predictions.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/capst_local_full",
+      "expected": [
+        "outputs/capst_local_full/CAPST_LOCAL_SUMMARY.json",
+        "outputs/capst_local_full/capst_local_per_item.jsonl"
+      ],
+      "depends_on": [
+        "v3_capst_local_smoke"
+      ],
+      "gate": "G4_FORMAL_ARTIFACTS",
+      "status": "READY"
+    },
+    {
+      "id": "v3_vidhalluc_qwen_smoke",
+      "priority": 12,
+      "requires_gpu": true,
+      "cwd": "/home/bn/uarcap_q2_runtime/v3",
+      "cmd": "/home/bn/frozen200_venv_20261108/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/run_vidhalluc_mcq_qwen.py --manifest /home/bn/uarcap_q2_runtime/v3/samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/smoke_vidhalluc_qwen --limit-items 3 --conditions A0,NEU,NEG,POS_ORACLE_SELF",
+      "expected": [
+        "outputs/smoke_vidhalluc_qwen/predictions.jsonl"
+      ],
+      "depends_on": [],
+      "gate": "G3_SMOKE_PASS",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "v3_vidhalluc_qwen_full",
+      "priority": 15,
+      "requires_gpu": true,
+      "cwd": "/home/bn/uarcap_q2_runtime/v3",
+      "cmd": "/home/bn/frozen200_venv_20261108/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/run_vidhalluc_mcq_qwen.py --manifest /home/bn/uarcap_q2_runtime/v3/samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/vidhalluc_qwen_full --conditions A0,NEU,NEG,POS_EXTERNAL,POS_ORACLE_SELF",
+      "expected": [
+        "outputs/vidhalluc_qwen_full/predictions.jsonl",
+        "outputs/vidhalluc_qwen_full/run_receipt.json"
+      ],
+      "depends_on": [
+        "v3_vidhalluc_qwen_smoke"
+      ],
+      "gate": "G4_FORMAL_ARTIFACTS",
+      "status": "RUNNING"
+    },
+    {
+      "id": "v3_vidhalluc_eval",
+      "priority": 50,
+      "requires_gpu": false,
+      "cwd": "/home/bn/uarcap_q2_runtime/v3",
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/eval_vidhalluc_intervention.py --manifest /home/bn/uarcap_q2_runtime/v3/samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl --predictions /home/bn/uarcap_q2_runtime/v3/outputs/vidhalluc_qwen_full/predictions.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/vidhalluc_qwen_full/eval",
+      "expected": [
+        "outputs/vidhalluc_qwen_full/eval/V3_VIDHALLUC_INTERVENTION_RESULTS.json"
+      ],
+      "depends_on": [
+        "v3_vidhalluc_qwen_full"
+      ],
+      "gate": "G5_STATS_COMPUTED",
+      "status": "PENDING"
+    },
+    {
+      "id": "v3_reports_and_go_no_go",
+      "priority": 90,
+      "requires_gpu": false,
+      "cwd": "/home/bn/uarcap_q2_runtime/v3",
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/compose_v3_deliverables.py --root /home/bn/uarcap_q2_runtime/v3",
+      "expected": [
+        "protocol/V3_FINAL_EXPERIMENT_MATRIX.json",
+        "protocol/V3_ZERO_HUMAN_FINAL_GO_NO_GO.md"
+      ],
+      "depends_on": [
+        "v3_vidhalluc_eval",
+        "v3_carebench_pycoco_full"
+      ],
+      "gate": "G6_CLAIMS_MAPPED",
+      "status": "PENDING"
+    }
+  ]
+}

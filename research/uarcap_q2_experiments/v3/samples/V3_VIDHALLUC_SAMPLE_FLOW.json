@@ -1,0 +1,37 @@
+{
+  "schema": "uarcap_q2_v3.vidhalluc_sample_flow.v1",
+  "binary_groups_total": 4275,
+  "aligned_directions": 3183,
+  "excluded_v2_used_query_or_pair": 357,
+  "excluded_other_reason": 1092,
+  "eligible_confirmatory_items": 2826,
+  "unique_query_clips": 2679,
+  "unique_sources": 1556,
+  "pos_external_available": 742,
+  "pos_oracle_self_available": 2826,
+  "neg_available": 2826,
+  "neu_available": 2826,
+  "a0_available": 2826,
+  "same_source_pairs": 2570,
+  "different_source_pairs": 256,
+  "vl_secondary_subset": 600,
+  "v2_used_clips_excluded": 230,
+  "condition_counts": {
+    "A0": 2826,
+    "NEU": 2826,
+    "NEG": 2826,
+    "POS_EXTERNAL": 742,
+    "POS_ORACLE_SELF": 2826
+  },
+  "seed": 20261129,
+  "manifest_sha256": "c772ca499372d9b28a0243def67dd2701e8d1551c2be53f5e17d08636b3ee53d",
+  "query_clip_sha256": "15d550e373a87562530cee8dc31c307723268c1136083618026b70282f80e6f2",
+  "notes": [
+    "All labels come from VidHalluc ACH official files; no new human annotation.",
+    "The V2-used clips are excluded from the confirmatory set to avoid reusing already-observed samples.",
+    "POS_EXTERNAL is available only when a different clip has the same official action.",
+    "POS_ORACLE_SELF is a positive control and must never be described as external retrieval.",
+    "NEU uses an official action unrelated at the label level and absent from the query options; lexical disjointness is reported, not semantic certainty.",
+    "NEG is a controlled intervention, not the natural retrieval error rate."
+  ]
+}

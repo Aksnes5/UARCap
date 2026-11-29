@@ -1,0 +1,2079 @@
+{
+  "schema": "uarcap_q2_v3.task_migration_matrix.v1",
+  "v2_queue_sha256": "32b6def7c9eec3a28f181e3b7b2f278d5d0686f7e6c4ad23e7a3561148049c17",
+  "v2_state_sha256": "e4b664d3c67e63b275856bdab96f7ab2c43db54e58705c3b0a179cda56c0d7d5",
+  "n_v2_tasks_in_queue": 166,
+  "n_v2_state_records": 175,
+  "n_matrix_rows": 175,
+  "disposition_counts": {
+    "COMPLETED_EXPLORATORY": 31,
+    "REQUIRES_CODE_FIX": 34,
+    "SUPERSEDED_BY_V3_PROTOCOL": 40,
+    "COMPLETED_REUSABLE": 54,
+    "READY_TO_RUN": 16
+  },
+  "tasks": [
+    {
+      "id": "a2_cross_judge",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 evaluator agreement diagnostic; not human truth",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "a3_qwen_smoke",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "a2_cross_judge"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 A3 exploratory model/cross-judge results; retained as exploratory",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "a3_carebench_qwen",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 2,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "a3_qwen_smoke"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "V2 A3 exploratory model/cross-judge results; retained as exploratory; blocked in V2",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "a2_visual_verify",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 1,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "a3_qwen_smoke"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 human visual verification gate; replaced by official VidHalluc labels",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "a3_eval_gemma",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "a3_carebench_qwen_v2"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 A3 exploratory model/cross-judge results; retained as exploratory",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "a3_cross_judge",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "a3_eval_gemma"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 A3 exploratory model/cross-judge results; retained as exploratory",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "a3_visual_verify",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 1,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "a3_cross_judge"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 human visual verification gate; replaced by official VidHalluc labels",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "a2_machine_report_text",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "a2_cross_judge"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 machine-assisted report; retained as diagnostic",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "a2_machine_report_final",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "a2_visual_verify_v3"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 machine-assisted report; retained as diagnostic",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "a3_qwen35",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "a3_qwen_smoke"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 A3 exploratory model/cross-judge results; retained as exploratory",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "a3_qwen35_eval",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "a3_qwen35"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 A3 exploratory model/cross-judge results; retained as exploratory",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "a3_qwen35_cross",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "a3_qwen35_eval"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 A3 exploratory model/cross-judge results; retained as exploratory",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "a3_qwen35_visual",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 1,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "a3_qwen35_cross"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 human visual verification gate; replaced by official VidHalluc labels",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "formal_manifest",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "V2 formal CaReBench assets/predictions; reused by V3 official metrics",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "formal_retrieval",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 1,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "formal_manifest"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "superseded by formal_retrieval_v2; retained; blocked in V2",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "formal_features",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "formal_retrieval_v2"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "V2 formal CaReBench assets/predictions; reused by V3 official metrics",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "formal_frames",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "formal_manifest"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "V2 formal CaReBench assets/predictions; reused by V3 official metrics",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "formal_videollama",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "formal_features",
+        "formal_frames"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "V2 formal CaReBench assets/predictions; reused by V3 official metrics",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "formal_qwen",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "formal_videollama"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "V2 formal CaReBench assets/predictions; reused by V3 official metrics",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "formal_eval_videollama",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "formal_videollama"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "V2 formal CaReBench assets/predictions; reused by V3 official metrics",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "formal_eval_qwen",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "formal_qwen"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "V2 formal CaReBench assets/predictions; reused by V3 official metrics",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "a2_visual_verify_v2",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 1,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "a3_qwen_smoke"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 human visual verification gate; replaced by official VidHalluc labels",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "a3_carebench_qwen_v2",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "a3_qwen_smoke"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 A3 exploratory model/cross-judge results; retained as exploratory",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "formal_retrieval_v2",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "formal_manifest"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "superseded by formal_retrieval_v2; retained",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "formal_cross_videollama",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "formal_eval_videollama"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "V2 formal CaReBench assets/predictions; reused by V3 official metrics",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_extract",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "completed V2 task retained; no human dependency",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_prepare",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "vidhalluc_extract"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "completed V2 task retained; no human dependency",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_screen_text",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "vidhalluc_prepare"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 screening; retained as exploratory only",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_screen_visual",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "vidhalluc_screen_text"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 screening; retained as exploratory only",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_approve",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 2,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "vidhalluc_screen_visual"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 human applicability sign-off; V3 uses official ACH labels",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_generate_videollama",
+      "v2_status": "SKIPPED_STOPPED",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "vidhalluc_approve"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 open-ended E3 generation; retained as exploratory only; V2 stopped before completion",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_generate_qwen",
+      "v2_status": "SKIPPED_STOPPED",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "vidhalluc_approve"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 open-ended E3 generation; retained as exploratory only; V2 stopped before completion",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_evaluate",
+      "v2_status": "SKIPPED_STOPPED",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "vidhalluc_generate_videollama",
+        "vidhalluc_generate_qwen"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 open-ended E3 evaluation; V3 uses closed-form official truth",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_report",
+      "v2_status": "SKIPPED_STOPPED",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "vidhalluc_evaluate"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 stopped before completion; retained for traceability",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "a2_visual_verify_v3",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "a3_qwen_smoke"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 human visual verification gate; replaced by official VidHalluc labels; already completed",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "a3_visual_verify_v3",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "a3_cross_judge"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 human visual verification gate; replaced by official VidHalluc labels; already completed",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_frames_v2",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "vidhalluc_screen_text"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "completed V2 task retained; no human dependency",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_screen_visual_v2",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "vidhalluc_frames_v2"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 screening; retained as exploratory only",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_approve_v2",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "vidhalluc_screen_visual_v2"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 human applicability sign-off; V3 uses official ACH labels; already completed",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_generate_videollama_v2",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "vidhalluc_approve_v2"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 open-ended E3 generation; retained as exploratory only",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_generate_qwen_v2",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "vidhalluc_approve_v2"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 open-ended E3 generation; retained as exploratory only",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_evaluate_v2",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 1,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "vidhalluc_generate_videollama_v2",
+        "vidhalluc_generate_qwen_v2"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 open-ended E3 evaluation; V3 uses closed-form official truth",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_report_v2",
+      "v2_status": "SKIPPED_STOPPED",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "vidhalluc_evaluate_v2"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 stopped before completion; retained for traceability",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "e3_formal_text_screen",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "completed V2 task retained; no human dependency",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_generate_videollama_v3",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "vidhalluc_approve_v2"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 open-ended E3 generation; retained as exploratory only",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_evaluate_v3",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 1,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "vidhalluc_generate_videollama_v3",
+        "vidhalluc_generate_qwen_v2"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 open-ended E3 evaluation; V3 uses closed-form official truth",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "vidhalluc_report_v3",
+      "v2_status": "SKIPPED_STOPPED",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "vidhalluc_evaluate_v3"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 stopped before completion; retained for traceability",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "e3_formal_frames",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "completed V2 task retained; no human dependency",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "e3_formal_visual",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "e3_formal_frames"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "completed V2 task retained; no human dependency",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "e3_formal_approve",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "e3_formal_visual",
+        "e3_formal_text_screen"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "completed V2 task retained; no human dependency",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_control_design",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "control design artifact",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_e3_propose",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 open-ended E3 fact pipeline; V3 uses closed-form official truth; already completed",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_e3_text",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_e3_propose"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 open-ended E3 fact pipeline; V3 uses closed-form official truth; already completed",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_e3_decode",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_e3_text"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 open-ended E3 fact pipeline; V3 uses closed-form official truth; already completed",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_e3_vision",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_e3_decode"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 open-ended E3 fact pipeline; V3 uses closed-form official truth; already completed",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_e3_freeze",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_e3_vision"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 open-ended E3 fact pipeline; V3 uses closed-form official truth; already completed",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_e3_reserve_pool",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 3,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 150-reserve requirement; replaced by V3 official-truth sample",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_e3_reserve_continue",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 3,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_e3_freeze"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 150-reserve requirement; replaced by V3 official-truth sample",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_e3_videollama",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_e3_reserve_continue"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 open-ended E3 fact pipeline; V3 uses closed-form official truth",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_e3_qwen",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_e3_reserve_continue"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 open-ended E3 fact pipeline; V3 uses closed-form official truth",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_e3_videollama_judge_gemma",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_e3_videollama"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 open-ended E3 fact pipeline; V3 uses closed-form official truth",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_e3_videollama_judge_llama",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_e3_videollama"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 open-ended E3 fact pipeline; V3 uses closed-form official truth",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_e3_videollama_analyze_single",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_e3_videollama_judge_gemma"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 open-ended E3 fact pipeline; V3 uses closed-form official truth",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_e3_videollama_analyze_dual",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_e3_videollama_judge_llama"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 open-ended E3 fact pipeline; V3 uses closed-form official truth",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_e3_qwen_judge_gemma",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_e3_qwen"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 open-ended E3 fact pipeline; V3 uses closed-form official truth",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_e3_qwen_judge_llama",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_e3_qwen"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 open-ended E3 fact pipeline; V3 uses closed-form official truth",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_e3_qwen_analyze_single",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_e3_qwen_judge_gemma"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 open-ended E3 fact pipeline; V3 uses closed-form official truth",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_e3_qwen_analyze_dual",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_e3_qwen_judge_llama"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 open-ended E3 fact pipeline; V3 uses closed-form official truth",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_bridge_propose",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 E3-Bridge pipeline; V3 withdraws the claim; already completed",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_bridge_text",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_bridge_propose"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 E3-Bridge pipeline; V3 withdraws the claim; already completed",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_bridge_decode",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_bridge_text"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 E3-Bridge pipeline; V3 withdraws the claim; already completed",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_bridge_vision",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_bridge_decode"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "V2 E3-Bridge pipeline; V3 withdraws the claim; already completed",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_bridge_freeze",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 3,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_bridge_vision"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 E3-Bridge 30-candidate human gate; V3 uses official VidHalluc pairs",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_bridge_videollama",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_bridge_freeze"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 E3-Bridge pipeline; V3 withdraws the claim",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_bridge_qwen",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_bridge_freeze"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 E3-Bridge pipeline; V3 withdraws the claim",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_bridge_videollama_judge_gemma",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_bridge_videollama"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 E3-Bridge pipeline; V3 withdraws the claim",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_bridge_videollama_judge_llama",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_bridge_videollama"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 E3-Bridge pipeline; V3 withdraws the claim",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_bridge_videollama_analyze_single",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_bridge_videollama_judge_gemma"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 E3-Bridge pipeline; V3 withdraws the claim",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_bridge_videollama_analyze_dual",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_bridge_videollama_judge_llama"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 E3-Bridge pipeline; V3 withdraws the claim",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_bridge_qwen_judge_gemma",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_bridge_qwen"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 E3-Bridge pipeline; V3 withdraws the claim",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_bridge_qwen_judge_llama",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_bridge_qwen"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 E3-Bridge pipeline; V3 withdraws the claim",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_bridge_qwen_analyze_single",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_bridge_qwen_judge_gemma"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 E3-Bridge pipeline; V3 withdraws the claim",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_bridge_qwen_analyze_dual",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_bridge_qwen_judge_llama"
+      ],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 E3-Bridge pipeline; V3 withdraws the claim",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_qwen_cross_single",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 2,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "V2 cross-judge; retained as judge diagnostic; blocked in V2",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_videollama_smoke",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 2,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "Video-LLaMA budget wrapper failed; fix or report missing condition",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_videollama",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_budget_videollama_smoke_fix3"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "Video-LLaMA budget wrapper failed; fix or report missing condition; already completed",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_videollama_gemma",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 3,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_budget_videollama"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "Video-LLaMA budget wrapper failed; fix or report missing condition",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_videollama_llama",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_budget_videollama_gemma"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "Video-LLaMA budget wrapper failed; fix or report missing condition",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_qwen_smoke",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "official metric inputs for budget curve",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_qwen",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_budget_qwen_smoke"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "official metric inputs for budget curve",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_qwen_gemma",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_budget_qwen"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "official metric inputs for budget curve",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_qwen_llama",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 2,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_budget_qwen_gemma"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "Llama judge path/shard failure; only needed for judge sensitivity",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_metrics",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_budget_videollama_llama",
+        "q2l_v2_budget_qwen_llama_repair"
+      ],
+      "v3_disposition": "READY_TO_RUN",
+      "reason": "CPU budget aggregation; feed official metrics",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_metrics_videollama",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_budget_videollama_gemma"
+      ],
+      "v3_disposition": "READY_TO_RUN",
+      "reason": "CPU budget aggregation; feed official metrics",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_report_videollama",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_budget_metrics_videollama"
+      ],
+      "v3_disposition": "READY_TO_RUN",
+      "reason": "CPU budget report; feed official metrics",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_metrics_qwen",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_budget_qwen_gemma"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "CPU budget aggregation; feed official metrics; already completed",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_report_qwen",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_budget_metrics_qwen"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "CPU budget report; feed official metrics; already completed",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_fact_provenance",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_budget_videollama_gemma",
+        "q2l_v2_budget_qwen_gemma"
+      ],
+      "v3_disposition": "READY_TO_RUN",
+      "reason": "fact provenance sensitivity; GPU but optional",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_fact_provenance_second",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_budget_videollama_gemma",
+        "q2l_v2_budget_qwen_gemma"
+      ],
+      "v3_disposition": "READY_TO_RUN",
+      "reason": "fact provenance sensitivity; GPU but optional",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_provenance_report_gemma",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_fact_provenance"
+      ],
+      "v3_disposition": "READY_TO_RUN",
+      "reason": "CPU provenance report",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_provenance_report_dual",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_fact_provenance",
+        "q2l_v2_fact_provenance_second"
+      ],
+      "v3_disposition": "READY_TO_RUN",
+      "reason": "CPU provenance report",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_length_qwen",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_control_design"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "official metric inputs for length control",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_length_qwen_gemma",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_length_qwen"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "official metric inputs for length control",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_length_qwen_llama",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_length_qwen_gemma"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "official metric inputs for length control",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_qwen_factorial_decode",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_control_design"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "frame-count/visual factorial inputs; reuse where valid",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_qwen_factorial_qwen_smoke",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_qwen_factorial_decode"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "frame-count/visual factorial inputs; reuse where valid",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_qwen_factorial_qwen",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_qwen_factorial_decode",
+        "q2l_v2_qwen_factorial_qwen_smoke"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "frame-count/visual factorial inputs; reuse where valid",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_qwen_factorial_qwen_gemma",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_qwen_factorial_qwen"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "frame-count/visual factorial inputs; reuse where valid",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_qwen_factorial_qwen_llama",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_qwen_factorial_qwen_gemma"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "frame-count/visual factorial inputs; reuse where valid",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_modality_videollama_smoke",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 2,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "Video-LLaMA modality wrapper failed 16/16; fix or drop the condition",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_modality_videollama",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_modality_videollama_smoke"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "Video-LLaMA modality wrapper failed 16/16; fix or drop the condition",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_modality_videollama_gemma",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_modality_videollama"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "Video-LLaMA modality wrapper failed 16/16; fix or drop the condition",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_modality_videollama_llama",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_modality_videollama_gemma"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "Video-LLaMA modality wrapper failed 16/16; fix or drop the condition",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual32_decode",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 1,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "short-video padded decode must record unique frames; V3 fixes transparent padding",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual32_qwen_smoke",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_visual32_decode"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "depends on fixed visual32 decode",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual32_qwen",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_visual32_decode",
+        "q2l_v2_visual32_qwen_smoke"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "depends on fixed visual32 decode",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual32_qwen_gemma",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_visual32_qwen"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "depends on fixed visual32 decode",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual32_qwen_llama",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_visual32_qwen_gemma"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "depends on fixed visual32 decode",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual32_a0_qwen_smoke",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_visual32_decode",
+        "q2l_v2_control_design"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "depends on fixed visual32 decode",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual32_a0_qwen",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_visual32_decode",
+        "q2l_v2_control_design",
+        "q2l_v2_visual32_a0_qwen_smoke"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "depends on fixed visual32 decode",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual32_a0_qwen_gemma",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_visual32_a0_qwen"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "depends on fixed visual32 decode",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual32_a0_qwen_llama",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_visual32_a0_qwen_gemma"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "depends on fixed visual32 decode",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual64_decode",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 1,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "short-video padded decode must record unique frames; V3 fixes transparent padding",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual64_qwen_smoke",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_visual64_decode"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "depends on fixed visual64 decode",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual64_qwen",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_visual64_decode",
+        "q2l_v2_visual64_qwen_smoke"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "depends on fixed visual64 decode",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual64_qwen_gemma",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_visual64_qwen"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "depends on fixed visual64 decode",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual64_qwen_llama",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_visual64_qwen_gemma"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "depends on fixed visual64 decode",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual64_a0_qwen_smoke",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_visual64_decode",
+        "q2l_v2_control_design"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "depends on fixed visual64 decode",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual64_a0_qwen",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_visual64_decode",
+        "q2l_v2_control_design",
+        "q2l_v2_visual64_a0_qwen_smoke"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "depends on fixed visual64 decode",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual64_a0_qwen_gemma",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_visual64_a0_qwen"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "depends on fixed visual64 decode",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual64_a0_qwen_llama",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_visual64_a0_qwen_gemma"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "depends on fixed visual64 decode",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_report_visual32_gemma",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_visual32_a0_qwen_gemma",
+        "q2l_v2_visual32_qwen_gemma"
+      ],
+      "v3_disposition": "READY_TO_RUN",
+      "reason": "pending V2 task with no known hard blocker",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_report_visual32_dual",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_visual32_a0_qwen_llama",
+        "q2l_v2_visual32_qwen_llama",
+        "q2l_v2_qwen_cross_repair"
+      ],
+      "v3_disposition": "READY_TO_RUN",
+      "reason": "pending V2 task with no known hard blocker",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_report_visual64_gemma",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_visual64_a0_qwen_gemma",
+        "q2l_v2_visual64_qwen_gemma"
+      ],
+      "v3_disposition": "READY_TO_RUN",
+      "reason": "pending V2 task with no known hard blocker",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_report_visual64_dual",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_visual64_a0_qwen_llama",
+        "q2l_v2_visual64_qwen_llama",
+        "q2l_v2_qwen_cross_repair"
+      ],
+      "v3_disposition": "READY_TO_RUN",
+      "reason": "pending V2 task with no known hard blocker",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_report_length_gemma",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_length_qwen_gemma"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "completed V2 task retained; no human dependency",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_report_length_dual",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_length_qwen_llama",
+        "q2l_v2_qwen_cross_repair"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "completed V2 task retained; no human dependency",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_report_factorial_gemma",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_qwen_factorial_qwen_gemma"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "completed V2 task retained; no human dependency",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_report_factorial_dual",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_qwen_factorial_qwen_llama",
+        "q2l_v2_qwen_cross_repair"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "completed V2 task retained; no human dependency",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_report",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_budget_metrics",
+        "q2l_v2_qwen_cross_repair"
+      ],
+      "v3_disposition": "READY_TO_RUN",
+      "reason": "CPU budget report; feed official metrics",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_sensitivity_report",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_budget_metrics",
+        "q2l_v2_qwen_cross_repair",
+        "q2l_v2_visual32_qwen_llama",
+        "q2l_v2_visual64_qwen_llama"
+      ],
+      "v3_disposition": "READY_TO_RUN",
+      "reason": "CPU sensitivity report",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_historical_stage",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "historical MSR-VTT bridge",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_historical_gemma",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 2,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_historical_stage"
+      ],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "historical Gemma judge failed; V3 reuses completed historical predictions",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_historical_llama",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_historical_gemma"
+      ],
+      "v3_disposition": "READY_TO_RUN",
+      "reason": "pending V2 task with no known hard blocker",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_historical_report_gemma",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_historical_gemma"
+      ],
+      "v3_disposition": "READY_TO_RUN",
+      "reason": "CPU historical report",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_historical_report_dual",
+      "v2_status": "PENDING",
+      "v2_exit_code": null,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_historical_llama"
+      ],
+      "v3_disposition": "READY_TO_RUN",
+      "reason": "CPU historical report",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual_signature_generation",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "RQ4 visual signature asset",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual_risk",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_visual_signature_generation"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "RQ4 source/visual risk analysis",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual_risk_sensitivity_videollama",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_visual_risk"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "RQ4 source/visual risk analysis",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_visual_risk_sensitivity_qwen",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_visual_risk"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "RQ4 source/visual risk analysis",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_retrieval_relevance_stage",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "RQ4 retrieval-relevance analysis",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_retrieval_relevance_gemma",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_retrieval_relevance_stage"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "RQ4 retrieval-relevance analysis",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_retrieval_relevance_report",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_retrieval_relevance_gemma"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "RQ4 retrieval-relevance analysis",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_relevance_cross_sample",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_retrieval_relevance_gemma"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "RQ4 retrieval-relevance analysis",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_relevance_sample_llama",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [
+        "q2l_v2_relevance_cross_sample"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "RQ4 retrieval-relevance analysis",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_relevance_report_gemma",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_retrieval_relevance_report"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "RQ4 retrieval-relevance analysis",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_relevance_report_dual",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_retrieval_relevance_report",
+        "q2l_v2_relevance_sample_llama"
+      ],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "RQ4 retrieval-relevance analysis",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_stress_gemma",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "evaluator stress test; diagnostic only",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_stress_llama",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "evaluator stress test; diagnostic only",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_stress_report",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [
+        "q2l_v2_stress_gemma",
+        "q2l_v2_stress_llama"
+      ],
+      "v3_disposition": "COMPLETED_EXPLORATORY",
+      "reason": "evaluator stress test; diagnostic only",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_final_snapshot",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "final matrix snapshot; V3 writes a new one",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_videollama_smoke_fix",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 1,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "Video-LLaMA budget wrapper failed; fix or report missing condition",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_videollama_smoke_fix2",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 1,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "Video-LLaMA budget wrapper failed; fix or report missing condition",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_qwen_cross_repair",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "completed V2 task retained; no human dependency",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_videollama_smoke_fix3",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "Video-LLaMA budget wrapper failed; fix or report missing condition; already completed",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "q2l_v2_budget_qwen_llama_repair",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "Llama judge path/shard failure; only needed for judge sensitivity; already completed",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "e3_bridge_evaluate",
+      "v2_status": "SKIPPED_STOPPED",
+      "v2_exit_code": null,
+      "v2_requires_gpu": null,
+      "v2_depends_on": [],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 stopped before completion; retained for traceability; state-only alias",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "e3_bridge_generate_qwen",
+      "v2_status": "SKIPPED_STOPPED",
+      "v2_exit_code": null,
+      "v2_requires_gpu": null,
+      "v2_depends_on": [],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 stopped before completion; retained for traceability; state-only alias",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "e3_bridge_generate_videollama",
+      "v2_status": "SKIPPED_STOPPED",
+      "v2_exit_code": null,
+      "v2_requires_gpu": null,
+      "v2_depends_on": [],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 stopped before completion; retained for traceability; state-only alias",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "e3_bridge_prepare",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 3,
+      "v2_requires_gpu": false,
+      "v2_depends_on": [],
+      "v3_disposition": "SUPERSEDED_BY_V3_PROTOCOL",
+      "reason": "V2 E3-Bridge required human-verified candidates; V3 withdraws the 30-candidate gate; state-only alias",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "e3_formal_evaluate",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "completed V2 task retained; no human dependency; state-only alias",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "e3_formal_generate_qwen",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "completed V2 task retained; no human dependency; state-only alias",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "e3_formal_generate_videollama",
+      "v2_status": "COMPLETED",
+      "v2_exit_code": 0,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [],
+      "v3_disposition": "COMPLETED_REUSABLE",
+      "reason": "completed V2 task retained; no human dependency; state-only alias",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "formal_cross_qwen",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 2,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "V2 cross-judge; retained as judge diagnostic; blocked in V2; state-only alias",
+      "reuse_artifacts": []
+    },
+    {
+      "id": "formal_cross_qwen_v2",
+      "v2_status": "BLOCKED",
+      "v2_exit_code": 2,
+      "v2_requires_gpu": true,
+      "v2_depends_on": [],
+      "v3_disposition": "REQUIRES_CODE_FIX",
+      "reason": "V2 cross-judge; retained as judge diagnostic; blocked in V2; state-only alias",
+      "reuse_artifacts": []
+    }
+  ]
+}

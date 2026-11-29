@@ -1,0 +1,112 @@
+{
+  "schema": "uarcap_q2_v3.expected_artifacts.v1",
+  "artifacts": [
+    {
+      "id": "v3_audit_official_ground_truth",
+      "expected": [
+        "protocol/OFFICIAL_GROUND_TRUTH_AUDIT.md",
+        "protocol/OFFICIAL_GROUND_TRUTH_FIELD_MAP.json"
+      ],
+      "gate": "G1_OFFICIAL_TRUTH_AUDITED",
+      "requires_gpu": false
+    },
+    {
+      "id": "v3_build_vidhalluc_manifest",
+      "expected": [
+        "samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl",
+        "samples/V3_VIDHALLUC_SAMPLE_FLOW.json"
+      ],
+      "gate": "G2_SAMPLE_FROZEN",
+      "requires_gpu": false
+    },
+    {
+      "id": "v3_carebench_pycoco_smoke",
+      "expected": [
+        "outputs/smoke_carebench_pycoco/carebench_pycoco_summary.json"
+      ],
+      "gate": "G3_SMOKE_PASS",
+      "requires_gpu": false
+    },
+    {
+      "id": "v3_carebench_pycoco_full",
+      "expected": [
+        "outputs/carebench_pycoco_full/carebench_pycoco_summary.json",
+        "outputs/carebench_pycoco_full/carebench_pycoco_per_item.jsonl"
+      ],
+      "gate": "G4_FORMAL_ARTIFACTS",
+      "requires_gpu": false
+    },
+    {
+      "id": "v3_capst_local_smoke",
+      "expected": [
+        "outputs/smoke_capst_local/CAPST_LOCAL_SUMMARY.json"
+      ],
+      "gate": "G3_SMOKE_PASS",
+      "requires_gpu": true
+    },
+    {
+      "id": "v3_capst_local_full",
+      "expected": [
+        "outputs/capst_local_full/CAPST_LOCAL_SUMMARY.json",
+        "outputs/capst_local_full/capst_local_per_item.jsonl"
+      ],
+      "gate": "G4_FORMAL_ARTIFACTS",
+      "requires_gpu": true
+    },
+    {
+      "id": "v3_vidhalluc_qwen_smoke",
+      "expected": [
+        "outputs/smoke_vidhalluc_qwen/predictions.jsonl"
+      ],
+      "gate": "G3_SMOKE_PASS",
+      "requires_gpu": true
+    },
+    {
+      "id": "v3_vidhalluc_qwen_full",
+      "expected": [
+        "outputs/vidhalluc_qwen_full/predictions.jsonl",
+        "outputs/vidhalluc_qwen_full/run_receipt.json"
+      ],
+      "gate": "G4_FORMAL_ARTIFACTS",
+      "requires_gpu": true
+    },
+    {
+      "id": "v3_vidhalluc_eval",
+      "expected": [
+        "outputs/vidhalluc_qwen_full/eval/V3_VIDHALLUC_INTERVENTION_RESULTS.json"
+      ],
+      "gate": "G5_STATS_COMPUTED",
+      "requires_gpu": false
+    },
+    {
+      "id": "v3_reports_and_go_no_go",
+      "expected": [
+        "protocol/V3_FINAL_EXPERIMENT_MATRIX.json",
+        "protocol/V3_ZERO_HUMAN_FINAL_GO_NO_GO.md"
+      ],
+      "gate": "G6_CLAIMS_MAPPED",
+      "requires_gpu": false
+    }
+  ],
+  "deliverables": [
+    "V3_ZERO_HUMAN_RESEARCH_PROTOCOL.md",
+    "OFFICIAL_GROUND_TRUTH_AUDIT.md",
+    "OFFICIAL_GROUND_TRUTH_FIELD_MAP.json",
+    "V2_TO_V3_SCIENTIFIC_PROTOCOL_CHANGELOG.md",
+    "V3_TASK_MIGRATION_MATRIX.json",
+    "V3_ZERO_HUMAN_TASK_QUEUE.json",
+    "V3_AUTOMATED_SCIENTIFIC_GATES.json",
+    "V3_EXPECTED_ARTIFACTS.json",
+    "CAREBENCH_OFFICIAL_EVALUATION_REPORT.md",
+    "VIDHALLUC_OFFICIAL_INTERVENTION_PROTOCOL.md",
+    "VIDHALLUC_TARGET_FACT_EVALUATION_SPEC.md",
+    "V3_STATISTICAL_ANALYSIS_PLAN.md",
+    "V3_GPU_RESOURCE_ESTIMATE.md",
+    "V3_REAL_RUNTIME_RECEIPTS.json",
+    "V3_FINAL_EXPERIMENT_MATRIX.json",
+    "V3_MANUSCRIPT_EVIDENCE_CHAIN.md",
+    "V3_REVIEWER_ATTACK_MATRIX.md",
+    "V3_MANUSCRIPT_METHODS_AND_LIMITATIONS.md",
+    "V3_ZERO_HUMAN_FINAL_GO_NO_GO.md"
+  ]
+}
