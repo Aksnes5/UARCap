@@ -170,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model-path", default=DEFAULT_MODEL)
     ap.add_argument("--model-id", default=DEFAULT_MODEL_ID)
     ap.add_argument("--max-model-len", type=int, default=4096)
-    ap.add_argument("--max-new-tokens", type=int, default=512)
+    ap.add_argument("--max-new-tokens", type=int, default=768)
     ap.add_argument("--gpu-mem", type=float, default=0.85)
     ap.add_argument("--chunk", type=int, default=32, help="captions per judge batch (6 prompts each)")
     ap.add_argument("--limit", type=int, default=0, help="cap per prediction group for smoke")
@@ -292,19 +292,31 @@ def main(argv: list[str] | None = None) -> int:
             r["_pred_objects"] = po
         outs2 = backend.complete_batch(prompts2) if prompts2 else []
         n_calls += len(prompts2)
-        it = iter(outs2)
         scores = collections.defaultdict(dict)
+        retry_prompts: list[tuple[str, str]] = []
+        retry_plan: list[tuple[dict, str, int, str]] = []
+        pidx = 0
         for (r, kind, expected, literal) in plan2:
             if literal:
                 val = float(literal)
-                ok = True
             else:
-                raw = next(it)
+                raw = outs2[pidx] if pidx < len(outs2) else ""
+                prompt = prompts2[pidx]
+                pidx += 1
+                val, ok = nli_score(raw, "events" if kind.startswith("events") else "objects", expected, "precision" in kind)
+                if not ok:
+                    retry_prompts.append((SYSTEM, prompt + "\nReturn only valid JSON in the requested schema; no markdown, no explanation."))
+                    retry_plan.append((r, kind, expected, ""))
+                    val = None
+            scores[(r["_caption_sha"], r["_ref_sha"])][kind] = val
+        if retry_prompts:
+            outs3 = backend.complete_batch(retry_prompts)
+            n_calls += len(retry_prompts)
+            for (r, kind, expected, _), raw in zip(retry_plan, outs3):
                 val, ok = nli_score(raw, "events" if kind.startswith("events") else "objects", expected, "precision" in kind)
                 if not ok:
                     n_parse_fail += 1
-                    val = None
-            scores[(r["_caption_sha"], r["_ref_sha"])][kind] = val
+                scores[(r["_caption_sha"], r["_ref_sha"])][kind] = val
         for r in chunk:
             s = scores.get((r["_caption_sha"], r["_ref_sha"]), {})
             er, ep = s.get("events_recall"), s.get("events_precision")
@@ -367,7 +379,10 @@ def main(argv: list[str] | None = None) -> int:
         def m(key):
             vals = [x[key] for x in rs if isinstance(x[key], (int, float))]
             return round(sum(vals) / len(vals), 6) if vals else None
+        n_complete = sum(1 for x in rs if isinstance(x.get("capst_mean_f1"), (int, float)))
         summary.append({"family": fam, "model_id": mid, "arm": arm, "n": len(rs),
+                        "n_complete_capst": n_complete,
+                        "coverage": round(n_complete / len(rs), 6) if rs else None,
                         "events_recall": m("events_recall"), "events_precision": m("events_precision"),
                         "events_f1": m("events_f1"), "objects_recall": m("objects_recall"),
                         "objects_precision": m("objects_precision"), "objects_f1": m("objects_f1"),
@@ -382,6 +397,7 @@ def main(argv: list[str] | None = None) -> int:
         "official_metric": False,
         "official_prompt_source": "https://github.com/MCG-NJU/CaReBench/blob/main/utils/dream_gpt.py",
         "n_rows": len(out_rows),
+        "n_complete_capst": sum(1 for x in out_rows if isinstance(x.get("capst_mean_f1"), (int, float))),
         "n_unique_caption_reference_pairs": len(uniq_rows),
         "n_judge_calls": n_calls,
         "n_parse_fail": n_parse_fail,
