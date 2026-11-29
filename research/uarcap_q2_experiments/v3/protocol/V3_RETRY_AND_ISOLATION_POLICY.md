@@ -35,6 +35,10 @@ Implementation: `/home/bn/uarcap_q2_runtime/v3/services/v3_maintenance.py`
   `uarcap-v3-capst-retry.service` waits for the four frame pilots, reopens only the
   adapted CapST task and final deliverables, and restarts the runner. It is a single
   bounded recovery, not an infinite retry. The CapST task retains a 6-hour timeout.
+- The first retry after the environment fix exposed a local helper bug: the parse
+  retry concatenated a string to a `(system, prompt)` tuple. That was fixed in
+  `capst_local_judge.py`; the task was reopened and restarted. This is a code fix,
+  not a metric or row change.
 - If the adapted CapST fails after this one recovery, it remains `FAILED`; final
   snapshot/report/paper do not depend on it.
 - 32/64-frame pilots: no automatic retry. Each has a 30-minute timeout. A failure is
