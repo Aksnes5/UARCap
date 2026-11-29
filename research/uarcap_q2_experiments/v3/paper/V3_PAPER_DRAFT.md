@@ -127,7 +127,7 @@ The adapted local CapST smoke used the public CaReBench prompts with a local Gem
 
 ### 4.7 Visual-risk screen
 
-The reused V2 visual-risk screen evaluated 4,200 query–retrieval pairs with dHash/pHash comparisons under small temporal offsets and center crops. All 4,200 pairs were classified `NO_OBVIOUS_SIGNATURE_RISK`. This is a near-duplicate screen, not proof of semantic safety; it does not replace manual video review, which V3 does not perform.
+The reused V2 visual-risk screen evaluated 4,200 query–retrieval pairs with dHash/pHash comparisons under small temporal offsets and center crops. All 4,200 pairs were classified `NO_OBVIOUS_SIGNATURE_RISK`. The V2 sensitivity files show identical frozen-parent and exclusion estimates (for example, Qwen A1−A0 `n_entail_ref` +0.1133, 95% CI [0.0166, 0.2067] in both). This is a near-duplicate screen, not proof of semantic safety; it does not replace manual video review, which V3 does not perform.
 
 ## 5. Discussion
 
