@@ -27,6 +27,18 @@
   it resets only that task to `READY` and restarts the runner. The prediction file is
   append-only, so a retry resumes.
 
+### `uarcap-v3-capst-retry.service`
+
+- Path: `~/.config/systemd/user/uarcap-v3-capst-retry.service`
+- Type: `oneshot`; enabled; 5 h timeout; `Restart=on-failure`.
+- Waits for the four bounded frame pilots to reach terminal states, then stops the
+  runner, reopens only the adapted CapST task and final deliverables, and restarts
+  the runner. This is the recovery for the first CapST engine failure caused by a
+  missing `libnvrtc-builtins.so.13.0` under the old runner environment.
+- The runner unit now sets `CUDA_HOME=/usr/local/cuda-12.4` and
+  `LD_LIBRARY_PATH` including the frozen environment's `nvidia/cu13/lib`; the
+  builtins library was verified to load with the new environment.
+
 ### `uarcap-v3-postfull.service`
 
 - Path: `~/.config/systemd/user/uarcap-v3-postfull.service`

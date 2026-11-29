@@ -88,6 +88,8 @@ def main() -> int:
     md += ["", "## 6. Frame technical pilots", ""]
     for fid, rec in frames.items():
         md.append(f"- `{fid}`: status `{rec.get('status', 'MISSING')}`, rows `{rec.get('n_rows_written', 'NA')}`, errors `{rec.get('n_error', 'NA')}`. Not a formal frame-budget arm.")
+    if (OUT / "V3_FRAME_PILOTS_RESULTS.md").is_file():
+        md.append("- Detailed engineering evidence: `protocol/V3_FRAME_PILOTS_RESULTS.md` (64-frame Qwen context limit; Video-LLaMA fixed 16-frame positional embedding).")
     md += ["", "## 7. Task ledger", "", "| Task | Status | Note |", "|---|---|---|"]
     for tid, status, note in rows:
         md.append(f"| {tid} | {status} | {str(note or '')[:160]} |")

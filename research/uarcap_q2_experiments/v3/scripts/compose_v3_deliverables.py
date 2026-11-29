@@ -199,7 +199,7 @@ def compose(root: Path) -> dict[str, Any]:
     # is excluded from the completion predicate; otherwise a successful snapshot can
     # never certify itself complete.
     substantive = [t for t in task_rows
-                   if t["id"] not in ("v3_final_snapshot", "v3_reports_and_go_no_go")
+                   if t["id"] not in ("v3_final_snapshot", "v3_reports_and_go_no_go", "v3_final_report", "v3_final_paper")
                    and t.get("gate") != "TECHNICAL_PILOT_NOT_FORMAL"]
     complete = all(t["scheduler_status"] in ("COMPLETED", "SUPERSEDED") for t in substantive)
     status = "V3_ZERO_HUMAN_MACHINE_EXECUTION_COMPLETE" if complete else "V3_ZERO_HUMAN_FORMAL_EXECUTION_ACTIVE"
