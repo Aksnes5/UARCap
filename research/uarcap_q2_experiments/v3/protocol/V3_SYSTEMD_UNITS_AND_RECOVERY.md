@@ -25,7 +25,10 @@
 - It includes a bounded, full-run-only retry path: if the fixed Video-LLaMA full
   task is not active, has fewer than 11,860 rows, and is marked `FAILED`/`COMPLETED`,
   it resets only that task to `READY` and restarts the runner. The prediction file is
-  append-only, so a retry resumes.
+  append-only, so a retry resumes. Maximum 3 retries with 30/60/120-minute backoff;
+  after the cap it blocks only the dependent eval and lets final deliverables run.
+- While final tasks are pending it skips the final report composer so a premature
+  snapshot cannot be mistaken for the final one.
 
 ### `uarcap-v3-capst-retry.service`
 
