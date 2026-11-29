@@ -157,8 +157,53 @@ def main() -> int:
             t["status"] = "PENDING"
             t["priority"] = 70
             t["note"] = "reopened after full second-model result; final composer must read all real artifacts"
+    # Bounded frame-count technical pilots.  These are explicitly NOT formal arms;
+    # they test the requested 32/64 decode after the main runs, and preserve failures.
+    extras = [
+        {
+            "id": "v3_frame32_qwen_pilot", "priority": 66, "requires_gpu": True, "status": "READY",
+            "cwd": "/home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3",
+            "cmd": "env VLLM_USE_FLASHINFER_SAMPLER=0 /home/bn/frozen200_venv_20261108/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/run_vidhalluc_mcq_qwen.py --manifest /home/bn/uarcap_q2_runtime/v3/samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/frame32_qwen_pilot --limit-items 50 --conditions A0,NEG --num-frames 32",
+            "expected": ["outputs/frame32_qwen_pilot/predictions.jsonl", "outputs/frame32_qwen_pilot/run_receipt.json"],
+            "depends_on": [], "gate": "TECHNICAL_PILOT_NOT_FORMAL", "timeout_sec": 1800,
+            "note": "32-frame Qwen technical pilot, 50 fixed items, A0/NEG; not a formal frame-budget claim",
+        },
+        {
+            "id": "v3_frame64_qwen_pilot", "priority": 67, "requires_gpu": True, "status": "READY",
+            "cwd": "/home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3",
+            "cmd": "env VLLM_USE_FLASHINFER_SAMPLER=0 /home/bn/frozen200_venv_20261108/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/run_vidhalluc_mcq_qwen.py --manifest /home/bn/uarcap_q2_runtime/v3/samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/frame64_qwen_pilot --limit-items 20 --conditions A0,NEG --num-frames 64",
+            "expected": ["outputs/frame64_qwen_pilot/predictions.jsonl", "outputs/frame64_qwen_pilot/run_receipt.json"],
+            "depends_on": [], "gate": "TECHNICAL_PILOT_NOT_FORMAL", "timeout_sec": 1800,
+            "note": "64-frame Qwen technical pilot, 20 fixed items, A0/NEG; failure is preserved as evidence",
+        },
+        {
+            "id": "v3_frame32_videollama_pilot", "priority": 68, "requires_gpu": True, "status": "READY",
+            "cwd": "/home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3",
+            "cmd": "env PYTHONPATH=/home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments TORCH_HOME=/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/torch_cache HUGGINGFACE_HUB_CACHE=/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/hf_cache TRANSFORMERS_CACHE=/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/hf_cache HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/venv/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/run_vidhalluc_mcq_videollama.py --manifest /home/bn/uarcap_q2_runtime/v3/samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/frame32_videollama_pilot --limit 50 --conditions A0,NEG --num-frames 32",
+            "expected": ["outputs/frame32_videollama_pilot/predictions.jsonl", "outputs/frame32_videollama_pilot/run_receipt.json"],
+            "depends_on": [], "gate": "TECHNICAL_PILOT_NOT_FORMAL", "timeout_sec": 1800,
+            "note": "32-frame Video-LLaMA technical pilot, 50 fixed items, A0/NEG; not formal",
+        },
+        {
+            "id": "v3_frame64_videollama_pilot", "priority": 69, "requires_gpu": True, "status": "READY",
+            "cwd": "/home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3",
+            "cmd": "env PYTHONPATH=/home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments TORCH_HOME=/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/torch_cache HUGGINGFACE_HUB_CACHE=/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/hf_cache TRANSFORMERS_CACHE=/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/hf_cache HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/venv/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/run_vidhalluc_mcq_videollama.py --manifest /home/bn/uarcap_q2_runtime/v3/samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3/outputs/frame64_videollama_pilot --limit 20 --conditions A0,NEG --num-frames 64",
+            "expected": ["outputs/frame64_videollama_pilot/predictions.jsonl", "outputs/frame64_videollama_pilot/run_receipt.json"],
+            "depends_on": [], "gate": "TECHNICAL_PILOT_NOT_FORMAL", "timeout_sec": 1800,
+            "note": "64-frame Video-LLaMA technical pilot, 20 fixed items, A0/NEG; failure preserved",
+        },
+    ]
+    have = {t.get("id") for t in queue.setdefault("tasks", [])}
+    for e in extras:
+        if e["id"] in have:
+            for t in queue["tasks"]:
+                if t.get("id") == e["id"]:
+                    t.update({k: v for k, v in e.items() if k != "status"})
+                    t["status"] = "READY"
+        else:
+            queue["tasks"].append(e)
     jwrite(QUEUE, queue)
-    actions.append({"action": "queue_patched", "path": str(QUEUE)})
+    actions.append({"action": "queue_patched", "path": str(QUEUE), "extra_tasks": [e["id"] for e in extras]})
 
     state = jread(STATE, {"tasks": {}})
     tasks = state.setdefault("tasks", {})
@@ -169,6 +214,10 @@ def main() -> int:
         ("v3_capst_local_smoke", "COMPLETED", "adapted smoke; parse failures preserved"),
         ("v3_capst_local_full", "READY", "awaiting runner; adapted metric only"),
         ("v3_final_snapshot", "PENDING", "reopened after second-model full run"),
+        ("v3_frame32_qwen_pilot", "READY", "32-frame Qwen technical pilot; not formal"),
+        ("v3_frame64_qwen_pilot", "READY", "64-frame Qwen technical pilot; not formal"),
+        ("v3_frame32_videollama_pilot", "READY", "32-frame Video-LLaMA technical pilot; not formal"),
+        ("v3_frame64_videollama_pilot", "READY", "64-frame Video-LLaMA technical pilot; not formal"),
     ):
         tasks.setdefault(tid, {})["status"] = status
         tasks[tid]["note"] = note
