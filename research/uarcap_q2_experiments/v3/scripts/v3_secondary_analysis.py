@@ -154,6 +154,8 @@ def main() -> int:
     factorial = read_json(V2 / "controlled/factorial_dual.json", {})
     budget = read_json(V2 / "budget_report_qwen/budget_arm_means.json", [])
     visual = read_json(V2 / "visual_risk.json", {})
+    vr_qwen = read_json(V2 / "visual_risk_qwen_sensitivity.json", {})
+    vr_vl = read_json(V2 / "visual_risk_videollama_sensitivity.json", {})
     visual_risk_counts = collections.Counter(r.get("status") for r in visual.get("rows", []))
 
     # Artifact audit for the requested but incomplete arms.
@@ -183,6 +185,7 @@ def main() -> int:
         "v2_factorial": {"status": factorial.get("status"), "interaction": factorial.get("contrasts", {}).get("interaction", {})},
         "v2_budget_arm_means": budget,
         "v2_visual_risk": {"rows": len(visual.get("rows", [])), "status_counts": dict(visual_risk_counts)},
+        "v2_visual_risk_sensitivity": {"qwen": vr_qwen.get("results", {}), "videollama": vr_vl.get("results", {})},
         "artifact_audit": audit,
         "notes": [
             "All values are computed from persisted rows; no missing metric is filled with a default.",
@@ -245,6 +248,17 @@ def main() -> int:
            "", "## Visual-risk screen (V2 reused)", "",
            f"- Rows screened: {len(visual.get('rows', []))}; status counts: `{dict(visual_risk_counts)}`.",
            "- This is a dHash/pHash near-duplicate screen with temporal offsets, not proof that retrieval is semantically safe.",
+           "", "### Visual-risk sensitivity (frozen parent vs exclusion)", "",
+           "| Model | Contrast | Metric | Frozen mean | Frozen 95% CI | Excluded mean | Excluded 95% CI |",
+           "|---|---|---|---:|---|---:|---|"]
+    for model, block in (("Qwen", vr_qwen), ("Video-LLaMA", vr_vl)):
+        for key, val in sorted(block.get("results", {}).items()):
+            if "|ARM_A1-A0|" not in key and "|ARM_A7-A0|" not in key:
+                continue
+            fp = val.get("frozen_parent", {}).get("estimate", {})
+            ex = val.get("exclude_confirmed", {}).get("estimate", {})
+            md.append(f"| {model} | {key.split('|')[0]} / {key.split('|')[1]} | {key.split('|')[2]} | {fp.get('mean')} | {fp.get('ci95')} | {ex.get('mean')} | {ex.get('ci95')} |")
+    md += ["", "- All 4,200 pairs were classified no-obvious-signature-risk, so exclusion did not change the estimates.",
            "", "## Boundaries", "",
            "- No human annotation, adjudication, or video review is included.",
            "- NEG is a controlled text-evidence intervention, not a natural retrieval-error rate.",
