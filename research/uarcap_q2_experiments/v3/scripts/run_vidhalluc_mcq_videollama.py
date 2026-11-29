@@ -223,14 +223,32 @@ def main() -> int:
                         bos = torch.ones([1, 1], dtype=torch.long, device=args.device) * tokenizer.bos_token_id
                         embeddings = torch.cat([model.llama_model.model.embed_tokens(bos), pemb], dim=1)
                         # The frozen model is a caption generator, not an instruction-following
-                        # chat model.  Use a deterministic forced-choice likelihood over the
-                        # four option letters instead of parsing free-form caption text.
-                        out = model.llama_model(inputs_embeds=embeddings, attention_mask=torch.ones(embeddings.shape[:2], dtype=torch.long, device=args.device), return_dict=True)
-                        logits = out.logits[0, -1, :]
+                        # chat model.  Score each complete option text as a conditional sequence
+                        # continuation, with length-normalized log probability.  No letter-token
+                        # prior and no free-form answer parsing are used.
+                        prompt_len = embeddings.shape[1]
                         scores = {}
-                        for cand in "ABCD":
-                            ids = tokenizer.encode(" " + cand, add_special_tokens=False)
-                            scores[cand] = float(logits[ids[-1]].item())
+                        score_detail = {}
+                        for letter_cand in "ABCD":
+                            option_text = str(it["presented_choices"][letter_cand])
+                            ids = tokenizer.encode(" " + option_text, add_special_tokens=False)
+                            if not ids:
+                                score_detail[letter_cand] = {"tokens": [], "sum_logprob": None, "mean_logprob": None}
+                                scores[letter_cand] = float("-inf")
+                                continue
+                            tok = torch.tensor(ids, dtype=torch.long, device=args.device)
+                            opt_emb = model.llama_model.model.embed_tokens(tok).unsqueeze(0)
+                            full_emb = torch.cat([embeddings, opt_emb], dim=1)
+                            attn = torch.ones(full_emb.shape[:2], dtype=torch.long, device=args.device)
+                            out = model.llama_model(inputs_embeds=full_emb, attention_mask=attn, return_dict=True)
+                            logits = out.logits[0]
+                            start = prompt_len - 1
+                            logp = torch.log_softmax(logits[start:start + len(ids), :], dim=-1)
+                            vals = logp.gather(1, tok.unsqueeze(1)).squeeze(1)
+                            total = float(vals.sum().item())
+                            mean = float(vals.mean().item())
+                            scores[letter_cand] = mean
+                            score_detail[letter_cand] = {"tokens": ids, "sum_logprob": total, "mean_logprob": mean}
                         letter = max(scores, key=scores.get)
                         raw = letter
                     if letter is None:
@@ -246,8 +264,9 @@ def main() -> int:
                         "evidence": evidence, "evidence_provenance": cond.get("provenance"),
                         "evidence_clip": cond.get("evidence_clip"), "evidence_video_used": False,
                         "raw_output": raw, "parsed_letter": letter,
-                        "option_letter_logits": scores if 'scores' in locals() else None,
-                        "answer_scoring": "FORCED_CHOICE_NEXT_TOKEN_LOGITS",
+                        "option_text_scores": scores if 'scores' in locals() else None,
+                        "option_text_score_detail": score_detail if 'score_detail' in locals() else None,
+                        "answer_scoring": "OPTION_TEXT_CONDITIONAL_MEAN_LOGPROB",
                         "selected_text": it["presented_choices"].get(letter) if letter else None,
                         "is_correct": bool(letter == it["correct_presented_letter"]),
                         "ok": True, "prompt_sha256": sha(prompt), "prompt": prompt,

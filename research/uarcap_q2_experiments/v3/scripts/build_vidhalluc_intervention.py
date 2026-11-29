@@ -282,6 +282,32 @@ def main(argv: list[str] | None = None) -> int:
             }
         )
 
+    # Collapse structural duplicate official groups: the same (query clip, question) can
+    # appear in more than one binary-QA pair with a different paired clip.  These are not
+    # independent observations.  Select one variant deterministically *before* any V3
+    # model output is inspected, using the smallest hash of (item_id, negative_clip).
+    by_query_question: dict[tuple[str, str], list[dict]] = collections.defaultdict(list)
+    for it in items:
+        by_query_question[(it["query_clip"], it["question"])].append(it)
+    collision_excluded = []
+    kept_items = []
+    for key, group in by_query_question.items():
+        if len(group) == 1:
+            kept_items.append(group[0])
+            continue
+        group_sorted = sorted(group, key=lambda x: sha(x["item_id"] + "|" + x["negative_clip"]))
+        kept_items.append(group_sorted[0])
+        for x in group_sorted[1:]:
+            collision_excluded.append({
+                "item_id": x["item_id"], "query_clip": x["query_clip"], "question": x["question"],
+                "negative_clip": x["negative_clip"], "reason": "DUPLICATE_OFFICIAL_GROUP_SAME_QUERY_QUESTION",
+                "selected_negative_clip": group_sorted[0]["negative_clip"],
+            })
+    items = kept_items
+    multi_keys = {k for k, v in by_query_question.items() if len(v) > 1}
+    for it in items:
+        it["variant_selection"] = "DETERMINISTIC_MIN_HASH" if (it["query_clip"], it["question"]) in multi_keys else "SINGLE_VARIANT"
+
     # Freeze a stratified Video-LLaMA subset (source-disjoint preference, hash order).
     items.sort(key=lambda x: sha("vl_subset|" + x["item_id"]))
     by_source: dict[str, list[dict]] = collections.defaultdict(list)
@@ -319,6 +345,9 @@ def main(argv: list[str] | None = None) -> int:
         "a0_available": len(items),
         "same_source_pairs": sum(x["pair_relation"] == "same_source" for x in items),
         "different_source_pairs": sum(x["pair_relation"] == "different_source" for x in items),
+        "duplicate_official_groups_collapsed": len(collision_excluded),
+        "collision_excluded_examples": collision_excluded[:10],
+        "variant_selection_rule": "smallest sha256(item_id|negative_clip) before any V3 model output",
         "vl_secondary_subset": len(vl_subset),
         "v2_used_clips_excluded": len(used),
         "condition_counts": {c: sum(1 for x in items if x["conditions"].get(c, {}).get("evidence")) for c in CONDITIONS},
