@@ -116,6 +116,18 @@ def main() -> int:
     app += ["", "### C.4 Secondary analysis", "", f"`{'COMPLETE' if secondary else 'MISSING'}`: `outputs/secondary_analysis/V3_SECONDARY_ANALYSES.md`.", ""]
     final = draft.rstrip() + "\n" + "\n".join(app).rstrip() + "\n"
     (REPO / "paper/V3_PAPER_FINAL.md").write_text(final, encoding="utf-8")
+    # Also write under the runtime root because the runner verifies expected paths
+    # relative to V; both copies are byte-identical.
+    (V / "paper").mkdir(parents=True, exist_ok=True)
+    (V / "paper/V3_PAPER_FINAL.md").write_text(final, encoding="utf-8")
+    meta = {
+        "schema": "uarcap_q2_v3.paper_final.v1", "utc": now,
+        "videollama_status": vl_status, "videollama_items": vl.get("n_items_with_any_row"),
+        "capst_status": capst_status, "capst_rows": capst.get("n_rows"),
+        "capst_parse_fail": capst.get("n_parse_fail"), "frame_pilots": frames,
+        "human_annotations": 0, "official_capst": False,
+    }
+    (V / "paper/V3_PAPER_FINAL.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (REPO / "paper/V3_PAPER_FINAL.json").write_text(json.dumps({
         "schema": "uarcap_q2_v3.paper_final.v1", "utc": now,
         "videollama_status": vl_status, "videollama_items": vl.get("n_items_with_any_row"),
