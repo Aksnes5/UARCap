@@ -15,7 +15,7 @@
 | GPU owner | one fixed Video-LLaMA full process; 16,552 MiB resident |
 | Full progress at generation | 1,531 / 11,860 condition rows; 0 errors, 0 parse failures |
 | Projected full completion | approximately 05:30 CST at the observed rate |
-| Planned next | CPU official-answer evaluation; adapted local CapST with a hard 6 h cap; final snapshot |
+| Planned next | CPU official-answer evaluation; adapted local CapST with a hard 6 h cap; bounded 32/64-frame technical pilots; final snapshot |
 
 ## What is running
 
@@ -27,12 +27,13 @@
 
 `V3_12H_UNATTENDED_EXECUTION_READY=CONDITIONAL`
 
-The GPU chain is projected to cover the full run plus the adapted CapST supplement. The adapted CapST throughput has not yet been measured on the full 6,360-row input, so a 12-hour GPU reserve cannot be certified from wall-clock evidence yet. The 6-hour CapST cap and the final snapshot bound the chain; if the cap is reached, the final report will show `FAILED/TIMEOUT` and will not invent rows.
+The GPU chain is projected to cover the full run, the adapted CapST supplement, and four bounded 32/64-frame technical pilots. The adapted CapST has 3,021 unique caption-reference pairs (6,360 prediction rows); its throughput has not yet been measured, so a 12-hour GPU reserve cannot be certified from wall-clock evidence yet. The 6-hour CapST cap and 30-minute per-pilot caps bound the chain; if a cap is reached, the final report will show `FAILED/TIMEOUT` and will not invent rows.
 
 This status will be updated only from real receipts. The exact string `V3_12H_UNATTENDED_EXECUTION_READY=YES` will be used only after:
 - the full Video-LLaMA receipt is `COMPLETED` with 11,860 rows;
 - the evaluator artifact exists;
 - the adapted CapST run either completes or is formally bounded as incomplete;
+- the 32/64-frame technical pilots either complete or fail with preserved receipts;
 - the final snapshot is generated from those artifacts;
 - the maintenance timer and runner are still active after the chain.
 
