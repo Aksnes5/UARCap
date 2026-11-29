@@ -25,7 +25,7 @@ Selected letters varied across A/B/C/D, so the interface is not A-collapsed. The
 
 - Fixed item order: manifest `item_id` order, `--limit 2783`; no result-based selection.
 - Conditions: A0, NEU, NEG, POS_EXTERNAL, POS_ORACLE_SELF.
-- Expected rows: 13,915 condition rows (2,783 items; POS_EXTERNAL exists only for the frozen 728-item subset).
+- Expected rows: 11,860 condition rows (2,783 items; POS_EXTERNAL exists only for the frozen 728-item subset).
 - Output: `outputs/videollama_optiontext_full/`.
 - The same official-answer evaluator as Qwen is used after the run; missing/error rows remain in the denominator.
 
