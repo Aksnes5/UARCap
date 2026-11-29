@@ -123,15 +123,17 @@ class Runner:
         st = self.state["tasks"][tid]
         if st.get("status") in TERMINAL:
             return False
+        # Dependencies must be satisfied before an existing artifact can be
+        # accepted as the final artifact for this task.
+        for dep in t.get("depends_on", []):
+            if self.state["tasks"].get(dep, {}).get("status") != "COMPLETED":
+                return False
         if self.artifacts_ok(t):
             st["status"] = "COMPLETED"
             st["finished_utc"] = utcnow()
             st["note"] = "expected artifacts already exist"
             self.save()
             return False
-        for dep in t.get("depends_on", []):
-            if self.state["tasks"].get(dep, {}).get("status") != "COMPLETED":
-                return False
         if t.get("requires_gpu"):
             # Never start a second GPU job while another task or external process uses the GPU.
             for other, ost in self.state["tasks"].items():
