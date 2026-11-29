@@ -107,12 +107,16 @@ def main() -> int:
                      "status": "ABORTED_INCOMPLETE_FULL", "actions": actions})
         return 1
 
-    # Ensure the official-answer evaluator artifact exists.  This is CPU only.
+    # Let the runner's own CPU evaluator finish first; only run a fallback if the
+    # artifact is still absent after a bounded wait.
+    eval_deadline = time.time() + 600
+    while not EVAL.is_file() and time.time() < eval_deadline:
+        time.sleep(20)
     if not EVAL.is_file():
         rc, out = sh([PYTHON, EVAL_SCRIPT, "--manifest", MANIFEST, "--predictions", str(PRED),
                       "--out-dir", str(PRED.parent / "eval")], timeout=1800)
-        actions.append({"action": "run_eval", "rc": rc, "tail": out[-800:]})
-        log(f"EVAL rc={rc}")
+        actions.append({"action": "run_eval_fallback", "rc": rc, "tail": out[-800:]})
+        log(f"EVAL_FALLBACK rc={rc}")
     else:
         actions.append({"action": "eval_artifact_present"})
     if not EVAL.is_file():
