@@ -74,6 +74,12 @@ def main() -> int:
             end2 = len(draft)
         draft = draft[:idx] + new + draft[end2:]
 
+    if vl.get("conditions"):
+        draft = draft.replace(
+            "The Video-LLaMA option-text interface is technically valid in a 100-item pilot; the full run is reported only when its receipt is complete.",
+            f"The Video-LLaMA option-text interface is technically valid and the full 2,783-item run is complete: NEG − A0 is "
+            f"{vl.get('contrasts', {}).get('NEG_minus_A0', {}).get('mean_difference')} (Holm p="
+            f"{vl.get('contrasts', {}).get('NEG_minus_A0', {}).get('holm_adjusted_p')}).")
     draft = draft.replace(
         "10. **Second model pending.** The Video-LLaMA full result must be complete before any cross-architecture generalization.",
         ("10. **Second model.** The Video-LLaMA full option-text result is reported above; it is a second architecture on the same task, not a second independent dataset." if vl.get("conditions") else

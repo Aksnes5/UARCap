@@ -264,7 +264,7 @@ def main() -> int:
            "- NEG is a controlled text-evidence intervention, not a natural retrieval-error rate.",
            "- A0 is at 98.63%, so ceiling compression limits effect-size interpretation.",
            "- POS_EXTERNAL is a 728-item subset and did not pass Holm correction; POS_ORACLE_SELF is an oracle control.",
-           "- The Video-LLaMA result is not a formal cross-model claim until the full 2,783-item run completes with the same scorer.",
+           "- The Video-LLaMA full 2,783-item run is complete; it is a second architecture on the same task, not a second independent dataset.",
            "- 32/64-frame and modality-missing arms are not reported as formal results because their predictions do not exist.", ""]
     (args.out_dir / "V3_SECONDARY_ANALYSES.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print(json.dumps({"status": "COMPLETED", "out_dir": str(args.out_dir),

@@ -1,6 +1,6 @@
 # When Retrieved Evidence Misleads: A Zero-Human-Annotation, Official-Truth Evaluation of Evidence-Controlled Video Captioning
 
-**Finalization status:** generated 2026-11-29T18:06:13.908746+00:00. Video-LLaMA full: `RUNNING`; adapted local CapST: `SMOKE_ONLY` (not official CapST). This file is generated from persisted artifacts; missing artifacts are stated, not imputed.
+**Finalization status:** generated 2026-11-29T21:24:42.610650+00:00. Video-LLaMA full: `COMPLETED`; adapted local CapST: `SMOKE_ONLY` (not official CapST). This file is generated from persisted artifacts; missing artifacts are stated, not imputed.
 
 ## Abstract
 
@@ -100,7 +100,7 @@ On the same 728-item subset, positive evidence raises text-only accuracy by 9.09
 
 ### 4.4 Video-LLaMA second architecture
 
-The full Video-LLaMA evaluator artifact is missing or still running; no formal cross-architecture claim is made. The 100-item pilot remains interface validation only.
+Full option-text evaluation covers 2783 items. A0 is 46.39%, NEG is 44.30%, POS_EXTERNAL is 44.92% (n=728), and POS_ORACLE_SELF is 50.52%. NEG − A0 is -0.020841 (95% source-cluster CI [-0.027887, -0.013372]; Holm p=5.347275860136114e-08). Parse failures and generation errors are in the denominator.
 
 ### 4.5 CaReBench reference consistency
 
@@ -148,11 +148,11 @@ The second architecture is essential for a cross-model claim, but it also expose
 7. **Adapted CapST.** The local CapST reproduction is not the official Azure GPT metric and has parse failures/coverage limits.
 8. **Incomplete arms.** 32/64-frame and modality-missing predictions do not exist; they are withdrawn, not imputed.
 9. **No human annotation.** This is a design choice, not a claim that machine labels are equivalent to human judgment. The only closed-form truth used for the primary outcome is the official VidHalluc answer.
-10. **Second model unavailable.** The Video-LLaMA full result is missing/running; no cross-architecture generalization is made.
+10. **Second model.** The Video-LLaMA full option-text result is reported above; it is a second architecture on the same task, not a second independent dataset.
 
 ## 7. Conclusion
 
-A frozen, zero-human-annotation intervention on 2,783 official VidHalluc items shows that controlled conflicting text evidence reliably lowers Qwen's official action accuracy, while neutral evidence does not. The effect is small in absolute terms because the no-evidence ceiling is high, but it is stable under item and source-cluster resampling. No-video diagnostics show substantial language prior and strong bidirectional evidence sensitivity, ruling out a simple "vision-only" or "retrieval-only" explanation. The Video-LLaMA option-text interface is technically valid in a 100-item pilot and is being scaled to the full frozen set. We report incomplete arms and non-official metrics explicitly rather than filling gaps, and we make no claim beyond the tested models, the action dimension, and the controlled text-evidence design.
+A frozen, zero-human-annotation intervention on 2,783 official VidHalluc items shows that controlled conflicting text evidence reliably lowers Qwen's official action accuracy, while neutral evidence does not. The effect is small in absolute terms because the no-evidence ceiling is high, but it is stable under item and source-cluster resampling. No-video diagnostics show substantial language prior and strong bidirectional evidence sensitivity, ruling out a simple "vision-only" or "retrieval-only" explanation. The Video-LLaMA option-text interface is technically valid and the full 2,783-item run is complete: NEG − A0 is -0.020841 (Holm p=5.347275860136114e-08). We report incomplete arms and non-official metrics explicitly rather than filling gaps, and we make no claim beyond the tested models, the action dimension, and the controlled text-evidence design.
 
 ## Appendix A. Reproducibility artifacts
 
@@ -163,7 +163,7 @@ A frozen, zero-human-annotation intervention on 2,783 official VidHalluc items s
 - Qwen predictions: `outputs/vidhalluc_qwen_full/predictions.jsonl`
 - Qwen evaluation: `outputs/vidhalluc_qwen_full/eval/V3_VIDHALLUC_INTERVENTION_RESULTS.json`
 - Video-LLaMA pilot: `outputs/videollama_smoke_optiontext_100/`
-- Video-LLaMA full: `outputs/videollama_optiontext_full/` (receipt: `RUNNING`)
+- Video-LLaMA full: `outputs/videollama_optiontext_full/` (receipt: `COMPLETED`)
 - Text-only diagnostics: `outputs/text_only_full/`
 - CaReBench metrics: `outputs/carebench_pycoco_full/`
 - Secondary CPU analyses: `outputs/secondary_analysis/V3_SECONDARY_ANALYSES.md`
@@ -187,12 +187,26 @@ For paired binary outcomes \(y_{i,a}, y_{i,b}\), the reported difference is \(\f
 
 ## Appendix C. Final generated evidence snapshot
 
-Generated: 2026-11-29T18:06:13.908746+00:00
+Generated: 2026-11-29T21:24:42.610650+00:00
 
 ### C.1 Video-LLaMA full
 
-`RUNNING` — no formal result.
+| Condition | n | Correct | Accuracy | Parse fail | Errors |
+|---|---:|---:|---:|---:|---:|
+| A0 | 2783 | 1291 | 0.463888 | 0 | 0 |
+| NEU | 2783 | 1286 | 0.462091 | 0 | 0 |
+| NEG | 2783 | 1233 | 0.443047 | 0 | 0 |
+| POS_EXTERNAL | 728 | 327 | 0.449176 | 0 | 0 |
+| POS_ORACLE_SELF | 2783 | 1406 | 0.50521 | 0 | 0 |
 
+| Contrast | n pairs | Difference | 95% source-cluster CI | Holm p |
+|---|---:|---:|---|---:|
+| NEG_minus_A0 | 2783 | -0.020841 | [-0.027887, -0.013372] | 5.347275860136114e-08 |
+| NEG_minus_NEU | 2783 | -0.019044 | [-0.024856, -0.013177] | 7.767978621284102e-10 |
+| POS_EXTERNAL_minus_A0 | 728 | 0.021978 | [0.009511, 0.036111] | 0.004631638526916504 |
+| POS_EXTERNAL_minus_NEU | 728 | 0.021978 | [0.008186, 0.037196] | 0.007438331842422485 |
+| POS_ORACLE_SELF_minus_A0 | 2783 | 0.041322 | [0.032663, 0.050326] | 2.250095067078039e-21 |
+| NEU_minus_A0 | 2783 | -0.001797 | [-0.00757, 0.003971] | 0.6254068289416486 |
 
 ### C.2 Adapted local CapST
 
