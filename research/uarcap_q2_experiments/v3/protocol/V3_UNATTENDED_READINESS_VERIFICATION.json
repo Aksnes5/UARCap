@@ -1,6 +1,6 @@
 {
   "schema": "uarcap_q2_v3.unattended_readiness_verification.v1",
-  "utc": "2026-11-29T18:08:00+00:00",
+  "utc": "2026-11-29T21:40:00+00:00",
   "overall": "CONDITIONAL_RUNNING",
   "items": [
     {
@@ -136,10 +136,36 @@
     }
   ],
   "current": {
-    "full_rows": 3232,
+    "full_status": "COMPLETED",
+    "full_rows": 11860,
     "full_expected": 11860,
-    "full_status": "RUNNING",
-    "maintenance_next": "Mon 2026-11-30 02:23:10 CST 15min Mon 2026-11-30 01:53:10 CST 14min ago uarcap-v3-maintenance.timer uarcap-v3-maintenance.service"
+    "full_neg_minus_a0": -0.020841,
+    "full_holm_p": 5.347275860136114e-08,
+    "capst_status": "RUNNING_RETRY_AFTER_NVRTC_FIX",
+    "frame_pilots": {
+      "qwen32": "COMPLETED_100_ROWS_0_ERRORS",
+      "qwen64": "COMPLETED_40_ROWS_32_CONTEXT_ERRORS",
+      "videollama32": "FAILED_FIXED_16_FRAME_EMBEDDING",
+      "videollama64": "FAILED_FIXED_16_FRAME_EMBEDDING"
+    },
+    "postfull_status": "COMPLETED",
+    "capst_retry_service": "COMPLETED",
+    "maintenance_recurring_runs": [
+      "01:53",
+      "02:23",
+      "02:53",
+      "03:23",
+      "03:53",
+      "04:23",
+      "04:53",
+      "05:23"
+    ]
   },
-  "note": "All checks are against live local state at generation. 12-hour continuous operation is not yet elapsed; overall remains CONDITIONAL until the full chain and final artifacts exist."
+  "note": "All checks are against live local state at generation. The full Video-LLaMA run is complete; CapST retry and final deliverables are still running, so overall remains CONDITIONAL_RUNNING.",
+  "post_full_evidence": {
+    "full_receipt": "COMPLETED 11,860 rows, 0 errors, 0 parse failures",
+    "postfull_actions": "stopped runner, patched queue/state, added four frame pilots, restarted runner",
+    "capst_first_failure": "NVRTC builtins missing from systemd LD_LIBRARY_PATH; unit fixed; one-shot retry service reopened CapST",
+    "isolation": "frame pilot failures terminal; final report/paper have no dependencies; maintenance skips premature final composition while final tasks pending"
+  }
 }
