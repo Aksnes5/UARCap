@@ -202,6 +202,21 @@ def main() -> int:
                     t["status"] = "READY"
         else:
             queue["tasks"].append(e)
+    report_task = {
+        "id": "v3_final_report", "priority": 71, "requires_gpu": False, "status": "READY",
+        "cwd": "/home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3",
+        "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/compose_v3_final_report.py",
+        "expected": ["protocol/V3_FINAL_REPORT.md", "protocol/V3_FINAL_REPORT.json"],
+        "depends_on": [], "gate": "G6_CLAIMS_MAPPED", "timeout_sec": 600,
+        "note": "final machine-evidence report from all persisted artifacts; no imputation",
+    }
+    if "v3_final_report" in have:
+        for t in queue["tasks"]:
+            if t.get("id") == "v3_final_report":
+                t.update({k: v for k, v in report_task.items() if k != "status"})
+                t["status"] = "READY"
+    else:
+        queue["tasks"].append(report_task)
     jwrite(QUEUE, queue)
     actions.append({"action": "queue_patched", "path": str(QUEUE), "extra_tasks": [e["id"] for e in extras]})
 
@@ -218,6 +233,7 @@ def main() -> int:
         ("v3_frame64_qwen_pilot", "READY", "64-frame Qwen technical pilot; not formal"),
         ("v3_frame32_videollama_pilot", "READY", "32-frame Video-LLaMA technical pilot; not formal"),
         ("v3_frame64_videollama_pilot", "READY", "64-frame Video-LLaMA technical pilot; not formal"),
+        ("v3_final_report", "READY", "final machine-evidence report; not yet run"),
     ):
         tasks.setdefault(tid, {})["status"] = status
         tasks[tid]["note"] = note

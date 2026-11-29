@@ -198,7 +198,9 @@ def compose(root: Path) -> dict[str, Any]:
     # GO/NO-GO.  The final snapshot task is the act of composing this report, so it
     # is excluded from the completion predicate; otherwise a successful snapshot can
     # never certify itself complete.
-    substantive = [t for t in task_rows if t["id"] not in ("v3_final_snapshot", "v3_reports_and_go_no_go")]
+    substantive = [t for t in task_rows
+                   if t["id"] not in ("v3_final_snapshot", "v3_reports_and_go_no_go")
+                   and t.get("gate") != "TECHNICAL_PILOT_NOT_FORMAL"]
     complete = all(t["scheduler_status"] in ("COMPLETED", "SUPERSEDED") for t in substantive)
     status = "V3_ZERO_HUMAN_MACHINE_EXECUTION_COMPLETE" if complete else "V3_ZERO_HUMAN_FORMAL_EXECUTION_ACTIVE"
     write(protocol / "V3_ZERO_HUMAN_FINAL_GO_NO_GO.md", f"""# V3 zero-human final GO / NO-GO
