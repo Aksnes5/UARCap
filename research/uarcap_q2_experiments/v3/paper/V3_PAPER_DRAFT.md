@@ -135,6 +135,8 @@ The central result is deliberately narrow. Under a strong model at a 98.6% ceili
 
 The no-video diagnostics prevent a purely linguistic reading. Text-only accuracy is high (81.6%), so the task contains a substantial language/option prior. Yet adding negative evidence without video lowers accuracy to 58.0%, and positive evidence raises it to 90.7%. The video is therefore not decorative, and the evidence channel is causally active in both directions. The correct interpretation is a joint dependence on visual content, option structure, and evidence text, not "the model ignores video" or "the model blindly follows retrieval."
 
+The second architecture sharpens this. Video-LLaMA shows the same sign as Qwen under NEG (−2.08 points versus −0.86 points), but its A0 accuracy is only 46.39%, so its larger absolute change is not directly comparable. The consistency supports the direction of the effect across architectures; it does not establish a universal magnitude or a second independent dataset.
+
 The second architecture is essential for a cross-model claim, but it also exposes an interface problem. A caption generator cannot be scored by free-form letter generation; the failed 41/41 A-bias pilot demonstrates how easily a parser can manufacture a result. The option-text likelihood interface is a defensible alternative because it scores the same four texts without a letter prior. Even so, a second architecture on the same task is not a second independent dataset. We therefore limit generalization to the tested models and the official ACH action dimension.
 
 ## 6. Limitations
