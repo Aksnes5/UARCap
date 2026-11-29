@@ -305,7 +305,7 @@ def main(argv: list[str] | None = None) -> int:
                 pidx += 1
                 val, ok = nli_score(raw, "events" if kind.startswith("events") else "objects", expected, "precision" in kind)
                 if not ok:
-                    retry_prompts.append((SYSTEM, prompt + "\nReturn only valid JSON in the requested schema; no markdown, no explanation."))
+                    retry_prompts.append((SYSTEM, (prompt[1] if isinstance(prompt, tuple) else str(prompt)) + "\nReturn only valid JSON in the requested schema; no markdown, no explanation."))
                     retry_plan.append((r, kind, expected, ""))
                     val = None
             scores[(r["_caption_sha"], r["_ref_sha"])][kind] = val
