@@ -15,9 +15,11 @@
 | 01:53 timer | **PASS**: `01:53:10` start, `01:53:11` finish, exit 0; one runner, one GPU job, no recovery |
 | Next timer | `02:23:10` CST |
 | GPU owner | one fixed Video-LLaMA full process; 16,552 MiB resident |
-| Full progress at generation | 1,531 / 11,860 condition rows; 0 errors, 0 parse failures |
-| Projected full completion | approximately 05:30 CST at the observed rate |
-| Planned next | CPU official-answer evaluation; adapted local CapST with a hard 6 h cap; bounded 32/64-frame technical pilots; final snapshot |
+| Full progress | **COMPLETED**: 11,860 / 11,860 rows; 0 errors; 0 parse failures |
+| Full evaluator | COMPLETED: NEG−A0 −2.08 pp; source-cluster 95% CI [−2.79, −1.34]; Holm p = 5.35e−8 |
+| Adapted CapST | first engine attempt failed: missing `libnvrtc-builtins.so.13.0`; runner unit now has CUDA/NVRTC env; retry coordinator active after frame pilots |
+| Frame pilot | 32-frame Qwen running; remaining pilots queued |
+| Planned next | frame pilots; adapted CapST retry with 6 h cap; final snapshot; final report; final paper |
 
 ## What is running
 
