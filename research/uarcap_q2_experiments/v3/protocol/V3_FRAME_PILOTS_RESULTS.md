@@ -4,8 +4,8 @@
 
 | Pilot | Status | Rows | Errors | Evidence |
 |---|---|---:|---:|---|
-| Qwen 32-frame, 50 items × A0/NEG | COMPLETED | 100 | 0 | `outputs/frame32_qwen_pilot/run_receipt.json` |
-| Qwen 64-frame, 20 items × A0/NEG | COMPLETED | 40 | 32 | `outputs/frame64_qwen_pilot/run_receipt.json` |
+| Qwen 32-frame, 50 items × A0/NEG | COMPLETED | 100 | 0 | `outputs/frame32_qwen_pilot/run_receipt.json`; A0 50/50, NEG 49/50 (technical, not formal) |
+| Qwen 64-frame, 20 items × A0/NEG | COMPLETED | 40 | 32 | `outputs/frame64_qwen_pilot/run_receipt.json`; only 8 valid rows (A0 4/4, NEG 4/4) |
 | Video-LLaMA 32-frame, 50 items × A0/NEG | FAILED | 0 | 1 | log: `logs/v3_frame32_videollama_pilot.log` |
 | Video-LLaMA 64-frame, 20 items × A0/NEG | FAILED | 0 | 1 | log: `logs/v3_frame64_videollama_pilot.log` |
 

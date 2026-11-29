@@ -29,8 +29,14 @@ Implementation: `/home/bn/uarcap_q2_runtime/v3/services/v3_maintenance.py`
 
 ## Deterministic failures
 
-- CapST full: no automatic retry. It has a 6-hour runner timeout. If it fails, the
-  task remains `FAILED`; final snapshot/report/paper do not depend on it.
+- CapST full: the first engine attempt failed because the runner service lacked
+  `libnvrtc-builtins.so.13.0` in `LD_LIBRARY_PATH`. The runner unit now sets
+  `CUDA_HOME=/usr/local/cuda-12.4` and the frozen `nvidia/cu13/lib` path. A one-shot
+  `uarcap-v3-capst-retry.service` waits for the four frame pilots, reopens only the
+  adapted CapST task and final deliverables, and restarts the runner. It is a single
+  bounded recovery, not an infinite retry. The CapST task retains a 6-hour timeout.
+- If the adapted CapST fails after this one recovery, it remains `FAILED`; final
+  snapshot/report/paper do not depend on it.
 - 32/64-frame pilots: no automatic retry. Each has a 30-minute timeout. A failure is
   preserved as evidence; final snapshot/report/paper do not depend on them.
 - CPU evaluator/composer: no automatic GPU retry; deterministic errors are reported.
