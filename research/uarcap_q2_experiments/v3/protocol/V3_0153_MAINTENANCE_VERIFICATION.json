@@ -1,0 +1,40 @@
+{
+  "schema": "uarcap_q2_v3.maintenance_0153_verification.v1",
+  "verified_utc": "2026-11-29T18:08:00+00:00",
+  "unit_properties": {
+    "Result": "success",
+    "ExecMainStatus": "0"
+  },
+  "scheduled_trigger_local": "2026-11-30 01:53:10 CST",
+  "observed_run_local": "2026-11-30 01:53:10-11 CST",
+  "journal_lines": [
+    "2026-11-30T01:53:10+08:00 Starting uarcap-v3-maintenance.service",
+    "2026-11-30T01:53:11+08:00 Finished uarcap-v3-maintenance.service",
+    "2026-11-30T01:53:11+08:00 Consumed 3.114s CPU time"
+  ],
+  "maintenance_log_record": {
+    "utc": "2026-11-29T17:53:11.140895+00:00",
+    "runner_pids": [
+      3837253
+    ],
+    "runner_service": "active",
+    "heartbeat_age_sec": 0.393072,
+    "gpu": "16602, 0",
+    "gpu_compute_apps": "3840631, /media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/venv/bin/python, 16592 MiB",
+    "gpu_lock_holders": "3840631",
+    "task_counts": {
+      "COMPLETED": 11,
+      "FAILED": 1,
+      "READY": 1,
+      "SKIPPED": 1,
+      "RUNNING": 1,
+      "PENDING": 1
+    },
+    "external_gpu_job": true,
+    "recovery": [],
+    "compose_result": "{\n  \"status\": \"V3_ZERO_HUMAN_FORMAL_EXECUTION_ACTIVE\",\n  \"task_counts\": {\n    \"COMPLETED\": 11,\n    \"FAILED\": 1,\n    \"PENDING\": 1,\n    \"READY\": 1,\n    \"RUNNING\": 1,\n    \"SKIPPED\": 1\n  },\n  \"figures\": \"GENERATED_FROM_REAL_RESULTS\",\n  \"vidhalluc_items\": 2783,\n  \"pycoco_rows\": 19080,\n  \"videollama_items\": null,\n  \"text_diag\": true,\n  \"capst_status\": \"COMPLETED\",\n  \"capst_full_rows\": null,\n  \"secondary\": true\n}",
+    "human_annotations": 0,
+    "stop_requested": false
+  },
+  "note": "The 01:53 timer invocation actually ran and exited 0. A later manual maintenance run at 02:05 overwrote V3_LAST_MAINTENANCE.json, but the 17:53 UTC log record above is preserved in logs/v3_maintenance.log."
+}
