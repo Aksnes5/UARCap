@@ -1,0 +1,107 @@
+{
+  "schema": "uarcap_q2_v3_clean.legacy_invalidation_registry.v1",
+  "created_utc": "2026-11-30T12:10:00+00:00",
+  "preserved_handoff_branch": "antigravity/uarcap-q2-final-paper-handoff",
+  "preserved_handoff_commit_sha": "61d550a51a08032bec175fff07060b3fb9675332",
+  "preserved_v3_frozen_commit_sha": "b81d170f5a0b1626a075d8f617e8898e152f67c6",
+  "clean_branch": "antigravity/uarcap-v3-clean-reinference",
+  "policy": {
+    "delete_or_overwrite_legacy_predictions": false,
+    "mix_legacy_vidhalluc_into_clean_formal": false,
+    "new_human_annotations": 0,
+    "clean_server_output_root": "/home/bn/uarcap_q2_runtime/v3_clean",
+    "legacy_server_output_root_read_only": "/home/bn/uarcap_q2_runtime/v3"
+  },
+  "invalidated_experiments": [
+    {
+      "id": "v3_vidhalluc_qwen_full",
+      "legacy_path": "/home/bn/uarcap_q2_runtime/v3/outputs/vidhalluc_qwen_full",
+      "status": "INVALID_QUESTION_ANSWER_LEAKAGE",
+      "bugs": ["BUG-001"],
+      "withdrawn_numbers": [
+        "Qwen A0 = 98.63% (2,745/2,783)",
+        "Qwen NEG - A0 = -0.86 pp",
+        "Qwen NEG - NEU = -0.90 pp",
+        "Qwen POS_EXTERNAL - A0 = +0.55 pp"
+      ],
+      "allowed_use": "Historical engineering error documentation ONLY; strictly barred from formal paper evidence."
+    },
+    {
+      "id": "v3_text_only_full",
+      "legacy_path": "/home/bn/uarcap_q2_runtime/v3/outputs/text_only_full",
+      "status": "INVALID_QUESTION_ANSWER_LEAKAGE",
+      "bugs": ["BUG-001", "BUG-003"],
+      "withdrawn_numbers": [
+        "TEXT_ONLY = 81.57% (2,270/2,783)",
+        "EVIDENCE_ONLY_POS_EXTERNAL = 90.66% (+9.09 pp erroneous cross-denominator delta)",
+        "EVIDENCE_ONLY_NEG = 57.97% (-23.59 pp erroneous cross-denominator delta)"
+      ],
+      "allowed_use": "Historical engineering error documentation ONLY; strictly barred from formal paper evidence."
+    },
+    {
+      "id": "v3_videollama_optiontext_full",
+      "legacy_path": "/home/bn/uarcap_q2_runtime/v3/outputs/videollama_optiontext_full",
+      "status": "INVALID_QUESTION_ANSWER_LEAKAGE",
+      "bugs": ["BUG-001", "BUG-002"],
+      "withdrawn_numbers": [
+        "Video-LLaMA A0 = 46.39% (1,291/2,783)",
+        "Video-LLaMA NEG = 44.30% (-2.08 pp)",
+        "Video-LLaMA POS_EXTERNAL = 44.92% (+2.20 pp vs 728-subset A0)",
+        "Cross-model directional consistency claim based on leaked prompts"
+      ],
+      "allowed_use": "Historical engineering error documentation ONLY; strictly barred from formal paper evidence."
+    },
+    {
+      "id": "v3_frame32_and_frame64_qwen_pilots",
+      "legacy_path": "/home/bn/uarcap_q2_runtime/v3/outputs/frame32_qwen_pilot",
+      "status": "INVALID_QUESTION_ANSWER_LEAKAGE",
+      "bugs": ["BUG-001"],
+      "withdrawn_numbers": ["frame32/frame64 Qwen pilot accuracies on leaked manifest"],
+      "allowed_use": "Engineering VRAM / context-length technical limit documentation ONLY."
+    },
+    {
+      "id": "v3_legacy_vidhalluc_manifest",
+      "legacy_path": "/home/bn/uarcap_q2_runtime/v3/samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl",
+      "status": "INVALID_QUESTION_ANSWER_LEAKAGE",
+      "bugs": ["BUG-001"],
+      "allowed_use": "Read-only historical artifact and negative regression test fixture (must be rejected by clean leakage gate)."
+    }
+  ],
+  "downgraded_or_caveated_experiments": [
+    {
+      "id": "v3_capst_local_full",
+      "legacy_path": "/home/bn/uarcap_q2_runtime/v3/outputs/capst_local_full",
+      "status": "DOWNGRADED_TO_EXPLORATORY_NON_PRIMARY",
+      "bugs": ["BUG-005", "BUG-006"],
+      "reason": "Raw judge responses and extracted pred_events/pred_objects were not persisted; extraction parse failures and empty lists were silently assigned precision=1.0 across up to 3,652/6,360 (events_precision==1.0) and 3,205/6,360 (objects_precision==1.0) rows, making post-hoc bias bounds unidentifiable. Retained only as clearly labeled exploratory local-judge supplementary output; traditional CaReBench metrics serve as primary caption evidence."
+    },
+    {
+      "id": "legacy_val497_pre_decoder_repair",
+      "legacy_path": "reports/FINAL_NUMBERS_FOR_PAPER.md",
+      "status": "SUPERSEDED_PRE_DECODER_REPAIR_DO_NOT_CITE",
+      "bugs": ["HISTORICAL_VAL497_DECODER_BUG"],
+      "forbidden_numbers": [
+        "val497 FULL D7 = 50.05",
+        "val497 FULL D3 = 53.14",
+        "val497 Oracle3 = 55.18"
+      ],
+      "canonical_replacement": "submission_v0.8/UARCap_Manuscript_v0.8.md & reports/v07_final/FOLLOWUP_{A,B}_FORMAL_RESULTS.json (repaired val497 67.22-71.17; test2690 A0=69.81/A1=71.21/A7=68.27; Followup B B3=69.88/B7HQ=68.62/B7LQ=68.75)."
+    }
+  ],
+  "preserved_valid_experiments": [
+    "v0.8 MSR-VTT untouched2690 confirmatory & Followup A (n=2,690, 2,004 sources)",
+    "v0.8 MSR-VTT Followup B fixed-visual text-extension (n=2,618, 1,969 sources)",
+    "v0.8 MSVD670 frozen benchmark (n=670)",
+    "v0.8 VideoUFO six-scale scaling grid (repaired val497 ONLY) & Fixed-DF Oracle",
+    "V2/V3 CaReBench 600-video 5-arm captions (6,000 rows + 360 length-controlled rows), evaluated with BUG-004 corrected R-Short & R-Full traditional metrics",
+    "V2 CaReBench visual near-duplicate perceptual-hash screening (600 queries + 2,622 clips, 4,200 pairs; scoped strictly as hash screen, not proof of zero contamination)",
+    "V2 Gemma-3-27B & Llama-3.3-70B 196-item controlled text NLI stress test (scoped strictly to controlled text sanity check)"
+  ],
+  "missing_handoff_assets": [
+    {
+      "file": "paper_handoff/01_RAW_CONVERSATIONS/c357_redacted.tar.gz",
+      "status": "MISSING_FROM_HANDOFF_COMMIT_61d550a5",
+      "policy": "Documented transparently; encrypted c357_full.tar.gz.enc left untouched; zero key search or decryption attempted; does not block code repair."
+    }
+  ]
+}

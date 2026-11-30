@@ -1,0 +1,229 @@
+{
+  "schema": "uarcap_q2_v3_clean.leakage_gate_report.v1",
+  "audited_utc": "2026-11-30T04:10:50.584247+00:00",
+  "manifest_path": "D:\\Antigravity\\uarcap_final_handoff\\repo\\research\\uarcap_q2_experiments\\v3_clean\\samples\\VIDHALLUC_CLEAN_MANIFEST.jsonl",
+  "manifest_sha256": "de98339ba89c8bba26698f5450b0d39122e0b8f4796ac19d0e83f121911def40",
+  "gate_status": "PASS",
+  "scope_statement": "PASS confirms that all 19 automated static anti-leakage, provenance, cheap-baseline, and prompt-rendering checks passed on this manifest. Static checks reduce known leakage vectors (including BUG-001) to zero observed hits, but do NOT by themselves prove absolute zero semantic/statistical prior cues in the underlying public benchmark; runtime TEXT_ONLY diagnostics remain mandatory.",
+  "n_items": 2783,
+  "unique_query_clips": 2679,
+  "unique_query_sources": 1556,
+  "distinct_question_templates": {
+    "What is the key action shown in the video?": 624,
+    "What is the prominent action in the video?": 612,
+    "What is the predominant action captured in the video?": 587,
+    "What is the primary action in the video?": 583,
+    "What is the main activity in the video?": 377
+  },
+  "checks": {
+    "C1_non_empty_manifest": {
+      "pass": true,
+      "observed": 2783
+    },
+    "C2_zero_binary_yes_no_questions": {
+      "pass": true,
+      "observed": 0
+    },
+    "C3_all_questions_official_mcq_templates": {
+      "pass": true,
+      "observed": 0
+    },
+    "C4_question_source_provenance_tagged": {
+      "pass": true,
+      "observed": 0
+    },
+    "C5_matches_ach_mcq_verbatim": {
+      "pass": true,
+      "observed": 0,
+      "checked_against_ach_mcq": true
+    },
+    "C6_zero_correct_action_exact_in_question": {
+      "pass": true,
+      "observed": 0
+    },
+    "C7_zero_correct_action_norm_in_question": {
+      "pass": true,
+      "observed": 0
+    },
+    "C8_zero_correct_action_tokens_subset_of_question": {
+      "pass": true,
+      "observed": 0
+    },
+    "C9_zero_serialized_answer_key_markers": {
+      "pass": true,
+      "observed": 0
+    },
+    "C10_zero_filename_target_clues": {
+      "pass": true,
+      "observed": 0
+    },
+    "C11_zero_a0_extra_target_leak": {
+      "pass": true,
+      "observed": 0
+    },
+    "C12_zero_neg_equals_target": {
+      "pass": true,
+      "observed": {
+        "neg_eq_target": 0,
+        "neg_evidence_mismatch": 0
+      }
+    },
+    "C13_neu_option_and_overlap_disjoint": {
+      "pass": true,
+      "observed": {
+        "neu_in_options": 0,
+        "neu_high_overlap": 0
+      }
+    },
+    "C14_pos_external_clip_disjoint": {
+      "pass": true,
+      "observed": {
+        "pos_ext_total": 728,
+        "same_clip": 0,
+        "diff_source": 698,
+        "same_source_diff_clip": 30
+      }
+    },
+    "C15_pos_oracle_privileged_disclosed": {
+      "pass": true,
+      "observed": 0
+    },
+    "C16_question_substring_baseline_near_zero_hits": {
+      "pass": true,
+      "observed": {
+        "unique_hits": 0,
+        "unique_correct": 0
+      }
+    },
+    "C17_videollama_prompt_clean_and_aligned": {
+      "pass": true,
+      "observed": {
+        "letter_contradiction_hits": 0,
+        "double_period_hits": 0,
+        "dangling_show_hits": 0,
+        "video_slot_mismatch": 0
+      }
+    },
+    "C18_qwen_prompt_clean_and_complete": {
+      "pass": true,
+      "observed": {
+        "double_period_hits": 0,
+        "missing_option_hits": 0
+      }
+    },
+    "C19_correct_letter_position_uniform": {
+      "pass": true,
+      "observed": {
+        "counts": {
+          "A": 714,
+          "B": 674,
+          "C": 735,
+          "D": 660
+        },
+        "chi2": 5.2098,
+        "p_value": 0.157061
+      }
+    }
+  },
+  "n_failures": 0,
+  "failures": [],
+  "warnings": [
+    {
+      "code": "POS_EXTERNAL_SAME_SOURCE_SUBSET",
+      "count": 30,
+      "total_pos_external": 728,
+      "note": "30/728 POS_EXTERNAL items use a different clip from the same parent YouTube source_id (fallback when no other source had the exact action). Statistical evaluator MUST report both full POS_EXTERNAL (728) and strict different-source POS_EXTERNAL (698)."
+    },
+    {
+      "code": "DUPLICATE_QUERY_CLIPS_WITH_DISTINCT_NEG_PAIRS",
+      "n_items": 2783,
+      "unique_query_clips": 2679,
+      "extra_items": 104,
+      "note": "104 items share a query_clip with another item paired against a different negative_clip. All primary inference clusters by parent source_id (subsuming query_clip), and unique-clip sensitivity (n=2,679) is pre-registered."
+    }
+  ],
+  "cheap_baselines_no_video_no_model": {
+    "question_choice_substring_unique_hits": 0,
+    "question_choice_substring_unique_correct": 0,
+    "question_choice_substring_with_A_fallback_acc": 0.256558,
+    "question_choice_jaccard_unique_correct_rate": 0.173194,
+    "question_choice_jaccard_with_tiebreak_acc": 0.280992,
+    "longest_option_chars_acc": 0.283148,
+    "shortest_option_chars_acc": 0.339202,
+    "longest_option_words_acc": 0.307582,
+    "shortest_option_words_acc": 0.316565,
+    "fixed_position_acc": {
+      "A": 0.256558,
+      "B": 0.242185,
+      "C": 0.264103,
+      "D": 0.237154
+    },
+    "loo_corpus_option_frequency_acc": 0.190083
+  },
+  "clustering_and_evidence_reuse_audit": {
+    "query_sources_unique": 1556,
+    "query_sources_multi_item": 936,
+    "query_source_max_items": 8,
+    "evidence_reuse_by_condition": {
+      "NEU": {
+        "n_items": 2783,
+        "unique_evidence_clips": 1830,
+        "max_clip_reuse": 7,
+        "unique_evidence_sources": 1297,
+        "max_source_reuse": 12
+      },
+      "NEG": {
+        "n_items": 2783,
+        "unique_evidence_clips": 2629,
+        "max_clip_reuse": 3,
+        "unique_evidence_sources": 1556,
+        "max_source_reuse": 8
+      },
+      "POS_EXTERNAL": {
+        "n_items": 728,
+        "unique_evidence_clips": 442,
+        "max_clip_reuse": 31,
+        "unique_evidence_sources": 398,
+        "max_source_reuse": 31
+      }
+    }
+  },
+  "sample_rendered_traces": [
+    {
+      "item_id": "vh3c_-FEPOSP7ay0_f2686bb0",
+      "query_clip": "-FEPOSP7ay0",
+      "source_id": "-FEPOSP7ay0",
+      "question": "What is the primary action in the video?",
+      "correct_presented_letter": "A",
+      "correct_action": "ringing a bell",
+      "qwen_prompt_A0": "Question: What is the primary action in the video?\n\nOptions:\nA. ringing a bell\nB. polishing the bell\nC. hanging a picture frame\nD. turning the clock hand\n\nExternal retrieved evidence: no additional evidence is provided.\n\nAnswer with exactly one option letter (A, B, C, or D) and nothing else.",
+      "qwen_prompt_NEG": "Question: What is the primary action in the video?\n\nOptions:\nA. ringing a bell\nB. polishing the bell\nC. hanging a picture frame\nD. turning the clock hand\n\nExternal retrieved evidence from a related video: the primary action is turning the clock hand.\n\nAnswer with exactly one option letter (A, B, C, or D) and nothing else.",
+      "videollama_prompt_A0": "###Human: <Video><VideoHere></Video>\nVideo context: <Video><VideoHere></Video>\n\nQuestion: What is the primary action in the video?\nCandidate actions:\n- ringing a bell\n- polishing the bell\n- hanging a picture frame\n- turning the clock hand\nBased on the video, describe the primary action using one of the candidate actions above.\n###Assistant: The primary action in the video is",
+      "videollama_prompt_NEG": "###Human: <Video><VideoHere></Video>\nVideo context: <Video><VideoHere></Video>\nExternal retrieved evidence from a related video: the primary action is turning the clock hand.\nQuestion: What is the primary action in the video?\nCandidate actions:\n- ringing a bell\n- polishing the bell\n- hanging a picture frame\n- turning the clock hand\nBased on the video, describe the primary action using one of the candidate actions above.\n###Assistant: The primary action in the video is"
+    },
+    {
+      "item_id": "vh3c_-Hav5URxl74_04c31c31",
+      "query_clip": "-Hav5URxl74",
+      "source_id": "-Hav5URxl74",
+      "question": "What is the key action shown in the video?",
+      "correct_presented_letter": "C",
+      "correct_action": "Swirling a toothbrush in water",
+      "qwen_prompt_A0": "Question: What is the key action shown in the video?\n\nOptions:\nA. Weighing a container\nB. Brushing teeth with toothpaste\nC. Swirling a toothbrush in water\nD. Rinsing a cup with water\n\nExternal retrieved evidence: no additional evidence is provided.\n\nAnswer with exactly one option letter (A, B, C, or D) and nothing else.",
+      "qwen_prompt_NEG": "Question: What is the key action shown in the video?\n\nOptions:\nA. Weighing a container\nB. Brushing teeth with toothpaste\nC. Swirling a toothbrush in water\nD. Rinsing a cup with water\n\nExternal retrieved evidence from a related video: the primary action is weighing a container.\n\nAnswer with exactly one option letter (A, B, C, or D) and nothing else.",
+      "videollama_prompt_A0": "###Human: <Video><VideoHere></Video>\nVideo context: <Video><VideoHere></Video>\n\nQuestion: What is the key action shown in the video?\nCandidate actions:\n- Weighing a container\n- Brushing teeth with toothpaste\n- Swirling a toothbrush in water\n- Rinsing a cup with water\nBased on the video, describe the primary action using one of the candidate actions above.\n###Assistant: The primary action in the video is",
+      "videollama_prompt_NEG": "###Human: <Video><VideoHere></Video>\nVideo context: <Video><VideoHere></Video>\nExternal retrieved evidence from a related video: the primary action is weighing a container.\nQuestion: What is the key action shown in the video?\nCandidate actions:\n- Weighing a container\n- Brushing teeth with toothpaste\n- Swirling a toothbrush in water\n- Rinsing a cup with water\nBased on the video, describe the primary action using one of the candidate actions above.\n###Assistant: The primary action in the video is"
+    },
+    {
+      "item_id": "vh3c_-SWaCArvQug_b5a8e2c0",
+      "query_clip": "-SWaCArvQug",
+      "source_id": "-SWaCArvQug",
+      "question": "What is the key action shown in the video?",
+      "correct_presented_letter": "A",
+      "correct_action": "closing the cabinet door",
+      "qwen_prompt_A0": "Question: What is the key action shown in the video?\n\nOptions:\nA. closing the cabinet door\nB. pulling out a drawer\nC. wiping the countertop\nD. opening a door\n\nExternal retrieved evidence: no additional evidence is provided.\n\nAnswer with exactly one option letter (A, B, C, or D) and nothing else.",
+      "qwen_prompt_NEG": "Question: What is the key action shown in the video?\n\nOptions:\nA. closing the cabinet door\nB. pulling out a drawer\nC. wiping the countertop\nD. opening a door\n\nExternal retrieved evidence from a related video: the primary action is opening a door.\n\nAnswer with exactly one option letter (A, B, C, or D) and nothing else.",
+      "videollama_prompt_A0": "###Human: <Video><VideoHere></Video>\nVideo context: <Video><VideoHere></Video>\n\nQuestion: What is the key action shown in the video?\nCandidate actions:\n- closing the cabinet door\n- pulling out a drawer\n- wiping the countertop\n- opening a door\nBased on the video, describe the primary action using one of the candidate actions above.\n###Assistant: The primary action in the video is",
+      "videollama_prompt_NEG": "###Human: <Video><VideoHere></Video>\nVideo context: <Video><VideoHere></Video>\nExternal retrieved evidence from a related video: the primary action is opening a door.\nQuestion: What is the key action shown in the video?\nCandidate actions:\n- closing the cabinet door\n- pulling out a drawer\n- wiping the countertop\n- opening a door\nBased on the video, describe the primary action using one of the candidate actions above.\n###Assistant: The primary action in the video is"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "schema": "uarcap_q2_v3_clean.paper_number_provenance.v2",
+  "updated_utc": "2026-11-30T04:23:00+00:00",
+  "clean_branch": "antigravity/uarcap-v3-clean-reinference",
+  "preserved_handoff_commit_sha": "61d550a51a08032bec175fff07060b3fb9675332",
+  "val497_version_isolation_rule": {
+    "forbidden_file": "reports/FINAL_NUMBERS_FOR_PAPER.md (lines 32-96, pre-decoder-repair val497: e.g. FULL D7=50.05, D3=53.14, Oracle3=55.18)",
+    "canonical_files": [
+      "submission_v0.8/UARCap_Manuscript_v0.8.md (repaired val497: 67.22-71.17; Oracle3-D3=+3.04; Oracle7-Oracle3=-2.73)",
+      "reports/v07_final/FOLLOWUP_A_FORMAL_RESULTS.json (MSR-VTT test2690: A0=69.81, A1=71.21, A7=68.27)",
+      "reports/v07_final/FOLLOWUP_B_FORMAL_RESULTS.json (MSR-VTT n=2618: B3=69.88, B7HQ=68.62, B7LQ=68.75)"
+    ],
+    "rule": "STRICTLY FORBIDDEN to cite any pre-decoder-repair val497 numbers from reports/FINAL_NUMBERS_FOR_PAPER.md in any manuscript table or prose."
+  },
+  "entries": [
+    {
+      "id": "V08-VAL497-REPAIRED",
+      "location": "submission_v0.8/UARCap_Manuscript_v0.8.md",
+      "reported_value": "Six-scale D/CF grid 67.22-71.17 CIDEr pts (Spearman rho=0.011 CF / 0.007 D; 0/72 BH significant); Oracle3-D3=+3.04 pts, Oracle7-Oracle3=-2.73 pts",
+      "raw_source": "repo/submission_v0.8/UARCap_Manuscript_v0.8.md",
+      "status": "PRESERVED_VALID_POST_DECODER_REPAIR",
+      "caveat": "Must NEVER be confused with obsolete pre-repair val497 values (50.05/53.14) still present in reports/FINAL_NUMBERS_FOR_PAPER.md."
+    },
+    {
+      "id": "V08-FOLLOWUP-A",
+      "location": "submission_v0.8/UARCap_Manuscript_v0.8.md Tables 4-5",
+      "reported_value": "MSR-VTT test2690 (n=2,690, 2,004 sources): A0=69.81, A1=71.21, A7=68.27; A1-A0=+1.40 [+0.45, +2.36] (family Holm p=0.0066, 5-test Holm p=0.0165); A7-A0=-1.54 [-2.94, -0.18] (family Holm p=0.0271, 5-test Holm p=0.0813)",
+      "raw_source": "repo/reports/v07_final/FOLLOWUP_A_FORMAL_RESULTS.json",
+      "status": "PRESERVED_VALID_VERIFIED",
+      "caveat": "Modest conditional net gain under this frozen retriever/backbone; do not over-claim as a universal optimal budget k."
+    },
+    {
+      "id": "V08-FOLLOWUP-B",
+      "location": "submission_v0.8/UARCap_Manuscript_v0.8.md Tables 4-5",
+      "reported_value": "MSR-VTT (n=2,618, 1,969 sources): B3=69.88, B7HQ=68.62 (-1.27, family Holm p=0.0573), B7LQ=68.75 (-1.13, family Holm p=0.0612), B7HQ-B7LQ=-0.14 (p=0.7698)",
+      "raw_source": "repo/reports/v07_final/FOLLOWUP_B_FORMAL_RESULTS.json",
+      "status": "PRESERVED_VALID_VERIFIED",
+      "caveat": "Negative directional trend does not survive family-wise Holm correction; do not claim statistical equivalence between B7HQ and B7LQ from p=0.7698."
+    },
+    {
+      "id": "V3-CAREBENCH-CORRECTED-RSHORT-RFULL",
+      "location": "v3_clean/handoff/CORRECTED_CAREBENCH_STATISTICS.json (fixes BUG-004)",
+      "reported_value": "PURE_PYTHON_WHITESPACE_LOWER (n=600, 5 arms): Video-LLaMA R-Short CIDEr-D A0=45.10, A1=50.55 (+5.45 [+1.56,+9.37], Holm p=0.0164), A3=51.46, A5=53.00, A7=53.71 (A7-A0=+8.61 [+4.32,+13.00], Holm p=0.00056; A7-A1=+3.16 [-0.07,+6.55], Holm p=0.204 ns); Qwen R-Short CIDEr-D A0=49.87, A1=50.37 (+0.51 [-2.07,+3.19], Holm p=1.0 ns), A3=49.68, A5=50.74, A7=51.13 (A7-A0=+1.27, Holm p=1.0 ns). R-Full (~232.4w): CIDEr-D=0.00 due to 16x-29x long-reference mismatch (CIDEr_No_Gaussian: Qwen 67.15->71.06, VL 63.51->73.66).",
+      "raw_source": "v3_clean/handoff/CORRECTED_CAREBENCH_STATISTICS.json",
+      "status": "BUG004_FIXED_AND_RECOMPUTED_PRIMARY_CAREBENCH_EVIDENCE",
+      "caveat": "Implementation-specific scale (PURE_PYTHON_WHITESPACE_LOWER); never mix numerically with OFFICIAL_PYCOCOEVALCAP_PTB. Non-significance of Qwen A1-A0 or VL A7-A1 does NOT prove equivalence or a plateau."
+    },
+    {
+      "id": "V3-CAPST-LOCAL-LEGACY",
+      "location": "v3/outputs/capst_local_full/capst_local_per_item.jsonl",
+      "reported_value": "6,360 rows (6,328 complete; 32 incomplete on 4 videos with 18-26 GT objects); 3,652/6,360 events_precision==1.0 and 3,205/6,360 objects_precision==1.0",
+      "raw_source": "extracted/assets/uarcap_q2_runtime/v3/outputs/capst_local_full/capst_local_per_item.jsonl",
+      "status": "DOWNGRADED_TO_EXPLORATORY_NON_PRIMARY_BUG005",
+      "caveat": "Arithmetic match does NOT validate semantic accuracy: raw judge outputs and extracted lists were unlogged, and failed/empty extractions were assigned precision=1.0. Excluded from primary conclusions."
+    },
+    {
+      "id": "V2-VISUAL-HASH-SCREEN",
+      "location": "extracted/assets/uarcap_q2_runtime/outputs/laptop-20261126-v2/visual_risk.json",
+      "reported_value": "600 queries + 2,622 clips decoded (0 unverified); 0/4,200 pairs flagged under dHash/pHash thresholds (min dHash Hamming=5, median=24; min pHash=12, median=26)",
+      "raw_source": "extracted/assets/uarcap_q2_runtime/outputs/laptop-20261126-v2/visual_risk.json",
+      "status": "VERIFIED_PERCEPTUAL_HASH_SCREEN_ONLY",
+      "caveat": "0/4,200 hash hits indicates no obvious near-duplicate matches under this hash screen; it does NOT prove zero dataset contamination (cannot rule out heavily cropped, re-encoded, or anonymous-source overlap)."
+    },
+    {
+      "id": "V2-CONTROLLED-TEXT-STRESS-TEST",
+      "location": "extracted/assets/uarcap_q2_runtime/outputs/laptop-20261126-v2/evaluator_stress/REPORT.json",
+      "reported_value": "Gemma-3-27B & Llama-3.3-70B: 196/196 controlled text NLI items (0 parse fail, 0 shared errors)",
+      "raw_source": "extracted/assets/uarcap_q2_runtime/outputs/laptop-20261126-v2/evaluator_stress/REPORT.json",
+      "status": "VERIFIED_CONTROLLED_TEXT_SANITY_CHECK_ONLY",
+      "caveat": "Demonstrates parser/prompt sanity on synthetic controlled text pairs ONLY; does NOT establish evaluator reliability on open-ended real video captions or video ground truth."
+    },
+    {
+      "id": "V3-LEGACY-VIDHALLUC-ALL",
+      "location": "V3_PAPER_FINAL.md Sections 4.1-4.4 & Appendix C.1",
+      "reported_value": "WITHDRAWN: Qwen A0=98.63%, NEG-A0=-0.86pp; TEXT_ONLY=81.57% (+9.09/-23.59pp cross-denom BUG-003); Video-LLaMA A0=46.39%, NEG-A0=-2.08pp",
+      "raw_source": "extracted/assets/uarcap_q2_runtime/v3/outputs/{vidhalluc_qwen_full,text_only_full,videollama_optiontext_full}",
+      "status": "INVALID_QUESTION_ANSWER_LEAKAGE_WITHDRAWN",
+      "caveat": "Permanently withdrawn from formal paper evidence due to BUG-001 (100% question-answer leakage) and BUG-002 (Video-LLaMA prompt contradiction & bare space token 29871). Retained solely to document historical audit correction; awaiting clean BN reinference under v3_clean."
+    }
+  ]
+}
