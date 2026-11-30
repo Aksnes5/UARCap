@@ -1,0 +1,593 @@
+{
+  "schema": "uarcap_q2_v3.final_experiment_matrix.v1",
+  "utc": "2026-11-30T00:45:46.225554+00:00",
+  "version": "V3.0",
+  "evidence_scope": "zero-new-human-annotation",
+  "v2_base_sha": "1f70fdb83c8ccb3e3deb7e346a52b415e7e407ca",
+  "v3_code_sha": "7830f9529451d77cc9e98675477d77ba83677ca3",
+  "human_annotations_added": 0,
+  "tasks": [
+    {
+      "id": "v3_audit_official_ground_truth",
+      "priority": 5,
+      "requires_gpu": false,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "protocol/OFFICIAL_GROUND_TRUTH_AUDIT.md",
+          "exists": true,
+          "bytes": 5501,
+          "sha256": "1d6a3ee3ff947c9deaa33dfcea8aa8c19f7214815bf2a0a54bb0a13727c0b08a"
+        },
+        {
+          "path": "protocol/OFFICIAL_GROUND_TRUTH_FIELD_MAP.json",
+          "exists": true,
+          "bytes": 11114,
+          "sha256": "eea1a5452aa45c86782b2609fd63d3c944e0b2cbbc366bd86578b5b0502c222f"
+        }
+      ],
+      "gate": "G1_OFFICIAL_TRUTH_AUDITED",
+      "depends_on": [],
+      "note": null,
+      "exit_code": null
+    },
+    {
+      "id": "v3_build_vidhalluc_manifest",
+      "priority": 6,
+      "requires_gpu": false,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl",
+          "exists": true,
+          "bytes": 6366237,
+          "sha256": "82c230ad6c25a6a172c11d1fd1ec4b404a048ed3b1746fba5e51e06320bce94b"
+        },
+        {
+          "path": "samples/V3_VIDHALLUC_SAMPLE_FLOW.json",
+          "exists": true,
+          "bytes": 5240,
+          "sha256": "0d6e33e25a92e5f3a3412d1f1dc95326add48bdb7a73a97c5e42fd302b1b8f62"
+        }
+      ],
+      "gate": "G2_SAMPLE_FROZEN",
+      "depends_on": [],
+      "note": null,
+      "exit_code": null
+    },
+    {
+      "id": "v3_carebench_pycoco_smoke",
+      "priority": 10,
+      "requires_gpu": false,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "outputs/smoke_carebench_pycoco/carebench_pycoco_summary.json",
+          "exists": true,
+          "bytes": 5012,
+          "sha256": "6b76912c17c4a4bd6e154787d7ed6f30b28e986197a5c76d709f91342ee4df40"
+        }
+      ],
+      "gate": "G3_SMOKE_PASS",
+      "depends_on": [],
+      "note": null,
+      "exit_code": null
+    },
+    {
+      "id": "v3_carebench_pycoco_full",
+      "priority": 20,
+      "requires_gpu": false,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "outputs/carebench_pycoco_full/carebench_pycoco_summary.json",
+          "exists": true,
+          "bytes": 21385,
+          "sha256": "d4f8c8407fb73ad8b7c1baac0fd3d1324b0ce9425f22b30982e5a104760996ea"
+        },
+        {
+          "path": "outputs/carebench_pycoco_full/carebench_pycoco_per_item.jsonl",
+          "exists": true,
+          "bytes": 12269506,
+          "sha256": "b754b532ed896dfa2935ca821a70071a8633886ef81b905f84da8d6e4e4251be"
+        }
+      ],
+      "gate": "G4_FORMAL_ARTIFACTS",
+      "depends_on": [
+        "v3_carebench_pycoco_smoke"
+      ],
+      "note": null,
+      "exit_code": 0
+    },
+    {
+      "id": "v3_capst_local_smoke",
+      "priority": 30,
+      "requires_gpu": true,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "outputs/smoke_capst_local/CAPST_LOCAL_SUMMARY.json",
+          "exists": true,
+          "bytes": 1843,
+          "sha256": "1fa79b8a3ee0c75cbcfd660f12d54018a11431ea1e618ebe319ee99ce1b8a5f0"
+        }
+      ],
+      "gate": "G3_SMOKE_PASS",
+      "depends_on": [],
+      "note": "adapted smoke; parse failures preserved",
+      "exit_code": 1
+    },
+    {
+      "id": "v3_capst_local_full",
+      "priority": 65,
+      "requires_gpu": true,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "outputs/capst_local_full/CAPST_LOCAL_SUMMARY.json",
+          "exists": true,
+          "bytes": 6820,
+          "sha256": "97253f56af856a32acf2b23045216b887ea41de0890c37d3f2d15e9fa4236c02"
+        },
+        {
+          "path": "outputs/capst_local_full/capst_local_per_item.jsonl",
+          "exists": true,
+          "bytes": 3914059,
+          "sha256": "c47170c5c2ee954c7be0d75aec914bd3d7e67ac73c800889e2ccfcb6ca2ee6a6"
+        }
+      ],
+      "gate": "G4_FORMAL_ARTIFACTS",
+      "depends_on": [
+        "v3_capst_local_smoke"
+      ],
+      "note": "retry after fixing CapST retry-prompt tuple bug; adapted metric only",
+      "exit_code": 0
+    },
+    {
+      "id": "v3_vidhalluc_qwen_smoke",
+      "priority": 12,
+      "requires_gpu": true,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "outputs/smoke_vidhalluc_qwen/predictions.jsonl",
+          "exists": true,
+          "bytes": 16742,
+          "sha256": "64803ad03500899d2f5d6d6c459f3a61e3201d6efe4d238a8a6e82e6fe8c81bb"
+        }
+      ],
+      "gate": "G3_SMOKE_PASS",
+      "depends_on": [],
+      "note": null,
+      "exit_code": null
+    },
+    {
+      "id": "v3_vidhalluc_qwen_full",
+      "priority": 15,
+      "requires_gpu": true,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "outputs/vidhalluc_qwen_full/predictions.jsonl",
+          "exists": true,
+          "bytes": 17404905,
+          "sha256": "81b44acc4fd25fea4fd2a85e9b8e98177342dbee3ffaaa8661dc5e5bc18de481"
+        },
+        {
+          "path": "outputs/vidhalluc_qwen_full/run_receipt.json",
+          "exists": true,
+          "bytes": 950,
+          "sha256": "269d6374fe7e576200df0428a6bc69713ee9184628a01bbb14017f7f12f8ba65"
+        }
+      ],
+      "gate": "G4_FORMAL_ARTIFACTS",
+      "depends_on": [
+        "v3_vidhalluc_qwen_smoke"
+      ],
+      "note": "external process finished; artifacts present",
+      "exit_code": null
+    },
+    {
+      "id": "v3_vidhalluc_eval",
+      "priority": 50,
+      "requires_gpu": false,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "outputs/vidhalluc_qwen_full/eval/V3_VIDHALLUC_INTERVENTION_RESULTS.json",
+          "exists": true,
+          "bytes": 7014,
+          "sha256": "7214347dffbdd54229efc1af22a5c4526c10b4d4b002971a3a3dfe819e6bf23a"
+        }
+      ],
+      "gate": "G5_STATS_COMPUTED",
+      "depends_on": [
+        "v3_vidhalluc_qwen_full"
+      ],
+      "note": null,
+      "exit_code": 0
+    },
+    {
+      "id": "v3_reports_and_go_no_go",
+      "priority": 90,
+      "requires_gpu": false,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "protocol/V3_FINAL_EXPERIMENT_MATRIX.json",
+          "exists": true,
+          "bytes": 18638,
+          "sha256": "65759a4692f77561a221d75c64ad385f35a33117b6f4a59d0abc169f15ecba1b"
+        },
+        {
+          "path": "protocol/V3_ZERO_HUMAN_FINAL_GO_NO_GO.md",
+          "exists": true,
+          "bytes": 1107,
+          "sha256": "3f87e552306b9cc59ae082b1696ad1159ccef49a22b248520513c41af9f0e7c4"
+        }
+      ],
+      "gate": "G6_CLAIMS_MAPPED",
+      "depends_on": [
+        "v3_vidhalluc_eval",
+        "v3_carebench_pycoco_full"
+      ],
+      "note": "composer implemented and run; real snapshot generated",
+      "exit_code": null
+    },
+    {
+      "id": "v3_text_only_diagnostics",
+      "priority": 35,
+      "requires_gpu": true,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "outputs/text_only_full/summary.json",
+          "exists": true,
+          "bytes": 931,
+          "sha256": "89f1a4f3a169971e57c4585b85099030ecb52ff56d622d03d69bacfada6304f6"
+        },
+        {
+          "path": "outputs/text_only_full/run_receipt.json",
+          "exists": true,
+          "bytes": 905,
+          "sha256": "f5f1bed6707419cc920a0a990ffc51331b61151e461f43d480d1d892fd9b4737"
+        }
+      ],
+      "gate": "G5_STATS_COMPUTED",
+      "depends_on": [],
+      "note": "expected artifacts already exist",
+      "exit_code": null
+    },
+    {
+      "id": "v3_second_model_videollama",
+      "priority": 55,
+      "requires_gpu": true,
+      "scheduler_status": "SKIPPED",
+      "expected_artifacts": [],
+      "gate": "G4_FORMAL_ARTIFACTS",
+      "depends_on": [],
+      "note": "superseded by option-text interface",
+      "exit_code": null
+    },
+    {
+      "id": "v3_videollama_optiontext_smoke",
+      "priority": 50,
+      "requires_gpu": true,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "outputs/videollama_smoke_optiontext_100/predictions.jsonl",
+          "exists": true,
+          "bytes": 1138296,
+          "sha256": "4f4fa47d61fd3f102ec96586aca0ba6f36d98b90c60f8772e3fa2f05f3f363b7"
+        },
+        {
+          "path": "outputs/videollama_smoke_optiontext_100/run_receipt.json",
+          "exists": true,
+          "bytes": 1400,
+          "sha256": "173171f9078236b71de1209d8f79b0bf2343fd77a55016bd6602d5b61c6d4f3e"
+        }
+      ],
+      "gate": "G3_SMOKE_PASS",
+      "depends_on": [],
+      "note": "fixed option-text pilot; 423 rows",
+      "exit_code": null
+    },
+    {
+      "id": "v3_videollama_optiontext_full",
+      "priority": 60,
+      "requires_gpu": true,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "outputs/videollama_optiontext_full/predictions.jsonl",
+          "exists": true,
+          "bytes": 31720738,
+          "sha256": "2d75a0ccdf3c91c90535a358b2c8eac16af029c2eee981010a45bbc9fe8f4aff"
+        },
+        {
+          "path": "outputs/videollama_optiontext_full/run_receipt.json",
+          "exists": true,
+          "bytes": 1408,
+          "sha256": "2c0913f3d00d4d19ecbc5fdf02eb899ddd8508f0b775d3e2d544a6f79288513a"
+        }
+      ],
+      "gate": "G4_FORMAL_ARTIFACTS",
+      "depends_on": [
+        "v3_videollama_optiontext_smoke"
+      ],
+      "note": "full fixed run; 11860 rows",
+      "exit_code": 0
+    },
+    {
+      "id": "v3_videollama_eval",
+      "priority": 61,
+      "requires_gpu": false,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "outputs/videollama_optiontext_full/eval/V3_VIDHALLUC_INTERVENTION_RESULTS.json",
+          "exists": true,
+          "bytes": 7215,
+          "sha256": "6f53d123bb24e084c95ff0896e5e1b72676da9de2f016370b3a04d2c1adf5757"
+        }
+      ],
+      "gate": "G5_STATS_COMPUTED",
+      "depends_on": [
+        "v3_videollama_optiontext_full"
+      ],
+      "note": "CPU evaluator completed",
+      "exit_code": 0
+    },
+    {
+      "id": "v3_final_snapshot",
+      "priority": 70,
+      "requires_gpu": false,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "protocol/V3_FINAL_EXPERIMENT_MATRIX.json",
+          "exists": true,
+          "bytes": 18638,
+          "sha256": "65759a4692f77561a221d75c64ad385f35a33117b6f4a59d0abc169f15ecba1b"
+        },
+        {
+          "path": "protocol/V3_ZERO_HUMAN_FINAL_GO_NO_GO.md",
+          "exists": true,
+          "bytes": 1107,
+          "sha256": "3f87e552306b9cc59ae082b1696ad1159ccef49a22b248520513c41af9f0e7c4"
+        }
+      ],
+      "gate": "G6_CLAIMS_MAPPED",
+      "depends_on": [
+        "v3_videollama_eval",
+        "v3_carebench_pycoco_full",
+        "v3_vidhalluc_eval",
+        "v3_text_only_diagnostics"
+      ],
+      "note": "reopened after CapST retry-prompt fix",
+      "exit_code": 0
+    },
+    {
+      "id": "v3_final_report",
+      "priority": 71,
+      "requires_gpu": false,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "protocol/V3_FINAL_REPORT.md",
+          "exists": true,
+          "bytes": 7787,
+          "sha256": "ec5797003c03a7b2695160cb27fc56fc211fe6b932f609ebf654a6298df299a3"
+        },
+        {
+          "path": "protocol/V3_FINAL_REPORT.json",
+          "exists": true,
+          "bytes": 4857,
+          "sha256": "f5aad967b97cbbafa40a82cc29254972e3f6a171a6b616337a47df44ed58a0ed"
+        }
+      ],
+      "gate": "G6_CLAIMS_MAPPED",
+      "depends_on": [],
+      "note": "reopened after CapST retry-prompt fix",
+      "exit_code": 0
+    },
+    {
+      "id": "v3_final_paper",
+      "priority": 72,
+      "requires_gpu": false,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "paper/V3_PAPER_FINAL.md",
+          "exists": true,
+          "bytes": 25003,
+          "sha256": "de851082e4228d672bbb2936d00f6837cc6ea20a98a03efae1971671f3a07b34"
+        },
+        {
+          "path": "paper/V3_PAPER_FINAL.json",
+          "exists": true,
+          "bytes": 2416,
+          "sha256": "14a94fe72d08af24d87c45e954a007d4a99487210b767a1fafa1f372de353804"
+        }
+      ],
+      "gate": "G6_CLAIMS_MAPPED",
+      "depends_on": [],
+      "note": "reopened after CapST retry-prompt fix",
+      "exit_code": 0
+    },
+    {
+      "id": "v3_frame32_qwen_pilot",
+      "priority": 66,
+      "requires_gpu": true,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "outputs/frame32_qwen_pilot/predictions.jsonl",
+          "exists": true,
+          "bytes": 155014,
+          "sha256": "33c67e82cfe06694d8c5876c6fd23d1ea4c05022cbdb3da3a97986c2508efa65"
+        },
+        {
+          "path": "outputs/frame32_qwen_pilot/run_receipt.json",
+          "exists": true,
+          "bytes": 883,
+          "sha256": "e8b364b0c8c46375bea6541558511dab9b0a727f538c7b7e229868bfaa59202c"
+        }
+      ],
+      "gate": "TECHNICAL_PILOT_NOT_FORMAL",
+      "depends_on": [],
+      "note": "32-frame Qwen technical pilot; not formal",
+      "exit_code": 0
+    },
+    {
+      "id": "v3_frame64_qwen_pilot",
+      "priority": 67,
+      "requires_gpu": true,
+      "scheduler_status": "COMPLETED",
+      "expected_artifacts": [
+        {
+          "path": "outputs/frame64_qwen_pilot/predictions.jsonl",
+          "exists": true,
+          "bytes": 31770,
+          "sha256": "a8bb23d21fb792096f8ca33e96c94111799bcda8d74a3e054c5d2c8607fe5a97"
+        },
+        {
+          "path": "outputs/frame64_qwen_pilot/run_receipt.json",
+          "exists": true,
+          "bytes": 881,
+          "sha256": "1f71974055ed271ce34c6f5d09edd1529df7cb024749a855626aff5b2b4dcbef"
+        }
+      ],
+      "gate": "TECHNICAL_PILOT_NOT_FORMAL",
+      "depends_on": [],
+      "note": "64-frame Qwen technical pilot; not formal",
+      "exit_code": 0
+    },
+    {
+      "id": "v3_frame32_videollama_pilot",
+      "priority": 68,
+      "requires_gpu": true,
+      "scheduler_status": "FAILED",
+      "expected_artifacts": [
+        {
+          "path": "outputs/frame32_videollama_pilot/predictions.jsonl",
+          "exists": false,
+          "bytes": null,
+          "sha256": null
+        },
+        {
+          "path": "outputs/frame32_videollama_pilot/run_receipt.json",
+          "exists": false,
+          "bytes": null,
+          "sha256": null
+        }
+      ],
+      "gate": "TECHNICAL_PILOT_NOT_FORMAL",
+      "depends_on": [],
+      "note": "exit=1; artifacts_ok=False",
+      "exit_code": 1
+    },
+    {
+      "id": "v3_frame64_videollama_pilot",
+      "priority": 69,
+      "requires_gpu": true,
+      "scheduler_status": "FAILED",
+      "expected_artifacts": [
+        {
+          "path": "outputs/frame64_videollama_pilot/predictions.jsonl",
+          "exists": false,
+          "bytes": null,
+          "sha256": null
+        },
+        {
+          "path": "outputs/frame64_videollama_pilot/run_receipt.json",
+          "exists": false,
+          "bytes": null,
+          "sha256": null
+        }
+      ],
+      "gate": "TECHNICAL_PILOT_NOT_FORMAL",
+      "depends_on": [],
+      "note": "exit=1; artifacts_ok=False",
+      "exit_code": 1
+    }
+  ],
+  "task_counts": {
+    "COMPLETED": 19,
+    "FAILED": 2,
+    "SKIPPED": 1
+  },
+  "v2_migration_dispositions": {
+    "COMPLETED_EXPLORATORY": 31,
+    "REQUIRES_CODE_FIX": 34,
+    "SUPERSEDED_BY_V3_PROTOCOL": 40,
+    "COMPLETED_REUSABLE": 54,
+    "READY_TO_RUN": 16
+  },
+  "gates": {
+    "schema": "uarcap_q2_v3.automated_scientific_gates.v1",
+    "human_signature_required": false,
+    "gates": [
+      {
+        "id": "G1_OFFICIAL_TRUTH_AUDITED",
+        "status": "PASS",
+        "check": "OFFICIAL_GROUND_TRUTH_AUDIT.md + field map exist; every truth claim names its official source"
+      },
+      {
+        "id": "G2_SAMPLE_FROZEN",
+        "status": "PASS",
+        "check": "manifest SHA-256 frozen before V3 model output; V2-used clips excluded"
+      },
+      {
+        "id": "G3_SMOKE_PASS",
+        "status": "PASS",
+        "check": "CaReBench pycocoevalcap smoke, SPICE smoke, VidHalluc Qwen smoke with 0 parse failures"
+      },
+      {
+        "id": "G4_FORMAL_ARTIFACTS",
+        "status": "PENDING",
+        "check": "expected row/denominator counts met; failures and missingness reported"
+      },
+      {
+        "id": "G5_STATS_COMPUTED",
+        "status": "PENDING",
+        "check": "paired bootstrap, cluster bootstrap, McNemar/Holm, transition matrices"
+      },
+      {
+        "id": "G6_CLAIMS_MAPPED",
+        "status": "PENDING",
+        "check": "each manuscript claim points to an artifact and evidence grade"
+      },
+      {
+        "id": "G7_NO_HUMAN_WAIT",
+        "status": "PASS",
+        "check": "V3 queue has no WAITING_HUMAN_* status"
+      },
+      {
+        "id": "G8_VERSION_PINNED",
+        "status": "PENDING",
+        "check": "V2 SHA and V3 code SHA recorded; predictions trace to code SHA"
+      },
+      {
+        "id": "G9_TRANSPARENCY",
+        "status": "PENDING",
+        "check": "unresolved/parse-fail/missing samples reported with bounds"
+      },
+      {
+        "id": "G10_GPU_RELEASED",
+        "status": "PENDING",
+        "check": "GPU idle after final task; lock released"
+      }
+    ]
+  },
+  "artifacts": {
+    "vidhalluc_qwen_eval": "/home/bn/uarcap_q2_runtime/v3/outputs/vidhalluc_qwen_full/eval/V3_VIDHALLUC_INTERVENTION_RESULTS.json",
+    "vidhalluc_videollama_eval": "/home/bn/uarcap_q2_runtime/v3/outputs/videollama_optiontext_full/eval/V3_VIDHALLUC_INTERVENTION_RESULTS.json",
+    "carebench_pycoco": "/home/bn/uarcap_q2_runtime/v3/outputs/carebench_pycoco_full/carebench_pycoco_summary.json",
+    "capst_local_smoke": "/home/bn/uarcap_q2_runtime/v3/outputs/smoke_capst_local/CAPST_LOCAL_SUMMARY.json",
+    "capst_local_full": "/home/bn/uarcap_q2_runtime/v3/outputs/capst_local_full/CAPST_LOCAL_SUMMARY.json",
+    "secondary_analyses": "/home/bn/uarcap_q2_runtime/v3/outputs/secondary_analysis/V3_SECONDARY_ANALYSES.json",
+    "text_only_summary": "/home/bn/uarcap_q2_runtime/v3/outputs/text_only_full/summary.json"
+  }
+}

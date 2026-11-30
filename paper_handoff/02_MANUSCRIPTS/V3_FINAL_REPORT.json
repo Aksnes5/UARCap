@@ -1,0 +1,159 @@
+{
+  "schema": "uarcap_q2_v3.final_report.v1",
+  "utc": "2026-11-30T00:45:09.024619+00:00",
+  "human_annotations": 0,
+  "qwen_items": 2783,
+  "videollama_items": 2783,
+  "capst_rows": 6360,
+  "capst_parse_fail": 8,
+  "frame_pilots": {
+    "frame32_qwen_pilot": {
+      "schema": "uarcap_q2_v3.vidhalluc_mcq_run.v1",
+      "status": "COMPLETED",
+      "started_utc": "2026-11-29T21:25:14.660182+00:00",
+      "model_id": "Qwen/Qwen3.8-27B-FP8",
+      "model_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Jnh_rag/models/Qwen3.8-27B-FP8",
+      "manifest": "/home/bn/uarcap_q2_runtime/v3/samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl",
+      "manifest_sha256": "6fc98e92cfcdceded85d11b45b31a537b4c6130c761b11d47f86a1f5c5df56ca",
+      "conditions": [
+        "A0",
+        "NEG"
+      ],
+      "num_frames": 32,
+      "n_items": 50,
+      "n_tasks_total": 100,
+      "n_tasks_already_done": 0,
+      "n_clips": 50,
+      "dry_run": false,
+      "n_rows_written": 100,
+      "n_parse_fail": 0,
+      "n_error": 0,
+      "peak_vram_mib": 43098,
+      "elapsed_sec": 315.6,
+      "current_group": 6,
+      "n_groups": 7,
+      "updated_utc": "2026-11-29T21:30:31.539421+00:00",
+      "finished_utc": "2026-11-29T21:30:33.804808+00:00"
+    },
+    "frame64_qwen_pilot": {
+      "schema": "uarcap_q2_v3.vidhalluc_mcq_run.v1",
+      "status": "COMPLETED",
+      "started_utc": "2026-11-29T21:30:39.720201+00:00",
+      "model_id": "Qwen/Qwen3.8-27B-FP8",
+      "model_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Jnh_rag/models/Qwen3.8-27B-FP8",
+      "manifest": "/home/bn/uarcap_q2_runtime/v3/samples/V3_VIDHALLUC_INTERVENTION_MANIFEST.jsonl",
+      "manifest_sha256": "acfd467f12052e8b360248d49b0117b6d38fc17198b57845f693e31be112bad0",
+      "conditions": [
+        "A0",
+        "NEG"
+      ],
+      "num_frames": 64,
+      "n_items": 20,
+      "n_tasks_total": 40,
+      "n_tasks_already_done": 0,
+      "n_clips": 20,
+      "dry_run": false,
+      "n_rows_written": 40,
+      "n_parse_fail": 0,
+      "n_error": 32,
+      "peak_vram_mib": 44582,
+      "elapsed_sec": 94.7,
+      "current_group": 2,
+      "n_groups": 3,
+      "updated_utc": "2026-11-29T21:32:15.851832+00:00",
+      "finished_utc": "2026-11-29T21:32:18.035969+00:00"
+    },
+    "frame32_videollama_pilot": {},
+    "frame64_videollama_pilot": {}
+  },
+  "task_statuses": {
+    "v3_audit_official_ground_truth": {
+      "status": "COMPLETED",
+      "note": null
+    },
+    "v3_build_vidhalluc_manifest": {
+      "status": "COMPLETED",
+      "note": null
+    },
+    "v3_capst_local_full": {
+      "status": "COMPLETED",
+      "note": "retry after fixing CapST retry-prompt tuple bug; adapted metric only"
+    },
+    "v3_capst_local_smoke": {
+      "status": "COMPLETED",
+      "note": "adapted smoke; parse failures preserved"
+    },
+    "v3_carebench_pycoco_full": {
+      "status": "COMPLETED",
+      "note": null
+    },
+    "v3_carebench_pycoco_smoke": {
+      "status": "COMPLETED",
+      "note": null
+    },
+    "v3_final_paper": {
+      "status": "COMPLETED",
+      "note": "reopened after CapST retry-prompt fix"
+    },
+    "v3_final_report": {
+      "status": "COMPLETED",
+      "note": "reopened after CapST retry-prompt fix"
+    },
+    "v3_final_snapshot": {
+      "status": "COMPLETED",
+      "note": "reopened after CapST retry-prompt fix"
+    },
+    "v3_frame32_qwen_pilot": {
+      "status": "COMPLETED",
+      "note": "32-frame Qwen technical pilot; not formal"
+    },
+    "v3_frame32_videollama_pilot": {
+      "status": "FAILED",
+      "note": "exit=1; artifacts_ok=False"
+    },
+    "v3_frame64_qwen_pilot": {
+      "status": "COMPLETED",
+      "note": "64-frame Qwen technical pilot; not formal"
+    },
+    "v3_frame64_videollama_pilot": {
+      "status": "FAILED",
+      "note": "exit=1; artifacts_ok=False"
+    },
+    "v3_reports_and_go_no_go": {
+      "status": "COMPLETED",
+      "note": "composer implemented and run; real snapshot generated"
+    },
+    "v3_second_model_videollama": {
+      "status": "SKIPPED",
+      "note": "superseded by option-text interface"
+    },
+    "v3_text_only_diagnostics": {
+      "status": "COMPLETED",
+      "note": "expected artifacts already exist"
+    },
+    "v3_videollama_eval": {
+      "status": "COMPLETED",
+      "note": "CPU evaluator completed"
+    },
+    "v3_videollama_optiontext_full": {
+      "status": "COMPLETED",
+      "note": "full fixed run; 11860 rows"
+    },
+    "v3_videollama_optiontext_smoke": {
+      "status": "COMPLETED",
+      "note": "fixed option-text pilot; 423 rows"
+    },
+    "v3_vidhalluc_eval": {
+      "status": "COMPLETED",
+      "note": null
+    },
+    "v3_vidhalluc_qwen_full": {
+      "status": "COMPLETED",
+      "note": "external process finished; artifacts present"
+    },
+    "v3_vidhalluc_qwen_smoke": {
+      "status": "COMPLETED",
+      "note": null
+    }
+  }
+}

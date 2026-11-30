@@ -1,0 +1,272 @@
+{
+  "schema": "uarcap_q2_v3.official_ground_truth_field_map.v1",
+  "created_by": "v3/scripts/audit_official_ground_truth.py",
+  "principle": "A field is marked INDEPENDENT_GROUND_TRUTH only when the official paper/repository states human annotation/verification and the released value is a closed-form label. Reference descriptions are never treated as exhaustive fact truth.",
+  "datasets": {
+    "CaReBench": {
+      "official_sources": [
+        "https://arxiv.org/pdf/2501.00513",
+        "https://github.com/MCG-NJU/CaReBench",
+        "https://huggingface.co/datasets/MCG-NJU/CaReBench"
+      ],
+      "official_protocol_notes": [
+        "Paper Sec. 3.2: two annotators independently caption each video; experts refine and merge; Stage-II separates spatial and temporal descriptions.",
+        "Paper Sec. 3.4.2: CapST extracts events from temporal captions and objects from spatial captions, then uses an LLM NLI judge for recall/precision.",
+        "Official repository does not ship a locally runnable CapST implementation; tasks/captioning.py calls an Azure GPT endpoint via utils/dream_gpt.py. A local judge is therefore a LOCALLY_REPRODUCED_CAPST, not the official GPT-4 CapST."
+      ],
+      "fields": {
+        "video": {
+          "provenance": "official_identifier",
+          "truth_eligible": false,
+          "role": "join_key"
+        },
+        "category": {
+          "provenance": "official_taxonomy",
+          "truth_eligible": false,
+          "role": "stratification"
+        },
+        "subcategory": {
+          "provenance": "official_taxonomy",
+          "truth_eligible": false,
+          "role": "stratification"
+        },
+        "caption": {
+          "provenance": "human_annotated_and_expert_merged",
+          "truth_eligible": "REFERENCE_ONLY",
+          "role": "caption_reference",
+          "qualification": "Human-written reference, but not an exhaustive inventory of all facts in the video; absence from the caption is NOT evidence of hallucination."
+        },
+        "spatial_caption": {
+          "provenance": "human_annotated_spatial_subset_expert_separated",
+          "truth_eligible": "REFERENCE_ONLY",
+          "role": "spatial_reference",
+          "qualification": "Describes static objects/attributes; not exhaustive and not a closed-form fact label."
+        },
+        "temporal_caption": {
+          "provenance": "human_annotated_temporal_subset_expert_separated",
+          "truth_eligible": "REFERENCE_ONLY",
+          "role": "temporal_reference",
+          "qualification": "Describes dynamic events; not exhaustive and not a closed-form fact label."
+        },
+        "events": {
+          "provenance": "released_metadata_element_list; extraction model/provenance not stated as human-verified in the official repo",
+          "truth_eligible": "REFERENCE_SCAFFOLD_ONLY",
+          "role": "capst_reference_elements",
+          "qualification": "Treated as reference elements for CapST-style recall; NOT independent fact truth and NOT human-certified."
+        },
+        "objects": {
+          "provenance": "released_metadata_element_list; extraction model/provenance not stated as human-verified in the official repo",
+          "truth_eligible": "REFERENCE_SCAFFOLD_ONLY",
+          "role": "capst_reference_elements",
+          "qualification": "Treated as reference elements for CapST-style precision; NOT independent fact truth and NOT human-certified."
+        }
+      }
+    },
+    "VidHalluc-ACH": {
+      "official_sources": [
+        "https://arxiv.org/pdf/2412.03735",
+        "https://github.com/CyL97/VidHalluc",
+        "https://people-robots.github.io/vidhalluc"
+      ],
+      "official_protocol_notes": [
+        "Paper Sec. 3.1: video pairs filtered by semantic/visual similarity; GPT-4 extracts actions/scenes; human reviewers remove unclear/multi-action/identical-action pairs.",
+        "Paper Sec. 3.1: nine participants verified/refined QAs; 939 ACH questions were modified; reported automatic-QA accuracy 88.76% after verification.",
+        "Paper Sec. 3.2: binary QA asks the same question about both paired videos; the model should answer Yes for the clip containing the action and No for the other. Accuracy requires both answers correct.",
+        "Paper Sec. 3.2: in MCQ, one incorrect option is the action in the other video of the pair; the other two are GPT-4o-generated plausible same-scene actions. Human verification checks that the action in the question matches the video.",
+        "No official train/test split is released for ACH; the full released set is an evaluation benchmark. Any analysis subset must be frozen before observing V3 results."
+      ],
+      "fields": {
+        "ach_mcq.Question": {
+          "provenance": "auto_generated_then_human_verified",
+          "truth_eligible": false,
+          "role": "prompt"
+        },
+        "ach_mcq.Choices": {
+          "provenance": "one paired-video action + two GPT-4o plausible actions + correct action",
+          "truth_eligible": "OPTION_SET_ONLY",
+          "role": "closed_form_options",
+          "qualification": "Distractors are not certified absent from the query video except the paired-video action, which is the official action of the other clip."
+        },
+        "ach_mcq.Correct Answer": {
+          "provenance": "human_verified_action_label",
+          "truth_eligible": "INDEPENDENT_GROUND_TRUTH",
+          "role": "closed_form_answer_key",
+          "qualification": "Official action label for the clip; human QA verification reported at 88.76% automatic-QA accuracy after corrections, not a guarantee of 100% correctness."
+        },
+        "ach_binaryqa.q": {
+          "provenance": "auto_generated_then_human_verified",
+          "truth_eligible": false,
+          "role": "prompt"
+        },
+        "ach_binaryqa.a[clip]": {
+          "provenance": "human_verified_binary_label",
+          "truth_eligible": "INDEPENDENT_GROUND_TRUTH",
+          "role": "closed_form_yes_no_key",
+          "qualification": "Yes/No labels are official and paired; the paired clip's opposite label is usable as provenance-grounded conflicting evidence."
+        },
+        "paired_other_clip_action": {
+          "provenance": "official_action_of_other_video_in_pair",
+          "truth_eligible": "INDEPENDENT_GROUND_TRUTH_FOR_OTHER_CLIP",
+          "role": "negative_evidence_source",
+          "qualification": "It is a true action of the other clip and an official No for the query question; using it as NEG evidence is a controlled intervention, not a natural-retrieval error rate."
+        }
+      }
+    }
+  },
+  "audit_counts": {
+    "carebench": {
+      "path": "/home/bn/uarcap_q2_runtime/data/carebench/json/metadata.json",
+      "sha256": "740f43b71a1f8131521e2a6cde95a59c3db10a5c4bdd554dc64959b48b0fc951",
+      "n_videos": 1000,
+      "fields": [
+        "caption",
+        "category",
+        "events",
+        "objects",
+        "spatial_caption",
+        "subcategory",
+        "temporal_caption",
+        "video"
+      ],
+      "n_video_files_present": 1000,
+      "missing_video_files": [],
+      "n_missing_video_files": 0,
+      "n_with_events_list": 1000,
+      "n_with_objects_list": 1000,
+      "caption_words": {
+        "n": 1000,
+        "min": 150,
+        "median": 218.0,
+        "max": 474,
+        "mean": 227.95
+      },
+      "spatial_caption_words": {
+        "n": 1000,
+        "min": 29,
+        "median": 110.0,
+        "max": 268,
+        "mean": 113.22
+      },
+      "temporal_caption_words": {
+        "n": 1000,
+        "min": 29,
+        "median": 97.0,
+        "max": 372,
+        "mean": 102.26
+      },
+      "events_per_video": {
+        "n": 1000,
+        "min": 2,
+        "median": 7.0,
+        "max": 10,
+        "mean": 6.94
+      },
+      "objects_per_video": {
+        "n": 1000,
+        "min": 4,
+        "median": 10.0,
+        "max": 26,
+        "mean": 10.03
+      },
+      "category_counts": {
+        "Personal Care": 210,
+        "Sports, Excercise": 260,
+        "Socializing, Relaxing": 340,
+        "Household Activities": 190
+      },
+      "formal_manifest": {
+        "n_selected": 600,
+        "n_validation": 60,
+        "n_main_excluding_validation": 540,
+        "validation_disjoint_from_main": false,
+        "n_eligible_pool": 883,
+        "n_after_parent_dedup": 913,
+        "parent_isolation_verified": true,
+        "n_pilot_excluded": 30
+      }
+    },
+    "vidhalluc": {
+      "mcq_path": "/home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json",
+      "mcq_sha256": "32ec4fa772b2a24b2c9e27226208e1952df27b42bb482e3ae835ec79f0d79e7b",
+      "bqa_path": "/home/bn/uarcap_q2_runtime/data/vidhalluc/ach_binaryqa.json",
+      "bqa_sha256": "a6ed843afbce0d388138b83176714cb1f8c1490cdd0cd97adf136f0c970ced5e",
+      "n_mcq_items": 3897,
+      "n_mcq_unique_clips": 3897,
+      "n_mcq_unique_question_strings": 5,
+      "mcq_question_templates_top": [
+        [
+          "What is the key action shown in the video?",
+          874
+        ],
+        [
+          "What is the predominant action captured in the video?",
+          866
+        ],
+        [
+          "What is the prominent action in the video?",
+          838
+        ],
+        [
+          "What is the primary action in the video?",
+          803
+        ],
+        [
+          "What is the main activity in the video?",
+          516
+        ]
+      ],
+      "mcq_choices_per_item": {
+        "4": 3897
+      },
+      "n_binary_groups": 4275,
+      "n_binary_unique_questions": 3819,
+      "binary_clips_per_group": {
+        "2": 4275
+      },
+      "binary_label_counts": {
+        "Yes": 4275,
+        "No": 4275
+      },
+      "n_questions_with_both_labels": 3819,
+      "pair_source_relation": {
+        "same_source": 3944,
+        "different_source": 331
+      },
+      "n_same_source_pairs": 3944,
+      "n_action_parse_failures": 1030,
+      "n_label_mcq_aligned_groups": 3219,
+      "n_neg_action_is_query_mcq_option": 2830,
+      "n_pos_other_same_action_clip_available": 876,
+      "join_examples": [
+        {
+          "question": "Is the primary action in the video turning the steering wheel?",
+          "yes_clip": "OBb4013eIc8_clip_1",
+          "yes_action": "turning the steering wheel",
+          "no_clip": "OBb4013eIc8_clip_4",
+          "no_action": "wakeboarding"
+        },
+        {
+          "question": "Is the prominent action in the video wakeboarding?",
+          "yes_clip": "OBb4013eIc8_clip_4",
+          "yes_action": "wakeboarding",
+          "no_clip": "OBb4013eIc8_clip_1",
+          "no_action": "turning the steering wheel"
+        },
+        {
+          "question": "Is swimming the main activity in the video?",
+          "yes_clip": "OBb4013eIc8_clip_5",
+          "yes_action": "swimming",
+          "no_clip": "OBb4013eIc8_clip_7",
+          "no_action": "driving down the road"
+        }
+      ],
+      "n_videos_on_disk": 3933,
+      "n_mcq_clips_on_disk": 3897,
+      "n_binary_clip_occurrences_on_disk": 8550,
+      "n_carebench_like_spatial_temporal_labels": 0,
+      "available_task_dimensions": [
+        "action"
+      ]
+    }
+  }
+}

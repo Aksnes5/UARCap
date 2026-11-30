@@ -1,0 +1,183 @@
+{
+  "schema": "uarcap_q2_v3.unattended_readiness_verification.v1",
+  "utc": "2026-11-30T00:46:00+00:00",
+  "overall": "COMPLETE_BEFORE_12H_NO_LEGAL_GPU_WORK",
+  "items": [
+    {
+      "item": 1,
+      "name": "01:53 maintenance actual execution",
+      "status": "PASS",
+      "evidence": {
+        "journal": [
+          "2026-11-30T01:53:10+08:00 Starting uarcap-v3-maintenance.service",
+          "2026-11-30T01:53:11+08:00 Finished uarcap-v3-maintenance.service",
+          "2026-11-30T01:53:11+08:00 Consumed 3.114s CPU time"
+        ],
+        "unit": {
+          "Result": "success",
+          "ExecMainStatus": "0"
+        },
+        "log_record_utc": "2026-11-29T17:53:11.140895+00:00",
+        "runner_pids": [
+          3837253
+        ],
+        "gpu": "16602, 0",
+        "recovery": []
+      }
+    },
+    {
+      "item": 2,
+      "name": "local automatic trigger of eval/CapST/pilots/final/report",
+      "status": "PASS_CONFIGURED",
+      "evidence": {
+        "runner_pid": "3837253",
+        "runner_ppid": "1839",
+        "postfull_pid": "3922705",
+        "postfull_ppid": "1839",
+        "postfull_state": "ERROR:Command 'systemctl --user is-active uarcap-v3-postfull.service' returned non-zero exit status 3.",
+        "final_report_task": {
+          "id": "v3_final_report",
+          "priority": 71,
+          "requires_gpu": false,
+          "status": "READY",
+          "cwd": "/home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3",
+          "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/compose_v3_final_report.py",
+          "expected": [
+            "protocol/V3_FINAL_REPORT.md",
+            "protocol/V3_FINAL_REPORT.json"
+          ],
+          "depends_on": [],
+          "gate": "G6_CLAIMS_MAPPED",
+          "timeout_sec": 600,
+          "note": "final machine-evidence report from all persisted artifacts; no imputation"
+        },
+        "final_paper_task": {
+          "id": "v3_final_paper",
+          "priority": 72,
+          "requires_gpu": false,
+          "status": "READY",
+          "cwd": "/home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3",
+          "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/compose_v3_paper.py",
+          "expected": [
+            "paper/V3_PAPER_FINAL.md",
+            "paper/V3_PAPER_FINAL.json"
+          ],
+          "depends_on": [],
+          "gate": "G6_CLAIMS_MAPPED",
+          "timeout_sec": 600,
+          "note": "final paper generated from authored draft plus real artifacts; missing results stated"
+        }
+      }
+    },
+    {
+      "item": 3,
+      "name": "bounded retry with backoff",
+      "status": "PASS_IMPLEMENTED",
+      "evidence": {
+        "max_retries": 3,
+        "base_backoff_sec": 1800,
+        "formula": "1800 * 2^retry_count",
+        "policy": "protocol/V3_RETRY_AND_ISOLATION_POLICY.md"
+      }
+    },
+    {
+      "item": 4,
+      "name": "failure isolation and continuation",
+      "status": "PASS_IMPLEMENTED",
+      "evidence": {
+        "final_report_depends_on": [],
+        "final_paper_depends_on": [],
+        "capst_not_in_final_deps": true,
+        "frame_pilots_not_in_final_deps": true,
+        "blocked_full_removes_eval_dep": true
+      }
+    },
+    {
+      "item": 5,
+      "name": "network/remote/agent independence",
+      "status": "PASS",
+      "evidence": {
+        "linger": "Linger=yes",
+        "user_state": "State=active",
+        "runner_ppid_systemd": "1839",
+        "postfull_ppid_systemd": "1839",
+        "full_env_offline": true,
+        "network_changes_made": false
+      }
+    },
+    {
+      "item": 6,
+      "name": "automatic final paper/report",
+      "status": "PASS_TASKS_PRESENT",
+      "evidence": {
+        "report_expected": [
+          "protocol/V3_FINAL_REPORT.md",
+          "protocol/V3_FINAL_REPORT.json"
+        ],
+        "paper_expected": [
+          "paper/V3_PAPER_FINAL.md",
+          "paper/V3_PAPER_FINAL.json"
+        ],
+        "report_cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/compose_v3_final_report.py",
+        "paper_cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3/scripts/compose_v3_paper.py"
+      }
+    },
+    {
+      "item": 7,
+      "name": "no human gate / no network edits",
+      "status": "PASS",
+      "evidence": {
+        "human_annotations": 0,
+        "adjudication": 0,
+        "video_review": 0,
+        "network_config_changes": false,
+        "v4_or_new_dataset": false
+      }
+    }
+  ],
+  "current": {
+    "full_status": "COMPLETED",
+    "full_rows": 11860,
+    "full_expected": 11860,
+    "full_neg_minus_a0": -0.020841,
+    "full_holm_p": 5.347275860136114e-08,
+    "capst_status": "COMPLETED",
+    "capst_rows": 6360,
+    "capst_complete": 6328,
+    "capst_parse_fail": 8,
+    "frame_pilots": {
+      "qwen32": "COMPLETED_100_ROWS_0_ERRORS",
+      "qwen64": "COMPLETED_40_ROWS_32_CONTEXT_ERRORS",
+      "videollama32": "FAILED_FIXED_16_FRAME_EMBEDDING",
+      "videollama64": "FAILED_FIXED_16_FRAME_EMBEDDING"
+    },
+    "final_deliverables": [
+      "protocol/V3_FINAL_REPORT.md",
+      "paper/V3_PAPER_FINAL.md",
+      "protocol/V3_FINAL_EXPERIMENT_MATRIX.json",
+      "protocol/V3_ZERO_HUMAN_FINAL_GO_NO_GO.md"
+    ],
+    "chain_start": "2026-11-30 00:51 CST",
+    "chain_end": "2026-11-30 08:44 CST",
+    "elapsed_hours": 7.88,
+    "twelve_hour_gpu_reserve": "NO_LEGAL_GPU_WORK_AFTER_FINAL"
+  },
+  "note": "All formal experiments, the full Video-LLaMA run, adapted CapST, final snapshot, final report, and final paper are complete. The 12-hour wall clock was not reached because no legal GPU experiment remained; the runner exited ALL_DONE rather than idling. No 12-hour GPU claim is made.",
+  "post_full_evidence": {
+    "postfull_status": "COMPLETED",
+    "capst_first_failure": "NVRTC builtins missing from systemd LD_LIBRARY_PATH; fixed",
+    "capst_second_failure": "local retry helper tuple bug; fixed; rerun completed",
+    "maintenance_recurring_runs": [
+      "01:53",
+      "02:23",
+      "02:53",
+      "03:23",
+      "03:53",
+      "04:23",
+      "04:53",
+      "05:23",
+      "05:53"
+    ],
+    "isolation": "frame-pilot failures terminal; final report/paper generated; no human gate"
+  }
+}
