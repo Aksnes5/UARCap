@@ -1,13 +1,7 @@
 # UARCap Q2 V3 handoff: Windows PowerShell download/reassembly helper.
 # Run from a NEW directory. Does not overwrite an existing worktree.
 $ErrorActionPreference = "Stop"
-$Repo = "https://github.com/Aksnes5/UARCap.git"
-$Branch = "antigravity/uarcap-q2-final-paper-handoff"
-$Dir = "UARCap_handoff"
-
-if (Test-Path $Dir) { throw "Refusing to overwrite existing $Dir" }
-git clone --branch $Branch $Repo $Dir
-Set-Location $Dir
+if (-not (Test-Path "paper_handoff")) { throw "Run this from the handoff repository root (paper_handoff must exist)" }
 
 function Join-Parts($pattern, $out) {
   $files = Get-ChildItem $pattern | Sort-Object Name
