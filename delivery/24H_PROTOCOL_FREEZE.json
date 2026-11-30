@@ -1,0 +1,20 @@
+{
+  "schema": "uarcap_q2_v4.protocol_freeze.v1",
+  "approved_tier": "24H_EXTENDED",
+  "e3_include_length_control": true,
+  "e1_include_videollama": true,
+  "enable_n4": true,
+  "enable_n2": true,
+  "enable_option_permutation_control": true,
+  "window_deadline_utc": "2026-12-01T15:30:00+00:00",
+  "window_deadline_cst": "2026-12-01T23:30:00+08:00",
+  "manifest_sha256": "de98339ba89c8bba26698f5450b0d39122e0b8f4796ac19d0e83f121911def40",
+  "frozen_primary_denominators": {"A0": 2783, "NEU": 2783, "NEG": 2783, "POS_EXTERNAL": 728, "TEXT_ONLY": 2783, "EVIDENCE_ONLY_POS_EXTERNAL": 728, "EVIDENCE_ONLY_NEG": 728},
+  "priority_order": ["P0_all_five_models_formal_and_no_video", "P1_E1_600_real_retrieval_core_three_models", "P1.5_N4_Qwen35_9B_option_text_interface", "P1.6_N5_VideoLLaMA_option_permutation", "P2_E1_remaining_two_models", "P2.5_E3_visual_first_and_length_control", "P3_N2_core_two_models", "P4_extensions_if_time", "CPU_N1_E2_E4_and_delivery"],
+  "hard_constraints": {"new_human_annotation": 0, "new_human_adjudication": 0, "user_video_review": 0, "sixth_model": 0, "legacy_leaky_vidhalluc": 0, "run_E5_4frame": false, "run_N3_uncalibrated_llm_judge": false, "rebuild_1091712_index": false},
+  "gpu_scheduler": "single coordinator, shared /home/bn/videoufo_research/gpu.lock, strictly serial",
+  "heartbeat_sec": 60,
+  "health_patrol_sec": 1800,
+  "max_retries": 3,
+  "notes": ["No protocol or prompt changes after observing results.", "P0 already-running work is not interrupted.", "All outcomes, including null results, are retained."]
+}
