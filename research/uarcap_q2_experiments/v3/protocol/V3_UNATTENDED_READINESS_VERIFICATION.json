@@ -1,7 +1,7 @@
 {
   "schema": "uarcap_q2_v3.unattended_readiness_verification.v1",
-  "utc": "2026-11-29T21:40:00+00:00",
-  "overall": "CONDITIONAL_RUNNING",
+  "utc": "2026-11-30T00:46:00+00:00",
+  "overall": "COMPLETE_BEFORE_12H_NO_LEGAL_GPU_WORK",
   "items": [
     {
       "item": 1,
@@ -141,15 +141,32 @@
     "full_expected": 11860,
     "full_neg_minus_a0": -0.020841,
     "full_holm_p": 5.347275860136114e-08,
-    "capst_status": "RUNNING_RETRY_AFTER_NVRTC_FIX",
+    "capst_status": "COMPLETED",
+    "capst_rows": 6360,
+    "capst_complete": 6328,
+    "capst_parse_fail": 8,
     "frame_pilots": {
       "qwen32": "COMPLETED_100_ROWS_0_ERRORS",
       "qwen64": "COMPLETED_40_ROWS_32_CONTEXT_ERRORS",
       "videollama32": "FAILED_FIXED_16_FRAME_EMBEDDING",
       "videollama64": "FAILED_FIXED_16_FRAME_EMBEDDING"
     },
+    "final_deliverables": [
+      "protocol/V3_FINAL_REPORT.md",
+      "paper/V3_PAPER_FINAL.md",
+      "protocol/V3_FINAL_EXPERIMENT_MATRIX.json",
+      "protocol/V3_ZERO_HUMAN_FINAL_GO_NO_GO.md"
+    ],
+    "chain_start": "2026-11-30 00:51 CST",
+    "chain_end": "2026-11-30 08:44 CST",
+    "elapsed_hours": 7.88,
+    "twelve_hour_gpu_reserve": "NO_LEGAL_GPU_WORK_AFTER_FINAL"
+  },
+  "note": "All formal experiments, the full Video-LLaMA run, adapted CapST, final snapshot, final report, and final paper are complete. The 12-hour wall clock was not reached because no legal GPU experiment remained; the runner exited ALL_DONE rather than idling. No 12-hour GPU claim is made.",
+  "post_full_evidence": {
     "postfull_status": "COMPLETED",
-    "capst_retry_service": "COMPLETED",
+    "capst_first_failure": "NVRTC builtins missing from systemd LD_LIBRARY_PATH; fixed",
+    "capst_second_failure": "local retry helper tuple bug; fixed; rerun completed",
     "maintenance_recurring_runs": [
       "01:53",
       "02:23",
@@ -158,14 +175,9 @@
       "03:53",
       "04:23",
       "04:53",
-      "05:23"
-    ]
-  },
-  "note": "All checks are against live local state at generation. The full Video-LLaMA run is complete; CapST retry and final deliverables are still running, so overall remains CONDITIONAL_RUNNING.",
-  "post_full_evidence": {
-    "full_receipt": "COMPLETED 11,860 rows, 0 errors, 0 parse failures",
-    "postfull_actions": "stopped runner, patched queue/state, added four frame pilots, restarted runner",
-    "capst_first_failure": "NVRTC builtins missing from systemd LD_LIBRARY_PATH; unit fixed; one-shot retry service reopened CapST",
-    "isolation": "frame pilot failures terminal; final report/paper have no dependencies; maintenance skips premature final composition while final tasks pending"
+      "05:23",
+      "05:53"
+    ],
+    "isolation": "frame-pilot failures terminal; final report/paper generated; no human gate"
   }
 }

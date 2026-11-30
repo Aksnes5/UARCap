@@ -17,9 +17,10 @@
 | GPU owner | one fixed Video-LLaMA full process; 16,552 MiB resident |
 | Full progress | **COMPLETED**: 11,860 / 11,860 rows; 0 errors; 0 parse failures |
 | Full evaluator | COMPLETED: NEG−A0 −2.08 pp; source-cluster 95% CI [−2.79, −1.34]; Holm p = 5.35e−8 |
-| Adapted CapST | first engine attempt failed: missing `libnvrtc-builtins.so.13.0`; runner unit fixed with CUDA/NVRTC env; **retry running: 3/95 chunks, 0 parse failures** |
+| Adapted CapST | **COMPLETED**: 6,360 rows, 3,021 unique pairs, 18,135 judge calls, 8 parse failures, 99.5% complete coverage |
 | Frame pilots | 32-frame Qwen COMPLETED 100 rows/0 errors (A0 50/50, NEG 49/50); 64-frame Qwen COMPLETED 40 rows/32 context-limit errors; both Video-LLaMA pilots FAILED at fixed 16-frame positional embedding |
-| Planned next | CapST completion; final snapshot; final report; final paper |
+| Final deliverables | **COMPLETED**: final snapshot, final report, final paper |
+| Chain end | 2026-11-30 08:44 CST (~7 h 53 min after 00:51) |
 
 ## What is running
 
@@ -29,17 +30,18 @@
 
 ## 12-hour reserve status
 
-`V3_12H_UNATTENDED_EXECUTION_READY=CONDITIONAL` (full chain not yet finished; CapST is running)
+`V3_12H_UNATTENDED_EXECUTION_READY=NO_LEGAL_TASKS_EXHAUSTED`
 
 The GPU chain is projected to cover the full run, the adapted CapST supplement, and four bounded 32/64-frame technical pilots. The adapted CapST has 3,021 unique caption-reference pairs (6,360 prediction rows); its throughput has not yet been measured, so a 12-hour GPU reserve cannot be certified from wall-clock evidence yet. The 6-hour CapST cap and 30-minute per-pilot caps bound the chain; if a cap is reached, the final report will show `FAILED/TIMEOUT` and will not invent rows.
 
-This status will be updated only from real receipts. The exact string `V3_12H_UNATTENDED_EXECUTION_READY=YES` will be used only after:
-- the full Video-LLaMA receipt is `COMPLETED` with 11,860 rows;
-- the evaluator artifact exists;
-- the adapted CapST run either completes or is formally bounded as incomplete;
-- the 32/64-frame technical pilots either complete or fail with preserved receipts;
-- the final snapshot is generated from those artifacts;
-- the maintenance timer and runner are still active after the chain.
+All legal experiments completed before the 12-hour wall clock. The exact 12-hour
+GPU reserve was not reached because there is no remaining legal GPU experiment;
+the runner exited `ALL_DONE` rather than idling. The maintenance timer remains
+active, but no 12-hour GPU claim is made. Final evidence:
+- full Video-LLaMA: 11,860/11,860 rows, 0 errors/parse failures;
+- adapted CapST: 6,360 rows, coverage 99.5%;
+- final snapshot/report/paper: generated from those artifacts;
+- 32/64 pilots: technical outcomes preserved, not formal arms.
 
 ## Failure handling
 

@@ -80,6 +80,24 @@ def main() -> int:
             f"The Video-LLaMA option-text interface is technically valid and the full 2,783-item run is complete: NEG − A0 is "
             f"{vl.get('contrasts', {}).get('NEG_minus_A0', {}).get('mean_difference')} (Holm p="
             f"{vl.get('contrasts', {}).get('NEG_minus_A0', {}).get('holm_adjusted_p')}).")
+    # Replace the smoke-only CapST paragraph when the full adapted run exists.
+    if capst.get("summary"):
+        old_capst = draft.find("The adapted local CapST smoke used")
+        if old_capst >= 0:
+            end_capst = draft.find("\n\n", old_capst)
+            if end_capst < 0:
+                end_capst = len(draft)
+            qrows = [x for x in capst["summary"] if x.get("family") == "formal" and "Qwen" in x.get("model_id", "")]
+            vrows = [x for x in capst["summary"] if x.get("family") == "formal" and "videollama" in x.get("model_id", "")]
+            def capvals(rs):
+                return ", ".join(f"{x.get('arm')} {x.get('capst_mean_f1')}" for x in rs)
+            new_capst = (f"The adapted local CapST run completed {capst.get('n_rows')} rows from "
+                         f"{capst.get('n_unique_caption_reference_pairs')} unique caption-reference pairs, with "
+                         f"{capst.get('n_parse_fail')} parse failures and {capst.get('n_complete_capst')} complete rows. "
+                         f"Formal Qwen arms: {capvals(qrows)}; formal Video-LLaMA arms: {capvals(vrows)}. "
+                         "It is labelled `LOCALLY_REPRODUCED_CAPST_LOCAL_GEMMA` and `official_metric=false`; it is not the official Azure GPT CapST metric. "
+                         "Coverage and parse failures are reported rather than imputed.")
+            draft = draft[:old_capst] + new_capst + draft[end_capst:]
     draft = draft.replace(
         "10. **Second model pending.** The Video-LLaMA full result must be complete before any cross-architecture generalization.",
         ("10. **Second model.** The Video-LLaMA full option-text result is reported above; it is a second architecture on the same task, not a second independent dataset." if vl.get("conditions") else

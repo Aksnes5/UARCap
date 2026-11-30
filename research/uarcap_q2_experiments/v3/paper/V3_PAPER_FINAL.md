@@ -1,6 +1,6 @@
 # When Retrieved Evidence Misleads: A Zero-Human-Annotation, Official-Truth Evaluation of Evidence-Controlled Video Captioning
 
-**Finalization status:** generated 2026-11-29T21:30:44.164742+00:00. Video-LLaMA full: `COMPLETED`; adapted local CapST: `SMOKE_ONLY` (not official CapST). This file is generated from persisted artifacts; missing artifacts are stated, not imputed.
+**Finalization status:** generated 2026-11-30T00:44:53.474225+00:00. Video-LLaMA full: `COMPLETED`; adapted local CapST: `COMPLETED` (not official CapST). This file is generated from persisted artifacts; missing artifacts are stated, not imputed.
 
 ## Abstract
 
@@ -121,9 +121,11 @@ The ordering is stable but the absolute values are low. We interpret this as ref
 
 The reused V2 length-control arm reports 99/120 within the target length band, 13 below, and 8 above for ARM_A0; this is a machine-assisted diagnostic, not a new human evaluation. The V2 budget arms have mean lengths 13.96–14.35 words and R-Short CIDEr values around 33.9–34.3 points; these are supplementary machine metrics and are not used for the primary claim.
 
-The requested 32-frame and 64-frame arms are not formal results: 26 and 25 frame directories exist, respectively, but no prediction files exist. The Video-LLaMA modality arm produced 16 failures and zero predictions because the frozen adapter rejects multi-arm batches. These arms are reported as incomplete/withdrawn rather than imputed.
+The requested 32-frame and 64-frame arms are not formal results: 26 and 25 frame directories exist, respectively, but no prediction files exist.
 
-The adapted local CapST smoke used the public CaReBench prompts with a local Gemma-3-27B-FP8 judge. It produced 6 scored rows from 18 judge calls with 2 parse failures. It is labelled `LOCALLY_REPRODUCED_CAPST_LOCAL_GEMMA`, is not the official Azure GPT CapST metric, and is not used as a leaderboard-comparable result. A full adapted run is scheduled only if it can be completed with explicit coverage and parse-failure reporting.
+The bounded V3 technical pilots clarify the engineering limits without creating a formal frame-budget claim. Qwen 32-frame completed 100/100 rows with zero errors (A0 50/50, NEG 49/50 on the fixed 50-item subset). Qwen 64-frame produced only 8 valid rows; 32 rows exceeded the 8,192-token context with prompts of about 9,229 tokens. Both Video-LLaMA frame pilots failed at checkpoint load because the frozen EVCap checkpoint has a 16-frame positional embedding (`[16,768]`) and the model was constructed for 32 or 64 frames (`[32,768]`). These are engineering findings, not performance results. The Video-LLaMA modality arm produced 16 failures and zero predictions because the frozen adapter rejects multi-arm batches. These arms are reported as incomplete/withdrawn rather than imputed.
+
+The adapted local CapST run completed 6360 rows from 3021 unique caption-reference pairs, with 8 parse failures and 6328 complete rows. Formal Qwen arms: ARM_A0 0.28974, ARM_A1 0.301659, ARM_A7 0.306539; formal Video-LLaMA arms: ARM_A0 0.227672, ARM_A1 0.249176, ARM_A7 0.252055. It is labelled `LOCALLY_REPRODUCED_CAPST_LOCAL_GEMMA` and `official_metric=false`; it is not the official Azure GPT CapST metric. Coverage and parse failures are reported rather than imputed.
 
 ### 4.7 Visual-risk screen
 
@@ -170,7 +172,7 @@ A frozen, zero-human-annotation intervention on 2,783 official VidHalluc items s
 - CaReBench metrics: `outputs/carebench_pycoco_full/`
 - Secondary CPU analyses: `outputs/secondary_analysis/V3_SECONDARY_ANALYSES.md`
 - Adapted CapST smoke: `outputs/smoke_capst_local/`
-- Adapted CapST full: `outputs/capst_local_full/` (status: `SMOKE_ONLY`; not official CapST)
+- Adapted CapST full: `outputs/capst_local_full/` (status: `COMPLETED`; not official CapST)
 
 ## Appendix B. Statistical definitions
 
@@ -189,7 +191,7 @@ For paired binary outcomes \(y_{i,a}, y_{i,b}\), the reported difference is \(\f
 
 ## Appendix C. Final generated evidence snapshot
 
-Generated: 2026-11-29T21:30:44.164742+00:00
+Generated: 2026-11-30T00:44:53.474225+00:00
 
 ### C.1 Video-LLaMA full
 
@@ -212,13 +214,29 @@ Generated: 2026-11-29T21:30:44.164742+00:00
 
 ### C.2 Adapted local CapST
 
-`SMOKE_ONLY` — no full adapted result; smoke is not official CapST.
+| Family | Model | Arm | n | complete | coverage | CapST F1 |
+|---|---|---|---:|---:|---:|---:|
+| budget | Qwen/Qwen3.8-27B-FP8 | ARM_A3 | 600 | 597 | 0.995 | 0.308013 |
+| budget | Qwen/Qwen3.8-27B-FP8 | ARM_A5 | 600 | 597 | 0.995 | 0.305469 |
+| budget | videollama_evcap_frozen_v08 | ARM_A3 | 600 | 597 | 0.995 | 0.243894 |
+| budget | videollama_evcap_frozen_v08 | ARM_A5 | 600 | 597 | 0.995 | 0.245378 |
+| formal | Qwen/Qwen3.8-27B-FP8 | ARM_A0 | 600 | 597 | 0.995 | 0.28974 |
+| formal | Qwen/Qwen3.8-27B-FP8 | ARM_A1 | 600 | 597 | 0.995 | 0.301659 |
+| formal | Qwen/Qwen3.8-27B-FP8 | ARM_A7 | 600 | 597 | 0.995 | 0.306539 |
+| formal | videollama_evcap_frozen_v08 | ARM_A0 | 600 | 598 | 0.996667 | 0.227672 |
+| formal | videollama_evcap_frozen_v08 | ARM_A1 | 600 | 597 | 0.995 | 0.249176 |
+| formal | videollama_evcap_frozen_v08 | ARM_A7 | 600 | 597 | 0.995 | 0.252055 |
+| length | Qwen/Qwen3.8-27B-FP8 | ARM_A0 | 120 | 119 | 0.991667 | 0.271228 |
+| length | Qwen/Qwen3.8-27B-FP8 | ARM_A1 | 120 | 119 | 0.991667 | 0.274292 |
+| length | Qwen/Qwen3.8-27B-FP8 | ARM_A7 | 120 | 119 | 0.991667 | 0.27997 |
+
+Judge calls: 18135; parse failures: 8; label: `LOCALLY_REPRODUCED_CAPST_LOCAL_GEMMA`; official: `False`.
 
 
 ### C.3 32/64-frame technical pilots
 
 - `frame32_qwen_pilot`: status `COMPLETED`, rows `100`, errors `0`. Not a formal arm.
-- `frame64_qwen_pilot`: status `MISSING`, rows `NA`, errors `NA`. Not a formal arm.
+- `frame64_qwen_pilot`: status `COMPLETED`, rows `40`, errors `32`. Not a formal arm.
 - `frame32_videollama_pilot`: status `MISSING`, rows `NA`, errors `NA`. Not a formal arm.
 - `frame64_videollama_pilot`: status `MISSING`, rows `NA`, errors `NA`. Not a formal arm.
 
