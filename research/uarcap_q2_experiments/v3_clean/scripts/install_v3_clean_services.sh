@@ -60,8 +60,10 @@ fi
 
 mkdir -p "${UNIT_DIR}" "${RUNTIME_ROOT}/state" "${RUNTIME_ROOT}/logs" "${RUNTIME_ROOT}/outputs" "${RUNTIME_ROOT}/gates"
 
+EXPECTED_SOURCE_SHA="$(git -C "${DEPLOY_DIR}" rev-parse HEAD)"
+EXPECTED_MANIFEST_SHA="de98339ba89c8bba26698f5450b0d39122e0b8f4796ac19d0e83f121911def40"
 for u in uarcap-v3-clean-runner.service uarcap-v3-clean-maintenance.service uarcap-v3-clean-maintenance.timer; do
-  sed "s|/home/bn/uarcap_q2_v3_clean_deploy|${DEPLOY_DIR}|g; s|/home/bn/uarcap_q2_runtime/v3_clean|${RUNTIME_ROOT}|g" \
+  sed "s|/home/bn/uarcap_q2_v3_clean_deploy|${DEPLOY_DIR}|g; s|/home/bn/uarcap_q2_runtime/v3_clean|${RUNTIME_ROOT}|g; s|__EXPECTED_SOURCE_SHA__|${EXPECTED_SOURCE_SHA}|g; s|__EXPECTED_MANIFEST_SHA__|${EXPECTED_MANIFEST_SHA}|g" \
     "${SRC_SERVICES}/${u}" > "${UNIT_DIR}/${u}"
 done
 
