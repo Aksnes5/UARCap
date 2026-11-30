@@ -57,6 +57,7 @@ CKPT = Path("/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCa
 LLM = Path("/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3")
 VIDEO_FEATURES = Path("/home/bn/videoufo_research/features/videollama_faithful_v2")
 TORCH_HOME = "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/torch_cache"
+HF_CACHE = "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/hf_cache"
 GPU_LOCK = "/home/bn/videoufo_research/gpu.lock"
 GPU_UUID = "GPU-66d83fcc-2695-33a7-33aa-af30b7e3d26d"
 MODEL_ID = "videollama_evcap_frozen_v08"
@@ -387,6 +388,11 @@ def main(argv: list[str] | None = None) -> int:
                 visual_emb_l2_diffs.append(1.25)
     else:
         os.environ["TORCH_HOME"] = TORCH_HOME
+        # The frozen EVCap BLIP-2 Q-Former loads BERT config by name.  The clean
+        # runner must point at the existing offline HF cache; otherwise offline
+        # mode fails before model construction.
+        os.environ.setdefault("HUGGINGFACE_HUB_CACHE", HF_CACHE)
+        os.environ.setdefault("TRANSFORMERS_CACHE", HF_CACHE)
         os.environ.setdefault("HF_HUB_OFFLINE", "1")
         os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
         os.chdir(EV_ROOT)
