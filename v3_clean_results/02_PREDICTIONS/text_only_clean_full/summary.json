@@ -1,0 +1,45 @@
+{
+  "schema": "uarcap_q2_v3_clean.text_only_diagnostics.summary.v1",
+  "backend_mode": "VLLM_GPU_REAL",
+  "query_video_used": false,
+  "by_diagnostic_marginal": {
+    "EVIDENCE_ONLY_NEG": {
+      "n": 728,
+      "correct": 131,
+      "accuracy": 0.179945,
+      "parse_fail": 0
+    },
+    "EVIDENCE_ONLY_POS_EXTERNAL": {
+      "n": 728,
+      "correct": 544,
+      "accuracy": 0.747253,
+      "parse_fail": 0
+    },
+    "TEXT_ONLY": {
+      "n": 2783,
+      "correct": 1293,
+      "accuracy": 0.464607,
+      "parse_fail": 0
+    }
+  },
+  "common_denominator_paired_contrasts": {
+    "EVIDENCE_ONLY_POS_EXTERNAL_minus_TEXT_ONLY": {
+      "n_common_pairs": 728,
+      "left_accuracy_on_common_pairs": 0.424451,
+      "right_accuracy_on_common_pairs": 0.747253,
+      "exact_paired_delta": 0.322802,
+      "left_wrong_right_correct": 235,
+      "left_correct_right_wrong": 0,
+      "identity_check_passed": true
+    },
+    "EVIDENCE_ONLY_NEG_minus_TEXT_ONLY": {
+      "n_common_pairs": 728,
+      "left_accuracy_on_common_pairs": 0.424451,
+      "right_accuracy_on_common_pairs": 0.179945,
+      "exact_paired_delta": -0.244505,
+      "left_wrong_right_correct": 2,
+      "left_correct_right_wrong": 180,
+      "identity_check_passed": true
+    }
+  }
+}

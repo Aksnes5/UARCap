@@ -1,0 +1,200 @@
+{
+  "schema": "uarcap_q2_v3_clean.runner_state.v2",
+  "dry_run": false,
+  "version_binding": {
+    "source_git_sha": "ebf6cdb9dcda19564da90ab79b12781aa448b97f",
+    "manifest_sha256": "de98339ba89c8bba26698f5450b0d39122e0b8f4796ac19d0e83f121911def40",
+    "queue_sha256": "b94370b8a604caeea9260cdf27c9c29ff6c37804c147973525347e6675829587"
+  },
+  "tasks": {
+    "v3c_01_leakage_gate": {
+      "status": "COMPLETED",
+      "attempts": 0,
+      "auto_retry_count": 0,
+      "attempt_history": [],
+      "cmd_sha256": "2d6d98818af49b134e337b425f4bfcbd826adcb1a6bd3b96227847a0365dad2d",
+      "exit_code": null,
+      "next_retry_after_utc": null,
+      "completion_source": "VERIFIED_PREEXISTING_ARTIFACTS",
+      "finished_utc": "2026-11-30T05:27:31.820829+00:00",
+      "note": "verified preexisting artifacts"
+    },
+    "v3c_02_qwen_smoke_sensitivity": {
+      "status": "COMPLETED",
+      "attempts": 0,
+      "auto_retry_count": 0,
+      "attempt_history": [],
+      "cmd_sha256": "1f005bc864ce70e4909137e76dc0b22e8b7388bb98e6c353f86eb8143eab9c4a",
+      "exit_code": null,
+      "next_retry_after_utc": null,
+      "completion_source": "VERIFIED_PREEXISTING_ARTIFACTS",
+      "finished_utc": "2026-11-30T05:27:31.827470+00:00",
+      "note": "verified preexisting artifacts"
+    },
+    "v3c_03_videollama_smoke_sensitivity": {
+      "status": "COMPLETED",
+      "attempts": 0,
+      "auto_retry_count": 0,
+      "attempt_history": [],
+      "cmd_sha256": "994b4d521193dddd06c37964edf64f04b1087ce83fc7c827faf12c4b222c85d8",
+      "exit_code": null,
+      "next_retry_after_utc": null,
+      "completion_source": "VERIFIED_PREEXISTING_ARTIFACTS",
+      "finished_utc": "2026-11-30T05:27:31.834825+00:00",
+      "note": "verified preexisting artifacts"
+    },
+    "v3c_04_text_only_and_evidence_only": {
+      "status": "COMPLETED",
+      "attempts": 1,
+      "auto_retry_count": 0,
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "started_utc": "2026-11-30T05:27:31.861564+00:00",
+          "finished_utc": "2026-11-30T05:27:57.883065+00:00",
+          "elapsed_sec": 26.0,
+          "exit_code": "STOPPED",
+          "artifacts_ok": false,
+          "artifact_check_reason": "nonzero_exit:STOPPED",
+          "rows_observed": 0,
+          "log": "/home/bn/uarcap_q2_runtime/v3_clean/logs/v3c_04_text_only_and_evidence_only.attempt1.log"
+        },
+        {
+          "attempt": 1,
+          "started_utc": "2026-11-30T05:32:18.314825+00:00",
+          "finished_utc": "2026-11-30T05:32:28.533662+00:00",
+          "elapsed_sec": 10.2,
+          "exit_code": "STOPPED",
+          "artifacts_ok": false,
+          "artifact_check_reason": "nonzero_exit:STOPPED",
+          "rows_observed": 0,
+          "log": "/home/bn/uarcap_q2_runtime/v3_clean/logs/v3c_04_text_only_and_evidence_only.attempt1.log"
+        },
+        {
+          "attempt": 1,
+          "started_utc": "2026-11-30T05:32:30.678415+00:00",
+          "finished_utc": "2026-11-30T05:40:52.606296+00:00",
+          "elapsed_sec": 501.9,
+          "exit_code": 0,
+          "artifacts_ok": true,
+          "artifact_check_reason": "ok",
+          "rows_observed": 4239,
+          "log": "/home/bn/uarcap_q2_runtime/v3_clean/logs/v3c_04_text_only_and_evidence_only.attempt1.log"
+        }
+      ],
+      "cmd_sha256": "d959528fc2f346aa15a120db09a05ea09573d66fa05042fc66c2648a1a61096d",
+      "exit_code": 0,
+      "partial_mode_invoked": false,
+      "pid": null,
+      "pgid": 140243,
+      "elapsed_sec": 501.9,
+      "next_retry_after_utc": null,
+      "note": "completed cleanly",
+      "started_utc": "2026-11-30T05:32:30.678415+00:00",
+      "finished_utc": "2026-11-30T05:40:52.606296+00:00",
+      "completion_source": "RUNNER_EXECUTION"
+    },
+    "v3c_05_qwen_vidhalluc_clean_full": {
+      "status": "COMPLETED",
+      "attempts": 1,
+      "auto_retry_count": 0,
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "started_utc": "2026-11-30T05:32:03.951598+00:00",
+          "finished_utc": "2026-11-30T05:32:16.168688+00:00",
+          "elapsed_sec": 12.2,
+          "exit_code": "STOPPED",
+          "artifacts_ok": false,
+          "artifact_check_reason": "nonzero_exit:STOPPED",
+          "rows_observed": 0,
+          "log": "/home/bn/uarcap_q2_runtime/v3_clean/logs/v3c_05_qwen_vidhalluc_clean_full.attempt1.log"
+        },
+        {
+          "attempt": 1,
+          "started_utc": "2026-11-30T05:40:52.629116+00:00",
+          "finished_utc": "2026-11-30T07:47:49.610895+00:00",
+          "elapsed_sec": 7617.0,
+          "exit_code": 0,
+          "artifacts_ok": true,
+          "artifact_check_reason": "ok",
+          "rows_observed": 9077,
+          "log": "/home/bn/uarcap_q2_runtime/v3_clean/logs/v3c_05_qwen_vidhalluc_clean_full.attempt1.log"
+        }
+      ],
+      "cmd_sha256": "a8fff5ef1a42f56bd427c583874e76baee0e5e782156c180059407c89cf8f880",
+      "exit_code": 0,
+      "partial_mode_invoked": false,
+      "pid": null,
+      "pgid": 144119,
+      "elapsed_sec": 7617.0,
+      "next_retry_after_utc": null,
+      "note": "completed cleanly",
+      "started_utc": "2026-11-30T05:40:52.629116+00:00",
+      "finished_utc": "2026-11-30T07:47:49.610895+00:00",
+      "completion_source": "RUNNER_EXECUTION"
+    },
+    "v3c_06_videollama_vidhalluc_clean_full": {
+      "status": "COMPLETED",
+      "attempts": 1,
+      "auto_retry_count": 0,
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "started_utc": "2026-11-30T07:47:49.637379+00:00",
+          "finished_utc": "2026-11-30T09:28:38.159005+00:00",
+          "elapsed_sec": 6048.5,
+          "exit_code": 0,
+          "artifacts_ok": true,
+          "artifact_check_reason": "ok",
+          "rows_observed": 9077,
+          "log": "/home/bn/uarcap_q2_runtime/v3_clean/logs/v3c_06_videollama_vidhalluc_clean_full.attempt1.log"
+        }
+      ],
+      "cmd_sha256": "74d961fcbb3cfbe85bae26b108975d3f47e20208906f6617827d2e49e4e2a0b7",
+      "started_utc": "2026-11-30T07:47:49.637379+00:00",
+      "exit_code": 0,
+      "partial_mode_invoked": false,
+      "pid": null,
+      "pgid": 314202,
+      "elapsed_sec": 6048.5,
+      "finished_utc": "2026-11-30T09:28:38.159005+00:00",
+      "next_retry_after_utc": null,
+      "completion_source": "RUNNER_EXECUTION",
+      "note": "completed cleanly"
+    },
+    "v3c_07_eval_vidhalluc_clean_stats": {
+      "status": "COMPLETED",
+      "attempts": 1,
+      "auto_retry_count": 0,
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "started_utc": "2026-11-30T09:28:38.165859+00:00",
+          "finished_utc": "2026-11-30T09:28:44.182728+00:00",
+          "elapsed_sec": 6.0,
+          "exit_code": 0,
+          "artifacts_ok": true,
+          "artifact_check_reason": "ok",
+          "rows_observed": 0,
+          "log": "/home/bn/uarcap_q2_runtime/v3_clean/logs/v3c_07_eval_vidhalluc_clean_stats.attempt1.log"
+        }
+      ],
+      "cmd_sha256": "550872e9816e5eafc445df9de10e17b60af1908c8f1dda5352393e22c0735e2a",
+      "started_utc": "2026-11-30T09:28:38.165859+00:00",
+      "exit_code": 0,
+      "partial_mode_invoked": false,
+      "pid": null,
+      "pgid": 491647,
+      "elapsed_sec": 6.0,
+      "finished_utc": "2026-11-30T09:28:44.182728+00:00",
+      "next_retry_after_utc": null,
+      "completion_source": "RUNNER_EXECUTION",
+      "note": "completed cleanly"
+    }
+  },
+  "created_utc": "2026-11-30T05:27:31.812600+00:00",
+  "status": "ALL_DONE",
+  "updated_utc": "2026-11-30T09:28:44.190166+00:00",
+  "current_task": null
+}

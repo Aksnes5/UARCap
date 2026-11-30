@@ -1,0 +1,11 @@
+[Unit]
+Description=Run UARCap Q2 V3 Clean Maintenance Patrol every 30 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=30min
+Persistent=true
+Unit=uarcap-v3-clean-maintenance.service
+
+[Install]
+WantedBy=timers.target

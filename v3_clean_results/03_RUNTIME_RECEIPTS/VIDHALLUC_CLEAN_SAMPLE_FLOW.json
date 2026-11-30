@@ -1,0 +1,43 @@
+{
+  "schema": "uarcap_q2_v3_clean.sample_flow.v1",
+  "created_utc": "2026-11-30T04:10:49.385942+00:00",
+  "branch": "antigravity/uarcap-v3-clean-reinference",
+  "protocol_status": "POST_AUDIT_REVISED_PROTOCOL_NOT_ORIGINAL_PREREGISTRATION",
+  "binary_groups_total": 4275,
+  "aligned_directions": 3183,
+  "excluded_v2_used_query_or_pair": 357,
+  "excluded_other_reason": 1092,
+  "eligible_confirmatory_items": 2783,
+  "unique_query_clips": 2679,
+  "unique_sources": 1556,
+  "pos_external_available": 728,
+  "pos_external_diff_source": 698,
+  "pos_external_same_source_diff_clip": 30,
+  "pos_oracle_self_available": 2783,
+  "neg_available": 2783,
+  "neu_available": 2783,
+  "a0_available": 2783,
+  "same_source_pairs": 2527,
+  "different_source_pairs": 256,
+  "duplicate_official_groups_collapsed": 43,
+  "vl_secondary_subset": 600,
+  "v2_used_clips_excluded": 230,
+  "official_question_templates": [
+    "What is the key action shown in the video?",
+    "What is the main activity in the video?",
+    "What is the predominant action captured in the video?",
+    "What is the primary action in the video?",
+    "What is the prominent action in the video?"
+  ],
+  "seed": 20261129,
+  "manifest_sha256": "de98339ba89c8bba26698f5450b0d39122e0b8f4796ac19d0e83f121911def40",
+  "parity_check": {
+    "checked_against_legacy": true,
+    "legacy_count": 2783,
+    "clean_count": 2783,
+    "missing_in_clean": 0,
+    "extra_in_clean": 0,
+    "non_question_variable_mismatches": 0,
+    "exact_1to1_non_question_parity": true
+  }
+}
