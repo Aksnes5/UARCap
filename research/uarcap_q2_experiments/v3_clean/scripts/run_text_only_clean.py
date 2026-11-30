@@ -98,6 +98,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--max-new-tokens", type=int, default=16)
     ap.add_argument("--max-model-len", type=int, default=4096)
     ap.add_argument("--gpu-mem", type=float, default=0.88)
+    ap.add_argument("--quantization", default="fp8", help="vLLM quantization; empty for BF16")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--source-git-sha", default=None)
     ap.add_argument("--dry-run", action="store_true")
@@ -222,7 +223,7 @@ def main(argv: list[str] | None = None) -> int:
                 max_model_len=args.max_model_len,
                 max_num_seqs=64,
                 seed=args.seed,
-                quantization="fp8",
+                quantization=(args.quantization or None),
             )
             sp = SamplingParams(temperature=0.0, top_p=1.0, max_tokens=args.max_new_tokens, seed=args.seed)
             with out_path.open("a", encoding="utf-8", newline="\n") as f:

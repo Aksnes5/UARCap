@@ -175,6 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--max-new-tokens", type=int, default=16)
     ap.add_argument("--max-model-len", type=int, default=8192)
     ap.add_argument("--gpu-mem", type=float, default=0.88)
+    ap.add_argument("--quantization", default="fp8", help="vLLM quantization; empty for BF16")
     ap.add_argument("--limit-items", type=int, default=0)
     ap.add_argument("--only-vl-subset", action="store_true")
     ap.add_argument("--clip-group-size", type=int, default=8)
@@ -342,7 +343,7 @@ def main(argv: list[str] | None = None) -> int:
                 max_num_seqs=64,
                 seed=args.seed,
                 limit_mm_per_prompt={"image": args.num_frames},
-                quantization="fp8",
+                quantization=(args.quantization or None),
             )
             sp = SamplingParams(temperature=0.0, top_p=1.0, max_tokens=args.max_new_tokens, seed=args.seed)
             with out_path.open("a", encoding="utf-8", newline="\n") as f:
