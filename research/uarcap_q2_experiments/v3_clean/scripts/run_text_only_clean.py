@@ -49,6 +49,21 @@ def utcnow() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def resolve_git_sha(explicit_sha: str | None = None) -> str:
+    if explicit_sha:
+        return str(explicit_sha).strip()
+    try:
+        import subprocess
+
+        return subprocess.check_output(
+            ["git", "-C", str(Path(__file__).resolve().parents[4]), "rev-parse", "HEAD"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except Exception:
+        return "UNKNOWN_GIT_SHA"
+
+
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
@@ -84,12 +99,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--max-model-len", type=int, default=4096)
     ap.add_argument("--gpu-mem", type=float, default=0.88)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--source-git-sha", default=None)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--mock-backend", action="store_true")
     args = ap.parse_args(argv)
 
     gate_report = verify_manifest_passed_leakage_gate(args.manifest, ach_mcq_path=args.ach_mcq)
     manifest_file_sha = sha256_file(args.manifest)
+    source_git_sha = resolve_git_sha(args.source_git_sha)
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     items = read_jsonl(args.manifest)
@@ -128,6 +145,7 @@ def main(argv: list[str] | None = None) -> int:
         "started_utc": utcnow(),
         "manifest": str(args.manifest),
         "manifest_file_sha256": manifest_file_sha,
+        "source_git_sha": source_git_sha,
         "leakage_gate_status": gate_report["gate_status"],
         "model_id": args.model_id,
         "model_path": args.model_path,
@@ -163,6 +181,7 @@ def main(argv: list[str] | None = None) -> int:
                     "legacy_item_id": it.get("legacy_item_id"),
                     "protocol_version": "v3_clean_post_audit_revised",
                     "backend_mode": backend_mode,
+                    "source_git_sha": source_git_sha,
                     "query_id": it["query_id"],
                     "source_id": it["source_id"],
                     "diagnostic": diag,
@@ -239,6 +258,7 @@ def main(argv: list[str] | None = None) -> int:
                             "legacy_item_id": it.get("legacy_item_id"),
                             "protocol_version": "v3_clean_post_audit_revised",
                             "backend_mode": backend_mode,
+                            "source_git_sha": source_git_sha,
                             "query_id": it["query_id"],
                             "source_id": it["source_id"],
                             "diagnostic": diag,

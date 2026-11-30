@@ -1,27 +1,37 @@
 {
-  "schema": "uarcap_q2_v3_clean.minimal_task_queue.v1",
+  "schema": "uarcap_q2_v3_clean.minimal_task_queue.v2",
   "branch": "antigravity/uarcap-v3-clean-reinference",
   "protocol_status": "POST_AUDIT_REVISED_PROTOCOL_NOT_ORIGINAL_PREREGISTRATION",
+  "deploy_worktree_dir": "/home/bn/uarcap_q2_v3_clean_deploy",
   "output_root_isolated": "/home/bn/uarcap_q2_runtime/v3_clean",
   "legacy_root_read_only": "/home/bn/uarcap_q2_runtime/v3",
   "gpu_lock_path": "/home/bn/videoufo_research/gpu.lock",
   "gpu_uuid": "GPU-66d83fcc-2695-33a7-33aa-af30b7e3d26d",
+  "expected_manifest_sha256": "de98339ba89c8bba26698f5450b0d39122e0b8f4796ac19d0e83f121911def40",
+  "tier_a_frozen_expected_counts": {
+    "qwen_formal_A0_NEU_NEG_POS_EXTERNAL": 9077,
+    "videollama_formal_A0_NEU_NEG_POS_EXTERNAL": 9077,
+    "formal_two_models_total": 18154,
+    "qwen_no_video_diagnostics_TEXT_ONLY_and_EVIDENCE_ONLY": 4239,
+    "grand_total_formal_and_diagnostics": 22393
+  },
   "human_annotation_requirement": 0,
   "human_adjudication_requirement": 0,
   "user_video_review_requirement": 0,
   "excluded_by_design": [
-    "POS_ORACLE_SELF full rerun (optional privileged control; not needed for primary external-evidence question)",
-    "CapST full rerun (legacy CapST downgraded to exploratory; traditional metrics are primary)",
-    "CaReBench caption regeneration (strictly prohibited; existing 6,000+360 captions preserved)",
-    "32-frame and 64-frame pilots (context/architecture limits already documented)"
+    "POS_ORACLE_SELF full rerun (optional privileged control; not external retrieval)",
+    "CapST full rerun (legacy CapST downgraded to exploratory; traditional metrics primary)",
+    "CaReBench caption regeneration (strictly prohibited)",
+    "32-frame and 64-frame pilots (limits already documented)"
   ],
   "tasks": [
     {
       "id": "v3c_01_leakage_gate",
       "priority": 10,
       "requires_gpu": false,
+      "max_retries": 0,
       "cwd": "/home/bn/uarcap_q2_runtime/v3_clean",
-      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3_clean/scripts/audit_vidhalluc_leakage_gate.py --manifest /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl --ach-mcq /home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json --out-json /home/bn/uarcap_q2_runtime/v3_clean/gates/VIDHALLUC_LEAKAGE_GATE_REPORT.json --out-md /home/bn/uarcap_q2_runtime/v3_clean/gates/VIDHALLUC_INPUT_TRACE_AUDIT.md",
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/scripts/audit_vidhalluc_leakage_gate.py --manifest /home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl --ach-mcq /home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json --out-json /home/bn/uarcap_q2_runtime/v3_clean/gates/VIDHALLUC_LEAKAGE_GATE_REPORT.json --out-md /home/bn/uarcap_q2_runtime/v3_clean/gates/VIDHALLUC_INPUT_TRACE_AUDIT.md",
       "expected": [
         "gates/VIDHALLUC_LEAKAGE_GATE_REPORT.json",
         "gates/VIDHALLUC_INPUT_TRACE_AUDIT.md"
@@ -35,15 +45,17 @@
       "id": "v3c_02_qwen_smoke_sensitivity",
       "priority": 20,
       "requires_gpu": true,
+      "max_retries": 0,
       "cwd": "/home/bn/uarcap_q2_runtime/v3_clean",
-      "cmd": "/home/bn/frozen200_venv_20261108/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3_clean/scripts/run_vidhalluc_mcq_qwen_clean.py --manifest /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl --ach-mcq /home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json --out-dir /home/bn/uarcap_q2_runtime/v3_clean/outputs/smoke_qwen_30 --limit-items 30 --conditions A0,NEU,NEG,POS_EXTERNAL --smoke-verify-sensitivity",
+      "cmd": "/home/bn/frozen200_venv_20261108/bin/python /home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/scripts/run_vidhalluc_mcq_qwen_clean.py --manifest /home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl --ach-mcq /home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json --out-dir /home/bn/uarcap_q2_runtime/v3_clean/outputs/smoke_qwen_30 --limit-items 30 --conditions A0,NEU,NEG,POS_EXTERNAL --smoke-verify-sensitivity",
+      "progress_file": "outputs/smoke_qwen_30/predictions.jsonl",
       "expected": [
         "outputs/smoke_qwen_30/predictions.jsonl",
         "outputs/smoke_qwen_30/run_receipt.json",
         "outputs/smoke_qwen_30/SMOKE_SENSITIVITY_GATE.json"
       ],
       "depends_on": ["v3c_01_leakage_gate"],
-      "gate": "G2A_QWEN_REAL_SMOKE_VISUAL_AND_EVIDENCE_SENSITIVITY_PASS",
+      "gate": "G2A_QWEN_TECHNICAL_SMOKE_GATE_PASS",
       "timeout_sec": 1200,
       "status": "PENDING"
     },
@@ -51,15 +63,17 @@
       "id": "v3c_03_videollama_smoke_sensitivity",
       "priority": 25,
       "requires_gpu": true,
+      "max_retries": 0,
       "cwd": "/home/bn/uarcap_q2_runtime/v3_clean",
-      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3_clean/scripts/run_vidhalluc_mcq_videollama_clean.py --manifest /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl --ach-mcq /home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json --out-dir /home/bn/uarcap_q2_runtime/v3_clean/outputs/smoke_videollama_30 --limit 30 --conditions A0,NEU,NEG,POS_EXTERNAL --smoke-verify-sensitivity",
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/scripts/run_vidhalluc_mcq_videollama_clean.py --manifest /home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl --ach-mcq /home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json --out-dir /home/bn/uarcap_q2_runtime/v3_clean/outputs/smoke_videollama_30 --limit 30 --conditions A0,NEU,NEG,POS_EXTERNAL --smoke-verify-sensitivity",
+      "progress_file": "outputs/smoke_videollama_30/predictions.jsonl",
       "expected": [
         "outputs/smoke_videollama_30/predictions.jsonl",
         "outputs/smoke_videollama_30/run_receipt.json",
         "outputs/smoke_videollama_30/SMOKE_SENSITIVITY_GATE.json"
       ],
       "depends_on": ["v3c_01_leakage_gate"],
-      "gate": "G2B_VIDEOLLAMA_REAL_SMOKE_VISUAL_EVIDENCE_AND_ZERO_29871_PASS",
+      "gate": "G2B_VIDEOLLAMA_TECHNICAL_SMOKE_GATE_PASS",
       "timeout_sec": 1800,
       "status": "PENDING"
     },
@@ -67,15 +81,26 @@
       "id": "v3c_04_text_only_and_evidence_only",
       "priority": 30,
       "requires_gpu": true,
+      "max_retries": 2,
+      "backoff_base_sec": 900,
       "cwd": "/home/bn/uarcap_q2_runtime/v3_clean",
-      "cmd": "/home/bn/frozen200_venv_20261108/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3_clean/scripts/run_text_only_clean.py --manifest /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl --ach-mcq /home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json --out-dir /home/bn/uarcap_q2_runtime/v3_clean/outputs/text_only_clean_full",
+      "cmd": "/home/bn/frozen200_venv_20261108/bin/python /home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/scripts/run_text_only_clean.py --manifest /home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl --ach-mcq /home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json --out-dir /home/bn/uarcap_q2_runtime/v3_clean/outputs/text_only_clean_full",
+      "progress_file": "outputs/text_only_clean_full/diagnostic_predictions.jsonl",
+      "integrity_spec": {
+        "kind": "diagnostic",
+        "manifest": "/home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl",
+        "predictions": "outputs/text_only_clean_full/diagnostic_predictions.jsonl",
+        "receipt": "outputs/text_only_clean_full/run_receipt.json",
+        "model_id": "Qwen/Qwen3.8-27B-FP8",
+        "include_evidence_only": true
+      },
       "expected": [
         "outputs/text_only_clean_full/diagnostic_predictions.jsonl",
         "outputs/text_only_clean_full/summary.json",
         "outputs/text_only_clean_full/run_receipt.json"
       ],
       "depends_on": ["v3c_02_qwen_smoke_sensitivity"],
-      "gate": "G3_NO_VIDEO_DIAGNOSTICS_COMPLETE",
+      "gate": "G3_NO_VIDEO_DIAGNOSTICS_4239_COMPLETE",
       "timeout_sec": 1800,
       "status": "PENDING"
     },
@@ -83,14 +108,25 @@
       "id": "v3c_05_qwen_vidhalluc_clean_full",
       "priority": 40,
       "requires_gpu": true,
+      "max_retries": 3,
+      "backoff_base_sec": 1800,
       "cwd": "/home/bn/uarcap_q2_runtime/v3_clean",
-      "cmd": "/home/bn/frozen200_venv_20261108/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3_clean/scripts/run_vidhalluc_mcq_qwen_clean.py --manifest /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl --ach-mcq /home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json --out-dir /home/bn/uarcap_q2_runtime/v3_clean/outputs/vidhalluc_qwen_clean_full --conditions A0,NEU,NEG,POS_EXTERNAL",
+      "cmd": "/home/bn/frozen200_venv_20261108/bin/python /home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/scripts/run_vidhalluc_mcq_qwen_clean.py --manifest /home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl --ach-mcq /home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json --out-dir /home/bn/uarcap_q2_runtime/v3_clean/outputs/vidhalluc_qwen_clean_full --conditions A0,NEU,NEG,POS_EXTERNAL",
+      "progress_file": "outputs/vidhalluc_qwen_clean_full/predictions.jsonl",
+      "integrity_spec": {
+        "kind": "formal",
+        "manifest": "/home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl",
+        "predictions": "outputs/vidhalluc_qwen_clean_full/predictions.jsonl",
+        "receipt": "outputs/vidhalluc_qwen_clean_full/run_receipt.json",
+        "model_id": "Qwen/Qwen3.8-27B-FP8",
+        "conditions": ["A0", "NEU", "NEG", "POS_EXTERNAL"]
+      },
       "expected": [
         "outputs/vidhalluc_qwen_clean_full/predictions.jsonl",
         "outputs/vidhalluc_qwen_clean_full/run_receipt.json"
       ],
       "depends_on": ["v3c_02_qwen_smoke_sensitivity"],
-      "gate": "G4A_QWEN_CLEAN_FORMAL_COMPLETE",
+      "gate": "G4A_QWEN_CLEAN_FORMAL_9077_COMPLETE",
       "timeout_sec": 14400,
       "status": "PENDING"
     },
@@ -98,14 +134,25 @@
       "id": "v3c_06_videollama_vidhalluc_clean_full",
       "priority": 50,
       "requires_gpu": true,
+      "max_retries": 3,
+      "backoff_base_sec": 1800,
       "cwd": "/home/bn/uarcap_q2_runtime/v3_clean",
-      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3_clean/scripts/run_vidhalluc_mcq_videollama_clean.py --manifest /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl --ach-mcq /home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json --out-dir /home/bn/uarcap_q2_runtime/v3_clean/outputs/vidhalluc_videollama_clean_full --conditions A0,NEU,NEG,POS_EXTERNAL",
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/scripts/run_vidhalluc_mcq_videollama_clean.py --manifest /home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl --ach-mcq /home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json --out-dir /home/bn/uarcap_q2_runtime/v3_clean/outputs/vidhalluc_videollama_clean_full --conditions A0,NEU,NEG,POS_EXTERNAL",
+      "progress_file": "outputs/vidhalluc_videollama_clean_full/predictions.jsonl",
+      "integrity_spec": {
+        "kind": "formal",
+        "manifest": "/home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl",
+        "predictions": "outputs/vidhalluc_videollama_clean_full/predictions.jsonl",
+        "receipt": "outputs/vidhalluc_videollama_clean_full/run_receipt.json",
+        "model_id": "videollama_evcap_frozen_v08",
+        "conditions": ["A0", "NEU", "NEG", "POS_EXTERNAL"]
+      },
       "expected": [
         "outputs/vidhalluc_videollama_clean_full/predictions.jsonl",
         "outputs/vidhalluc_videollama_clean_full/run_receipt.json"
       ],
       "depends_on": ["v3c_03_videollama_smoke_sensitivity"],
-      "gate": "G4B_VIDEOLLAMA_CLEAN_FORMAL_COMPLETE",
+      "gate": "G4B_VIDEOLLAMA_CLEAN_FORMAL_9077_COMPLETE",
       "timeout_sec": 21600,
       "status": "PENDING"
     },
@@ -113,18 +160,20 @@
       "id": "v3c_07_eval_vidhalluc_clean_stats",
       "priority": 60,
       "requires_gpu": false,
+      "max_retries": 0,
       "cwd": "/home/bn/uarcap_q2_runtime/v3_clean",
-      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3_clean/scripts/eval_vidhalluc_clean.py --manifest /home/bn/uarcap_q2_carebench/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl --predictions /home/bn/uarcap_q2_runtime/v3_clean/outputs/vidhalluc_qwen_clean_full/predictions.jsonl --secondary-predictions /home/bn/uarcap_q2_runtime/v3_clean/outputs/vidhalluc_videollama_clean_full/predictions.jsonl --out-dir /home/bn/uarcap_q2_runtime/v3_clean/outputs/eval_clean_combined --n-boot 4000 --n-perm 10000",
+      "cmd": "/home/bn/anaconda3/envs/videollama2/bin/python /home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/scripts/eval_vidhalluc_clean.py --manifest /home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl --predictions /home/bn/uarcap_q2_runtime/v3_clean/outputs/vidhalluc_qwen_clean_full/predictions.jsonl --predictions-receipt /home/bn/uarcap_q2_runtime/v3_clean/outputs/vidhalluc_qwen_clean_full/run_receipt.json --primary-model-id Qwen/Qwen3.8-27B-FP8 --secondary-predictions /home/bn/uarcap_q2_runtime/v3_clean/outputs/vidhalluc_videollama_clean_full/predictions.jsonl --secondary-receipt /home/bn/uarcap_q2_runtime/v3_clean/outputs/vidhalluc_videollama_clean_full/run_receipt.json --secondary-model-id videollama_evcap_frozen_v08 --text-only-predictions /home/bn/uarcap_q2_runtime/v3_clean/outputs/text_only_clean_full/diagnostic_predictions.jsonl --text-only-receipt /home/bn/uarcap_q2_runtime/v3_clean/outputs/text_only_clean_full/run_receipt.json --out-dir /home/bn/uarcap_q2_runtime/v3_clean/outputs/eval_clean_combined --n-boot 4000 --n-perm 10000",
       "expected": [
         "outputs/eval_clean_combined/V3_CLEAN_VIDHALLUC_RESULTS.json",
         "outputs/eval_clean_combined/V3_CLEAN_VIDHALLUC_RESULTS.md"
       ],
-      "depends_on": [
+      "depends_on": ["v3c_01_leakage_gate"],
+      "allow_partial_depends_on": [
         "v3c_04_text_only_and_evidence_only",
         "v3c_05_qwen_vidhalluc_clean_full",
         "v3c_06_videollama_vidhalluc_clean_full"
       ],
-      "gate": "G5_CLEAN_STATS_AND_INTERACTION_COMPLETE",
+      "gate": "G5_COMBINED_STATS_AND_DIAGNOSTICS_COMPLETE",
       "timeout_sec": 1800,
       "status": "PENDING"
     }

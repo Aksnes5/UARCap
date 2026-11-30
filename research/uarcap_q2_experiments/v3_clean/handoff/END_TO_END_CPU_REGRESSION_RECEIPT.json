@@ -1,6 +1,6 @@
 {
-  "schema": "uarcap_q2_v3_clean.end_to_end_cpu_regression_receipt.v1",
-  "executed_utc": "2026-11-30T04:21:29+00:00",
+  "schema": "uarcap_q2_v3_clean.end_to_end_cpu_regression_receipt.v2",
+  "executed_utc": "2026-11-30T04:58:29+00:00",
   "environment": {
     "platform": "win32",
     "python": "3.11.9",
@@ -8,27 +8,31 @@
     "gpu_used": false,
     "large_models_loaded": false,
     "bn_server_connected": false,
+    "systemd_installed_on_bn": false,
     "new_human_annotations": 0
   },
   "test_suite": "research/uarcap_q2_experiments/v3_clean/tests/test_v3_clean_end_to_end.py",
   "summary": {
-    "collected": 7,
-    "passed": 7,
+    "collected": 13,
+    "passed": 13,
     "failed": 0,
-    "elapsed_sec": 2.98,
-    "status": "ALL_CPU_E2E_TESTS_PASSED"
+    "elapsed_sec": 7.17,
+    "status": "ALL_13_DEPLOYMENT_HARDENING_CPU_TESTS_PASSED"
   },
-  "verified_production_entrypoints": [
-    "v3_clean/scripts/build_vidhalluc_clean_manifest.py (real ach_mcq.json + ach_binaryqa.json -> 2,783 clean items, 0 non-question mismatches vs legacy, manifest SHA-256 de98339ba89c8bba26698f5450b0d39122e0b8f4796ac19d0e83f121911def40)",
-    "v3_clean/scripts/audit_vidhalluc_leakage_gate.py (19/19 PASS on clean manifest; FAIL exit=2 on legacy 2,783/2,783 leaked manifest)",
-    "v3_clean/scripts/videollama_scoring_core.py (zero 29871 bare space token, exact logit[prompt_len-1:prompt_len-1+L] shift, tie detection, NaN guard, EVCap 2x <VideoHere> + {} hygiene)",
-    "v3_clean/scripts/run_vidhalluc_mcq_qwen_clean.py (hard leakage gate refusal on leaked input + CPU mock E2E + smoke visual/evidence sensitivity gate PASS)",
-    "v3_clean/scripts/run_vidhalluc_mcq_videollama_clean.py (hard leakage gate refusal + CPU mock synthetic-logits E2E + smoke visual/evidence/zero-29871 gate PASS)",
-    "v3_clean/scripts/run_text_only_clean.py (hard leakage gate refusal + exact common-denominator paired identity)",
-    "v3_clean/scripts/eval_vidhalluc_clean.py (rejects mock without --allow-mock, rejects legacy vh3_* IDs, computes two-way CGM SE/Wald/Holm, query & evidence cluster bootstrap CIs, cluster sign-flip p, Model x Condition interaction, conditional-on-A0-correct flip rates, VL scoring sensitivity)",
-    "v3_clean/scripts/eval_carebench_traditional_clean.py (5/5 verification controls passed + real archive replay across 6,360 captions -> CORRECTED_CAREBENCH_STATISTICS.json)",
-    "v3_clean/scripts/capst_local_judge_clean.py (6-state failure taxonomy, truncation detection, raw call persistence, never assigns precision=1.0 on parse failure or empty list)",
-    "v3_clean/scripts/v3_clean_runner.py + queue/V3_CLEAN_MINIMAL_TASK_QUEUE.json (BUG-006 state/exit-code invariant enforced + full 7-task DAG dry-run ALL_DONE)"
+  "verified_scenarios": [
+    "test_01: 19/19 hard static leakage checks PASS + Tier A manifest-driven counts verified (9,077/model, 18,154 formal, 4,239 diagnostics, 22,393 total)",
+    "test_02: legacy BUG-001 leaked manifest hard-rejected by gate & all 3 inference runners",
+    "test_03: Video-LLaMA scoring core (zero 29871, exact logit shift, tie, NaN guard, EVCap 2x <VideoHere> + {} hygiene)",
+    "test_04_and_11: full E2E CPU pipeline (Qwen + VL + Text-Only + receipts) -> multi-way CGM (query_source + NEG_evidence_source + NEU_evidence_source) + Holm interaction + integrated no-video common-denominator diagnostics",
+    "test_05: CaReBench 5 controls + real 6,360-caption archive verification",
+    "test_06: CapST 6-state taxonomy, truncation detection, raw call logging, zero silent precision=1.0",
+    "test_07: BUG-006 runner state invariant + v2 queue & systemd unit verification",
+    "test_08: deleted prediction rows rejected in strict mode; preserved exact frozen manifest denominator in partial mode with separate complete-case sensitivity",
+    "test_09: retry recovery duplicates accepted vs conflicting parsed_letter duplicates hard-rejected",
+    "test_10: CPU_MOCK_TEST, wrong model_id, wrong source_git_sha, wrong manifest SHA-256, and partial/RUNNING receipt all hard-rejected",
+    "test_12: two orthogonal reused evidence sources — proves true 3-way CGM catches variance missed (>1.4x SE) by naive `ea|eb` concatenation",
+    "test_13: runner single-instance lock, dry-run state isolation, bounded retry + backoff, upstream failure -> BLOCKED_DEPENDENCY (no infinite loop), independent sibling completes, partial eval runs -> PARTIAL_DONE, cross-version artifact rejected, 30-min offline maintenance patrol recovers dead RUNNING & elapsed RETRY_WAIT",
+    "test_14: zero scientific effect (0 argmax flips) still PASSES technical smoke gate for both Qwen and Video-LLaMA"
   ],
-  "scope_caveat": "CPU E2E regression tests verify deterministic code paths, static leakage gates, synthetic logit scoring, real-archive evaluation replay, and queue wiring. They do NOT replace BN GPU real-model smoke sensitivity gates (v3c_02_qwen_smoke_sensitivity and v3c_03_videollama_smoke_sensitivity)."
+  "scope_caveat": "CPU regression tests verify code paths, integrity gates, multi-way variance math, runner state machines, and offline maintenance simulation. They do NOT replace authorized BN GPU real-model technical smoke gates or live systemd installation on BN."
 }

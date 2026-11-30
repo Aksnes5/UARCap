@@ -1,0 +1,20 @@
+[Unit]
+Description=UARCap Q2 V3 Clean Unattended VidHalluc Reinference Runner (User-Level)
+After=default.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/bn/uarcap_q2_runtime/v3_clean
+Environment="CUDA_HOME=/usr/local/cuda-12.4"
+Environment="LD_LIBRARY_PATH=/home/bn/frozen200_venv_20261108/lib/python3.10/site-packages/nvidia/cu13/lib:/usr/local/cuda-12.4/lib64"
+Environment="HF_HUB_OFFLINE=1"
+Environment="TRANSFORMERS_OFFLINE=1"
+Environment="VLLM_USE_FLASHINFER_SAMPLER=0"
+ExecStart=/home/bn/frozen200_venv_20261108/bin/python /home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/scripts/v3_clean_runner.py --queue /home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/queue/V3_CLEAN_MINIMAL_TASK_QUEUE.json --state /home/bn/uarcap_q2_runtime/v3_clean/state/V3_CLEAN_RUNNER_STATE.json --root /home/bn/uarcap_q2_runtime/v3_clean
+Restart=on-failure
+RestartSec=30
+KillMode=mixed
+TimeoutStopSec=60
+
+[Install]
+WantedBy=default.target

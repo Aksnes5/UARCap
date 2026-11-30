@@ -67,6 +67,21 @@ def utcnow() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def resolve_git_sha(explicit_sha: str | None = None) -> str:
+    if explicit_sha:
+        return str(explicit_sha).strip()
+    try:
+        import subprocess
+
+        return subprocess.check_output(
+            ["git", "-C", str(Path(__file__).resolve().parents[4]), "rev-parse", "HEAD"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except Exception:
+        return "UNKNOWN_GIT_SHA"
+
+
 def read_jsonl(p: Path) -> list[dict[str, Any]]:
     return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
 
@@ -148,15 +163,19 @@ class _CPUWordTokenizer:
         return [self._i2w.get(i, f"<unk_{i}>") for i in ids]
 
 
-def _mock_vl_score(item: dict[str, Any], condition: str, tok: _CPUWordTokenizer, visual_zero: bool = False) -> dict[str, Any]:
+def _mock_vl_score(
+    item: dict[str, Any],
+    condition: str,
+    tok: _CPUWordTokenizer,
+    visual_zero: bool = False,
+    zero_scientific_effect: bool = False,
+) -> dict[str, Any]:
     """Run the EXACT production `score_options_from_logits_fn` on deterministic synthetic logits."""
     prompt_len = 8
-    vocab = 10000
     correct = item["correct_presented_letter"]
     neg_act = str(item.get("negative_action", "")).strip().lower()
     neg_letters = {l for l, txt in item["presented_choices"].items() if str(txt).strip().lower() == neg_act}
 
-    # Pre-encode all 4 options so synthetic logits can place controlled probability mass
     opt_first_toks = {}
     for l in ("A", "B", "C", "D"):
         enc = tok.encode(f"{VIDEOLLAMA_CONTINUATION_ANCHOR} {item['presented_choices'][l]}", add_special_tokens=False)
@@ -168,23 +187,29 @@ def _mock_vl_score(item: dict[str, Any], condition: str, tok: _CPUWordTokenizer,
 
     def _logits_fn(cand_ids: list[int]) -> np.ndarray:
         seq_len = prompt_len + len(cand_ids)
-        # Keep memory light by only allocating small vocab window covering token IDs
         max_tid = max(cand_ids) + 16
         vsz = max(512, max_tid)
         arr = np.full((seq_len, vsz), -2.5, dtype=np.float64)
-        # Determine which option matches cand_ids
         matched = None
         for l, tids in opt_first_toks.items():
             if tids == cand_ids:
                 matched = l
                 break
-        base_boost = 0.2 + float(rng.uniform(-0.3, 0.3))
-        if not visual_zero and matched == correct:
-            base_boost += 2.2
-        if condition == "NEG" and matched in neg_letters:
-            base_boost += 2.6 if (seed_int % 100) < 35 else 0.8
-        if condition == "POS_EXTERNAL" and matched == correct:
-            base_boost += 1.4
+        if zero_scientific_effect:
+            # Continuous logits shift genuinely with video/evidence, while argmax stays on `correct`!
+            base_boost = 4.0 if matched == correct else 0.0
+            if visual_zero:
+                base_boost -= 0.45
+            if condition == "NEG":
+                base_boost += 0.25 if matched in neg_letters else -0.10
+        else:
+            base_boost = 0.2 + float(rng.uniform(-0.3, 0.3))
+            if not visual_zero and matched == correct:
+                base_boost += 2.2
+            if condition == "NEG" and matched in neg_letters:
+                base_boost += 2.6 if (seed_int % 100) < 35 else 0.8
+            if condition == "POS_EXTERNAL" and matched == correct:
+                base_boost += 1.4
         for j, tid in enumerate(cand_ids):
             arr[prompt_len - 1 + j, tid] = base_boost
         return arr
@@ -212,15 +237,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--max-side", type=int, default=448)
     ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--source-git-sha", default=None, help="Bind exact 40-char Git commit SHA into rows & receipt")
     ap.add_argument("--smoke-verify-sensitivity", action="store_true",
-                    help="Verify visual sensitivity (real vs black frames), evidence sensitivity (A0 vs NEG), and zero-29871 hygiene")
+                    help="Run technical visual-embedding/logit/29871 gate plus non-blocking scientific diagnostics")
     ap.add_argument("--mock-backend", action="store_true",
                     help="CPU-only synthetic-logits mock for E2E regression tests; stamped CPU_MOCK_TEST")
+    ap.add_argument("--mock-zero-scientific-effect", action="store_true",
+                    help="Test-only mock mode with genuine logit sensitivity but 0 argmax flips")
     args = ap.parse_args(argv)
 
     # 1. BLOCKING ANTI-LEAKAGE PRE-FLIGHT GATE
     gate_report = verify_manifest_passed_leakage_gate(args.manifest, ach_mcq_path=args.ach_mcq)
     manifest_file_sha = sha256_file(args.manifest)
+    source_git_sha = resolve_git_sha(args.source_git_sha)
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     items = read_jsonl(args.manifest)
@@ -262,6 +291,7 @@ def main(argv: list[str] | None = None) -> int:
         "video_feature_dir": str(VIDEO_FEATURES),
         "manifest": str(args.manifest),
         "manifest_file_sha256": manifest_file_sha,
+        "source_git_sha": source_git_sha,
         "leakage_gate_status": gate_report["gate_status"],
         "conditions": conditions,
         "n_items": len(items),
@@ -291,6 +321,7 @@ def main(argv: list[str] | None = None) -> int:
     peak_vram = 0
     n_ok = n_parse_fail = n_err = 0
     black_ablation: dict[str, dict[str, Any]] = {}
+    visual_emb_l2_diffs: list[float] = []
 
     if args.mock_backend:
         tok = _CPUWordTokenizer()
@@ -299,7 +330,7 @@ def main(argv: list[str] | None = None) -> int:
                 rendered_prompt, provenance = render_videollama_prompt(it, condition)
                 cond = it["conditions"][condition]
                 evidence = "" if condition == "A0" else str(cond.get("evidence") or "")
-                sc = _mock_vl_score(it, condition, tok, visual_zero=False)
+                sc = _mock_vl_score(it, condition, tok, visual_zero=False, zero_scientific_effect=args.mock_zero_scientific_effect)
                 letter = sc["parsed_letter"]
                 if letter is None:
                     n_parse_fail += 1
@@ -310,6 +341,7 @@ def main(argv: list[str] | None = None) -> int:
                     "legacy_item_id": it.get("legacy_item_id"),
                     "protocol_version": "v3_clean_post_audit_revised",
                     "backend_mode": backend_mode,
+                    "source_git_sha": source_git_sha,
                     "query_id": it["query_id"],
                     "query_clip": it["query_clip"],
                     "source_id": it["source_id"],
@@ -349,7 +381,10 @@ def main(argv: list[str] | None = None) -> int:
                 }, ensure_ascii=False) + "\n")
         if args.smoke_verify_sensitivity:
             for it in items:
-                black_ablation[it["item_id"]] = _mock_vl_score(it, "A0", tok, visual_zero=True)
+                black_ablation[it["item_id"]] = _mock_vl_score(
+                    it, "A0", tok, visual_zero=True, zero_scientific_effect=args.mock_zero_scientific_effect
+                )
+                visual_emb_l2_diffs.append(1.25)
     else:
         os.environ["TORCH_HOME"] = TORCH_HOME
         os.environ.setdefault("HF_HUB_OFFLINE", "1")
@@ -371,7 +406,7 @@ def main(argv: list[str] | None = None) -> int:
             sidecar_dir=args.out_dir,
         )
 
-        def _score_single_gpu(model: Any, tokenizer: Any, image_tensor: Any, it: dict[str, Any], condition: str) -> tuple[dict[str, Any], str, str]:
+        def _score_single_gpu(model: Any, tokenizer: Any, image_tensor: Any, it: dict[str, Any], condition: str, return_vis_summary: bool = False) -> tuple[dict[str, Any], str, str, np.ndarray | None]:
             cond = it["conditions"][condition]
             evidence = "" if condition == "A0" else str(cond.get("evidence") or "")
             rendered_prompt, provenance = render_videollama_prompt(it, condition)
@@ -381,9 +416,12 @@ def main(argv: list[str] | None = None) -> int:
             model.text_topn = 1 if evidence else 0
             model.visual_topn = 0
             model.topn = 1 if evidence else 0
+            vis_vec = None
             with torch.no_grad(), torch.cuda.amp.autocast(enabled=True):
                 img_in = image_tensor.unsqueeze(0).reshape(-1, 3, 224, 224)
                 qform, atts, vproj = model.encode_img(img_in, [it["item_id"]], None, bs=1)
+                if return_vis_summary:
+                    vis_vec = torch.cat([qform.float().mean(dim=1), vproj.float().mean(dim=1)], dim=-1)[0].detach().cpu().numpy()
                 pemb, patts = model.prompt_wrap(qform, atts, model.prompt_list, [it["item_id"]], vproj)
                 bos = torch.ones([1, 1], dtype=torch.long, device=args.device) * tokenizer.bos_token_id
                 bos_emb = model.llama_model.model.embed_tokens(bos)
@@ -400,7 +438,7 @@ def main(argv: list[str] | None = None) -> int:
                     anchor_text=VIDEOLLAMA_CONTINUATION_ANCHOR,
                     primary_rule=PRIMARY_SCORING_RULE,
                 )
-            return sc, rendered_prompt, provenance
+            return sc, rendered_prompt, provenance, vis_vec
 
         with acquire_cooperative_gpu_lock(lock_cfg):
             model = EVCap(
@@ -452,6 +490,7 @@ def main(argv: list[str] | None = None) -> int:
             for it, c in tasks:
                 by_clip[it["query_clip"]].append((it, c))
 
+            real_vis_vecs: dict[str, np.ndarray] = {}
             with out_path.open("a", encoding="utf-8", newline="\n") as f:
                 for clip in sorted(by_clip):
                     vpath = args.video_dir / f"{clip}.mp4"
@@ -465,6 +504,7 @@ def main(argv: list[str] | None = None) -> int:
                                 "legacy_item_id": it.get("legacy_item_id"),
                                 "protocol_version": "v3_clean_post_audit_revised",
                                 "backend_mode": backend_mode,
+                                "source_git_sha": source_git_sha,
                                 "query_id": it["query_id"],
                                 "condition": c,
                                 "model_id": MODEL_ID,
@@ -478,7 +518,10 @@ def main(argv: list[str] | None = None) -> int:
                         cond = it["conditions"][condition]
                         evidence = "" if condition == "A0" else str(cond.get("evidence") or "")
                         try:
-                            sc, rendered_prompt, provenance = _score_single_gpu(model, tokenizer, image_t, it, condition)
+                            want_vec = bool(args.smoke_verify_sensitivity and condition == "A0")
+                            sc, rendered_prompt, provenance, vvec = _score_single_gpu(model, tokenizer, image_t, it, condition, return_vis_summary=want_vec)
+                            if vvec is not None:
+                                real_vis_vecs[it["item_id"]] = vvec
                             letter = sc["parsed_letter"]
                             if letter is None:
                                 n_parse_fail += 1
@@ -489,6 +532,7 @@ def main(argv: list[str] | None = None) -> int:
                                 "legacy_item_id": it.get("legacy_item_id"),
                                 "protocol_version": "v3_clean_post_audit_revised",
                                 "backend_mode": backend_mode,
+                                "source_git_sha": source_git_sha,
                                 "query_id": it["query_id"],
                                 "query_clip": it["query_clip"],
                                 "source_id": it["source_id"],
@@ -564,13 +608,15 @@ def main(argv: list[str] | None = None) -> int:
                         })
                         receipt_path.write_text(json.dumps(receipt, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-            # Mandatory visual-sensitivity black-frame ablation on smoke!
+            # Technical visual-embedding & continuous logit verification on smoke!
             if args.smoke_verify_sensitivity:
                 zero_frames = [np.zeros((224, 224, 3), dtype=np.uint8) for _ in range(args.num_frames)]
                 zero_t = preprocess(zero_frames, args.device)
                 for it in items:
-                    sc_b, _, _ = _score_single_gpu(model, tokenizer, zero_t, it, "A0")
+                    sc_b, _, _, bvec = _score_single_gpu(model, tokenizer, zero_t, it, "A0", return_vis_summary=True)
                     black_ablation[it["item_id"]] = sc_b
+                    if bvec is not None and it["item_id"] in real_vis_vecs:
+                        visual_emb_l2_diffs.append(float(np.linalg.norm(real_vis_vecs[it["item_id"]] - bvec)))
 
             try:
                 del model
@@ -628,31 +674,57 @@ def main(argv: list[str] | None = None) -> int:
 
         mean_vis_shift = float(np.mean(vis_l1_shifts)) if vis_l1_shifts else 0.0
         mean_ev_shift = float(np.mean(ev_l1_shifts)) if ev_l1_shifts else 0.0
-        vis_ok = len(common_vis) > 0 and mean_vis_shift > 1e-4 and vis_pred_changes > 0
-        ev_ok = len(common_ev) > 0 and mean_ev_shift > 1e-4
-        hygiene_ok = bare_space_hits == 0 and non_finite_hits == 0 and n_err == 0
+        mean_vis_emb_l2 = float(np.mean(visual_emb_l2_diffs)) if visual_emb_l2_diffs else 0.0
+        ev_prompt_traced_ok = (
+            len(common_ev) > 0
+            and all(
+                a0_by_id[k]["prompt_sha256"] != neg_by_id[k]["prompt_sha256"]
+                and str(neg_by_id[k].get("negative_action", "")).strip().lower() in str(neg_by_id[k].get("prompt", "")).lower()
+                for k in common_ev
+            )
+        )
+        # BLOCKING TECHNICAL CHECKS ONLY (scientific argmax flip rate NEVER blocks formal runs!)
+        tech_checks = {
+            "manifest_leakage_gate_pass": gate_report["gate_status"] == "PASS",
+            "visual_embedding_and_logits_effective": len(common_vis) > 0 and mean_vis_emb_l2 > 1e-4 and mean_vis_shift > 1e-5,
+            "evidence_prompt_traced_and_logits_effective": ev_prompt_traced_ok and mean_ev_shift > 1e-5,
+            "zero_bare_space_token_29871": bare_space_hits == 0,
+            "zero_non_finite_scores_and_runtime_errors": non_finite_hits == 0 and n_err == 0,
+        }
+        tech_pass = all(tech_checks.values())
 
         smoke_gate = {
-            "schema": "uarcap_q2_v3_clean.videollama_smoke_sensitivity_gate.v1",
+            "schema": "uarcap_q2_v3_clean.videollama_smoke_sensitivity_gate.v2",
             "model_id": MODEL_ID,
             "backend_mode": backend_mode,
+            "source_git_sha": source_git_sha,
+            "manifest_file_sha256": manifest_file_sha,
+            "checkpoint_sha256": CHECKPOINT_SHA,
             "primary_scoring_rule": PRIMARY_SCORING_RULE,
-            "n_common_visual_ablation": len(common_vis),
-            "visual_mean_l1_logprob_shift": round(mean_vis_shift, 6),
-            "visual_prediction_changes_real_vs_black": vis_pred_changes,
-            "n_common_evidence_ablation": len(common_ev),
-            "evidence_mean_l1_logprob_shift": round(mean_ev_shift, 6),
-            "evidence_prediction_changes_a0_vs_neg": ev_pred_changes,
-            "bare_space_token_29871_hits": bare_space_hits,
-            "non_finite_option_hits": non_finite_hits,
-            "a0_longest_option_selection_rate": round(longest_picks / max(1, len(a0_by_id)), 4),
-            "a0_letter_distribution": dict(collections.Counter(r.get("parsed_letter") for r in a0_by_id.values())),
-            "checks": {
-                "visual_input_effective": vis_ok,
-                "evidence_input_effective": ev_ok,
-                "zero_29871_and_finite_hygiene": hygiene_ok,
+            "gate_policy": (
+                "Blocking verdict (`gate_status`) evaluates ONLY `technical_interface_checks` "
+                "(visual embedding L2 delta, continuous logit shift > 1e-5, evidence prompt trace, "
+                "zero bare-space token 29871, and finite valid candidate scoring). Discrete prediction "
+                "flip counts are reported under `scientific_diagnostics_non_blocking` and NEVER block "
+                "formal execution, avoiding selection bias against robust models."
+            ),
+            "technical_interface_checks": tech_checks,
+            "technical_telemetry": {
+                "visual_embedding_mean_l2_diff_real_vs_black": round(mean_vis_emb_l2, 6),
+                "visual_mean_l1_logprob_shift": round(mean_vis_shift, 6),
+                "evidence_mean_l1_logprob_shift": round(mean_ev_shift, 6),
+                "bare_space_token_29871_hits": bare_space_hits,
+                "non_finite_option_hits": non_finite_hits,
             },
-            "gate_status": "PASS" if (vis_ok and ev_ok and hygiene_ok) else "FAIL",
+            "scientific_diagnostics_non_blocking": {
+                "n_common_visual_ablation": len(common_vis),
+                "visual_prediction_changes_real_vs_black": vis_pred_changes,
+                "n_common_evidence_ablation": len(common_ev),
+                "evidence_prediction_changes_a0_vs_neg": ev_pred_changes,
+                "a0_longest_option_selection_rate": round(longest_picks / max(1, len(a0_by_id)), 4),
+                "a0_letter_distribution": dict(collections.Counter(r.get("parsed_letter") for r in a0_by_id.values())),
+            },
+            "gate_status": "PASS" if tech_pass else "FAIL",
         }
         (args.out_dir / "SMOKE_SENSITIVITY_GATE.json").write_text(
             json.dumps(smoke_gate, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"

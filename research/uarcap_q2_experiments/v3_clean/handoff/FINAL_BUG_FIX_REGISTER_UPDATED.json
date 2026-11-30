@@ -1,113 +1,135 @@
 {
-  "schema": "uarcap_q2_v3_clean.final_bug_fix_register_updated.v2",
-  "updated_utc": "2026-11-30T04:22:00+00:00",
+  "schema": "uarcap_q2_v3_clean.final_bug_fix_register_updated.v3",
+  "updated_utc": "2026-11-30T04:59:00+00:00",
   "clean_branch": "antigravity/uarcap-v3-clean-reinference",
   "preserved_handoff_commit_sha": "61d550a51a08032bec175fff07060b3fb9675332",
   "preserved_v3_frozen_commit_sha": "b81d170f5a0b1626a075d8f617e8898e152f67c6",
+  "prior_code_ready_commit_sha": "277901b0726ea5f7ce55412ec77a175d146ecb79",
   "legacy_raw_files_modified": false,
   "new_human_annotations": 0,
   "bugs": [
     {
       "bug_id": "BUG-001",
       "severity": "CRITICAL_INVALIDATING",
-      "legacy_status": "INVALID_QUESTION_ANSWER_LEAKAGE",
-      "code_fix_status": "FIXED_IN_PRODUCTION_SCRIPTS_AND_CPU_VERIFIED",
+      "code_fix_status": "FIXED_AND_CPU_VERIFIED",
       "experiment_status": "AWAITING_AUTHORIZED_BN_GPU_REINFERENCE",
-      "legacy_file": "research/uarcap_q2_experiments/v3/scripts/build_vidhalluc_intervention.py (L143, L265)",
       "production_fix_files": [
-        "research/uarcap_q2_experiments/v3_clean/scripts/build_vidhalluc_clean_manifest.py",
-        "research/uarcap_q2_experiments/v3_clean/scripts/audit_vidhalluc_leakage_gate.py",
-        "research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl"
+        "v3_clean/scripts/build_vidhalluc_clean_manifest.py",
+        "v3_clean/scripts/audit_vidhalluc_leakage_gate.py",
+        "v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl"
       ],
-      "verification": "Clean manifest (2,783 items, 728 POS_EXTERNAL, 0 non-question variable mismatches vs legacy) passes 19/19 hard static checks with 0/2,783 question-to-choice substring hits; legacy manifest is hard-rejected (8 failures, exit=2) by gate and all 3 inference runners."
+      "verification": "19/19 static checks PASS; 0/2,783 question-choice substring hits; legacy manifest hard-rejected (exit=2)."
     },
     {
       "bug_id": "BUG-002",
       "severity": "HIGH_SUBSTANTIVE",
-      "legacy_status": "INVALID_QUESTION_ANSWER_LEAKAGE_AND_SCORING_DEFECT",
-      "code_fix_status": "FIXED_IN_PRODUCTION_SCRIPTS_AND_CPU_VERIFIED",
+      "code_fix_status": "FIXED_AND_CPU_VERIFIED",
       "experiment_status": "AWAITING_AUTHORIZED_BN_GPU_REINFERENCE",
-      "legacy_file": "research/uarcap_q2_experiments/v3/scripts/run_vidhalluc_mcq_videollama.py (L109-116, L217, L234, L250)",
       "production_fix_files": [
-        "research/uarcap_q2_experiments/v3_clean/scripts/videollama_scoring_core.py",
-        "research/uarcap_q2_experiments/v3_clean/scripts/run_vidhalluc_mcq_videollama_clean.py"
+        "v3_clean/scripts/videollama_scoring_core.py",
+        "v3_clean/scripts/run_vidhalluc_mcq_videollama_clean.py"
       ],
-      "verification": "Eliminated letter-only prompt contradiction, dangling A0 period, and double periods; verified EVCap.prompt_wrap two-<VideoHere> + {} compatibility; stripped bare SentencePiece space token 29871; verified exact logit shift, attention mask propagation, per-token logprobs, tie handling, and NaN guard via synthetic-logits CPU tests; pre-froze primary rule OPTION_TEXT_CLEAN_MEAN_LOGPROB plus sum/length-residualized sensitivity."
+      "verification": "Aligned option-text prompt with EVCap.prompt_wrap; zero 29871 bare space token; exact logit shift, tie, NaN guard; pre-frozen mean_logprob primary + sum/length-residualized sensitivity."
     },
     {
       "bug_id": "BUG-003",
       "severity": "HIGH_PAPER_ERROR",
-      "legacy_status": "SUPERSEDED_BY_BUG001_AND_CODE_FIXED",
-      "code_fix_status": "FIXED_IN_PRODUCTION_SCRIPTS_AND_CPU_VERIFIED",
+      "code_fix_status": "FIXED_AND_INTEGRATED_IN_COMBINED_EVAL",
       "experiment_status": "AWAITING_AUTHORIZED_BN_GPU_REINFERENCE",
-      "legacy_file": "paper_handoff/02_MANUSCRIPTS/V3_PAPER_FINAL.md (Section 4.3 L93-99)",
       "production_fix_files": [
-        "research/uarcap_q2_experiments/v3_clean/scripts/run_text_only_clean.py",
-        "research/uarcap_q2_experiments/v3_clean/scripts/eval_vidhalluc_clean.py"
+        "v3_clean/scripts/run_text_only_clean.py",
+        "v3_clean/scripts/eval_vidhalluc_clean.py"
       ],
-      "verification": "All TEXT_ONLY vs EVIDENCE_ONLY paired deltas are enforced on the exact common-denominator item set with automated algebraic identity check `(right_acc - left_acc) == (b01 - c10) / n_common`."
+      "verification": "No-video diagnostics formally passed into combined eval (`v3c_07`) with frozen manifest denominators (2,783 & 728), transition matrices, cluster CIs, and algebraic identity verification."
     },
     {
       "bug_id": "BUG-004",
       "severity": "HIGH_EVAL_AND_PROSE_BUG",
-      "legacy_status": "RECOMPUTED_AND_FIXED_ON_LAPTOP",
-      "code_fix_status": "FIXED_IN_PRODUCTION_SCRIPTS_AND_ARCHIVE_REPLAYED",
+      "code_fix_status": "FIXED_AND_ARCHIVE_REPLAYED",
       "experiment_status": "COMPLETE_NO_GPU_RERUN_NEEDED",
-      "legacy_file": "research/uarcap_q2_experiments/v3/scripts/eval_carebench_pycoco.py (L90-100, L139-142)",
       "production_fix_files": [
-        "research/uarcap_q2_experiments/v3_clean/scripts/eval_carebench_traditional_clean.py",
-        "research/uarcap_q2_experiments/v3_clean/handoff/CORRECTED_CAREBENCH_STATISTICS.json"
+        "v3_clean/scripts/eval_carebench_traditional_clean.py",
+        "v3_clean/handoff/CORRECTED_CAREBENCH_STATISTICS.json"
       ],
-      "verification": "5/5 control tests passed (self-ref, mismatch, multi-ref, ID-alignment, corpus-vs-per-item BLEU separation); full 6,360-caption archive replayed across R-Short (~14.7w) and R-Full (~232.4w) with parent-video cluster bootstrap + Holm FWER, proving R-Full BLEU/CIDEr-D=0.0 is caused by 16x-29x long-reference length mismatch (CIDEr_No_Gaussian=63.5-73.7 pts) while R-Short CIDEr-D=45.1-53.7 pts."
+      "verification": "5/5 control tests passed; full 6,360-caption archive replayed across R-Short & R-Full."
     },
     {
       "bug_id": "BUG-005",
       "severity": "MEDIUM_HIGH",
-      "legacy_status": "LEGACY_CAPST_DOWNGRADED_TO_EXPLORATORY",
-      "code_fix_status": "FIXED_IN_PRODUCTION_SCRIPTS_AND_CPU_VERIFIED",
+      "code_fix_status": "FIXED_AND_LEGACY_DOWNGRADED",
       "experiment_status": "COMPLETE_NO_CAPST_RERUN_BY_DEFAULT",
-      "legacy_file": "research/uarcap_q2_experiments/v3/scripts/capst_local_judge.py (L173, L263-290, L359-369)",
       "production_fix_files": [
-        "research/uarcap_q2_experiments/v3_clean/scripts/capst_local_judge_clean.py",
-        "research/uarcap_q2_experiments/v3_clean/handoff/CAPST_EVIDENCE_ELIGIBILITY_REPORT.md"
+        "v3_clean/scripts/capst_local_judge_clean.py",
+        "v3_clean/handoff/CAPST_EVIDENCE_ELIGIBILITY_REPORT.md"
       ],
-      "verification": "6-state failure taxonomy verified in pytest; extraction parse failure and valid empty list NEVER yield precision=1.0; max_new_tokens=2048 + truncation detection + raw call logging + pred_events/pred_objects persistence implemented; existing 6,360-row CapST formally downgraded to exploratory supplementary evidence."
+      "verification": "6-state failure taxonomy + truncation detection + raw call persistence; legacy CapST downgraded to exploratory."
     },
     {
       "bug_id": "BUG-006",
       "severity": "MEDIUM",
-      "legacy_status": "LEGACY_STATE_DOCUMENTED",
-      "code_fix_status": "FIXED_IN_PRODUCTION_SCRIPTS_AND_CPU_VERIFIED",
-      "experiment_status": "COMPLETE",
-      "legacy_file": "research/uarcap_q2_experiments/v3/scripts/v3_runner.py (L131-136)",
+      "code_fix_status": "FIXED_AND_HARDENED_WITH_MAINTENANCE",
+      "experiment_status": "READY_FOR_BN_DEPLOYMENT",
       "production_fix_files": [
-        "research/uarcap_q2_experiments/v3_clean/scripts/v3_clean_runner.py"
+        "v3_clean/scripts/v3_clean_runner.py",
+        "v3_clean/scripts/v3_clean_maintenance.py",
+        "v3_clean/services/uarcap-v3-clean-runner.service",
+        "v3_clean/services/uarcap-v3-clean-maintenance.service",
+        "v3_clean/services/uarcap-v3-clean-maintenance.timer",
+        "v3_clean/scripts/install_v3_clean_services.sh"
       ],
-      "verification": "Hard invariant raises RuntimeError if status=COMPLETED ever coexists with nonzero exit_code; prior failed attempts archived into attempt_history; stale artifacts older than failed attempts rejected; 7-task DAG dry-run passes."
+      "verification": "Single-instance lock, dry-run isolation, 60s heartbeat, progress monitoring, bounded retry/backoff, killpg termination, upstream failure -> BLOCKED_DEPENDENCY (no infinite idle loop), PARTIAL_DONE support, and 30-min offline maintenance patrol verified in test_13."
     },
     {
       "bug_id": "BUG-007",
       "severity": "MEDIUM",
-      "legacy_status": "SUPERSEDED_BY_BUG001_AND_UPGRADED_TO_TWO_WAY_CGM",
-      "code_fix_status": "FIXED_IN_PRODUCTION_SCRIPTS_AND_CPU_VERIFIED",
+      "code_fix_status": "UPGRADED_TO_TRUE_MULTI_WAY_CGM",
       "experiment_status": "AWAITING_AUTHORIZED_BN_GPU_REINFERENCE",
-      "legacy_file": "research/uarcap_q2_experiments/v3/scripts/eval_vidhalluc_intervention.py (L177-191)",
       "production_fix_files": [
-        "research/uarcap_q2_experiments/v3_clean/scripts/eval_vidhalluc_clean.py"
+        "v3_clean/scripts/eval_vidhalluc_clean.py"
       ],
-      "verification": "Upgraded primary inference from item-level McNemar to two-way Cameron-Gelbach-Miller (CGM) cluster-robust Wald (query source_id + evidence_source) with Holm FWER, query & evidence cluster bootstrap CIs, query cluster sign-flip permutation p, Model x Condition interaction, conditional-on-A0-correct flip rates, POS_EXTERNAL diff-source (698) sensitivity, and unique-clip (2,679) sensitivity."
+      "verification": "Eliminated flawed `f'{ea}|{eb}'` concatenation; implemented exact 1/2/3-way CGM inclusion-exclusion separating query_source, arm_a_evidence_source, and arm_b_evidence_source + PSD floor + dimension-wise bootstrap envelope + Holm FWER on both primary and Model x Condition interaction contrasts (verified in test_12)."
     },
     {
       "bug_id": "BUG-008",
       "severity": "LOW_MEDIUM_PACKAGING",
-      "legacy_status": "RECORDED_MISSING_ASSET",
       "code_fix_status": "DOCUMENTED_NON_BLOCKING",
       "experiment_status": "NO_ACTION_REQUIRED",
-      "legacy_file": "paper_handoff/01_RAW_CONVERSATIONS/c357_redacted.tar.gz",
+      "production_fix_files": ["v3_clean/LEGACY_INVALIDATION_REGISTRY.json"],
+      "verification": "c357_redacted.tar.gz omission transparently documented; encrypted archive untouched."
+    },
+    {
+      "bug_id": "DEPLOY-BLOCKER-001",
+      "severity": "CRITICAL_PRE_DEPLOY",
+      "code_fix_status": "FIXED_AND_CPU_VERIFIED",
+      "experiment_status": "READY_FOR_BN_DEPLOYMENT",
       "production_fix_files": [
-        "research/uarcap_q2_experiments/v3_clean/LEGACY_INVALIDATION_REGISTRY.json"
+        "v3_clean/scripts/prediction_integrity.py",
+        "v3_clean/scripts/eval_vidhalluc_clean.py"
       ],
-      "verification": "Documented transparently; encrypted c357_full.tar.gz.enc untouched; zero decryption or key lookup attempted."
+      "verification": "Replaced prediction-derived denominators with manifest-driven frozen denominators (2,783 / 728 / 9,077 / 4,239 / 22,393 total), 5-category outcome taxonomy, strict duplicate/conflict/hash/model/backend/receipt integrity gate, and separate complete-case sensitivity (verified in tests 08-10)."
+    },
+    {
+      "bug_id": "DEPLOY-BLOCKER-002",
+      "severity": "HIGH_PRE_DEPLOY",
+      "code_fix_status": "FIXED_AND_CPU_VERIFIED",
+      "experiment_status": "READY_FOR_BN_DEPLOYMENT",
+      "production_fix_files": [
+        "v3_clean/scripts/run_vidhalluc_mcq_qwen_clean.py",
+        "v3_clean/scripts/run_vidhalluc_mcq_videollama_clean.py"
+      ],
+      "verification": "Separated blocking `technical_interface_checks` (input traces, visual frame/embedding delta, continuous logit shift, zero 29871, finite scores) from non-blocking `scientific_diagnostics_non_blocking` so genuinely robust models with 0 argmax flips are never wrongly blocked (verified in test_14)."
+    },
+    {
+      "bug_id": "DEPLOY-BLOCKER-003",
+      "severity": "HIGH_PRE_DEPLOY",
+      "code_fix_status": "FIXED_AND_CPU_VERIFIED",
+      "experiment_status": "READY_FOR_BN_DEPLOYMENT",
+      "production_fix_files": [
+        "v3_clean/scripts/run_v3_clean_bn.sh",
+        "v3_clean/queue/V3_CLEAN_MINIMAL_TASK_QUEUE.json",
+        "v3_clean/handoff/SERVER_EXECUTION_PROMPT.md"
+      ],
+      "verification": "Removed `git reset --hard`; switched to isolated Git worktree `/home/bn/uarcap_q2_v3_clean_deploy`, mandatory `--expected-sha` exact 40-char verification, and strict cross-version binding across manifest, source SHA, queue SHA, checkpoint SHA, and runner state."
     }
   ]
 }
