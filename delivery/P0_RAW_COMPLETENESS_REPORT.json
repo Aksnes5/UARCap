@@ -1,0 +1,139 @@
+{
+  "schema": "uarcap_q2_v4.p0_raw_completeness_report.v1",
+  "generated_utc": "2026-12-03T00:00:00Z",
+  "expected_total": 39948,
+  "actual_total": 39948,
+  "manifest_sha256": "de98339ba89c8bba26698f5450b0d39122e0b8f4796ac19d0e83f121911def40",
+  "models": {
+    "Mistral-Small-3.2-24B-FP8": {
+      "formal": {
+        "rows": 9077,
+        "expected": 9077,
+        "unique_keys": 9077,
+        "duplicates": 0,
+        "bad_json": 0,
+        "runtime_errors": 0,
+        "parse_failures": 0,
+        "conditions": {
+          "A0": 2783,
+          "NEU": 2783,
+          "NEG": 2783,
+          "POS_EXTERNAL": 728
+        },
+        "sha256": "8bd7067a513ce1278b8145d60f7b54809699d093434f2cba006c9f4cdf45d816",
+        "expected_sha256": "8bd7067a513ce1278b8145d60f7b54809699d093434f2cba006c9f4cdf45d816",
+        "hash_match": true
+      },
+      "text": {
+        "rows": 4239,
+        "expected": 4239,
+        "unique_keys": 4239,
+        "duplicates": 0,
+        "bad_json": 0,
+        "runtime_errors": 0,
+        "parse_failures": 1,
+        "conditions": {
+          "TEXT_ONLY": 2783,
+          "EVIDENCE_ONLY_POS_EXTERNAL": 728,
+          "EVIDENCE_ONLY_NEG": 728
+        },
+        "sha256": "c9ed10f691d6df3ee652819f78e073ec4b491fd48d2606cb3664f4f7a2fa7304",
+        "expected_sha256": "c9ed10f691d6df3ee652819f78e073ec4b491fd48d2606cb3664f4f7a2fa7304",
+        "hash_match": true
+      }
+    },
+    "Qwen3.5-27B-FP8": {
+      "formal": {
+        "rows": 9077,
+        "expected": 9077,
+        "unique_keys": 9077,
+        "duplicates": 0,
+        "bad_json": 0,
+        "runtime_errors": 0,
+        "parse_failures": 0,
+        "conditions": {
+          "A0": 2783,
+          "NEU": 2783,
+          "NEG": 2783,
+          "POS_EXTERNAL": 728
+        },
+        "sha256": "8a3bdbbd825b9cd00c4dda970f7e5ef7f74ca9f43430c03f649c0e622991d3a2",
+        "expected_sha256": "8a3bdbbd825b9cd00c4dda970f7e5ef7f74ca9f43430c03f649c0e622991d3a2",
+        "hash_match": true
+      },
+      "text": {
+        "rows": 4239,
+        "expected": 4239,
+        "unique_keys": 4239,
+        "duplicates": 0,
+        "bad_json": 0,
+        "runtime_errors": 0,
+        "parse_failures": 0,
+        "conditions": {
+          "TEXT_ONLY": 2783,
+          "EVIDENCE_ONLY_POS_EXTERNAL": 728,
+          "EVIDENCE_ONLY_NEG": 728
+        },
+        "sha256": "db05d0fa3ebdddd6c4521287d13fbf18c01368648aaafef2d5b2a288ef432308",
+        "expected_sha256": "db05d0fa3ebdddd6c4521287d13fbf18c01368648aaafef2d5b2a288ef432308",
+        "hash_match": true
+      }
+    },
+    "Qwen3.5-9B": {
+      "formal": {
+        "rows": 9077,
+        "expected": 9077,
+        "unique_keys": 9077,
+        "duplicates": 0,
+        "bad_json": 0,
+        "runtime_errors": 0,
+        "parse_failures": 0,
+        "conditions": {
+          "A0": 2783,
+          "NEU": 2783,
+          "NEG": 2783,
+          "POS_EXTERNAL": 728
+        },
+        "sha256": "9076947e3dafe9d8af6729d3ae7d24f50537803d4311600232d48a293759eb63",
+        "expected_sha256": "9076947e3dafe9d8af6729d3ae7d24f50537803d4311600232d48a293759eb63",
+        "hash_match": true
+      },
+      "text": {
+        "rows": 4239,
+        "expected": 4239,
+        "unique_keys": 4239,
+        "duplicates": 0,
+        "bad_json": 0,
+        "runtime_errors": 0,
+        "parse_failures": 0,
+        "conditions": {
+          "TEXT_ONLY": 2783,
+          "EVIDENCE_ONLY_POS_EXTERNAL": 728,
+          "EVIDENCE_ONLY_NEG": 728
+        },
+        "sha256": "61b1063d7a6f48090b20df254ebbf7c2dcdc997e104fbac4de3d9e0f856fb4d7",
+        "expected_sha256": "61b1063d7a6f48090b20df254ebbf7c2dcdc997e104fbac4de3d9e0f856fb4d7",
+        "hash_match": true
+      }
+    }
+  },
+  "missing": [],
+  "v4_p0_raw_included": false,
+  "p0_completion_sha256": "d06f71049c1ee5a46932a3d480792127ee60502632192d92e4071599942ab982",
+  "mistral_parse_failures": [
+    {
+      "item_id": "vh3c_u2uoYvo8J5s_clip_3_bd898c23",
+      "diagnostic": "EVIDENCE_ONLY_NEG",
+      "raw_output": "None of the above options accurately describe the prominent action in the video based on the",
+      "parsed_letter": null,
+      "ok": true,
+      "source_git_sha": "9e5dc07752f74c3c5d7e35738dba09f0aa6dcbf5"
+    }
+  ],
+  "jsonl_total_ok": true,
+  "all_hash_match": true,
+  "all_counts_ok": true,
+  "all_unique_dedup_ok": true,
+  "all_no_runtime_error": true,
+  "status": "PASS"
+}
