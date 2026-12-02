@@ -1,0 +1,14 @@
+# Reproducibility Checklist (SCI Empirical & Diagnostic Study)
+
+| Category | Requirement | Status | Exact Provenance / Verification |
+|---|---|---|---|
+| **Frozen Inputs & Manifests** | Exact sample manifests hashed prior to inference | **PASS** | `VIDHALLUC_CLEAN_MANIFEST.jsonl` SHA-256 `de98339b...def40`; `E1/E3/N2/N4/N5` frozen manifests verified in `10_INTEGRITY/SHA256SUMS` (174/174 match, 0 mismatch). |
+| **Anti-Leakage Governance** | Zero question–answer leakage and zero legacy data contamination | **PASS** | 19 hard leakage checks passed; legacy `BUG-001` VidHalluc predictions (`98.63%`, `81.57%`) and pre-repair `val497` (`50.05/53.14`) permanently excluded (Tier 4). |
+| **Model & Backend Provenance** | Exact weights, quantization, frame sampling, and tokenizer recorded | **PASS** | 5 frozen systems documented (`Video-LLaMA/EVCap-7B`, `Qwen3.5-9B`, `Qwen3.5-27B-FP8`, `Qwen3.8-27B-FP8`, `Mistral-Small-3.2-24B-FP8`); 16-frame uniform decoding; `0/36,308` bare-space `29871` tokens on clean Video-LLaMA. |
+| **Deterministic Decoding** | Greedy / deterministic sampling (`temperature = 0.0`, fixed `seed = 42`) | **PASS** | Verified in `run_vidhalluc_mcq_*_clean.py`, `run_n4_qwen_option.py`, and `run_receipt.json` files. |
+| **Cluster-Robust Inference** | Accounts for query-source and evidence-source clustering | **PASS** | Multi-way Cameron–Gelbach–Miller (2011) SE + conservative multi-way cluster bootstrap envelope 95% CIs + Holm (1979) / BH (1995) multiplicity control; exact `norm.logsf` prevents `p = 0` underflow. |
+| **Denominator Discipline** | Fixed frozen denominators; matched baselines for every subset contrast | **PASS** | `n = 2,783` primary (`A0/NEU/NEG`), `n = 728` matched `POS_EXTERNAL` (`698` strict diff-source), `n = 600` E1, `n = 300` E3/N2/N4/N5; missing/failed parses scored as incorrect in primary denominator. |
+| **Bug & Leakage Remediation** | All discovered code/evaluation/leakage bugs documented and fixed | **PASS** | `BUG-001` through `BUG-016` logged in `FINAL_BUG_FIX_REGISTER.json`; E2 post-retrieval & stratum leakage (`BUG-009`) exposed, isolated, and re-evaluated with strict pre-retrieval whitelist. |
+| **Null & Negative Results** | All non-significant and null outcomes retained without p-hacking | **PASS** | Followup B (`p = .057/.061`), Qwen CaReBench (`Holm p = 1.0`), modern E1 `R7 − A0` null contrasts, leak-free E2 low-event instability, and E4 routing limits reported in full. |
+| **Human & GPU Constraints** | Zero unverified human annotation; zero unauthorized GPU reruns | **PASS** | New human annotation = `0`, new human adjudication = `0`, user video review = `0`, 6th model = `0`, laptop GPU inference = `0`. |
+| **Automated Number Audit** | Every manuscript figure & number traced to canonical provenance JSON | **PASS** | Verified via `check_manuscript_consistency.py` against `FINAL_PAPER_NUMBER_PROVENANCE.json` and regression suite `test_v4_audit_regressions.py`. |

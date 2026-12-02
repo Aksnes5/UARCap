@@ -1,0 +1,164 @@
+{
+  "schema": "uarcap_v4.final_bug_fix_register.v2_unified",
+  "audit_date": "2026-12-02",
+  "v4_delivery_commit_sha": "139e501a16b2d158216d75ed7ae6122c0983d962",
+  "v4_archive_sha256": "106613be4fcefe4d1f66e8da5d61729e62a958174d77592232b0e59452004ad4",
+  "v3_clean_delivery_commit_sha": "659b1ca098f287f01d7521de2cbb11383fe4f131",
+  "historical_handoff_commit_sha": "61d550a51a08032bec175fff07060b3fb9675332",
+  "raw_predictions_modified": false,
+  "new_gpu_inference": 0,
+  "new_human_annotations": 0,
+  "bugs": [
+    {
+      "bug_id": "BUG-001",
+      "phase": "Legacy V3 (Inherited & Resolved via V3 Clean)",
+      "severity": "CRITICAL_INVALIDATING",
+      "status": "RESOLVED_AND_ISOLATED_TIER4",
+      "root_cause": "Legacy build_vidhalluc_intervention.py injected binary Yes/No questions from ach_binaryqa.json into MCQ Question:, leaking correct_action verbatim in 2,783/2,783 prompts.",
+      "affected_results": ["Legacy V3 VidHalluc predictions (Qwen 98.63%, TEXT_ONLY 81.57%, VL 46.39%)"],
+      "fix_and_remediation": "Rebuilt frozen manifest (SHA-256 de98339b...def40) from ach_mcq.json with 19 hard anti-leakage checks (0/2,783 leaks); legacy results permanently quarantined as Tier 4.",
+      "paper_impact": "Zero legacy leaked numbers used in v1.0 manuscript."
+    },
+    {
+      "bug_id": "BUG-002",
+      "phase": "Legacy V3 (Inherited & Resolved via V3 Clean)",
+      "severity": "HIGH_SUBSTANTIVE",
+      "status": "RESOLVED_IN_V3_CLEAN",
+      "root_cause": "Legacy Video-LLaMA option scoring prepended bare SentencePiece space token 29871 in 47,440/47,440 options, causing 78.48% longest-option bias under mean_logprob.",
+      "affected_results": ["Legacy V3 videollama_optiontext_full"],
+      "fix_and_remediation": "Clean continuation anchor & stripped tokenization yielded 0/36,308 bare-space 29871 hits in V3 Clean (longest-option rate reduced to 44.59%; mean, sum, and length-residualized scoring all agree).",
+      "paper_impact": "Clean V3/V4 Video-LLaMA results verified across 3 scoring rules and 4 cyclic option permutations (N5)."
+    },
+    {
+      "bug_id": "BUG-003",
+      "phase": "Legacy V3 (Inherited & Fixed)",
+      "severity": "HIGH_PAPER_ERROR",
+      "status": "FIXED",
+      "root_cause": "Legacy V3 manuscript subtracted 2,783-item TEXT_ONLY from 728-item EVIDENCE_ONLY arms.",
+      "affected_results": ["Legacy V3_PAPER_FINAL.md Section 4.3"],
+      "fix_and_remediation": "All subset contrasts (POS_EXTERNAL, EVIDENCE_ONLY_POS/NEG) strictly use matched 728-item denominators.",
+      "paper_impact": "Zero cross-denominator subtractions in v1.0 manuscript."
+    },
+    {
+      "bug_id": "BUG-004",
+      "phase": "CaReBench V3 (Inherited & Fixed)",
+      "severity": "HIGH_EVAL_AND_PROSE_BUG",
+      "status": "FIXED",
+      "root_cause": "Legacy prose blamed BLEU/CIDEr=0.0 on 'short references' whereas R-Full averages 228–232 words (16x–29x longer than generated captions), triggering extreme brevity/Gaussian penalties; per-item JSONL wrote constant corpus BLEU.",
+      "affected_results": ["CaReBench R-Full vs R-Short interpretation"],
+      "fix_and_remediation": "Independent CPU recomputation established R-Short (14.7w) CIDEr-D (45.10–53.71 pts) vs R-Full CIDEr-D (0.00) and CIDEr_No_Gaussian (63.51–73.66 pts), maintaining strict separation between PTB and Pure-Python scales.",
+      "paper_impact": "Core Section 6 finding on reference granularity distortion."
+    },
+    {
+      "bug_id": "BUG-005",
+      "phase": "CaReBench V3 CapST (Inherited & Quarantined)",
+      "severity": "MEDIUM_HIGH",
+      "status": "DOWNGRADED_TIER3_EXPLORATORY",
+      "root_cause": "Local Gemma CapST truncated 4 high-object videos at max_new_tokens=768 (32 incomplete rows), silently assigned precision=1.0 on extraction parse failures/empty lists, and dropped raw judge outputs.",
+      "affected_results": ["v3/outputs/capst_local_full (6,360 rows)"],
+      "fix_and_remediation": "Downgraded strictly to Tier 3 exploratory appendix with full disclosure; never used as primary caption factuality proof.",
+      "paper_impact": "Preserves scientific integrity without requiring uncalibrated judge reruns."
+    },
+    {
+      "bug_id": "BUG-006_007_008",
+      "phase": "V3 Clean Packaging & Stats (Inherited & Fixed)",
+      "severity": "MEDIUM",
+      "status": "FIXED_AND_DOCUMENTED",
+      "root_cause": "Smoke exit_code=1 state artifact (BUG-006), i.i.d. McNemar ignoring source clustering (BUG-007), missing c357_redacted.tar.gz (BUG-008), plus V3 Clean L68 Wald/Bootstrap CI label mix-up and float64 p=0 underflow.",
+      "affected_results": ["Historical V3/V3 Clean tables"],
+      "fix_and_remediation": "Multi-way CGM SE + conservative cluster bootstrap envelope CIs + exact norm.logsf (< 1e-300 display) enforced across all tables.",
+      "paper_impact": "All v1.0 p-values and CIs strictly audit-verified."
+    },
+    {
+      "bug_id": "BUG-009",
+      "phase": "V4 E2 Risk Prediction (NEW — CRITICAL AUDIT CATCH)",
+      "severity": "CRITICAL_LEAKAGE_IN_SUBMODULE",
+      "status": "FIXED_ON_CPU_AND_ISOLATED",
+      "file": "09_SOURCE_PATCHES/eval_e2.py",
+      "lines": "27-31, 39-54",
+      "root_cause": "eval_e2.py included TWO prohibited features in the risk-prediction vector X: (1) post-retrieval 3-forward-pass prediction agreement `consistency` across (A0, R1, R3) used to predict whether R7 flips A0 (direct post-retrieval outcome leakage), and (2) `e1_stratum == 'STRICT_DIFF_SOURCE_POS'`, which is determined by official ground-truth action label matching. Combined with tiny positive counts in test (n_pos=2-5 on Qwen models), this inflated server-reported AUROCs to 0.9735-0.9953.",
+      "affected_results": ["06_CPU_ANALYSES/E2_RESULTS.json", "FINAL_EXECUTIVE_SUMMARY.md Section E2"],
+      "before_vs_after": {
+        "before_server_leaky": "Qwen3.8 c->w 0.9856 (n_test+=5), Qwen3.5-9B c->w 0.9953 (n_test+=2), Mistral c->w 0.9735 (n_test+=14), VL c->w 0.6526 (n_test+=19).",
+        "after_strict_pre_retrieval": "Retrieval geometry alone (PRE_GEOM) is near-random across all 5 models (AUROC 0.357-0.528, perm p=0.29-0.94). Zero-fit pre-retrieval A0 logprob margin (PRE_CONF) strongly tracks general decision instability (Mistral c->w 0.9036, w->c 0.9233, any-change 0.9288, AUPRC 0.209/0.223/0.434; VL any-change 0.7242; full VL 2,783 A0-correct NEG flip AUROC=0.7661 [0.737,0.793], AUPRC=0.6883), but does NOT separate helpful from harmful retrieval on low-base-rate modern models."
+      },
+      "fix_source": "scripts/run_full_v4_independent_audit.py::audit_e2",
+      "regression_test": "scripts/test_v4_audit_regressions.py::test_v4_audit_integrity_and_bug_fixes",
+      "paper_impact": "Server leaky E2 AUROCs permanently excluded (Tier 4). Leak-free pre-retrieval ablation (PRE_GEOM vs PRE_CONF + AUPRC + low-event caveat) reported transparently as a diagnostic boundary finding."
+    },
+    {
+      "bug_id": "BUG-010",
+      "phase": "V4 E4 Adaptive Budget (NEW — FIXED ON CPU)",
+      "severity": "MEDIUM",
+      "status": "FIXED_ON_CPU",
+      "file": "09_SOURCE_PATCHES/eval_e4.py",
+      "lines": "38",
+      "root_cause": "Threshold grid searched only th in [0.00, 0.01, ..., 1.00], truncating vLLM first-token logprob margins (which span 0.0 to 15.0+).",
+      "affected_results": ["06_CPU_ANALYSES/E4_RESULTS.json"],
+      "before_vs_after": {
+        "before": "Capped threshold grid <= 1.00; omitted Adaptive-k retrieval-gap comparator and A0->R1 gate.",
+        "after": "Full empirical dev-quantile grid (0 to max margin) + Adaptive-k + A0->R1 & A0->R7 gates with exact forward-call counts. Confirms no confidence gate outperforms Always-A0 on any modern model on test; Video-LLaMA GateR7 reaches 55.25% at 1.898 calls/item vs fixed R7 54.63% at 1.0 call/item."
+      },
+      "fix_source": "scripts/run_full_v4_independent_audit.py::audit_e4",
+      "regression_test": "scripts/test_v4_audit_regressions.py::test_v4_audit_integrity_and_bug_fixes",
+      "paper_impact": "Frames E4 accurately as an empirical boundary on routing cost-effectiveness."
+    },
+    {
+      "bug_id": "BUG-011",
+      "phase": "V4 E3 Visual-First Mitigation (NEW — FIXED ON CPU)",
+      "severity": "HIGH_INTERPRETIVE",
+      "status": "FIXED_ON_CPU",
+      "file": "09_SOURCE_PATCHES/eval_e3.py",
+      "lines": "48-58",
+      "root_cause": "eval_e3.py reported single-condition deltas (VF NEG vs STD NEG) without computing formal matched-A0 Difference-in-Differences (VF vs LM and VF vs STD) with multi-way CGM SE and Holm adjustment. Additionally, LM prefix matched VF's 242 characters via trailing spaces (27 words vs 42 words).",
+      "affected_results": ["05_E3_N2/E3_RESULTS.json", "FINAL_EXECUTIVE_SUMMARY.md Section E3"],
+      "before_vs_after": {
+        "before": "Server summary emphasized Mistral VF NEG vs STD (+5.67 pp) alongside Qwen3.5-9B (+7.67 pp) without DiD against LM.",
+        "after": "Formal DiD (VF - LM on NEG - A0): Qwen3.5-9B = +5.67 pp (CGM SE 1.64 pp, raw p=0.0005, Holm-6 p=0.0027, boot CI [+2.36, +9.09] pp) — genuine instruction-specific mitigation; Mistral = +1.00 pp (SE 1.45 pp, p=0.4917, Holm-6 p=0.983, CI [-1.70, +3.97] pp) — mostly generic LM/A0 shift while -11.00 pp conflict drop persists."
+      },
+      "fix_source": "scripts/run_full_v4_independent_audit.py::audit_e3",
+      "regression_test": "scripts/test_v4_audit_regressions.py::test_v4_audit_integrity_and_bug_fixes",
+      "paper_impact": "Substantially sharpens Section 9: demonstrates model-dependent, incomplete mitigation rather than overclaiming universal prompt rescue."
+    },
+    {
+      "bug_id": "BUG-012",
+      "phase": "V4 E1 Real Retrieval Bridge (NEW — FIXED ON CPU)",
+      "severity": "MEDIUM",
+      "status": "FIXED_ON_CPU",
+      "file": "09_SOURCE_PATCHES/eval_e1.py",
+      "lines": "65-76",
+      "root_cause": "eval_e1.py computed multi-way CGM p-value on unweighted differences and printed it alongside weighted_delta in FINAL_EXECUTIVE_SUMMARY.md.",
+      "affected_results": ["03_E1_REAL_RETRIEVAL/E1_RESULTS.json", "FINAL_EXECUTIVE_SUMMARY.md Section E1"],
+      "before_vs_after": {
+        "before": "Weighted R7-A0 paired with unweighted CGM Holm p (e.g., Video-LLaMA +9.59 pp paired with unweighted p=1.09e-7).",
+        "after": "Both weighted CGM SE/Holm p (Video-LLaMA +9.59 pp, Holm p=2.23e-5; modern models Holm p=0.183-1.000) and unweighted CGM SE/Holm p (Video-LLaMA +10.17 pp, Holm p=1.08e-7; modern models Holm p=0.103-1.000) reported separately."
+      },
+      "fix_source": "scripts/run_full_v4_independent_audit.py::audit_e1",
+      "regression_test": "scripts/test_v4_audit_regressions.py::test_v4_audit_integrity_and_bug_fixes",
+      "paper_impact": "Eliminates estimator/p-value mismatch while preserving qualitative conclusions."
+    },
+    {
+      "bug_id": "BUG-013_014_015",
+      "phase": "V4 N4/N5/N2 Statistical & Labeling Refinements (NEW — FIXED ON CPU)",
+      "severity": "MEDIUM",
+      "status": "FIXED_ON_CPU",
+      "file": "09_SOURCE_PATCHES/eval_n4.py, eval_n5.py, eval_n2.py",
+      "root_cause": "N4 lacked formal within-interface CGM contrasts & sum_logprob sensitivity (BUG-013); N5 labeled all-4-permutations simultaneously-correct rate (33.00%) as generic 'semantic consistency' without reporting true same-semantic-choice consistency regardless of correctness (50.00% under A0, 69.33% under NEG) (BUG-014); N2 lacked matched A0 contrasts & combined 4-model Holm tables (BUG-015).",
+      "affected_results": ["N4_RESULTS.json", "N5_RESULTS.json", "N2_RESULTS.json", "N2_EXTRA_RESULTS.json"],
+      "fix_source": "scripts/run_full_v4_independent_audit.py::{audit_n4, audit_n5, audit_n2}",
+      "regression_test": "scripts/test_v4_audit_regressions.py::test_v4_audit_integrity_and_bug_fixes",
+      "paper_impact": "Strengthens Section 8 precision and interpretability."
+    },
+    {
+      "bug_id": "BUG-016_017",
+      "phase": "V4 Packaging & Display Provenance (NEW — DOCUMENTED TRANSPARENTLY)",
+      "severity": "LOW_MEDIUM_PACKAGING",
+      "status": "DOCUMENTED_TRANSPARENTLY",
+      "file": "09_SOURCE_PATCHES/assemble_v4.py; per_model/*/V3_CLEAN_VIDHALLUC_RESULTS.md; E3_MANIFEST.jsonl",
+      "root_cause": "(1) assemble_v4.py packaged all evaluated P0 JSONs, SHA-256 receipts (P0_COMPLETION.json), and all V4 raw predictions (E1/E3/N2/N4/N5), but omitted raw P0 predictions.jsonl for the 3 newly added models (/home/bn/uarcap_q2_runtime/v3_five/outputs/) from the 30.6 MB tarball (BUG-016); (2) per_model markdown renderer kept hardcoded 'Qwen3.8-27B-FP8' header strings and p=0 underflows on extreme no-video contrasts (fixed in provenance JSON via exact norm.logsf); (3) E3 LM prefix matched VF character length (242 chars) via trailing spaces (27 vs 42 words) (BUG-017); (4) minor 1-2 item FP8 batch micro-variance observed between separate P0 and E1 A0 runs (Mistral 267/300 vs 268/300, Qwen3.8 598/600).",
+      "affected_results": ["Archive completeness & disclosure notes"],
+      "fix_and_remediation": "Disclosed explicitly in Audit Report, Data Availability Statement, and Limitations without fabricating missing files or hiding micro-variance.",
+      "paper_impact": "Full audit transparency; zero impact on core conclusions."
+    }
+  ]
+}
