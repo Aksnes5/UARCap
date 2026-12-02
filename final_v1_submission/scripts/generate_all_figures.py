@@ -107,7 +107,7 @@ def make_fig1() -> None:
          "• VidHalluc ACH (n=2,783 / 728)\n• 5 models + no-video (4 modern)\n• Controlled NEG: −1.94 to −16.78 pp\n• Qwen3.5-9B vs 27B: +5.61 pp*\n• E1 Real VideoUFO (n=600):\n  VL +9.59 pp* vs modern n.s."),
         (8.35, 2.05, 2.45, 2.25, "#FDEDEC", "#922B21",
          "Layer 4: Controls & Limits\n(Mechanism & Mitigation)",
-         "• N4 Interface (GEN vs OPT_CONT)\n• N5 4-way option permutation\n• N2 Mixed polarity & order swap\n• E3 Visual-First DiD vs LM:\n  Qwen9B +5.67 pp* | Mistral n.s.\n• Leak-free E2/E4 routing limits"),
+         "• Interface (GEN vs OPT_CONT)\n• 4-way option permutation\n• Mixed polarity & order swap\n• Visual-First DiD vs Neutral:\n  Qwen9B +5.67 pp* | Mistral n.s.\n• Leak-free risk & routing limits"),
     ]
     for x, y, w, h, fc, ec, title, body in boxes:
         rect = FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.06,rounding_size=0.12", facecolor=fc, edgecolor=ec, linewidth=1.6)
@@ -126,7 +126,7 @@ def make_fig1() -> None:
     ax.text(5.52, 1.46, "Methodological & Statistical Governance (Zero New Human Annotations; Zero Legacy Leaked Data)",
             ha="center", va="center", fontsize=8.8, fontweight="bold", color="#212F3C")
     gov_cols = [
-        (0.45, "Anti-Leakage & Audit Hygiene\n• 19 hard checks (0/2,783 leaks)\n• 0/36,308 bare-space 29871 hits\n• E2 leakage (BUG-009) isolated"),
+        (0.45, "Anti-Leakage & Audit Hygiene\n• 19 hard checks (0/2,783 leaks)\n• 62,341/62,341 raw P0 verified\n• Post-retrieval leakage isolated"),
         (3.90, "Cluster-Robust Inference\n• 1/2/3-way CGM SE (query + evidence)\n• Conservative cluster bootstrap 95% CI\n• Holm FWER / BH FDR; exact logsf"),
         (7.45, "Scale & Causality Separation\n• PTB CIDEr ≠ Pure-Python CIDEr-D\n• Natural retrieval ≠ controlled conflict\n• POS_EXTERNAL = oracle-matched control"),
     ]
@@ -478,7 +478,7 @@ def make_fig6(prov: dict[str, Any]) -> None:
         ax2.text(i, max(a, n) + 1.5, f"Δ={n-a:+.1f}pp", ha="center", fontsize=7.3, fontweight="bold", color="#922B21")
     ax2.text(
         0.03, 0.80,
-        "4-Perm Consistency (BUG-014 clarified):\n"
+        "4-Perm Consistency (Clarified):\n"
         "• Same semantic choice: A0 50.0% → NEG 69.3%\n"
         "• All-4 simultaneously correct: A0 33.0% → NEG 22.7%",
         transform=ax2.transAxes, fontsize=7.2,
@@ -509,13 +509,13 @@ def make_fig7(prov: dict[str, Any]) -> None:
     vf_d = [e3[m]["raw_paired_cgm_contrasts"]["VF_NEG_minus_VF_A0"]["estimate"] * 100 for m in models_e3]
 
     ax1.bar(x - w, std_d, w, color="#95A5A6", edgecolor="#111", lw=0.7, label="Standard Prompt")
-    ax1.bar(x, lm_d, w, color="#D68910", edgecolor="#111", lw=0.7, label="Length-Matched Neutral (LM)")
-    ax1.bar(x + w, vf_d, w, color="#17A589", edgecolor="#111", lw=0.7, label="Visual-First (VF)")
+    ax1.bar(x, lm_d, w, color="#D68910", edgecolor="#111", lw=0.7, label="Char.-Padded Neutral Control")
+    ax1.bar(x + w, vf_d, w, color="#17A589", edgecolor="#111", lw=0.7, label="Visual-First Prompt")
     ax1.axhline(0, color="#222", lw=1.0)
     ax1.set_xticks(x)
     ax1.set_xticklabels(["Qwen3.5-9B (n=300)", "Mistral-3.2-24B (n=300)"])
     ax1.set_ylabel("Within-Arm Conflict Drop: NEG − A0 (pp)")
-    ax1.set_title("(a) Conflict Drop Under Standard, LM, and Visual-First Prompts")
+    ax1.set_title("(a) Conflict Drop Under Standard, Neutral Control, and Visual-First")
     ax1.set_ylim(-19.5, 3.0)
     for i in range(2):
         ax1.text(i - w, std_d[i] - 1.1, f"{std_d[i]:+.2f}", ha="center", fontsize=7.6, fontweight="bold")
@@ -544,8 +544,8 @@ def make_fig7(prov: dict[str, Any]) -> None:
         ax2.text(hi + 0.35, yi, f"{d:+.2f} pp ({sig})", va="center", ha="left", fontsize=7.3, fontweight="bold" if hp < 0.05 else "normal")
     ax2.set_yticks(yy)
     ax2.set_yticklabels([r[0] for r in did_rows], fontsize=7.6)
-    ax2.set_xlabel("Formal Difference-in-Differences: VF − LM (pp, 95% Boot CI)")
-    ax2.set_title("(b) Instruction-Specific Effect Above Length-Matched Control")
+    ax2.set_xlabel("Formal Difference-in-Differences: Visual-First − Control (pp, 95% Boot CI)")
+    ax2.set_title("(b) Relative Effect Above Character-Padded Neutral Control")
     ax2.set_xlim(-5.2, 16.5)
 
     fig.tight_layout()
@@ -604,7 +604,7 @@ def make_fig8(prov: dict[str, Any]) -> None:
     ax2.set_xticks(x2)
     ax2.set_xticklabels([f"{MODEL_LABELS[m]}\n(n+={ev_counts[i]})" for i, m in enumerate(MODEL_ORDER)], fontsize=7.3)
     ax2.set_ylabel("Held-Out Source-Grouped Test AUROC")
-    ax2.set_title("(b) Leak-Free E2 Susceptibility Ablation (R7 ≠ A0, BUG-009 Fixed)")
+    ax2.set_title("(b) Leak-Free Pre-Retrieval Susceptibility Ablation (R7 ≠ A0)")
     ax2.set_ylim(0.30, 1.09)
     for i in range(len(MODEL_ORDER)):
         g_txt = "N/A*" if e2[MODEL_ORDER[i]]["targets"]["any_answer_change_R7_vs_A0"]["strict_pre_retrieval_geom_only_LR"].get("auroc") is None else f"{geom_aucs[i]:.2f}"

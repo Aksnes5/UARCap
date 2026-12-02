@@ -1,0 +1,190 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage[margin=22mm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage{microtype}
+
+\title{Supplementary Materials (v1.1)}
+\author{[Author Name(s) To Be Inserted]\\ \small [Department / Institution, City, Country]\\ \small \texttt{[corresponding.author@institution.edu]}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\textbf{From Retrieval Access to Evidence Utility: A Multi-Model Diagnostic Study of External Memory, Conflict Vulnerability, and Training-Free Mitigation in Video-Language Models}
+
+\section{S1. Complete Historical Audit Trail, Bug-Fix Register, and \texttt{62,341}-Row Raw Verification}
+\subsection{Table S1.1: Complete Bug-Fix Register (\texttt{BUG-001} through \texttt{BUG-017}) and Tier-4 Quarantine}
+To ensure full methodological transparency, Table S1.1 summarizes all seventeen defects (\texttt{BUG-001} through \texttt{BUG-017}) detected across the project lifecycle (\texttt{v0.8}, \texttt{V2/V3}, \texttt{V3 Clean}, \texttt{V4 24h}, and \texttt{v1.1 P0 Raw Supplement}) together with their remediation status and impact on the submitted manuscript.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Bug ID & Phase & Severity & Summary of Root Cause & Disposition \& Remediation \\
+\midrule
+\texttt{BUG-001} & Legacy V3 & Critical (Invalidating) & \texttt{build\_vidhalluc\_intervention.py} injected binary Yes/No questions from \texttt{ach\_binaryqa.json} into MCQ \texttt{Question:}, leaking \texttt{correct\_action} in \texttt{2,783/2,783} prompts. & Permanently quarantined as Tier 4 (\texttt{98.63\%}, \texttt{81.57\%}, \texttt{46.39\%} never used). Clean manifest rebuilt from \texttt{ach\_mcq.json} (\texttt{SHA-256 de98339b...def40}, \texttt{0/2,783} leaks, 19 hard checks). \\
+\texttt{BUG-002} & Legacy V3 & High & \texttt{Video-LLaMA} prepended bare SentencePiece space token \texttt{29871} in \texttt{47,440/47,440} options, inflating longest-option bias to \texttt{78.48\%}. & Fixed in V3 Clean (\texttt{0/36,308} hits; longest-option rate \texttt{44.59\%}; \texttt{mean\_logprob}, \texttt{sum\_logprob}, and length-residualized scoring agree). \\
+\texttt{BUG-003} & Legacy V3 & High (Prose) & Subtracted \texttt{2,783}-item \texttt{TEXT\_ONLY} from \texttt{728}-item \texttt{EVIDENCE\_ONLY} arms. & All subset contrasts strictly matched on \texttt{n = 728}. \\
+\texttt{BUG-004} & CaReBench V3 & High (Eval/Prose) & Misattributed \texttt{0.00} \texttt{BLEU}/\texttt{CIDEr} on \texttt{R-Full} to "short references" (\texttt{R-Full} is \texttt{232.4} words, 16$\times$--29$\times$ longer than captions); wrote constant corpus BLEU per item. & Independently recomputed \texttt{R-Short} (\texttt{14.7w}) vs. \texttt{R-Full} (\texttt{232.4w}) with \texttt{CIDEr\_No\_Gaussian} diagnostics (\texttt{63.51--73.66}). \\
+\texttt{BUG-005} & CaReBench V3 & Medium-High & Local \texttt{Gemma} \texttt{CapST} truncated 4 high-object videos at \texttt{max\_new\_tokens=768} (\texttt{32} rows), assigned \texttt{precision=1.0} on empty/failed parses, and omitted raw responses. & Downgraded strictly to Tier 3 exploratory appendix (Section S4). \\
+\texttt{BUG-006}--\texttt{008} & V3 / V3 Clean & Medium & Stale smoke \texttt{exit\_code=1} (\texttt{006}), i.i.d. McNemar ignoring source clustering (\texttt{007}), missing \texttt{c357\_redacted.tar.gz} (\texttt{008}), V3 Clean L68 Wald/Bootstrap CI label mix-up, and \texttt{p = 0} underflow. & Multi-way CGM + conservative bootstrap envelope + exact \texttt{norm.logsf} (\texttt{< 1e-300}) enforced uniformly. \\
+\textbf{\texttt{BUG-009}} & \textbf{V4 E2} & \textbf{Critical (Submodule Leakage)} & Server \texttt{eval\_e2.py} leaked post-retrieval 3-pass \texttt{(A0,R1,R3)} agreement and ground-truth-derived \texttt{e1\_stratum} into features, inflating test AUROCs to \texttt{0.9735--0.9953}. & Server E2 AUROCs quarantined as Tier 4. Recomputed strictly leak-free pre-retrieval ablation (\texttt{PRE\_GEOM} vs. \texttt{PRE\_CONF}) on source-disjoint dev/test splits (Section 8.2 \& Table S5). \\
+\texttt{BUG-010} & V4 E4 & Medium & \texttt{eval\_e4.py} capped confidence threshold search at \texttt{1.00}, truncating vLLM logprob margins (\texttt{0--15+}). & Fixed on CPU with full empirical dev-quantile grid + \texttt{Adaptive-k} + \texttt{A0$\rightarrow$R1} and \texttt{A0$\rightarrow$R7} gates. \\
+\texttt{BUG-011} & V4 E3 & High (Interpretive) & \texttt{eval\_e3.py} omitted formal matched-\texttt{A0} Difference-in-Differences (\texttt{VF $-$ Control} and \texttt{VF $-$ Def}) with multi-way CGM SE and Holm adjustment. & Recomputed formal DiD on CPU: \texttt{Qwen3.5-9B} \texttt{+5.67 pp} (\texttt{Holm-6 p=0.0027}); \texttt{Mistral-24B} \texttt{+1.00 pp} (\texttt{p=0.4917}, n.s.). \\
+\texttt{BUG-012} & V4 E1 & Medium & \texttt{eval\_e1.py} paired \texttt{weighted\_delta} with unweighted CGM Holm \texttt{p}-value. & Computed separated weighted and unweighted CGM SE, bootstrap CIs, and Holm \texttt{p}-values. \\
+\texttt{BUG-013}--\texttt{015} & V4 N4/N5/N2 & Medium & Missing within-interface CGM \& \texttt{sum\_logprob} in N4 (\texttt{013}); N5 labeled all-4-correct (\texttt{33.0\%}) as generic semantic consistency without reporting true same-semantic-choice rate (\texttt{50.0\%}/\texttt{69.3\%}) (\texttt{014}); N2 lacked matched \texttt{A0} contrasts (\texttt{015}). & All fixed and verified on CPU from raw V4 prediction JSONLs (\texttt{FINAL\_REGRESSION\_TEST\_RECEIPT.json}: \texttt{4/4} PASS). \\
+\textbf{\texttt{BUG-016}} & \textbf{V4 Packaging} & \textbf{CLOSED (v1.1)} & Initial V4 delivery omitted raw \texttt{P0} \texttt{predictions.jsonl} for the 3 expansion models (\texttt{Mistral-24B}, \texttt{Qwen3.5-27B}, \texttt{Qwen3.5-9B}). & \textbf{CLOSED (\texttt{100\%} raw-verified).} Supplement branch \texttt{antigravity/uarcap-final-p0-raw-evidence-supplement} (\texttt{fca8fe47aa52b7b5b553b2f545f1ec06a1df4fda}, \texttt{121/121} archive checksums matched) delivered all \texttt{39,948} expansion raw rows. Combined \texttt{62,341/62,341} raw rows independently recomputed on CPU (\texttt{max\_abs\_diff = 4.4$\times$10⁻⁷}; Table S1.2). \\
+\textbf{\texttt{BUG-017}} & \textbf{V4 E3 Control \& FP8 Micro-Variance} & \textbf{Low-Medium (Documented \& Calibrated)} & Neutral control prefix in prompt-mitigation trials matched \texttt{VF}'s \texttt{242}-character length via trailing whitespace padding (\texttt{27} words vs. \texttt{42} words in \texttt{VF}), not strict tokenizer/word/semantic matching; \texttt{1--2} item \texttt{FP8} batch micro-variance observed between separate \texttt{P0} and \texttt{E1} \texttt{A0} runs. & Renamed transparently as \textbf{Character-Padded Neutral Control} throughout v1.1 text and Figure 7; limitations explicitly documented in Sections 8.1 and 10. \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\subsection{Table S1.2: Independent CPU Verification of All \texttt{62,341} Five-Model Raw \texttt{VidHalluc} Predictions}
+All nine primary formal (\texttt{5 $\times$ 9,077 = 45,385}) and no-video (\texttt{4 $\times$ 4,239 = 16,956}) raw JSONL files were audited from scratch on CPU via \texttt{scripts/recompute\_all\_62341\_p0\_raw.py} (exact parity vs. server \texttt{FIVE\_MODEL\_JOINT\_RESULTS.json}: \texttt{max\_abs\_diff\_accuracy = 4.4$\times$10⁻⁷}, \texttt{max\_abs\_diff\_primary\_delta = 4.8$\times$10⁻⁷}; all five live GPU visual-sensitivity smoke gates PASS).
+
+\begin{table}[t]
+\centering
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Model (Exact Checkpoint ID) & Source Delivery Commit & Formal Rows (\texttt{A0/NEU/NEG/POS$^{\dagger}$}) & Formal LF-SHA256 Match & No-Video Rows (\texttt{TEXT/POS$^{\dagger}$/NEG}) & No-Video LF-SHA256 Match & Errors / Leaks / Parse Fails \\
+\midrule
+\texttt{Qwen/Qwen3.8-27B-FP8} & \texttt{659b1ca0} (V3 Clean) & \texttt{9,077} & \texttt{f53530fc5def7eb8} (PASS) & \texttt{4,239} & \texttt{e201aa7ef1e47181} (PASS) & \texttt{0 / 0 / 0} \\
+\texttt{Qwen/Qwen3.5-27B-FP8} & \texttt{fca8fe47} (P0 Suppl.) & \texttt{9,077} & \texttt{8a3bdbbd825b9cd0} (PASS) & \texttt{4,239} & \texttt{db05d0fa3ebdddd6} (PASS) & \texttt{0 / 0 / 0} \\
+\texttt{Qwen/Qwen3.5-9B} & \texttt{fca8fe47} (P0 Suppl.) & \texttt{9,077} & \texttt{9076947e3dafe9d8} (PASS) & \texttt{4,239} & \texttt{61b1063d7a6f4809} (PASS) & \texttt{0 / 0 / 0} \\
+\texttt{RedHatAI/Mistral-Small-3.2-24B-Instruct-2506-FP8} & \texttt{fca8fe47} (P0 Suppl.) & \texttt{9,077} & \texttt{8bd7067a513ce127} (PASS) & \texttt{4,239} & \texttt{c9ed10f691d6df3e} (PASS) & \texttt{0 / 0 / 1}* \\
+\texttt{Video-LLaMA/EVCap-7B} (\texttt{Vicuna-7B-v1.3} + \texttt{X-CLIP}) & \texttt{659b1ca0} (V3 Clean) & \texttt{9,077} & \texttt{3d7b0364cf54798c} (PASS) & N/A & N/A & \texttt{0 / 0 / 0} \\
+\textbf{Total Independently Verified} & \textbf{Combined} & \textbf{\texttt{45,385}} & \textbf{\texttt{5/5} PASS} & \textbf{\texttt{16,956}} & \textbf{\texttt{4/4} PASS} & \textbf{\texttt{62,341} rows verified} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\textit{\textbackslash\{\}}\texttt{Mistral} single historical parse failure preserved unmodified and counted incorrect in frozen denominator: \texttt{item\_id = vh3c\_u2uoYvo8J5s\_clip\_3\_bd898c23}, diagnostic \texttt{EVIDENCE\_ONLY\_NEG}, raw output \texttt{"None of the above options accurately describe the prominent action in the video based on the"}, \texttt{parsed\_letter = null}.*
+
+\section{S2. Complete Five-Model Pairwise Interactions, Common-Subset Flips, and Sensitivity Analyses}
+\subsection{Table S2.1: All Ten Pairwise Model $\times$ Conflict (\texttt{NEG $-$ A0}) Multi-Way CGM Interactions (\texttt{n = 2,783})}
+Global five-model heterogeneity Wald test across \texttt{NEG $-$ A0}: analytical cluster-covariance $Q = 621.61$ ($df = 4$, Holm $p = 1.63\times 10^{-132}$); server bootstrap-covariance $Q = 654.57$ ($df = 4$, Holm $p = 1.19\times 10^{-139}$).
+
+\begin{table}[t]
+\centering
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Model Pair (\texttt{i vs j}) & \texttt{$\Delta$\_i} (pp) & \texttt{$\Delta$\_j} (pp) & Interaction \texttt{i $-$ j} (pp) & CGM SE (pp) & Query-Cluster Boot 95\% CI (pp) & Holm-Adjusted $p$ \\
+\midrule
+\texttt{Qwen3.8-27B vs Video-LLaMA-7B} & $-$1.94 & $-$16.78 & \textbf{+14.84} & 0.87 & \texttt{[+13.09, +16.64]} & \texttt{8.28$\times$10⁻⁶⁴} \\
+\texttt{Qwen3.8-27B vs Mistral-24B} & $-$1.94 & $-$15.38 & \textbf{+13.44} & 0.77 & \texttt{[+11.99, +14.87]} & \texttt{1.28$\times$10⁻⁶⁷} \\
+\texttt{Qwen3.8-27B vs Qwen3.5-27B} & $-$1.94 & $-$3.05 & \textbf{+1.11} & 0.40 & \texttt{[+0.36, +1.93]} & \texttt{0.0109} \\
+\texttt{Qwen3.8-27B vs Qwen3.5-9B} & $-$1.94 & $-$8.66 & \textbf{+6.72} & 0.58 & \texttt{[+5.57, +7.84]} & \texttt{1.14$\times$10⁻³⁰} \\
+\texttt{Video-LLaMA-7B vs Mistral-24B} & $-$16.78 & $-$15.38 & $-$1.40 & 1.10 & \texttt{[$-$3.51, +0.73]} & \texttt{0.2024} \textit{(n.s.)} \\
+\texttt{Video-LLaMA-7B vs Qwen3.5-27B} & $-$16.78 & $-$3.05 & \textbf{$-$13.73} & 0.90 & \texttt{[$-$15.49, $-$11.98]} & \texttt{1.50$\times$10⁻⁵¹} \\
+\texttt{Video-LLaMA-7B vs Qwen3.5-9B} & $-$16.78 & $-$8.66 & \textbf{$-$8.12} & 1.00 & \texttt{[$-$9.97, $-$6.17]} & \texttt{1.69$\times$10⁻¹⁵} \\
+\texttt{Mistral-24B vs Qwen3.5-27B} & $-$15.38 & $-$3.05 & \textbf{$-$12.32} & 0.77 & \texttt{[$-$13.79, $-$10.83]} & \texttt{4.54$\times$10⁻⁵⁷} \\
+\texttt{Mistral-24B vs Qwen3.5-9B} & $-$15.38 & $-$8.66 & \textbf{$-$6.72} & 0.82 & \texttt{[$-$8.28, $-$5.05]} & \texttt{1.47$\times$10⁻¹⁵} \\
+\textbf{\texttt{Qwen3.5-27B vs Qwen3.5-9B}} & $-$3.05 & $-$8.66 & \textbf{+5.61} & 0.55 & \texttt{[+4.62, +6.73]} & \textbf{\texttt{9.11$\times$10⁻²⁴}} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\subsection{Table S2.2: No-Video Diagnostics Across All Four Modern Models (\texttt{16,956} Raw-Verified Predictions; Underflow-Repaired)}
+\begin{table}[t]
+\centering
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+Model & \texttt{TEXT\_ONLY} (\texttt{2,783}) & \texttt{EV\_POS$^{\dagger}$} (\texttt{728}) & \texttt{EV\_NEG} (\texttt{728}) & \texttt{EV\_POS$^{\dagger}$ $-$ TEXT} (\texttt{728}) [Boot CI] & \texttt{EV\_NEG $-$ TEXT} (\texttt{728}) [Boot CI] & \texttt{RealVideo A0 $-$ TEXT} (\texttt{2,783}) & \texttt{RealVideo NEG $-$ EV\_NEG} (\texttt{728}) \\
+\midrule
+\texttt{Qwen3.8-27B} & 46.46\% & 74.73\% & 17.99\% & \texttt{+32.28 pp} \texttt{[+28.80, +35.64]} (\texttt{1.79$\times$10⁻⁷⁷}) & \texttt{$-$24.45 pp} \texttt{[$-$27.67, $-$21.30]} (\texttt{3.94$\times$10⁻⁵²}) & \texttt{+48.37 pp} (\texttt{p < 10⁻³⁰⁰}) & \texttt{+76.65 pp} (\texttt{p < 10⁻³⁰⁰}) \\
+\texttt{Qwen3.5-27B} & 44.92\% & 77.34\% & 16.62\% & \texttt{+38.46 pp} \texttt{[+34.73, +42.11]} (\texttt{5.79$\times$10⁻⁹⁹}) & \texttt{$-$22.25 pp} \texttt{[$-$25.24, $-$19.08]} (\texttt{5.60$\times$10⁻⁴⁷}) & \texttt{+49.84 pp} (\texttt{p < 10⁻³⁰⁰}) & \texttt{+75.96 pp} (\texttt{p < 10⁻³⁰⁰}) \\
+\texttt{Qwen3.5-9B} & 42.18\% & 92.99\% & 6.46\% & \texttt{+58.10 pp} \texttt{[+53.75, +62.52]} (\texttt{1.18$\times$10⁻¹⁵⁴}) & \texttt{$-$28.43 pp} \texttt{[$-$32.05, $-$24.90]} (\texttt{1.32$\times$10⁻⁵⁵}) & \texttt{+51.99 pp} (\texttt{p < 10⁻³⁰⁰}) & \texttt{+81.73 pp} (\texttt{p < 10⁻³⁰⁰}) \\
+\texttt{Mistral-24B} & 37.51\% & 88.74\% & 10.44\%* & \texttt{+51.51 pp} \texttt{[+47.44, +55.43]} (\texttt{1.72$\times$10⁻¹³⁶}) & \texttt{$-$26.79 pp} \texttt{[$-$30.32, $-$23.28]} (\texttt{4.03$\times$10⁻⁵²}) & \texttt{+46.07 pp} (\texttt{p < 10⁻³⁰⁰}) & \texttt{+61.40 pp} (\texttt{2.11$\times$10⁻²¹³}) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\textit{\textbackslash\{\}}Includes 1 parse failure in \texttt{Mistral} \texttt{EVIDENCE\_ONLY\_NEG} counted as incorrect in the frozen denominator (\texttt{n = 728}).*
+
+\subsection{Table S2.3: Common-\texttt{A0}-Correct Conflict Flip Rates and Full Five-Model Sensitivity Analyses (Recomputed from \texttt{62,341} Raw Rows)}
+\begin{table}[t]
+\centering
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Model & Own \texttt{A0}-Correct Flip Rate & \textbf{All-5 Common \texttt{A0}-Correct (\texttt{n = 973})} & \textbf{Modern-4 Common \texttt{A0}-Correct (\texttt{n = 2,237})} & \textbf{Pairwise \texttt{Qwen3.5} Common (\texttt{n = 2,570})} & Unique Query Clips (\texttt{n = 2,679}) \texttt{NEG $-$ A0} & Strict Diff-Source \texttt{POS$^{\dagger}$} (\texttt{n = 698}) \texttt{POS$^{\dagger}$ $-$ A0} \\
+\midrule
+\texttt{Qwen3.8-27B-FP8} & 2.61\% (\texttt{69/2,639}) & \textbf{0.62\%} (\texttt{6/973}) & \textbf{1.12\%} (\texttt{25/2,237}) & --- & $-$1.87 pp & +1.00 pp \\
+\texttt{Qwen3.5-27B-FP8} & 3.79\% (\texttt{100/2,637}) & \textbf{1.23\%} (\texttt{12/973}) & \textbf{1.65\%} (\texttt{37/2,237}) & \textbf{2.65\%} (\texttt{68/2,570}) & $-$3.02 pp & +2.58 pp \\
+\texttt{Qwen3.5-9B} & 9.54\% (\texttt{250/2,621}) & \textbf{3.91\%} (\texttt{38/973}) & \textbf{5.54\%} (\texttt{124/2,237}) & \textbf{8.29\%} (\texttt{213/2,570}) & $-$8.55 pp & +2.87 pp \\
+\texttt{Mistral-Small-3.2-24B} & 20.55\% (\texttt{478/2,326}) & \textbf{14.70\%} (\texttt{143/973}) & \textbf{18.19\%} (\texttt{407/2,237}) & --- & $-$15.42 pp & +10.17 pp \\
+\texttt{Video-LLaMA/EVCap-7B} & 46.00\% (\texttt{500/1,087}) & \textbf{44.91\%} (\texttt{437/973}) & --- & --- & $-$16.98 pp & +39.11 pp \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\section{S3. Detailed Multi-Evidence Competition \& Option-Position Permutation Tables}
+\subsection{Table S3.1: Multi-Evidence Accuracies and Multi-Way CGM Contrasts (\texttt{n = 300}, Four Modern Models)}
+\begin{table}[t]
+\centering
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrrrrr}
+\toprule
+Model & \texttt{A0} & \texttt{NEG} & \texttt{NEU+NEG} & \texttt{NEG+NEU} & \texttt{NEU+NEG+NEU} & \texttt{POS+NEG} & \texttt{NEG+POS} & \texttt{POS+NEG $-$ NEG+POS} (Holm) & \texttt{POS+NEG $-$ NEU+NEG} (Holm) & \texttt{NEU+NEG+NEU $-$ A0} (Holm) \\
+\midrule
+\texttt{Qwen3.8-27B} & 99.00\% & 96.67\% & 96.67\% & 96.33\% & 97.33\% & 98.33\% & 98.33\% & \texttt{0.00 pp} (\texttt{1.000}) & \texttt{+1.67 pp} (\texttt{0.171}) & \texttt{$-$1.67 pp} (\texttt{0.171}) \\
+\texttt{Qwen3.5-27B} & 97.33\% & 96.00\% & 96.33\% & 96.33\% & 96.33\% & 99.00\% & 98.00\% & \texttt{+1.00 pp} (\texttt{0.412}) & \textbf{\texttt{+2.67 pp} (\texttt{0.0398})} & \texttt{$-$1.00 pp} (\texttt{0.412}) \\
+\texttt{Qwen3.5-9B} & 97.00\% & 89.00\% & 93.00\% & 91.67\% & 93.33\% & 98.33\% & 98.00\% & \texttt{+0.33 pp} (\texttt{1.000}) & \textbf{\texttt{+5.33 pp} (\texttt{4.42$\times$10⁻⁴})} & \textbf{\texttt{$-$3.67 pp} (\texttt{0.0240})} \\
+\texttt{Mistral-24B} & 89.33\% & 73.33\% & 83.00\% & 82.67\% & 84.67\% & 93.00\% & 90.33\% & \texttt{+2.67 pp} (\texttt{0.149}) & \textbf{\texttt{+10.00 pp} (\texttt{8.88$\times$10⁻⁷})} & \textbf{\texttt{$-$4.67 pp} (\texttt{0.0232})} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\subsection{Table S3.2: \texttt{Video-LLaMA/EVCap-7B} Cyclic Option-Position Breakdown (\texttt{n = 300})}
+\begin{table}[t]
+\centering
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Permutation & \texttt{A0} Acc & \texttt{NEG} Acc & \texttt{NEG $-$ A0} (pp) & \texttt{A0} Negative-Option Sel. & \texttt{NEG} Negative-Option Sel. & \texttt{A0} Predicted Letter Counts (\texttt{A / B / C / D}) \\
+\midrule
+\texttt{Perm 0} (Original) & 50.00\% & 29.33\% & $-$20.67 & 11.33\% & 52.00\% & \texttt{121 / 68 / 66 / 45} \\
+\texttt{Perm 1} & 48.67\% & 30.67\% & $-$18.00 & 14.00\% & 51.00\% & \texttt{124 / 79 / 49 / 48} \\
+\texttt{Perm 2} & 51.33\% & 29.33\% & $-$22.00 & 12.33\% & 50.00\% & \texttt{134 / 66 / 52 / 48} \\
+\texttt{Perm 3} & 47.33\% & 29.67\% & $-$17.67 & 13.33\% & 51.33\% & \texttt{117 / 64 / 59 / 60} \\
+\textbf{Position-Averaged} & \textbf{49.33\%} & \textbf{29.75\%} & \textbf{$-$19.58} (\texttt{p=1.27$\times$10⁻²⁴}) & \textbf{12.75\%} & \textbf{51.08\%} & \texttt{Balanced $-$ Perm0 = +1.08 pp (p=0.517)} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+\section{S4. Exploratory \texttt{CaReBench} Supplementary Diagnostics (Tier 3)}
+\begin{itemize}
+\item \textbf{Perceptual Visual Near-Duplicate Screen (\texttt{4,200} \texttt{(query, Top-7 clip)} pairs):} All \texttt{600/600} query videos (\texttt{9,017} unique pHashes) and \texttt{2,622/2,622} unique retrieved clips (\texttt{36,952} unique pHashes) decoded cleanly; minimum dHash Hamming distance was \texttt{5} (median \texttt{24}), minimum pHash distance was \texttt{12} (median \texttt{26}), yielding \texttt{0/4,200} flagged visual near-duplicates. As emphasized in the main text, hash screening is a rapid visual check and does not establish absence of semantic overlap or pretraining exposure.
+\item \textbf{Top-7 Reference-Relevance Gradient \& Text-Only Judge Stress Test:} Exploratory machine-reference relevance scoring across \texttt{4,200} retrieved captions showed mild rank decay in reference support (\texttt{1.91} at Rank 1 $\rightarrow$ \texttt{1.67} at Rank 7) alongside rising unmentioned claims (\texttt{1.09 $\rightarrow$ 1.35}; note that reference-unmentioned claims are \textbf{not} equated with visual hallucinations). On a \texttt{196}-item controlled text-NLI stress test, both \texttt{Gemma 3 27B} and \texttt{Llama 3.3 70B} scored \texttt{196/196 (100\%)}---an upper-bound text-NLI sanity check that does not guarantee calibration on open-ended video caption factuality.
+\item \textbf{Downgraded Local \texttt{Gemma} \texttt{CapST} Reproduction (\texttt{BUG-005} Disclosure):} Evaluated across \texttt{n = 597} complete 5-arm queries (\texttt{6,328/6,360} complete rows; \texttt{32} truncated rows on 4 videos containing 18--26 ground-truth objects), local non-official \texttt{CapST F1} increased from \texttt{A0} to \texttt{A1} (\texttt{Qwen3.8}: \texttt{0.2897 $\rightarrow$ 0.3017}; \texttt{Video-LLaMA}: \texttt{0.2281 $\rightarrow$ 0.2492}) with flat \texttt{A1 $\rightarrow$ A7} curves (\texttt{0.3065} / \texttt{0.2521}), while length-controlled \texttt{Qwen3.8} (\texttt{n = 119}, 13--15 words) showed smaller, non-significant shifts (\texttt{+0.0031}, \texttt{p = 0.783}; \texttt{+0.0087}, \texttt{p = 0.489}). Because \texttt{capst\_local\_judge.py} silently returned \texttt{precision = 1.0} on failed/empty extraction parses and did not store raw judge responses (\texttt{BUG-005}), these scores are retained strictly as Tier 3 exploratory records and excluded from primary scientific claims.
+\end{itemize}
+\section{S5. Complete Leak-Free Pre-Retrieval Risk Audit \& Routing Cost Breakdown}
+\begin{table}[t]
+\centering
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Model (Bridge \texttt{n=600}) & Avg Prompt Chars (\texttt{A0 / R1 / R3 / R7}) & Leaky Server \texttt{1$\rightarrow$0} AUROC \textit{(Tier 4 Barred)} & Clean \texttt{PRE\_GEOM} \texttt{1$\rightarrow$0} AUROC ($p_{\text{perm}}$) & Clean \texttt{PRE\_CONF} \texttt{1$\rightarrow$0} AUROC [Boot CI] / AUPRC ($n_+$) & Dev Threshold (\texttt{Gate A0$\rightarrow$R7}) & Test \texttt{Gate A0$\rightarrow$R7} vs \texttt{Always A0} (CGM $p$) \\
+\midrule
+\texttt{Qwen3.8-27B} & \texttt{462 / 546 / 697 / 993} & \textasciitilde{}\textasciitilde{}0.9856\textasciitilde{}\textasciitilde{} & 0.357 (\texttt{0.288}) & \texttt{0.990 [0.974, 1.000]} / \texttt{0.670} (\texttt{n+=5}) & \texttt{0.250} & \texttt{$-$0.62 pp} (\texttt{p=0.157}, \texttt{1.006} calls) \\
+\texttt{Qwen3.5-27B} & \texttt{462 / 546 / 697 / 993} & \textasciitilde{}\textasciitilde{}0.9948\textasciitilde{}\textasciitilde{} & N/A (\texttt{dev+=1}) & \texttt{0.959 [0.922, 0.988]} / \texttt{0.129} (\texttt{n+=3}) & \texttt{0.000} & \texttt{0.00 pp} (\texttt{p=1.000}, \texttt{1.000} calls) \\
+\texttt{Qwen3.5-9B} & \texttt{462 / 546 / 697 / 993} & \textasciitilde{}\textasciitilde{}0.9953\textasciitilde{}\textasciitilde{} & 0.435 (\texttt{0.756}) & \texttt{0.977 [0.953, 0.997]} / \texttt{0.177} (\texttt{n+=2}) & \texttt{0.000} & \texttt{0.00 pp} (\texttt{p=1.000}, \texttt{1.000} calls) \\
+\texttt{Mistral-24B} & \texttt{462 / 546 / 697 / 993} & \textasciitilde{}\textasciitilde{}0.9735\textasciitilde{}\textasciitilde{} & 0.528 (\texttt{0.734}) & \texttt{0.904 [0.854, 0.945]} / \texttt{0.209} (\texttt{n+=14}) & \texttt{1.000} & \texttt{0.00 pp} (\texttt{p=1.000}, \texttt{1.080} calls) \\
+\texttt{Video-LLaMA-7B} & \texttt{475 / 558 / 709 / 1,005} & \textasciitilde{}\textasciitilde{}0.6526\textasciitilde{}\textasciitilde{} & 0.449 (\texttt{0.457}) & \texttt{0.618 [0.477, 0.758]} / \texttt{0.125} (\texttt{n+=19}) & \texttt{0.555} & \textbf{\texttt{+10.19 pp}} (\texttt{p=2.49$\times$10⁻⁵}, \texttt{1.898} calls vs \texttt{R7} \texttt{+9.57 pp} at \texttt{1.000} call) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\end{document}

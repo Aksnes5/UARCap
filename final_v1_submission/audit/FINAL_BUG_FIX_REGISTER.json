@@ -150,15 +150,24 @@
       "paper_impact": "Strengthens Section 8 precision and interpretability."
     },
     {
-      "bug_id": "BUG-016_017",
-      "phase": "V4 Packaging & Display Provenance (NEW — DOCUMENTED TRANSPARENTLY)",
+      "bug_id": "BUG-016",
+      "phase": "V4 Packaging Omission (CLOSED IN v1.1 VIA P0 RAW SUPPLEMENT)",
       "severity": "LOW_MEDIUM_PACKAGING",
-      "status": "DOCUMENTED_TRANSPARENTLY",
-      "file": "09_SOURCE_PATCHES/assemble_v4.py; per_model/*/V3_CLEAN_VIDHALLUC_RESULTS.md; E3_MANIFEST.jsonl",
-      "root_cause": "(1) assemble_v4.py packaged all evaluated P0 JSONs, SHA-256 receipts (P0_COMPLETION.json), and all V4 raw predictions (E1/E3/N2/N4/N5), but omitted raw P0 predictions.jsonl for the 3 newly added models (/home/bn/uarcap_q2_runtime/v3_five/outputs/) from the 30.6 MB tarball (BUG-016); (2) per_model markdown renderer kept hardcoded 'Qwen3.8-27B-FP8' header strings and p=0 underflows on extreme no-video contrasts (fixed in provenance JSON via exact norm.logsf); (3) E3 LM prefix matched VF character length (242 chars) via trailing spaces (27 vs 42 words) (BUG-017); (4) minor 1-2 item FP8 batch micro-variance observed between separate P0 and E1 A0 runs (Mistral 267/300 vs 268/300, Qwen3.8 598/600).",
-      "affected_results": ["Archive completeness & disclosure notes"],
-      "fix_and_remediation": "Disclosed explicitly in Audit Report, Data Availability Statement, and Limitations without fabricating missing files or hiding micro-variance.",
-      "paper_impact": "Full audit transparency; zero impact on core conclusions."
+      "status": "CLOSED_100PCT_RAW_VERIFIED",
+      "file": "09_SOURCE_PATCHES/assemble_v4.py; delivery/P0_RAW_EVIDENCE_SUPPLEMENT.tar.gz (commit fca8fe47aa52b7b5b553b2f545f1ec06a1df4fda)",
+      "root_cause": "assemble_v4.py initially omitted raw P0 predictions.jsonl for the 3 expansion models (39,948 rows) from UARCap_V4_24H_EVIDENCE_20261201.tar.gz.",
+      "fix_and_remediation": "Closed via P0_RAW_EVIDENCE_SUPPLEMENT.tar.gz (27,797,065 B, SHA-256 65384767...dc545; 121/121 internal SHA256SUMS match). All 62,341/62,341 raw P0 predictions (39,948 supplement + 22,393 V3 Clean) independently verified and recomputed from scratch in scripts/recompute_all_62341_p0_raw.py (max_abs_diff vs server JSON = 4.4e-7 accuracy, 4.8e-7 contrast delta; Mistral's 1 historical text parse failure preserved and counted incorrect).",
+      "paper_impact": "Zero remaining P0 packaging gap; all 62,341 primary and no-video records plus new all-5 (n=973), modern-4 (n=2,237), and pairwise (n=2,570) common-A0-correct flip rates are directly raw-verified in v1.1."
+    },
+    {
+      "bug_id": "BUG-017",
+      "phase": "V4 E3 Control & Display Notes (DOCUMENTED AND WORDING CALIBRATED IN v1.1)",
+      "severity": "LOW_MEDIUM_CONTROL_DISCLOSURE",
+      "status": "DOCUMENTED_AND_WORDING_CALIBRATED",
+      "file": "E3_MANIFEST.jsonl; per_model/*/V3_CLEAN_VIDHALLUC_RESULTS.md",
+      "root_cause": "(1) E3 LM control prefix matched VF's 242 characters using trailing whitespace padding (27 words vs 42 words), which does not constitute strict token-count, word-count, or semantic matching; (2) per_model markdown template retained hardcoded 'Qwen3.8-27B-FP8' header strings and float64 p=0 underflow on extreme no-video z-scores (repaired via exact norm.logsf); (3) 1-2 item FP8 batch micro-variance observed between separate P0 and E1 A0 runs.",
+      "fix_and_remediation": "Explicitly disclosed in v1.1 Section 8.1 and Section 10; E3 claims strictly bounded relative to the specific character-padded neutral control without asserting full elimination of length/format/content confounding.",
+      "paper_impact": "Accurate, reviewer-proof causal framing in v1.1."
     }
   ]
 }
