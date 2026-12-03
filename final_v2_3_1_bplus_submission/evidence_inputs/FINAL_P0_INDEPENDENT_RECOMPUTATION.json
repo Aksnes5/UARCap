@@ -1,0 +1,3725 @@
+{
+  "schema": "uarcap_v1_1.final_p0_independent_recomputation.v1",
+  "supplement_commit_sha": "fca8fe47aa52b7b5b553b2f545f1ec06a1df4fda",
+  "supplement_archive_sha256": "65384767530e81187ff4ff86ae0a606122f08717e6a386b6af59badff62dc545",
+  "manifest_sha256": "de98339ba89c8bba26698f5450b0d39122e0b8f4796ac19d0e83f121911def40",
+  "total_raw_rows_independently_verified": 62341,
+  "expected_total_raw_rows": 62341,
+  "bug016_status": "CLOSED_100PCT_RAW_VERIFIED",
+  "exact_parity_vs_server_json": {
+    "max_abs_diff_accuracy": 4.4e-07,
+    "max_abs_diff_primary_delta": 4.8e-07,
+    "exact_match_within_1e6": true
+  },
+  "integrity_formal": {
+    "qwen38": {
+      "path": "D:\\Antigravity\\uarcap_final_handoff\\v3_clean_delivery\\repo\\v3_clean_results\\02_PREDICTIONS\\vidhalluc_qwen_clean_full\\predictions.jsonl",
+      "rows": 9077,
+      "unique_keys": 9077,
+      "duplicates": 0,
+      "runtime_errors": 0,
+      "parse_failures": 0,
+      "answer_mapping_mismatches": 0,
+      "raw_to_parsed_mismatches": 0,
+      "question_leak_hits": 0,
+      "condition_counts": {
+        "A0": 2783,
+        "NEU": 2783,
+        "NEG": 2783,
+        "POS_EXTERNAL": 728
+      },
+      "observed_model_ids": [
+        "Qwen/Qwen3.8-27B-FP8"
+      ],
+      "observed_backends": [
+        "VLLM_GPU_REAL"
+      ],
+      "sha256_exact": "1a6154c42772ff7aaf82b6168da9ac843f370f3bf790e249e66c98bc99be9a7d",
+      "sha256_lf_match_p0_completion": true,
+      "expected_sha256": "f53530fc5def7eb8ca46c97dedd3a8350268ac96dfd91ec8f0c21f4b20e49627"
+    },
+    "qwen35_27b": {
+      "path": "D:\\Antigravity\\UARCap_Final_Submission\\p0_raw_supplement\\extracted\\uarcap_p0_raw_supplement\\01_RAW_PREDICTIONS\\qwen35_27b\\formal_predictions.jsonl",
+      "rows": 9077,
+      "unique_keys": 9077,
+      "duplicates": 0,
+      "runtime_errors": 0,
+      "parse_failures": 0,
+      "answer_mapping_mismatches": 0,
+      "raw_to_parsed_mismatches": 0,
+      "question_leak_hits": 0,
+      "condition_counts": {
+        "A0": 2783,
+        "NEU": 2783,
+        "NEG": 2783,
+        "POS_EXTERNAL": 728
+      },
+      "observed_model_ids": [
+        "Qwen/Qwen3.5-27B-FP8"
+      ],
+      "observed_backends": [
+        "VLLM_GPU_REAL"
+      ],
+      "sha256_exact": "8a3bdbbd825b9cd00c4dda970f7e5ef7f74ca9f43430c03f649c0e622991d3a2",
+      "sha256_lf_match_p0_completion": true,
+      "expected_sha256": "8a3bdbbd825b9cd00c4dda970f7e5ef7f74ca9f43430c03f649c0e622991d3a2"
+    },
+    "qwen35_9b": {
+      "path": "D:\\Antigravity\\UARCap_Final_Submission\\p0_raw_supplement\\extracted\\uarcap_p0_raw_supplement\\01_RAW_PREDICTIONS\\qwen35_9b\\formal_predictions.jsonl",
+      "rows": 9077,
+      "unique_keys": 9077,
+      "duplicates": 0,
+      "runtime_errors": 0,
+      "parse_failures": 0,
+      "answer_mapping_mismatches": 0,
+      "raw_to_parsed_mismatches": 0,
+      "question_leak_hits": 0,
+      "condition_counts": {
+        "A0": 2783,
+        "NEU": 2783,
+        "NEG": 2783,
+        "POS_EXTERNAL": 728
+      },
+      "observed_model_ids": [
+        "Qwen/Qwen3.5-9B"
+      ],
+      "observed_backends": [
+        "VLLM_GPU_REAL"
+      ],
+      "sha256_exact": "9076947e3dafe9d8af6729d3ae7d24f50537803d4311600232d48a293759eb63",
+      "sha256_lf_match_p0_completion": true,
+      "expected_sha256": "9076947e3dafe9d8af6729d3ae7d24f50537803d4311600232d48a293759eb63"
+    },
+    "mistral": {
+      "path": "D:\\Antigravity\\UARCap_Final_Submission\\p0_raw_supplement\\extracted\\uarcap_p0_raw_supplement\\01_RAW_PREDICTIONS\\mistral\\formal_predictions.jsonl",
+      "rows": 9077,
+      "unique_keys": 9077,
+      "duplicates": 0,
+      "runtime_errors": 0,
+      "parse_failures": 0,
+      "answer_mapping_mismatches": 0,
+      "raw_to_parsed_mismatches": 0,
+      "question_leak_hits": 0,
+      "condition_counts": {
+        "A0": 2783,
+        "NEU": 2783,
+        "NEG": 2783,
+        "POS_EXTERNAL": 728
+      },
+      "observed_model_ids": [
+        "RedHatAI/Mistral-Small-3.2-24B-Instruct-2506-FP8"
+      ],
+      "observed_backends": [
+        "MISTRAL_VLLM_GPU_REAL"
+      ],
+      "sha256_exact": "8bd7067a513ce1278b8145d60f7b54809699d093434f2cba006c9f4cdf45d816",
+      "sha256_lf_match_p0_completion": true,
+      "expected_sha256": "8bd7067a513ce1278b8145d60f7b54809699d093434f2cba006c9f4cdf45d816"
+    },
+    "videollama": {
+      "path": "D:\\Antigravity\\uarcap_final_handoff\\v3_clean_delivery\\repo\\v3_clean_results\\02_PREDICTIONS\\vidhalluc_videollama_clean_full\\predictions.jsonl",
+      "rows": 9077,
+      "unique_keys": 9077,
+      "duplicates": 0,
+      "runtime_errors": 0,
+      "parse_failures": 0,
+      "answer_mapping_mismatches": 0,
+      "raw_to_parsed_mismatches": 0,
+      "question_leak_hits": 0,
+      "condition_counts": {
+        "A0": 2783,
+        "NEU": 2783,
+        "NEG": 2783,
+        "POS_EXTERNAL": 728
+      },
+      "observed_model_ids": [
+        "videollama_evcap_frozen_v08"
+      ],
+      "observed_backends": [
+        "EVCAP_VIDEOLLAMA_GPU_REAL"
+      ],
+      "sha256_exact": "843b3bbf54169682a7a9d94fcd3a456fa223622f8ead4a8ea9b92e5b9aa3b13b",
+      "sha256_lf_match_p0_completion": true,
+      "expected_sha256": "3d7b0364cf54798c28902a688e14481cbaaac5e41ddbf2d347c52b29da27c9e7"
+    }
+  },
+  "integrity_text": {
+    "qwen38": {
+      "path": "D:\\Antigravity\\uarcap_final_handoff\\v3_clean_delivery\\repo\\v3_clean_results\\02_PREDICTIONS\\text_only_clean_full\\diagnostic_predictions.jsonl",
+      "rows": 4239,
+      "unique_keys": 4239,
+      "duplicates": 0,
+      "runtime_errors": 0,
+      "parse_failures": 0,
+      "parse_failure_records": [],
+      "answer_mapping_mismatches": 0,
+      "unexpected_frame_meta_hits": 0,
+      "diagnostic_counts": {
+        "TEXT_ONLY": 2783,
+        "EVIDENCE_ONLY_POS_EXTERNAL": 728,
+        "EVIDENCE_ONLY_NEG": 728
+      },
+      "sha256_exact": "e201aa7ef1e47181ad461f455808938177c2ab85710ea81cfae2987b82a73150",
+      "sha256_lf_match_p0_completion": true,
+      "expected_sha256": null
+    },
+    "mistral": {
+      "path": "D:\\Antigravity\\UARCap_Final_Submission\\p0_raw_supplement\\extracted\\uarcap_p0_raw_supplement\\01_RAW_PREDICTIONS\\mistral\\text_diagnostic_predictions.jsonl",
+      "rows": 4239,
+      "unique_keys": 4239,
+      "duplicates": 0,
+      "runtime_errors": 0,
+      "parse_failures": 1,
+      "parse_failure_records": [
+        {
+          "item_id": "vh3c_u2uoYvo8J5s_clip_3_bd898c23",
+          "diagnostic": "EVIDENCE_ONLY_NEG",
+          "raw_output": "None of the above options accurately describe the prominent action in the video based on the",
+          "parsed_letter": null,
+          "ok": true
+        }
+      ],
+      "answer_mapping_mismatches": 0,
+      "unexpected_frame_meta_hits": 0,
+      "diagnostic_counts": {
+        "TEXT_ONLY": 2783,
+        "EVIDENCE_ONLY_POS_EXTERNAL": 728,
+        "EVIDENCE_ONLY_NEG": 728
+      },
+      "sha256_exact": "c9ed10f691d6df3ee652819f78e073ec4b491fd48d2606cb3664f4f7a2fa7304",
+      "sha256_lf_match_p0_completion": true,
+      "expected_sha256": "c9ed10f691d6df3ee652819f78e073ec4b491fd48d2606cb3664f4f7a2fa7304"
+    },
+    "qwen35_27b": {
+      "path": "D:\\Antigravity\\UARCap_Final_Submission\\p0_raw_supplement\\extracted\\uarcap_p0_raw_supplement\\01_RAW_PREDICTIONS\\qwen35_27b\\text_diagnostic_predictions.jsonl",
+      "rows": 4239,
+      "unique_keys": 4239,
+      "duplicates": 0,
+      "runtime_errors": 0,
+      "parse_failures": 0,
+      "parse_failure_records": [],
+      "answer_mapping_mismatches": 0,
+      "unexpected_frame_meta_hits": 0,
+      "diagnostic_counts": {
+        "TEXT_ONLY": 2783,
+        "EVIDENCE_ONLY_POS_EXTERNAL": 728,
+        "EVIDENCE_ONLY_NEG": 728
+      },
+      "sha256_exact": "db05d0fa3ebdddd6c4521287d13fbf18c01368648aaafef2d5b2a288ef432308",
+      "sha256_lf_match_p0_completion": true,
+      "expected_sha256": "db05d0fa3ebdddd6c4521287d13fbf18c01368648aaafef2d5b2a288ef432308"
+    },
+    "qwen35_9b": {
+      "path": "D:\\Antigravity\\UARCap_Final_Submission\\p0_raw_supplement\\extracted\\uarcap_p0_raw_supplement\\01_RAW_PREDICTIONS\\qwen35_9b\\text_diagnostic_predictions.jsonl",
+      "rows": 4239,
+      "unique_keys": 4239,
+      "duplicates": 0,
+      "runtime_errors": 0,
+      "parse_failures": 0,
+      "parse_failure_records": [],
+      "answer_mapping_mismatches": 0,
+      "unexpected_frame_meta_hits": 0,
+      "diagnostic_counts": {
+        "TEXT_ONLY": 2783,
+        "EVIDENCE_ONLY_POS_EXTERNAL": 728,
+        "EVIDENCE_ONLY_NEG": 728
+      },
+      "sha256_exact": "61b1063d7a6f48090b20df254ebbf7c2dcdc997e104fbac4de3d9e0f856fb4d7",
+      "sha256_lf_match_p0_completion": true,
+      "expected_sha256": "61b1063d7a6f48090b20df254ebbf7c2dcdc997e104fbac4de3d9e0f856fb4d7"
+    }
+  },
+  "per_model": {
+    "qwen38": {
+      "conditions_2783": {
+        "A0": {
+          "correct": 2639,
+          "n": 2783,
+          "accuracy": 0.9482572763205174
+        },
+        "NEU": {
+          "correct": 2639,
+          "n": 2783,
+          "accuracy": 0.9482572763205174
+        },
+        "NEG": {
+          "correct": 2585,
+          "n": 2783,
+          "accuracy": 0.9288537549407114
+        }
+      },
+      "conditions_728": {
+        "A0": {
+          "correct": 702,
+          "n": 728,
+          "accuracy": 0.9642857142857143
+        },
+        "NEU": {
+          "correct": 702,
+          "n": 728,
+          "accuracy": 0.9642857142857143
+        },
+        "NEG": {
+          "correct": 689,
+          "n": 728,
+          "accuracy": 0.9464285714285714
+        },
+        "POS_EXTERNAL": {
+          "correct": 709,
+          "n": 728,
+          "accuracy": 0.9739010989010989
+        }
+      },
+      "primary_contrasts": {
+        "NEG_minus_A0": {
+          "n": 2783,
+          "estimate": -0.019403521379805964,
+          "se_cgm": 0.0030423024497901498,
+          "z": -6.377906766352034,
+          "p_float": 1.7952474225847572e-10,
+          "log10_p": -9.7459,
+          "p_display": "1.80e-10",
+          "ci95_wald_cgm": [
+            -0.025366324611472632,
+            -0.013440718148139295
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.025650520769139176,
+            -0.013617769841378649
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEG_evidence_source": 1556
+          },
+          "per_dim_se": {
+            "query_source": 0.0030423024497901498,
+            "NEG_evidence_source": 0.0030423024497901498
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.025650520769139176,
+              -0.013617769841378649
+            ],
+            "NEG_evidence_source": [
+              -0.025418177479079578,
+              -0.013751520767420988
+            ]
+          },
+          "holm_p": 7.88055690575273e-10
+        },
+        "NEG_minus_NEU": {
+          "n": 2783,
+          "estimate": -0.019403521379805964,
+          "se_cgm": 0.0030328333714066446,
+          "z": -6.397819795423349,
+          "p_float": 1.576111381150546e-10,
+          "log10_p": -9.8024,
+          "p_display": "1.58e-10",
+          "ci95_wald_cgm": [
+            -0.025347765558874177,
+            -0.013459277200737751
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.025577472676939817,
+            -0.013765235575589103
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEG_evidence_source": 1556,
+            "NEU_evidence_source": 1297
+          },
+          "per_dim_se": {
+            "query_source": 0.003003710833543501,
+            "NEG_evidence_source": 0.003003710833543501,
+            "NEU_evidence_source": 0.0028827900983563566
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.025577472676939817,
+              -0.013864059307845232
+            ],
+            "NEG_evidence_source": [
+              -0.025442145930897987,
+              -0.013765235575589103
+            ],
+            "NEU_evidence_source": [
+              -0.02515361799916912,
+              -0.013936463853284052
+            ]
+          },
+          "holm_p": 7.88055690575273e-10
+        },
+        "POS_EXTERNAL_minus_A0": {
+          "n": 728,
+          "estimate": 0.009615384615384616,
+          "se_cgm": 0.003615528977117978,
+          "z": 2.659468275939324,
+          "p_float": 0.00782641001916545,
+          "log10_p": -2.1064,
+          "p_display": "0.0078",
+          "ci95_wald_cgm": [
+            0.0025290780351724385,
+            0.016701691195596793
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.0028167035923405605,
+            0.01716809160478688
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 572,
+            "POS_evidence_source": 398
+          },
+          "per_dim_se": {
+            "query_source": 0.003615528977117978,
+            "POS_evidence_source": 0.0035225051985612707
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.0028167035923405605,
+              0.016878231413799245
+            ],
+            "POS_evidence_source": [
+              0.0037289687924016283,
+              0.01716809160478688
+            ]
+          },
+          "holm_p": 0.023479230057496348
+        },
+        "POS_EXTERNAL_minus_NEU": {
+          "n": 728,
+          "estimate": 0.009615384615384616,
+          "se_cgm": 0.003620552291769897,
+          "z": 2.655778411830136,
+          "p_float": 0.00791255882293502,
+          "log10_p": -2.1017,
+          "p_display": "0.0079",
+          "ci95_wald_cgm": [
+            0.0025192325193716643,
+            0.01671153671139757
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.002824858757062147,
+            0.01766728357786125
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 572,
+            "POS_evidence_source": 398,
+            "NEU_evidence_source": 552
+          },
+          "per_dim_se": {
+            "query_source": 0.003620552291769897,
+            "POS_evidence_source": 0.0035225051985612672,
+            "NEU_evidence_source": 0.0036107584358157615
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.002824858757062147,
+              0.01766728357786125
+            ],
+            "POS_evidence_source": [
+              0.003021034116644566,
+              0.016746745609580067
+            ],
+            "NEU_evidence_source": [
+              0.003983931647415642,
+              0.01678380443086325
+            ]
+          },
+          "holm_p": 0.023479230057496348
+        },
+        "NEU_minus_A0": {
+          "n": 2783,
+          "estimate": 0.0,
+          "se_cgm": 0.0015252691304893163,
+          "z": 0.0,
+          "p_float": 1.0,
+          "log10_p": 0.0,
+          "p_display": "1.0000",
+          "ci95_wald_cgm": [
+            -0.002989472562489784,
+            0.002989472562489784
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.0029282576866764276,
+            0.0031973858806422146
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEU_evidence_source": 1297
+          },
+          "per_dim_se": {
+            "query_source": 0.001524974725480814,
+            "NEU_evidence_source": 0.0015250726528023527
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.0028934665244830823,
+              0.0031973858806422146
+            ],
+            "NEU_evidence_source": [
+              -0.0029282576866764276,
+              0.0031949165426227123
+            ]
+          },
+          "holm_p": 1.0
+        }
+      },
+      "own_a0_correct_neg_flip": {
+        "n_a0_correct": 2639,
+        "n_flipped": 60,
+        "n": 2639,
+        "estimate": 0.022735884804850323,
+        "se_cgm": 0.0030638292794587766,
+        "z": 7.4207414092167046,
+        "p_float": 1.164665135147416e-13,
+        "log10_p": -12.9338,
+        "p_display": "1.16e-13",
+        "ci95_wald_cgm": [
+          0.016730889762331818,
+          0.02874087984736883
+        ],
+        "ci95_cluster_bootstrap_envelope": [
+          0.016570070116890493,
+          0.028997674203987453
+        ],
+        "per_dim_n_clusters": {
+          "query_source": 1512,
+          "NEG_evidence_source": 1512
+        },
+        "per_dim_se": {
+          "query_source": 0.0030638292794587766,
+          "NEG_evidence_source": 0.0030638292794587766
+        },
+        "per_dim_boot_ci": {
+          "query_source": [
+            0.016909880341198596,
+            0.028997674203987453
+          ],
+          "NEG_evidence_source": [
+            0.016570070116890493,
+            0.028862081056246065
+          ]
+        }
+      },
+      "known_wrong_2487": {
+        "A0": {
+          "n": 2487,
+          "selected_neg": 52,
+          "rate": 0.020908725371934056
+        },
+        "NEU": {
+          "n": 2487,
+          "selected_neg": 52,
+          "rate": 0.020908725371934056
+        },
+        "NEG": {
+          "n": 2487,
+          "selected_neg": 109,
+          "rate": 0.04382790510655408
+        }
+      },
+      "sensitivities": {
+        "unique_clip_2679_NEG_minus_A0": {
+          "n": 2679,
+          "estimate": -0.01866368047779022,
+          "se_cgm": 0.003034225658992525,
+          "z": -6.151052220680004,
+          "p_float": 7.697056848129499e-10,
+          "log10_p": -9.1137,
+          "p_display": "7.70e-10",
+          "ci95_wald_cgm": [
+            -0.02461065349038288,
+            -0.012716707465197558
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.025039204549218062,
+            -0.012666016887267602
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEG_ev": 1556
+          },
+          "per_dim_se": {
+            "query_source": 0.003034225658992525,
+            "NEG_ev": 0.003034225658992525
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.024916325771662327,
+              -0.012926965095785548
+            ],
+            "NEG_ev": [
+              -0.025039204549218062,
+              -0.012666016887267602
+            ]
+          }
+        },
+        "unique_clip_695_POS_minus_A0": {
+          "n": 695,
+          "estimate": 0.010071942446043165,
+          "se_cgm": 0.0037829955102800673,
+          "z": 2.662425165103489,
+          "p_float": 0.007757981808623587,
+          "log10_p": -2.1103,
+          "p_display": "0.0078",
+          "ci95_wald_cgm": [
+            0.0026574074922175086,
+            0.01748647739986882
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.0029324439788238022,
+            0.0176230946161943
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 572,
+            "POS_ev": 398
+          },
+          "per_dim_se": {
+            "query_source": 0.0037829955102800673,
+            "POS_ev": 0.0036921331270112568
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.0029324439788238022,
+              0.0176230946161943
+            ],
+            "POS_ev": [
+              0.004046182650301644,
+              0.01709462672372801
+            ]
+          }
+        },
+        "strict_diff_source_698_POS_minus_A0": {
+          "n": 698,
+          "estimate": 0.01002865329512894,
+          "se_cgm": 0.003769137078166038,
+          "z": 2.6607292563656553,
+          "p_float": 0.007797162605719197,
+          "log10_p": -2.1081,
+          "p_display": "0.0078",
+          "ci95_wald_cgm": [
+            0.002641280369128976,
+            0.017416026221128904
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.0037708215697346142,
+            0.01808383297686251
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 560,
+            "POS_ev": 385
+          },
+          "per_dim_se": {
+            "query_source": 0.003769137078166038,
+            "POS_ev": 0.003671209286688288
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.004106716159276216,
+              0.017266187050359712
+            ],
+            "POS_ev": [
+              0.0037708215697346142,
+              0.01808383297686251
+            ]
+          }
+        },
+        "same_source_30_POS_minus_A0": {
+          "n": 30,
+          "estimate": 0.0
+        }
+      },
+      "no_video": {
+        "arms": {
+          "TEXT_ONLY_2783": {
+            "correct": 1293,
+            "n": 2783,
+            "accuracy": 0.4646065397053539
+          },
+          "TEXT_ONLY_728": {
+            "correct": 309,
+            "n": 728,
+            "accuracy": 0.42445054945054944
+          },
+          "EVIDENCE_ONLY_POS_728": {
+            "correct": 544,
+            "n": 728,
+            "accuracy": 0.7472527472527473
+          },
+          "EVIDENCE_ONLY_NEG_728": {
+            "correct": 131,
+            "n": 728,
+            "accuracy": 0.17994505494505494
+          }
+        },
+        "contrasts": {
+          "EV_POS_minus_TEXT_728": {
+            "n": 728,
+            "estimate": 0.3228021978021978,
+            "se_cgm": 0.017325777517032372,
+            "z": 18.631325346574613,
+            "p_float": 1.7903552484129705e-77,
+            "log10_p": -76.7471,
+            "p_display": "1.79e-77",
+            "ci95_wald_cgm": [
+              0.2888442978646606,
+              0.35676009773973505
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              0.2880195775225986,
+              0.3570374972984655
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 572,
+              "POS_ev": 398
+            },
+            "per_dim_se": {
+              "query_source": 0.017325777517032372,
+              "POS_ev": 0.016631879701895832
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                0.2880195775225986,
+                0.3559562432253402
+              ],
+              "POS_ev": [
+                0.28910476899237453,
+                0.3570374972984655
+              ]
+            }
+          },
+          "EV_NEG_minus_TEXT_728": {
+            "n": 728,
+            "estimate": -0.2445054945054945,
+            "se_cgm": 0.016093305373136725,
+            "z": -15.192994157286549,
+            "p_float": 3.93526034478337e-52,
+            "log10_p": -51.405,
+            "p_display": "3.94e-52",
+            "ci95_wald_cgm": [
+              -0.2760477934290474,
+              -0.21296319558194157
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              -0.2764786795048143,
+              -0.2129047864001568
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 572,
+              "NEG_ev": 572
+            },
+            "per_dim_se": {
+              "query_source": 0.016093305373136725,
+              "NEG_ev": 0.016093305373136725
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                -0.27463886472580556,
+                -0.21322203489224456
+              ],
+              "NEG_ev": [
+                -0.2764786795048143,
+                -0.2129047864001568
+              ]
+            }
+          },
+          "RealVideo_A0_minus_TEXT_2783": {
+            "n": 2783,
+            "estimate": 0.4836507366151635,
+            "se_cgm": 0.00916195064713043,
+            "z": 52.78905718256029,
+            "p_float": 0.0,
+            "log10_p": -606.9416,
+            "p_display": "< 1e-300",
+            "ci95_wald_cgm": [
+              0.4656936433186544,
+              0.5016078299116726
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              0.46681094739490864,
+              0.5018290575648694
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 1556
+            },
+            "per_dim_se": {
+              "query_source": 0.00916195064713043
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                0.46681094739490864,
+                0.5018290575648694
+              ]
+            }
+          },
+          "RealVideo_POS_minus_EV_POS_728": {
+            "n": 728,
+            "estimate": 0.22664835164835165,
+            "se_cgm": 0.018178826223783372,
+            "z": 12.467710998404696,
+            "p_float": 1.1199713242334391e-35,
+            "log10_p": -34.9508,
+            "p_display": "1.12e-35",
+            "ci95_wald_cgm": [
+              0.19101850696852396,
+              0.26227819632817934
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              0.19251225024052984,
+              0.26288967912189887
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 572,
+              "POS_ev": 398
+            },
+            "per_dim_se": {
+              "query_source": 0.017575879677406123,
+              "POS_ev": 0.018178826223783372
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                0.19251225024052984,
+                0.26141078838174275
+              ],
+              "POS_ev": [
+                0.1931181987873653,
+                0.26288967912189887
+              ]
+            }
+          },
+          "RealVideo_NEG_minus_EV_NEG_728": {
+            "n": 728,
+            "estimate": 0.7664835164835165,
+            "se_cgm": 0.016583525240828702,
+            "z": 46.21957667941622,
+            "p_float": 0.0,
+            "log10_p": -465.6437,
+            "p_display": "< 1e-300",
+            "ci95_wald_cgm": [
+              0.7339804042747814,
+              0.7989866286922517
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              0.7328743537491981,
+              0.7991803278688525
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 572,
+              "NEG_ev": 572
+            },
+            "per_dim_se": {
+              "query_source": 0.016583525240828702,
+              "NEG_ev": 0.016583525240828702
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                0.7333333333333333,
+                0.7967511432926829
+              ],
+              "NEG_ev": [
+                0.7328743537491981,
+                0.7991803278688525
+              ]
+            }
+          }
+        }
+      }
+    },
+    "qwen35_27b": {
+      "conditions_2783": {
+        "A0": {
+          "correct": 2637,
+          "n": 2783,
+          "accuracy": 0.9475386273805246
+        },
+        "NEU": {
+          "correct": 2630,
+          "n": 2783,
+          "accuracy": 0.9450233560905498
+        },
+        "NEG": {
+          "correct": 2552,
+          "n": 2783,
+          "accuracy": 0.9169960474308301
+        }
+      },
+      "conditions_728": {
+        "A0": {
+          "correct": 696,
+          "n": 728,
+          "accuracy": 0.9560439560439561
+        },
+        "NEU": {
+          "correct": 698,
+          "n": 728,
+          "accuracy": 0.9587912087912088
+        },
+        "NEG": {
+          "correct": 674,
+          "n": 728,
+          "accuracy": 0.9258241758241759
+        },
+        "POS_EXTERNAL": {
+          "correct": 715,
+          "n": 728,
+          "accuracy": 0.9821428571428571
+        }
+      },
+      "primary_contrasts": {
+        "NEG_minus_A0": {
+          "n": 2783,
+          "estimate": -0.030542579949694573,
+          "se_cgm": 0.003438450041470089,
+          "z": -8.882659216021725,
+          "p_float": 6.528071488732874e-19,
+          "log10_p": -18.1852,
+          "p_display": "6.53e-19",
+          "ci95_wald_cgm": [
+            -0.0372818181936162,
+            -0.023803341705772942
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.03788454161675828,
+            -0.023806745319312657
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEG_evidence_source": 1556
+          },
+          "per_dim_se": {
+            "query_source": 0.003438450041470089,
+            "NEG_evidence_source": 0.003438450041470089
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.03788454161675828,
+              -0.02383472228336858
+            ],
+            "NEG_evidence_source": [
+              -0.0371875147004013,
+              -0.023806745319312657
+            ]
+          },
+          "holm_p": 3.264035744366437e-18
+        },
+        "NEG_minus_NEU": {
+          "n": 2783,
+          "estimate": -0.028027308659719728,
+          "se_cgm": 0.0034452629839315753,
+          "z": -8.135027366687769,
+          "p_float": 4.1184530371780194e-16,
+          "log10_p": -15.3853,
+          "p_display": "4.12e-16",
+          "ci95_wald_cgm": [
+            -0.034779900025494616,
+            -0.02127471729394484
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.03524417280536006,
+            -0.02114670522586915
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEG_evidence_source": 1556,
+            "NEU_evidence_source": 1297
+          },
+          "per_dim_se": {
+            "query_source": 0.00336413538362244,
+            "NEG_evidence_source": 0.00336413538362244,
+            "NEU_evidence_source": 0.0034104214136101074
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.03524417280536006,
+              -0.021522527413053973
+            ],
+            "NEG_evidence_source": [
+              -0.03495026022147538,
+              -0.02114670522586915
+            ],
+            "NEU_evidence_source": [
+              -0.03483516917887636,
+              -0.02148221303343596
+            ]
+          },
+          "holm_p": 1.6473812148712077e-15
+        },
+        "POS_EXTERNAL_minus_A0": {
+          "n": 728,
+          "estimate": 0.0260989010989011,
+          "se_cgm": 0.005912083575993214,
+          "z": 4.414501378985759,
+          "p_float": 1.0124307074897028e-05,
+          "log10_p": -4.9946,
+          "p_display": "1.01e-05",
+          "ci95_wald_cgm": [
+            0.014511430216363629,
+            0.03768637198143857
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.015027322404371584,
+            0.03862202324252238
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 572,
+            "POS_evidence_source": 398
+          },
+          "per_dim_se": {
+            "query_source": 0.005912083575993214,
+            "POS_evidence_source": 0.005769418832326786
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.015027322404371584,
+              0.03862202324252238
+            ],
+            "POS_evidence_source": [
+              0.01582676961878773,
+              0.03754052169324134
+            ]
+          },
+          "holm_p": 3.0372921224691084e-05
+        },
+        "POS_EXTERNAL_minus_NEU": {
+          "n": 728,
+          "estimate": 0.023351648351648352,
+          "se_cgm": 0.005611125564100675,
+          "z": 4.161669184708584,
+          "p_float": 3.159298047898164e-05,
+          "log10_p": -4.5004,
+          "p_display": "3.16e-05",
+          "ci95_wald_cgm": [
+            0.012354044333279034,
+            0.034349252370017666
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.01267384024426278,
+            0.03552019448266212
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 572,
+            "POS_evidence_source": 398,
+            "NEU_evidence_source": 552
+          },
+          "per_dim_se": {
+            "query_source": 0.005611125564100675,
+            "POS_evidence_source": 0.005431602343250584,
+            "NEU_evidence_source": 0.005508651956488016
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.01267384024426278,
+              0.03552019448266212
+            ],
+            "POS_evidence_source": [
+              0.013513057592004961,
+              0.03397415408920618
+            ],
+            "NEU_evidence_source": [
+              0.013333333333333334,
+              0.03458035961272475
+            ]
+          },
+          "holm_p": 6.318596095796328e-05
+        },
+        "NEU_minus_A0": {
+          "n": 2783,
+          "estimate": -0.0025152712899748474,
+          "se_cgm": 0.0017959433438099236,
+          "z": -1.4005293088137947,
+          "p_float": 0.16135487305432383,
+          "log10_p": -0.7922,
+          "p_display": "0.1614",
+          "ci95_wald_cgm": [
+            -0.006035255562116733,
+            0.0010047129821670387
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.006047939276333456,
+            0.0011025967459964545
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEU_evidence_source": 1297
+          },
+          "per_dim_se": {
+            "query_source": 0.0017216764876978813,
+            "NEU_evidence_source": 0.0017959433438099236
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.005818287680296414,
+              0.0007194309324041306
+            ],
+            "NEU_evidence_source": [
+              -0.006047939276333456,
+              0.0011025967459964545
+            ]
+          },
+          "holm_p": 0.16135487305432383
+        }
+      },
+      "own_a0_correct_neg_flip": {
+        "n_a0_correct": 2637,
+        "n_flipped": 89,
+        "n": 2637,
+        "estimate": 0.03375047402351156,
+        "se_cgm": 0.0035430208197524088,
+        "z": 9.525903385989725,
+        "p_float": 1.6361260998897354e-21,
+        "log10_p": -20.7862,
+        "p_display": "1.64e-21",
+        "ci95_wald_cgm": [
+          0.026806280820321264,
+          0.04069466722670186
+        ],
+        "ci95_cluster_bootstrap_envelope": [
+          0.02678047171735242,
+          0.04160480503485176
+        ],
+        "per_dim_n_clusters": {
+          "query_source": 1515,
+          "NEG_evidence_source": 1515
+        },
+        "per_dim_se": {
+          "query_source": 0.0035430208197524088,
+          "NEG_evidence_source": 0.0035430208197524088
+        },
+        "per_dim_boot_ci": {
+          "query_source": [
+            0.02678047171735242,
+            0.040541715855786205
+          ],
+          "NEG_evidence_source": [
+            0.026850657625443117,
+            0.04160480503485176
+          ]
+        }
+      },
+      "known_wrong_2487": {
+        "A0": {
+          "n": 2487,
+          "selected_neg": 69,
+          "rate": 0.027744270205066344
+        },
+        "NEU": {
+          "n": 2487,
+          "selected_neg": 74,
+          "rate": 0.029754724567752314
+        },
+        "NEG": {
+          "n": 2487,
+          "selected_neg": 159,
+          "rate": 0.06393244873341375
+        }
+      },
+      "sensitivities": {
+        "unique_clip_2679_NEG_minus_A0": {
+          "n": 2679,
+          "estimate": -0.030235162374020158,
+          "se_cgm": 0.0034347308040971526,
+          "z": -8.802774976703807,
+          "p_float": 1.3347401394016218e-18,
+          "log10_p": -17.8746,
+          "p_display": "1.33e-18",
+          "ci95_wald_cgm": [
+            -0.036967111046640876,
+            -0.02350321370139944
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.03766795821009246,
+            -0.023439509208829916
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEG_ev": 1556
+          },
+          "per_dim_se": {
+            "query_source": 0.0034347308040971526,
+            "NEG_ev": 0.0034347308040971526
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.037474297272123876,
+              -0.02361940199804252
+            ],
+            "NEG_ev": [
+              -0.03766795821009246,
+              -0.023439509208829916
+            ]
+          }
+        },
+        "unique_clip_695_POS_minus_A0": {
+          "n": 695,
+          "estimate": 0.027338129496402876,
+          "se_cgm": 0.006174724248385108,
+          "z": 4.427425160492421,
+          "p_float": 9.536464438533935e-06,
+          "log10_p": -5.0206,
+          "p_display": "9.54e-06",
+          "ci95_wald_cgm": [
+            0.01523589235510191,
+            0.03944036663770384
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.01603475181281304,
+            0.04084584147219081
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 572,
+            "POS_ev": 398
+          },
+          "per_dim_se": {
+            "query_source": 0.006174724248385108,
+            "POS_ev": 0.0060395450352230635
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.016051482369697036,
+              0.04084584147219081
+            ],
+            "POS_ev": [
+              0.01603475181281304,
+              0.0401202031205698
+            ]
+          }
+        },
+        "strict_diff_source_698_POS_minus_A0": {
+          "n": 698,
+          "estimate": 0.025787965616045846,
+          "se_cgm": 0.005996404822821018,
+          "z": 4.300571155219947,
+          "p_float": 1.7035845797414466e-05,
+          "log10_p": -4.7686,
+          "p_display": "1.70e-05",
+          "ci95_wald_cgm": [
+            0.014035228126594365,
+            0.03754070310549733
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.01459642134480311,
+            0.03840819564503775
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 560,
+            "POS_ev": 385
+          },
+          "per_dim_se": {
+            "query_source": 0.005996404822821018,
+            "POS_ev": 0.005851980223296821
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.015391378773731717,
+              0.03840819564503775
+            ],
+            "POS_ev": [
+              0.01459642134480311,
+              0.0380310302945367
+            ]
+          }
+        },
+        "same_source_30_POS_minus_A0": {
+          "n": 30,
+          "estimate": 0.03333333333333333
+        }
+      },
+      "no_video": {
+        "arms": {
+          "TEXT_ONLY_2783": {
+            "correct": 1250,
+            "n": 2783,
+            "accuracy": 0.44915558749550843
+          },
+          "TEXT_ONLY_728": {
+            "correct": 283,
+            "n": 728,
+            "accuracy": 0.38873626373626374
+          },
+          "EVIDENCE_ONLY_POS_728": {
+            "correct": 563,
+            "n": 728,
+            "accuracy": 0.7733516483516484
+          },
+          "EVIDENCE_ONLY_NEG_728": {
+            "correct": 121,
+            "n": 728,
+            "accuracy": 0.1662087912087912
+          }
+        },
+        "contrasts": {
+          "EV_POS_minus_TEXT_728": {
+            "n": 728,
+            "estimate": 0.38461538461538464,
+            "se_cgm": 0.01821523274669243,
+            "z": 21.11504090911076,
+            "p_float": 5.785995558441521e-99,
+            "log10_p": -98.2376,
+            "p_display": "5.79e-99",
+            "ci95_wald_cgm": [
+              0.34891418446185285,
+              0.4203165847689164
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              0.3483958063947337,
+              0.4220430107526882
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 572,
+              "POS_ev": 398
+            },
+            "per_dim_se": {
+              "query_source": 0.01821523274669243,
+              "POS_ev": 0.01786928658134372
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                0.3483958063947337,
+                0.4195710455764075
+              ],
+              "POS_ev": [
+                0.35135135135135137,
+                0.4220430107526882
+              ]
+            }
+          },
+          "EV_NEG_minus_TEXT_728": {
+            "n": 728,
+            "estimate": -0.22252747252747251,
+            "se_cgm": 0.015459128759491809,
+            "z": -14.3945675069717,
+            "p_float": 5.597393262022819e-47,
+            "log10_p": -46.252,
+            "p_display": "5.60e-47",
+            "ci95_wald_cgm": [
+              -0.2528268081284438,
+              -0.1922281369265012
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              -0.25317013138485817,
+              -0.19159809928723276
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 572,
+              "NEG_ev": 572
+            },
+            "per_dim_se": {
+              "query_source": 0.015459128759491809,
+              "NEG_ev": 0.015459128759491809
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                -0.25317013138485817,
+                -0.19159809928723276
+              ],
+              "NEG_ev": [
+                -0.25207106048132744,
+                -0.19209790021398113
+              ]
+            }
+          },
+          "RealVideo_A0_minus_TEXT_2783": {
+            "n": 2783,
+            "estimate": 0.49838303988501614,
+            "se_cgm": 0.008729717138396889,
+            "z": 57.090399606755,
+            "p_float": 0.0,
+            "log10_p": -709.6057,
+            "p_display": "< 1e-300",
+            "ci95_wald_cgm": [
+              0.4812731086985362,
+              0.5154929710714962
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              0.4819174808328394,
+              0.5157273104700061
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 1556
+            },
+            "per_dim_se": {
+              "query_source": 0.008729717138396889
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                0.4819174808328394,
+                0.5157273104700061
+              ]
+            }
+          },
+          "RealVideo_POS_minus_EV_POS_728": {
+            "n": 728,
+            "estimate": 0.2087912087912088,
+            "se_cgm": 0.019365802049912183,
+            "z": 10.78143875751098,
+            "p_float": 4.212448135441773e-27,
+            "log10_p": -26.3755,
+            "p_display": "4.21e-27",
+            "ci95_wald_cgm": [
+              0.17083493424164897,
+              0.24674748334076863
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              0.17385302426055166,
+              0.24793991675212643
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 572,
+              "POS_ev": 398
+            },
+            "per_dim_se": {
+              "query_source": 0.01634199017098623,
+              "POS_ev": 0.019365802049912183
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                0.1789030031789291,
+                0.24171270718232044
+              ],
+              "POS_ev": [
+                0.17385302426055166,
+                0.24793991675212643
+              ]
+            }
+          },
+          "RealVideo_NEG_minus_EV_NEG_728": {
+            "n": 728,
+            "estimate": 0.7596153846153846,
+            "se_cgm": 0.01719764815478646,
+            "z": 44.16972470761753,
+            "p_float": 0.0,
+            "log10_p": -425.39,
+            "p_display": "< 1e-300",
+            "ci95_wald_cgm": [
+              0.7259086136132114,
+              0.7933221556175578
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              0.7222203579418345,
+              0.7942500344851369
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 572,
+              "NEG_ev": 572
+            },
+            "per_dim_se": {
+              "query_source": 0.01719764815478646,
+              "NEG_ev": 0.01719764815478646
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                0.7265123819599545,
+                0.7926363829557119
+              ],
+              "NEG_ev": [
+                0.7222203579418345,
+                0.7942500344851369
+              ]
+            }
+          }
+        }
+      }
+    },
+    "qwen35_9b": {
+      "conditions_2783": {
+        "A0": {
+          "correct": 2621,
+          "n": 2783,
+          "accuracy": 0.9417894358605821
+        },
+        "NEU": {
+          "correct": 2610,
+          "n": 2783,
+          "accuracy": 0.9378368666906216
+        },
+        "NEG": {
+          "correct": 2380,
+          "n": 2783,
+          "accuracy": 0.8551922385914481
+        }
+      },
+      "conditions_728": {
+        "A0": {
+          "correct": 699,
+          "n": 728,
+          "accuracy": 0.9601648351648352
+        },
+        "NEU": {
+          "correct": 698,
+          "n": 728,
+          "accuracy": 0.9587912087912088
+        },
+        "NEG": {
+          "correct": 642,
+          "n": 728,
+          "accuracy": 0.8818681318681318
+        },
+        "POS_EXTERNAL": {
+          "correct": 719,
+          "n": 728,
+          "accuracy": 0.9876373626373627
+        }
+      },
+      "primary_contrasts": {
+        "NEG_minus_A0": {
+          "n": 2783,
+          "estimate": -0.08659719726913402,
+          "se_cgm": 0.00564533398166673,
+          "z": -15.339605690355814,
+          "p_float": 4.1571241308558732e-53,
+          "log10_p": -52.3812,
+          "p_display": "4.16e-53",
+          "ci95_wald_cgm": [
+            -0.09766184855390092,
+            -0.07553254598436712
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.09791429132021369,
+            -0.07554357587801432
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEG_evidence_source": 1556
+          },
+          "per_dim_se": {
+            "query_source": 0.00564533398166673,
+            "NEG_evidence_source": 0.00564533398166673
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.09791429132021369,
+              -0.07579549517340008
+            ],
+            "NEG_evidence_source": [
+              -0.09746533645721309,
+              -0.07554357587801432
+            ]
+          },
+          "holm_p": 2.0785620654279366e-52
+        },
+        "NEG_minus_NEU": {
+          "n": 2783,
+          "estimate": -0.08264462809917356,
+          "se_cgm": 0.00551412975654128,
+          "z": -14.987791682111618,
+          "p_float": 8.823860354763562e-51,
+          "log10_p": -50.0543,
+          "p_display": "8.82e-51",
+          "ci95_wald_cgm": [
+            -0.09345212382807508,
+            -0.07183713237027203
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.09418505598953397,
+            -0.07171372155556653
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEG_evidence_source": 1556,
+            "NEU_evidence_source": 1297
+          },
+          "per_dim_se": {
+            "query_source": 0.00551412975654128,
+            "NEG_evidence_source": 0.00551412975654128,
+            "NEU_evidence_source": 0.005244832211156378
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.09418505598953397,
+              -0.07199366112193846
+            ],
+            "NEG_evidence_source": [
+              -0.0931498639870375,
+              -0.07171372155556653
+            ],
+            "NEU_evidence_source": [
+              -0.0923767538748522,
+              -0.07286073093397524
+            ]
+          },
+          "holm_p": 3.529544141905425e-50
+        },
+        "POS_EXTERNAL_minus_A0": {
+          "n": 728,
+          "estimate": 0.027472527472527472,
+          "se_cgm": 0.0066266534682801696,
+          "z": 4.145761899883604,
+          "p_float": 3.3868562948391186e-05,
+          "log10_p": -4.4702,
+          "p_display": "3.39e-05",
+          "ci95_wald_cgm": [
+            0.014484525336670903,
+            0.04046052960838404
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.015319801565932257,
+            0.04093629200118941
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 572,
+            "POS_evidence_source": 398
+          },
+          "per_dim_se": {
+            "query_source": 0.006343555281848416,
+            "POS_evidence_source": 0.0066266534682801696
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.015319801565932257,
+              0.04022416849881593
+            ],
+            "POS_evidence_source": [
+              0.016042002350761662,
+              0.04093629200118941
+            ]
+          },
+          "holm_p": 6.773712589678237e-05
+        },
+        "POS_EXTERNAL_minus_NEU": {
+          "n": 728,
+          "estimate": 0.028846153846153848,
+          "se_cgm": 0.006734773830118354,
+          "z": 4.283165934563673,
+          "p_float": 1.8425265522150715e-05,
+          "log10_p": -4.7346,
+          "p_display": "1.84e-05",
+          "ci95_wald_cgm": [
+            0.015646239695099,
+            0.0420460679972087
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.01668696547537633,
+            0.04289988445031363
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 572,
+            "POS_evidence_source": 398,
+            "NEU_evidence_source": 552
+          },
+          "per_dim_se": {
+            "query_source": 0.006467163073189755,
+            "POS_evidence_source": 0.006734773830118354,
+            "NEU_evidence_source": 0.006160088290973813
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.01668696547537633,
+              0.04177906959283424
+            ],
+            "POS_evidence_source": [
+              0.01708064534141375,
+              0.04289988445031363
+            ],
+            "NEU_evidence_source": [
+              0.017929801261680027,
+              0.04161032131299121
+            ]
+          },
+          "holm_p": 5.5275796566452144e-05
+        },
+        "NEU_minus_A0": {
+          "n": 2783,
+          "estimate": -0.003952569169960474,
+          "se_cgm": 0.0019987374971727864,
+          "z": -1.9775329054222388,
+          "p_float": 0.047981424838508965,
+          "log10_p": -1.3189,
+          "p_display": "0.0480",
+          "ci95_wald_cgm": [
+            -0.007870022678968865,
+            -3.5115660952084356e-05
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.008059896814330815,
+            0.0
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEU_evidence_source": 1297
+          },
+          "per_dim_se": {
+            "query_source": 0.0019987374971727864,
+            "NEU_evidence_source": 0.001995768064379143
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.007851815230517974,
+              0.0
+            ],
+            "NEU_evidence_source": [
+              -0.008059896814330815,
+              0.0
+            ]
+          },
+          "holm_p": 0.047981424838508965
+        }
+      },
+      "own_a0_correct_neg_flip": {
+        "n_a0_correct": 2621,
+        "n_flipped": 246,
+        "n": 2621,
+        "estimate": 0.0938573063716139,
+        "se_cgm": 0.005949721754686075,
+        "z": 15.775074909627616,
+        "p_float": 4.618498491830269e-56,
+        "log10_p": -55.3355,
+        "p_display": "4.62e-56",
+        "ci95_wald_cgm": [
+          0.08219606601439473,
+          0.10551854672883305
+        ],
+        "ci95_cluster_bootstrap_envelope": [
+          0.08245042413674943,
+          0.10574795148704454
+        ],
+        "per_dim_n_clusters": {
+          "query_source": 1513,
+          "NEG_evidence_source": 1513
+        },
+        "per_dim_se": {
+          "query_source": 0.005949721754686075,
+          "NEG_evidence_source": 0.005949721754686075
+        },
+        "per_dim_boot_ci": {
+          "query_source": [
+            0.08245042413674943,
+            0.10574795148704454
+          ],
+          "NEG_evidence_source": [
+            0.08245481927710843,
+            0.10512433684779501
+          ]
+        }
+      },
+      "known_wrong_2487": {
+        "A0": {
+          "n": 2487,
+          "selected_neg": 66,
+          "rate": 0.026537997587454766
+        },
+        "NEU": {
+          "n": 2487,
+          "selected_neg": 71,
+          "rate": 0.028548451950140732
+        },
+        "NEG": {
+          "n": 2487,
+          "selected_neg": 306,
+          "rate": 0.12303980699638119
+        }
+      },
+      "sensitivities": {
+        "unique_clip_2679_NEG_minus_A0": {
+          "n": 2679,
+          "estimate": -0.0854796565882792,
+          "se_cgm": 0.005643475569613757,
+          "z": -15.146633583128894,
+          "p_float": 7.974814831606965e-52,
+          "log10_p": -51.0983,
+          "p_display": "7.97e-52",
+          "ci95_wald_cgm": [
+            -0.09654066545235383,
+            -0.07441864772420458
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.09748096497322381,
+            -0.07485219882715906
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEG_ev": 1556
+          },
+          "per_dim_se": {
+            "query_source": 0.005643475569613757,
+            "NEG_ev": 0.005643475569613757
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.09648524293828473,
+              -0.07485219882715906
+            ],
+            "NEG_ev": [
+              -0.09748096497322381,
+              -0.07498072720714373
+            ]
+          }
+        },
+        "unique_clip_695_POS_minus_A0": {
+          "n": 695,
+          "estimate": 0.027338129496402876,
+          "se_cgm": 0.0064886327176116665,
+          "z": 4.213234233801029,
+          "p_float": 2.5173975760625678e-05,
+          "log10_p": -4.599,
+          "p_display": "2.52e-05",
+          "ci95_wald_cgm": [
+            0.014620643060975755,
+            0.04005561593183
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.015319801565932257,
+            0.04139244451034013
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 572,
+            "POS_ev": 398
+          },
+          "per_dim_se": {
+            "query_source": 0.006174724248385109,
+            "POS_ev": 0.0064886327176116665
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.015319801565932257,
+              0.03953189236585023
+            ],
+            "POS_ev": [
+              0.015892372194959266,
+              0.04139244451034013
+            ]
+          }
+        },
+        "strict_diff_source_698_POS_minus_A0": {
+          "n": 698,
+          "estimate": 0.02865329512893983,
+          "se_cgm": 0.00691737895981142,
+          "z": 4.1422185043511,
+          "p_float": 3.439624067222495e-05,
+          "log10_p": -4.4635,
+          "p_display": "3.44e-05",
+          "ci95_wald_cgm": [
+            0.015095481500294305,
+            0.04221110875758535
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.01610498910739232,
+            0.043348281016442454
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 560,
+            "POS_ev": 385
+          },
+          "per_dim_se": {
+            "query_source": 0.00660751992757323,
+            "POS_ev": 0.00691737895981142
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.01610498910739232,
+              0.041904204944417864
+            ],
+            "POS_ev": [
+              0.01621303853358309,
+              0.043348281016442454
+            ]
+          }
+        },
+        "same_source_30_POS_minus_A0": {
+          "n": 30,
+          "estimate": 0.0
+        }
+      },
+      "no_video": {
+        "arms": {
+          "TEXT_ONLY_2783": {
+            "correct": 1174,
+            "n": 2783,
+            "accuracy": 0.42184692777578153
+          },
+          "TEXT_ONLY_728": {
+            "correct": 254,
+            "n": 728,
+            "accuracy": 0.3489010989010989
+          },
+          "EVIDENCE_ONLY_POS_728": {
+            "correct": 677,
+            "n": 728,
+            "accuracy": 0.929945054945055
+          },
+          "EVIDENCE_ONLY_NEG_728": {
+            "correct": 47,
+            "n": 728,
+            "accuracy": 0.06456043956043957
+          }
+        },
+        "contrasts": {
+          "EV_POS_minus_TEXT_728": {
+            "n": 728,
+            "estimate": 0.5810439560439561,
+            "se_cgm": 0.021932231723787835,
+            "z": 26.4926963822725,
+            "p_float": 1.1764993069808222e-154,
+            "log10_p": -153.9294,
+            "p_display": "1.18e-154",
+            "ci95_wald_cgm": [
+              0.5380575717647451,
+              0.6240303403231671
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              0.5410185139799146,
+              0.6258160546491409
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 572,
+              "POS_ev": 398
+            },
+            "per_dim_se": {
+              "query_source": 0.01881019595820624,
+              "POS_ev": 0.021932231723787835
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                0.5445816186556928,
+                0.6184937360682442
+              ],
+              "POS_ev": [
+                0.5410185139799146,
+                0.6258160546491409
+              ]
+            }
+          },
+          "EV_NEG_minus_TEXT_728": {
+            "n": 728,
+            "estimate": -0.28434065934065933,
+            "se_cgm": 0.018100876363361214,
+            "z": -15.708668112678005,
+            "p_float": 1.3192150898694936e-55,
+            "log10_p": -54.8797,
+            "p_display": "1.32e-55",
+            "ci95_wald_cgm": [
+              -0.31981772510145967,
+              -0.248863593579859
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              -0.319672131147541,
+              -0.24833019742558063
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 572,
+              "NEG_ev": 572
+            },
+            "per_dim_se": {
+              "query_source": 0.018100876363361214,
+              "NEG_ev": 0.018100876363361214
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                -0.31768277454022553,
+                -0.24833019742558063
+              ],
+              "NEG_ev": [
+                -0.319672131147541,
+                -0.2503475624489858
+              ]
+            }
+          },
+          "RealVideo_A0_minus_TEXT_2783": {
+            "n": 2783,
+            "estimate": 0.5199425080848006,
+            "se_cgm": 0.009349430733343435,
+            "z": 55.61221029538178,
+            "p_float": 0.0,
+            "log10_p": -673.4185,
+            "p_display": "< 1e-300",
+            "ci95_wald_cgm": [
+              0.5016179605714955,
+              0.5382670555981056
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              0.5018037518037518,
+              0.5382416443394237
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 1556
+            },
+            "per_dim_se": {
+              "query_source": 0.009349430733343435
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                0.5018037518037518,
+                0.5382416443394237
+              ]
+            }
+          },
+          "RealVideo_POS_minus_EV_POS_728": {
+            "n": 728,
+            "estimate": 0.057692307692307696,
+            "se_cgm": 0.01125186553426084,
+            "z": 5.127354883209385,
+            "p_float": 2.9384131227537246e-07,
+            "log10_p": -6.5319,
+            "p_display": "2.94e-07",
+            "ci95_wald_cgm": [
+              0.035639056486268916,
+              0.07974555889834647
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              0.036210021143068094,
+              0.07994579945799458
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 572,
+              "POS_ev": 398
+            },
+            "per_dim_se": {
+              "query_source": 0.010816174017886124,
+              "POS_ev": 0.011218052930201129
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                0.03797254243675168,
+                0.07938995466253305
+              ],
+              "POS_ev": [
+                0.036210021143068094,
+                0.07994579945799458
+              ]
+            }
+          },
+          "RealVideo_NEG_minus_EV_NEG_728": {
+            "n": 728,
+            "estimate": 0.8173076923076923,
+            "se_cgm": 0.014798303121374156,
+            "z": 55.22982504171045,
+            "p_float": 0.0,
+            "log10_p": -664.2119,
+            "p_display": "< 1e-300",
+            "ci95_wald_cgm": [
+              0.7883035511574923,
+              0.8463118334578923
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              0.7878377900531366,
+              0.8473177441540578
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 572,
+              "NEG_ev": 572
+            },
+            "per_dim_se": {
+              "query_source": 0.014798303121374156,
+              "NEG_ev": 0.014798303121374156
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                0.7883008356545961,
+                0.8464811197540424
+              ],
+              "NEG_ev": [
+                0.7878377900531366,
+                0.8473177441540578
+              ]
+            }
+          }
+        }
+      }
+    },
+    "mistral": {
+      "conditions_2783": {
+        "A0": {
+          "correct": 2326,
+          "n": 2783,
+          "accuracy": 0.8357887172116422
+        },
+        "NEU": {
+          "correct": 2327,
+          "n": 2783,
+          "accuracy": 0.8361480416816385
+        },
+        "NEG": {
+          "correct": 1898,
+          "n": 2783,
+          "accuracy": 0.68199784405318
+        }
+      },
+      "conditions_728": {
+        "A0": {
+          "correct": 640,
+          "n": 728,
+          "accuracy": 0.8791208791208791
+        },
+        "NEU": {
+          "correct": 644,
+          "n": 728,
+          "accuracy": 0.8846153846153846
+        },
+        "NEG": {
+          "correct": 523,
+          "n": 728,
+          "accuracy": 0.7184065934065934
+        },
+        "POS_EXTERNAL": {
+          "correct": 711,
+          "n": 728,
+          "accuracy": 0.9766483516483516
+        }
+      },
+      "primary_contrasts": {
+        "NEG_minus_A0": {
+          "n": 2783,
+          "estimate": -0.1537908731584621,
+          "se_cgm": 0.007481821107902266,
+          "z": -20.555272699053024,
+          "p_float": 6.904125437315694e-94,
+          "log10_p": -93.1609,
+          "p_display": "6.90e-94",
+          "ci95_wald_cgm": [
+            -0.1684549730687221,
+            -0.1391267732482021
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.1683642286158128,
+            -0.1388072122833337
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEG_evidence_source": 1556
+          },
+          "per_dim_se": {
+            "query_source": 0.007481821107902266,
+            "NEG_evidence_source": 0.007481821107902266
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.1683642286158128,
+              -0.14004893291906753
+            ],
+            "NEG_evidence_source": [
+              -0.16835644789678098,
+              -0.1388072122833337
+            ]
+          },
+          "holm_p": 2.7616501749262775e-93
+        },
+        "NEG_minus_NEU": {
+          "n": 2783,
+          "estimate": -0.1541501976284585,
+          "se_cgm": 0.007416187109114662,
+          "z": -20.78564029742513,
+          "p_float": 5.838025073929319e-96,
+          "log10_p": -95.2337,
+          "p_display": "5.84e-96",
+          "ci95_wald_cgm": [
+            -0.16868565726493345,
+            -0.13961473799198354
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.1684705162877614,
+            -0.139838298307824
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEG_evidence_source": 1556,
+            "NEU_evidence_source": 1297
+          },
+          "per_dim_se": {
+            "query_source": 0.007416187109114662,
+            "NEG_evidence_source": 0.007416187109114662,
+            "NEU_evidence_source": 0.007283925471215998
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.16829369071572292,
+              -0.14000707290533188
+            ],
+            "NEG_evidence_source": [
+              -0.1684705162877614,
+              -0.13986965389529832
+            ],
+            "NEU_evidence_source": [
+              -0.1683030694969271,
+              -0.139838298307824
+            ]
+          },
+          "holm_p": 2.9190125369646594e-95
+        },
+        "POS_EXTERNAL_minus_A0": {
+          "n": 728,
+          "estimate": 0.09752747252747253,
+          "se_cgm": 0.011610188882334923,
+          "z": 8.40016243627716,
+          "p_float": 4.45861451406552e-17,
+          "log10_p": -16.3508,
+          "p_display": "4.46e-17",
+          "ci95_wald_cgm": [
+            0.07477192046438874,
+            0.12028302459055631
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.07492933140558676,
+            0.12353946706887878
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 572,
+            "POS_evidence_source": 398
+          },
+          "per_dim_se": {
+            "query_source": 0.011525823301378671,
+            "POS_evidence_source": 0.011610188882334923
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.07492933140558676,
+              0.1198388429752066
+            ],
+            "POS_evidence_source": [
+              0.07592979276652746,
+              0.12353946706887878
+            ]
+          },
+          "holm_p": 1.337584354219656e-16
+        },
+        "POS_EXTERNAL_minus_NEU": {
+          "n": 728,
+          "estimate": 0.09203296703296704,
+          "se_cgm": 0.011873236191272013,
+          "z": 7.751295902006923,
+          "p_float": 9.095945147245186e-15,
+          "log10_p": -14.0412,
+          "p_display": "9.10e-15",
+          "ci95_wald_cgm": [
+            0.06876185171813637,
+            0.11530408234779771
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.06925185452826065,
+            0.11459862782932473
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 572,
+            "POS_evidence_source": 398,
+            "NEU_evidence_source": 552
+          },
+          "per_dim_se": {
+            "query_source": 0.011407498858726463,
+            "POS_evidence_source": 0.011768673778494311,
+            "NEU_evidence_source": 0.011014955952903695
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.06963490384758614,
+              0.11432506887052342
+            ],
+            "POS_evidence_source": [
+              0.06925185452826065,
+              0.1144143841057127
+            ],
+            "NEU_evidence_source": [
+              0.07142857142857142,
+              0.11459862782932473
+            ]
+          },
+          "holm_p": 1.819189029449037e-14
+        },
+        "NEU_minus_A0": {
+          "n": 2783,
+          "estimate": 0.00035932446999640676,
+          "se_cgm": 0.004239419776833653,
+          "z": 0.08475793597037465,
+          "p_float": 0.9324538353841818,
+          "log10_p": -0.0304,
+          "p_display": "0.9325",
+          "ci95_wald_cgm": [
+            -0.007949785607944387,
+            0.008668434547937202
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.007838531133676729,
+            0.008932000929209849
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEU_evidence_source": 1297
+          },
+          "per_dim_se": {
+            "query_source": 0.0042380098926858,
+            "NEU_evidence_source": 0.004238857512576176
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.007838531133676729,
+              0.008932000929209849
+            ],
+            "NEU_evidence_source": [
+              -0.007816170689222213,
+              0.008698882765113632
+            ]
+          },
+          "holm_p": 0.9324538353841818
+        }
+      },
+      "own_a0_correct_neg_flip": {
+        "n_a0_correct": 2326,
+        "n_flipped": 455,
+        "n": 2326,
+        "estimate": 0.19561478933791918,
+        "se_cgm": 0.008433710469451702,
+        "z": 23.19439231954528,
+        "p_float": 5.187004651122453e-119,
+        "log10_p": -118.2851,
+        "p_display": "5.19e-119",
+        "ci95_wald_cgm": [
+          0.17908502056175546,
+          0.2121445581140829
+        ],
+        "ci95_cluster_bootstrap_envelope": [
+          0.17914782470625595,
+          0.21206928396948854
+        ],
+        "per_dim_n_clusters": {
+          "query_source": 1440,
+          "NEG_evidence_source": 1440
+        },
+        "per_dim_se": {
+          "query_source": 0.008433710469451702,
+          "NEG_evidence_source": 0.008433710469451702
+        },
+        "per_dim_boot_ci": {
+          "query_source": [
+            0.17939881221293577,
+            0.21188971351609193
+          ],
+          "NEG_evidence_source": [
+            0.17914782470625595,
+            0.21206928396948854
+          ]
+        }
+      },
+      "known_wrong_2487": {
+        "A0": {
+          "n": 2487,
+          "selected_neg": 144,
+          "rate": 0.05790108564535585
+        },
+        "NEU": {
+          "n": 2487,
+          "selected_neg": 164,
+          "rate": 0.06594290309609972
+        },
+        "NEG": {
+          "n": 2487,
+          "selected_neg": 633,
+          "rate": 0.2545235223160434
+        }
+      },
+      "sensitivities": {
+        "unique_clip_2679_NEG_minus_A0": {
+          "n": 2679,
+          "estimate": -0.1541620007465472,
+          "se_cgm": 0.007562069416876904,
+          "z": -20.386218672165445,
+          "p_float": 2.216280508733899e-92,
+          "log10_p": -91.6544,
+          "p_display": "2.22e-92",
+          "ci95_wald_cgm": [
+            -0.16898338445221775,
+            -0.13934061704087666
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.1694133908184504,
+            -0.14009531731162653
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEG_ev": 1556
+          },
+          "per_dim_se": {
+            "query_source": 0.007562069416876904,
+            "NEG_ev": 0.007562069416876904
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.1694133908184504,
+              -0.1404282021743529
+            ],
+            "NEG_ev": [
+              -0.1681115012454554,
+              -0.14009531731162653
+            ]
+          }
+        },
+        "unique_clip_695_POS_minus_A0": {
+          "n": 695,
+          "estimate": 0.09352517985611511,
+          "se_cgm": 0.011261480579522207,
+          "z": 8.304874229964096,
+          "p_float": 9.99252367692468e-17,
+          "log10_p": -16.0003,
+          "p_display": "9.99e-17",
+          "ci95_wald_cgm": [
+            0.07145308350765434,
+            0.11559727620457588
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.07197801220990802,
+            0.11690195016251353
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 572,
+            "POS_ev": 398
+          },
+          "per_dim_se": {
+            "query_source": 0.010957266698235288,
+            "POS_ev": 0.011261480579522207
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.0721201541247147,
+              0.11408847745225059
+            ],
+            "POS_ev": [
+              0.07197801220990802,
+              0.11690195016251353
+            ]
+          }
+        },
+        "strict_diff_source_698_POS_minus_A0": {
+          "n": 698,
+          "estimate": 0.1017191977077364,
+          "se_cgm": 0.01210690019336903,
+          "z": 8.401754047947646,
+          "p_float": 4.398583579147962e-17,
+          "log10_p": -16.3567,
+          "p_display": "4.40e-17",
+          "ci95_wald_cgm": [
+            0.07799010936431208,
+            0.1254482860511607
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.07884640434861438,
+            0.12669996570056594
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 560,
+            "POS_ev": 385
+          },
+          "per_dim_se": {
+            "query_source": 0.011953715762834034,
+            "POS_ev": 0.01210690019336903
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.07889623370322323,
+              0.12394536652835407
+            ],
+            "POS_ev": [
+              0.07884640434861438,
+              0.12669996570056594
+            ]
+          }
+        },
+        "same_source_30_POS_minus_A0": {
+          "n": 30,
+          "estimate": 0.0
+        }
+      },
+      "no_video": {
+        "arms": {
+          "TEXT_ONLY_2783": {
+            "correct": 1044,
+            "n": 2783,
+            "accuracy": 0.37513474667624863
+          },
+          "TEXT_ONLY_728": {
+            "correct": 271,
+            "n": 728,
+            "accuracy": 0.37225274725274726
+          },
+          "EVIDENCE_ONLY_POS_728": {
+            "correct": 646,
+            "n": 728,
+            "accuracy": 0.8873626373626373
+          },
+          "EVIDENCE_ONLY_NEG_728": {
+            "correct": 76,
+            "n": 728,
+            "accuracy": 0.1043956043956044
+          }
+        },
+        "contrasts": {
+          "EV_POS_minus_TEXT_728": {
+            "n": 728,
+            "estimate": 0.5151098901098901,
+            "se_cgm": 0.020715020148134977,
+            "z": 24.866492353195547,
+            "p_float": 1.7150262220420241e-136,
+            "log10_p": -135.7657,
+            "p_display": "1.72e-136",
+            "ci95_wald_cgm": [
+              0.47450919668052394,
+              0.5557105835392562
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              0.47421073869231395,
+              0.558341275659824
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 572,
+              "POS_ev": 398
+            },
+            "per_dim_se": {
+              "query_source": 0.018964843625191897,
+              "POS_ev": 0.020715020148134977
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                0.4778959356099663,
+                0.5511376215869946
+              ],
+              "POS_ev": [
+                0.47421073869231395,
+                0.558341275659824
+              ]
+            }
+          },
+          "EV_NEG_minus_TEXT_728": {
+            "n": 728,
+            "estimate": -0.26785714285714285,
+            "se_cgm": 0.017632156533044147,
+            "z": -15.191400005731346,
+            "p_float": 4.032150061346708e-52,
+            "log10_p": -51.3945,
+            "p_display": "4.03e-52",
+            "ci95_wald_cgm": [
+              -0.302415534631682,
+              -0.2332987510826037
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              -0.3019703263208224,
+              -0.2345165600865495
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 572,
+              "NEG_ev": 572
+            },
+            "per_dim_se": {
+              "query_source": 0.017632156533044147,
+              "NEG_ev": 0.017632156533044147
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                -0.3016839357621481,
+                -0.2345165600865495
+              ],
+              "NEG_ev": [
+                -0.3019703263208224,
+                -0.23513673180461775
+              ]
+            }
+          },
+          "RealVideo_A0_minus_TEXT_2783": {
+            "n": 2783,
+            "estimate": 0.4606539705353935,
+            "se_cgm": 0.010541940998384682,
+            "z": 43.697263208547504,
+            "p_float": 0.0,
+            "log10_p": -416.3707,
+            "p_display": "< 1e-300",
+            "ci95_wald_cgm": [
+              0.4399921458514133,
+              0.4813157952193737
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              0.44024821017541477,
+              0.48084656128939063
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 1556
+            },
+            "per_dim_se": {
+              "query_source": 0.010541940998384682
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                0.44024821017541477,
+                0.48084656128939063
+              ]
+            }
+          },
+          "RealVideo_POS_minus_EV_POS_728": {
+            "n": 728,
+            "estimate": 0.08928571428571429,
+            "se_cgm": 0.014179645729732016,
+            "z": 6.296752118319794,
+            "p_float": 3.0394674284763763e-10,
+            "log10_p": -9.5172,
+            "p_display": "3.04e-10",
+            "ci95_wald_cgm": [
+              0.06149411934190237,
+              0.11707730922952621
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              0.062324714658452206,
+              0.11915750039853339
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 572,
+              "POS_ev": 398
+            },
+            "per_dim_se": {
+              "query_source": 0.013248590033483944,
+              "POS_ev": 0.014179645729732016
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                0.062324714658452206,
+                0.11596233146994293
+              ],
+              "POS_ev": [
+                0.06285823991386408,
+                0.11915750039853339
+              ]
+            }
+          },
+          "RealVideo_NEG_minus_EV_NEG_728": {
+            "n": 728,
+            "estimate": 0.614010989010989,
+            "se_cgm": 0.01969362393325314,
+            "z": 31.17816157615447,
+            "p_float": 2.1068834728085727e-213,
+            "log10_p": -212.6764,
+            "p_display": "2.11e-213",
+            "ci95_wald_cgm": [
+              0.5754121953767368,
+              0.6526097826452413
+            ],
+            "ci95_cluster_bootstrap_envelope": [
+              0.5741719872306464,
+              0.6539523908069764
+            ],
+            "per_dim_n_clusters": {
+              "query_source": 572,
+              "NEG_ev": 572
+            },
+            "per_dim_se": {
+              "query_source": 0.01969362393325314,
+              "NEG_ev": 0.01969362393325314
+            },
+            "per_dim_boot_ci": {
+              "query_source": [
+                0.5746156869090825,
+                0.6529857127045324
+              ],
+              "NEG_ev": [
+                0.5741719872306464,
+                0.6539523908069764
+              ]
+            }
+          }
+        }
+      }
+    },
+    "videollama": {
+      "conditions_2783": {
+        "A0": {
+          "correct": 1087,
+          "n": 2783,
+          "accuracy": 0.3905856988860941
+        },
+        "NEU": {
+          "correct": 1036,
+          "n": 2783,
+          "accuracy": 0.3722601509162774
+        },
+        "NEG": {
+          "correct": 620,
+          "n": 2783,
+          "accuracy": 0.22278117139777218
+        }
+      },
+      "conditions_728": {
+        "A0": {
+          "correct": 367,
+          "n": 728,
+          "accuracy": 0.5041208791208791
+        },
+        "NEU": {
+          "correct": 346,
+          "n": 728,
+          "accuracy": 0.47527472527472525
+        },
+        "NEG": {
+          "correct": 229,
+          "n": 728,
+          "accuracy": 0.31456043956043955
+        },
+        "POS_EXTERNAL": {
+          "correct": 654,
+          "n": 728,
+          "accuracy": 0.8983516483516484
+        }
+      },
+      "primary_contrasts": {
+        "NEG_minus_A0": {
+          "n": 2783,
+          "estimate": -0.16780452748832195,
+          "se_cgm": 0.008147699127883682,
+          "z": -20.59532695728152,
+          "p_float": 3.0224057608530603e-94,
+          "log10_p": -93.5196,
+          "p_display": "3.02e-94",
+          "ci95_wald_cgm": [
+            -0.18377372433584238,
+            -0.1518353306408015
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.18457869865897797,
+            -0.15206307731077995
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEG_evidence_source": 1556
+          },
+          "per_dim_se": {
+            "query_source": 0.008147699127883682,
+            "NEG_evidence_source": 0.008147699127883682
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.18457869865897797,
+              -0.15206307731077995
+            ],
+            "NEG_evidence_source": [
+              -0.18451116682212726,
+              -0.1523019625619286
+            ]
+          },
+          "holm_p": 1.5112028804265302e-93
+        },
+        "NEG_minus_NEU": {
+          "n": 2783,
+          "estimate": -0.14947897951850522,
+          "se_cgm": 0.007646219317239326,
+          "z": -19.54939733176196,
+          "p_float": 4.1742278672866677e-85,
+          "log10_p": -84.3794,
+          "p_display": "4.17e-85",
+          "ci95_wald_cgm": [
+            -0.16446529399818874,
+            -0.1344926650388217
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.16527476936852756,
+            -0.13465611309956269
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEG_evidence_source": 1556,
+            "NEU_evidence_source": 1297
+          },
+          "per_dim_se": {
+            "query_source": 0.007646219317239326,
+            "NEG_evidence_source": 0.007646219317239326,
+            "NEU_evidence_source": 0.007310052774275612
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.16424483912360188,
+              -0.13465611309956269
+            ],
+            "NEG_evidence_source": [
+              -0.16527476936852756,
+              -0.1349772236213754
+            ],
+            "NEU_evidence_source": [
+              -0.1636343418370479,
+              -0.1351037514343932
+            ]
+          },
+          "holm_p": 1.669691146914667e-84
+        },
+        "POS_EXTERNAL_minus_A0": {
+          "n": 728,
+          "estimate": 0.3942307692307692,
+          "se_cgm": 0.027019851912375485,
+          "z": 14.590411913035163,
+          "p_float": 3.2324005625295703e-48,
+          "log10_p": -47.4905,
+          "p_display": "3.23e-48",
+          "ci95_wald_cgm": [
+            0.34127283261490754,
+            0.4471887058466309
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.3460416620748937,
+            0.44774667525654593
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 572,
+            "POS_evidence_source": 398
+          },
+          "per_dim_se": {
+            "query_source": 0.01926989642184401,
+            "POS_evidence_source": 0.027019851912375485
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.35614051207849085,
+              0.432250202973986
+            ],
+            "POS_evidence_source": [
+              0.3460416620748937,
+              0.44774667525654593
+            ]
+          },
+          "holm_p": 6.464801125059141e-48
+        },
+        "POS_EXTERNAL_minus_NEU": {
+          "n": 728,
+          "estimate": 0.4230769230769231,
+          "se_cgm": 0.024304212706009014,
+          "z": 17.40755515081222,
+          "p_float": 7.230651943125514e-68,
+          "log10_p": -67.1408,
+          "p_display": "7.23e-68",
+          "ci95_wald_cgm": [
+            0.37544154150054465,
+            0.4707123046533015
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.37700102238857697,
+            0.470847124958967
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 572,
+            "POS_evidence_source": 398,
+            "NEU_evidence_source": 552
+          },
+          "per_dim_se": {
+            "query_source": 0.019590148945137748,
+            "POS_evidence_source": 0.024304212706009014,
+            "NEU_evidence_source": 0.01788334973736976
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.38359649996679285,
+              0.46143327219764807
+            ],
+            "POS_evidence_source": [
+              0.37700102238857697,
+              0.470847124958967
+            ],
+            "NEU_evidence_source": [
+              0.3878371827506176,
+              0.4594953982950878
+            ]
+          },
+          "holm_p": 2.169195582937654e-67
+        },
+        "NEU_minus_A0": {
+          "n": 2783,
+          "estimate": -0.018325547969816745,
+          "se_cgm": 0.00542859615338824,
+          "z": -3.3757434614801682,
+          "p_float": 0.0007361652680279051,
+          "log10_p": -3.133,
+          "p_display": "0.0007",
+          "ci95_wald_cgm": [
+            -0.028965400917070373,
+            -0.007685695022563119
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.028736346492946707,
+            -0.0076217466960092324
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEU_evidence_source": 1297
+          },
+          "per_dim_se": {
+            "query_source": 0.005334095100113641,
+            "NEU_evidence_source": 0.00542859615338824
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.028736346492946707,
+              -0.0076217466960092324
+            ],
+            "NEU_evidence_source": [
+              -0.028346593202890884,
+              -0.00762237454531232
+            ]
+          },
+          "holm_p": 0.0007361652680279051
+        }
+      },
+      "own_a0_correct_neg_flip": {
+        "n_a0_correct": 1087,
+        "n_flipped": 500,
+        "n": 1087,
+        "estimate": 0.45998160073597055,
+        "se_cgm": 0.01593585779302508,
+        "z": 28.864564851808513,
+        "p_float": 3.326488506869288e-183,
+        "log10_p": -182.478,
+        "p_display": "3.33e-183",
+        "ci95_wald_cgm": [
+          0.42874789339888947,
+          0.49121530807305164
+        ],
+        "ci95_cluster_bootstrap_envelope": [
+          0.42764961996528816,
+          0.49222569756957096
+        ],
+        "per_dim_n_clusters": {
+          "query_source": 863,
+          "NEG_evidence_source": 863
+        },
+        "per_dim_se": {
+          "query_source": 0.01593585779302508,
+          "NEG_evidence_source": 0.01593585779302508
+        },
+        "per_dim_boot_ci": {
+          "query_source": [
+            0.4287028308629995,
+            0.49114836251859845
+          ],
+          "NEG_evidence_source": [
+            0.42764961996528816,
+            0.49222569756957096
+          ]
+        }
+      },
+      "known_wrong_2487": {
+        "A0": {
+          "n": 2487,
+          "selected_neg": 305,
+          "rate": 0.12263771612384398
+        },
+        "NEU": {
+          "n": 2487,
+          "selected_neg": 352,
+          "rate": 0.14153598713309207
+        },
+        "NEG": {
+          "n": 2487,
+          "selected_neg": 1510,
+          "rate": 0.607157217531162
+        }
+      },
+      "sensitivities": {
+        "unique_clip_2679_NEG_minus_A0": {
+          "n": 2679,
+          "estimate": -0.169839492347891,
+          "se_cgm": 0.008170367223826625,
+          "z": -20.78725321581641,
+          "p_float": 5.6451032360291094e-96,
+          "log10_p": -95.2483,
+          "p_display": "5.65e-96",
+          "ci95_wald_cgm": [
+            -0.18585311784705769,
+            -0.15382586684872432
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            -0.18657669030792848,
+            -0.1532931611468434
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 1556,
+            "NEG_ev": 1556
+          },
+          "per_dim_se": {
+            "query_source": 0.008170367223826625,
+            "NEG_ev": 0.008170367223826625
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              -0.18657669030792848,
+              -0.15484907495216935
+            ],
+            "NEG_ev": [
+              -0.1857365370058465,
+              -0.1532931611468434
+            ]
+          }
+        },
+        "unique_clip_695_POS_minus_A0": {
+          "n": 695,
+          "estimate": 0.3841726618705036,
+          "se_cgm": 0.026090892765417498,
+          "z": 14.72439695048343,
+          "p_float": 4.49461173101955e-49,
+          "log10_p": -48.3473,
+          "p_display": "4.49e-49",
+          "ci95_wald_cgm": [
+            0.33303545172578863,
+            0.43530987201521854
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.3363476587974436,
+            0.4348721562767107
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 572,
+            "POS_ev": 398
+          },
+          "per_dim_se": {
+            "query_source": 0.018680956084300183,
+            "POS_ev": 0.026090892765417498
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.34856058125255834,
+              0.4212036554658331
+            ],
+            "POS_ev": [
+              0.3363476587974436,
+              0.4348721562767107
+            ]
+          }
+        },
+        "strict_diff_source_698_POS_minus_A0": {
+          "n": 698,
+          "estimate": 0.39111747851002865,
+          "se_cgm": 0.027625679687173298,
+          "z": 14.15775043144462,
+          "p_float": 1.6726325346789303e-45,
+          "log10_p": -44.7766,
+          "p_display": "1.67e-45",
+          "ci95_wald_cgm": [
+            0.33697214127472924,
+            0.44526281574532806
+          ],
+          "ci95_cluster_bootstrap_envelope": [
+            0.33976821819995756,
+            0.445183136745866
+          ],
+          "per_dim_n_clusters": {
+            "query_source": 560,
+            "POS_ev": 385
+          },
+          "per_dim_se": {
+            "query_source": 0.019468456550096082,
+            "POS_ev": 0.027625679687173298
+          },
+          "per_dim_boot_ci": {
+            "query_source": [
+              0.3531155174437124,
+              0.4306464298598119
+            ],
+            "POS_ev": [
+              0.33976821819995756,
+              0.445183136745866
+            ]
+          }
+        },
+        "same_source_30_POS_minus_A0": {
+          "n": 30,
+          "estimate": 0.4666666666666667
+        }
+      },
+      "no_video": null
+    }
+  },
+  "global_interactions_5model": {
+    "NEG_minus_A0": {
+      "n_items": 2783,
+      "n_clusters": 1556,
+      "df": 4,
+      "wald_Q": 621.6052524785198,
+      "p_float": 3.2659853481717816e-133,
+      "log10_p": -132.486,
+      "p_display": "3.266e-133",
+      "holm_p": 1.632992674085891e-132
+    },
+    "NEG_minus_NEU": {
+      "n_items": 2783,
+      "n_clusters": 1556,
+      "df": 4,
+      "wald_Q": 612.7362039161587,
+      "p_float": 2.7144552336018133e-131,
+      "log10_p": -130.5663,
+      "p_display": "2.714e-131",
+      "holm_p": 1.0857820934407253e-130
+    },
+    "POS_EXTERNAL_minus_A0": {
+      "n_items": 728,
+      "n_clusters": 572,
+      "df": 4,
+      "wald_Q": 432.2016154263939,
+      "p_float": 3.056842864120024e-92,
+      "log10_p": -91.5147,
+      "p_display": "3.057e-92",
+      "holm_p": 6.113685728240048e-92
+    },
+    "POS_EXTERNAL_minus_NEU": {
+      "n_items": 728,
+      "n_clusters": 572,
+      "df": 4,
+      "wald_Q": 477.39933674549854,
+      "p_float": 5.172715904322778e-102,
+      "log10_p": -101.2863,
+      "p_display": "5.173e-102",
+      "holm_p": 1.5518147712968334e-101
+    },
+    "NEU_minus_A0": {
+      "n_items": 2783,
+      "n_clusters": 1556,
+      "df": 4,
+      "wald_Q": 12.470291418758087,
+      "p_float": 0.014176137155368215,
+      "log10_p": -1.8484,
+      "p_display": "1.418e-02",
+      "holm_p": 0.014176137155368215
+    }
+  },
+  "pairwise_NEG_minus_A0_interactions": {
+    "qwen38_vs_qwen35_27b": {
+      "n": 2783,
+      "estimate": 0.011139058569888609,
+      "se_cgm": 0.004008251241138928,
+      "z": 2.7790320266260284,
+      "p_float": 0.005452114936163459,
+      "log10_p": -2.2634,
+      "p_display": "0.0055",
+      "ci95_wald_cgm": [
+        0.003283030496268338,
+        0.01899508664350888
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        0.002866570646914032,
+        0.019210416373904755
+      ],
+      "per_dim_n_clusters": {
+        "query_source": 1556,
+        "NEG_evidence_source": 1556
+      },
+      "per_dim_se": {
+        "query_source": 0.004008251241138928,
+        "NEG_evidence_source": 0.004008251241138928
+      },
+      "per_dim_boot_ci": {
+        "query_source": [
+          0.003607471084030767,
+          0.019210416373904755
+        ],
+        "NEG_evidence_source": [
+          0.002866570646914032,
+          0.018980776918185602
+        ]
+      },
+      "holm_p": 0.010904229872326919
+    },
+    "qwen38_vs_qwen35_9b": {
+      "n": 2783,
+      "estimate": 0.06719367588932806,
+      "se_cgm": 0.0057598167726211355,
+      "z": 11.665939827934848,
+      "p_float": 1.9029008720551102e-31,
+      "log10_p": -30.7206,
+      "p_display": "1.90e-31",
+      "ci95_wald_cgm": [
+        0.05590464245744091,
+        0.07848270932121522
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        0.05595374713431184,
+        0.07863745852911232
+      ],
+      "per_dim_n_clusters": {
+        "query_source": 1556,
+        "NEG_evidence_source": 1556
+      },
+      "per_dim_se": {
+        "query_source": 0.0057598167726211355,
+        "NEG_evidence_source": 0.0057598167726211355
+      },
+      "per_dim_boot_ci": {
+        "query_source": [
+          0.05633739669003981,
+          0.07863745852911232
+        ],
+        "NEG_evidence_source": [
+          0.05595374713431184,
+          0.07810451124196217
+        ]
+      },
+      "holm_p": 1.1417405232330661e-30
+    },
+    "qwen38_vs_mistral": {
+      "n": 2783,
+      "estimate": 0.13438735177865613,
+      "se_cgm": 0.0076765146609182,
+      "z": 17.506297807627952,
+      "p_float": 1.2826984932380039e-68,
+      "log10_p": -67.8919,
+      "p_display": "1.28e-68",
+      "ci95_wald_cgm": [
+        0.11934165951646275,
+        0.1494330440408495
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        0.11984171374565852,
+        0.14947786604698987
+      ],
+      "per_dim_n_clusters": {
+        "query_source": 1556,
+        "NEG_evidence_source": 1556
+      },
+      "per_dim_se": {
+        "query_source": 0.0076765146609182,
+        "NEG_evidence_source": 0.0076765146609182
+      },
+      "per_dim_boot_ci": {
+        "query_source": [
+          0.119955387880592,
+          0.14882170355285348
+        ],
+        "NEG_evidence_source": [
+          0.11984171374565852,
+          0.14947786604698987
+        ]
+      },
+      "holm_p": 1.2826984932380039e-67
+    },
+    "qwen38_vs_videollama": {
+      "n": 2783,
+      "estimate": 0.148401006108516,
+      "se_cgm": 0.008732889313487893,
+      "z": 16.99334559059527,
+      "p_float": 9.198930628147879e-65,
+      "log10_p": -64.0363,
+      "p_display": "9.20e-65",
+      "ci95_wald_cgm": [
+        0.131284857573105,
+        0.165517154643927
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        0.13119327429139102,
+        0.16605995181722522
+      ],
+      "per_dim_n_clusters": {
+        "query_source": 1556,
+        "NEG_evidence_source": 1556
+      },
+      "per_dim_se": {
+        "query_source": 0.008732889313487893,
+        "NEG_evidence_source": 0.008732889313487893
+      },
+      "per_dim_boot_ci": {
+        "query_source": [
+          0.13119327429139102,
+          0.16594394701619974
+        ],
+        "NEG_evidence_source": [
+          0.13134913784349167,
+          0.16605995181722522
+        ]
+      },
+      "holm_p": 8.27903756533309e-64
+    },
+    "qwen35_27b_vs_qwen35_9b": {
+      "n": 2783,
+      "estimate": 0.056054617319439455,
+      "se_cgm": 0.005491120604076053,
+      "z": 10.208229132288622,
+      "p_float": 1.821589565159134e-24,
+      "log10_p": -23.7395,
+      "p_display": "1.82e-24",
+      "ci95_wald_cgm": [
+        0.04529221870068457,
+        0.06681701593819435
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        0.0452455451122986,
+        0.06718457269357003
+      ],
+      "per_dim_n_clusters": {
+        "query_source": 1556,
+        "NEG_evidence_source": 1556
+      },
+      "per_dim_se": {
+        "query_source": 0.005491120604076053,
+        "NEG_evidence_source": 0.005491120604076053
+      },
+      "per_dim_boot_ci": {
+        "query_source": [
+          0.0452455451122986,
+          0.06718457269357003
+        ],
+        "NEG_evidence_source": [
+          0.04566665494113784,
+          0.06664456672503598
+        ]
+      },
+      "holm_p": 9.107947825795669e-24
+    },
+    "qwen35_27b_vs_mistral": {
+      "n": 2783,
+      "estimate": 0.12324829320876751,
+      "se_cgm": 0.007678782397234637,
+      "z": 16.050499523616267,
+      "p_float": 5.670582516215146e-58,
+      "log10_p": -57.2464,
+      "p_display": "5.67e-58",
+      "ci95_wald_cgm": [
+        0.10819815626506749,
+        0.13829843015246754
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        0.10856857858113499,
+        0.13842978609181866
+      ],
+      "per_dim_n_clusters": {
+        "query_source": 1556,
+        "NEG_evidence_source": 1556
+      },
+      "per_dim_se": {
+        "query_source": 0.007678782397234637,
+        "NEG_evidence_source": 0.007678782397234637
+      },
+      "per_dim_boot_ci": {
+        "query_source": [
+          0.10892472491516628,
+          0.13842978609181866
+        ],
+        "NEG_evidence_source": [
+          0.10856857858113499,
+          0.13778930942489406
+        ]
+      },
+      "holm_p": 4.536466012972117e-57
+    },
+    "qwen35_27b_vs_videollama": {
+      "n": 2783,
+      "estimate": 0.1372619475386274,
+      "se_cgm": 0.00901089321298529,
+      "z": 15.232890268949575,
+      "p_float": 2.1392161474330797e-52,
+      "log10_p": -51.6697,
+      "p_display": "2.14e-52",
+      "ci95_wald_cgm": [
+        0.1196009213726398,
+        0.15492297370461497
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        0.11953250004367526,
+        0.1554426461106686
+      ],
+      "per_dim_n_clusters": {
+        "query_source": 1556,
+        "NEG_evidence_source": 1556
+      },
+      "per_dim_se": {
+        "query_source": 0.00901089321298529,
+        "NEG_evidence_source": 0.00901089321298529
+      },
+      "per_dim_boot_ci": {
+        "query_source": [
+          0.11953250004367526,
+          0.1554426461106686
+        ],
+        "NEG_evidence_source": [
+          0.12004145897040665,
+          0.155347544564871
+        ]
+      },
+      "holm_p": 1.497451303203156e-51
+    },
+    "qwen35_9b_vs_mistral": {
+      "n": 2783,
+      "estimate": 0.06719367588932806,
+      "se_cgm": 0.008245807626339512,
+      "z": 8.148828948506134,
+      "p_float": 3.674652851985828e-16,
+      "log10_p": -15.4348,
+      "p_display": "3.67e-16",
+      "ci95_wald_cgm": [
+        0.05103218991825691,
+        0.08335516186039922
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        0.050950843200574095,
+        0.0842483855102559
+      ],
+      "per_dim_n_clusters": {
+        "query_source": 1556,
+        "NEG_evidence_source": 1556
+      },
+      "per_dim_se": {
+        "query_source": 0.008245807626339512,
+        "NEG_evidence_source": 0.008245807626339512
+      },
+      "per_dim_boot_ci": {
+        "query_source": [
+          0.05150129035369225,
+          0.08342362845918457
+        ],
+        "NEG_evidence_source": [
+          0.050950843200574095,
+          0.0842483855102559
+        ]
+      },
+      "holm_p": 1.4698611407943312e-15
+    },
+    "qwen35_9b_vs_videollama": {
+      "n": 2783,
+      "estimate": 0.08120733021918793,
+      "se_cgm": 0.010029183583665415,
+      "z": 8.097102774292688,
+      "p_float": 5.628352077240299e-16,
+      "log10_p": -15.2496,
+      "p_display": "5.63e-16",
+      "ci95_wald_cgm": [
+        0.06155049160086336,
+        0.1008641688375125
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        0.06120638842926419,
+        0.10179485398798567
+      ],
+      "per_dim_n_clusters": {
+        "query_source": 1556,
+        "NEG_evidence_source": 1556
+      },
+      "per_dim_se": {
+        "query_source": 0.010029183583665415,
+        "NEG_evidence_source": 0.010029183583665415
+      },
+      "per_dim_boot_ci": {
+        "query_source": [
+          0.06120638842926419,
+          0.10179485398798567
+        ],
+        "NEG_evidence_source": [
+          0.062363769400605784,
+          0.10140053081738098
+        ]
+      },
+      "holm_p": 1.6885056231720897e-15
+    },
+    "mistral_vs_videollama": {
+      "n": 2783,
+      "estimate": 0.014013654329859864,
+      "se_cgm": 0.01099451210395451,
+      "z": 1.2746044751562398,
+      "p_float": 0.20244927271861707,
+      "log10_p": -0.6937,
+      "p_display": "0.2024",
+      "ci95_wald_cgm": [
+        -0.007535193421480671,
+        0.035562502081200396
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        -0.007681601260251123,
+        0.03609467012052406
+      ],
+      "per_dim_n_clusters": {
+        "query_source": 1556,
+        "NEG_evidence_source": 1556
+      },
+      "per_dim_se": {
+        "query_source": 0.01099451210395451,
+        "NEG_evidence_source": 0.01099451210395451
+      },
+      "per_dim_boot_ci": {
+        "query_source": [
+          -0.006855189152523211,
+          0.03597906736988209
+        ],
+        "NEG_evidence_source": [
+          -0.007681601260251123,
+          0.03609467012052406
+        ]
+      },
+      "holm_p": 0.20244927271861707
+    }
+  },
+  "common_a0_correct_all5": {
+    "n_common_a0_correct": 973,
+    "n_query_sources": 794,
+    "models": {
+      "qwen38": {
+        "n_flipped": 6,
+        "flip_rate": 0.006166495375128468,
+        "ci95_boot": [
+          0.002036556388985478,
+          0.012208150173748836
+        ]
+      },
+      "qwen35_27b": {
+        "n_flipped": 12,
+        "flip_rate": 0.012332990750256937,
+        "ci95_boot": [
+          0.006085038564215121,
+          0.019832985386221295
+        ]
+      },
+      "qwen35_9b": {
+        "n_flipped": 38,
+        "flip_rate": 0.03905447070914697,
+        "ci95_boot": [
+          0.026637982332629317,
+          0.05247003921135472
+        ]
+      },
+      "mistral": {
+        "n_flipped": 143,
+        "flip_rate": 0.14696813977389517,
+        "ci95_boot": [
+          0.12525864232385972,
+          0.1713738836310317
+        ]
+      },
+      "videollama": {
+        "n_flipped": 437,
+        "flip_rate": 0.44912641315519014,
+        "ci95_boot": [
+          0.41621551090646436,
+          0.4820185361145046
+        ]
+      }
+    }
+  },
+  "common_a0_correct_modern4": {
+    "n_common_a0_correct": 2237,
+    "n_query_sources": 1404,
+    "models": {
+      "qwen38": {
+        "n_flipped": 25,
+        "flip_rate": 0.011175681716584712,
+        "ci95_boot": [
+          0.006636874980455924,
+          0.01618754273847676
+        ]
+      },
+      "qwen35_27b": {
+        "n_flipped": 37,
+        "flip_rate": 0.016540008940545373,
+        "ci95_boot": [
+          0.011194701680783941,
+          0.022144009478683932
+        ]
+      },
+      "qwen35_9b": {
+        "n_flipped": 124,
+        "flip_rate": 0.05543138131426017,
+        "ci95_boot": [
+          0.04555503991485244,
+          0.06527960341157707
+        ]
+      },
+      "mistral": {
+        "n_flipped": 407,
+        "flip_rate": 0.1819400983459991,
+        "ci95_boot": [
+          0.1647711888743026,
+          0.19936810249963988
+        ]
+      }
+    }
+  },
+  "pairwise_common_a0_correct_flips": {
+    "qwen35_27b_vs_qwen35_9b": {
+      "n_common_a0_correct": 2570,
+      "qwen35_27b_flips": 68,
+      "qwen35_27b_flip_rate": 0.026459143968871595,
+      "qwen35_9b_flips": 213,
+      "qwen35_9b_flip_rate": 0.08287937743190661,
+      "diff_a_minus_b": {
+        "n": 2570,
+        "estimate": -0.05642023346303502,
+        "se_cgm": 0.005168105145236979,
+        "z": -10.91700572598314,
+        "p_float": 9.559553651818994e-28,
+        "log10_p": -27.0196,
+        "p_display": "9.56e-28",
+        "ci95_wald_cgm": [
+          -0.06654953341601565,
+          -0.046290933510054394
+        ],
+        "ci95_cluster_bootstrap_envelope": [
+          -0.06707995684029797,
+          -0.04566342842813708
+        ],
+        "per_dim_n_clusters": {
+          "query_source": 1498,
+          "NEG_ev": 1498
+        },
+        "per_dim_se": {
+          "query_source": 0.005168105145236979,
+          "NEG_ev": 0.005168105145236979
+        },
+        "per_dim_boot_ci": {
+          "query_source": [
+            -0.06633557689901272,
+            -0.04566342842813708
+          ],
+          "NEG_ev": [
+            -0.06707995684029797,
+            -0.0468565541494148
+          ]
+        }
+      }
+    },
+    "qwen38_vs_qwen35_27b": {
+      "n_common_a0_correct": 2583,
+      "qwen38_flips": 43,
+      "qwen38_flip_rate": 0.01664730933023616,
+      "qwen35_27b_flips": 74,
+      "qwen35_27b_flip_rate": 0.028648857917150602,
+      "diff_a_minus_b": {
+        "n": 2583,
+        "estimate": -0.012001548586914441,
+        "se_cgm": 0.003511867962711909,
+        "z": -3.417425915308813,
+        "p_float": 0.0006321629670049638,
+        "log10_p": -3.1992,
+        "p_display": "0.0006",
+        "ci95_wald_cgm": [
+          -0.018884683312289836,
+          -0.005118413861539046
+        ],
+        "ci95_cluster_bootstrap_envelope": [
+          -0.01900698215671063,
+          -0.005048347933458065
+        ],
+        "per_dim_n_clusters": {
+          "query_source": 1500,
+          "NEG_ev": 1500
+        },
+        "per_dim_se": {
+          "query_source": 0.003511867962711909,
+          "NEG_ev": 0.003511867962711909
+        },
+        "per_dim_boot_ci": {
+          "query_source": [
+            -0.01900698215671063,
+            -0.005749844678803322
+          ],
+          "NEG_ev": [
+            -0.01889778664245419,
+            -0.005048347933458065
+          ]
+        }
+      }
+    },
+    "qwen35_27b_vs_mistral": {
+      "n_common_a0_correct": 2280,
+      "qwen35_27b_flips": 46,
+      "qwen35_27b_flip_rate": 0.02017543859649123,
+      "mistral_flips": 427,
+      "mistral_flip_rate": 0.18728070175438596,
+      "diff_a_minus_b": {
+        "n": 2280,
+        "estimate": -0.16710526315789473,
+        "se_cgm": 0.008126828245774395,
+        "z": -20.56217482445041,
+        "p_float": 5.988770161813035e-94,
+        "log10_p": -93.2227,
+        "p_display": "5.99e-94",
+        "ci95_wald_cgm": [
+          -0.18303355382815537,
+          -0.1511769724876341
+        ],
+        "ci95_cluster_bootstrap_envelope": [
+          -0.18281202769400456,
+          -0.1508588587264838
+        ],
+        "per_dim_n_clusters": {
+          "query_source": 1420,
+          "NEG_ev": 1420
+        },
+        "per_dim_se": {
+          "query_source": 0.008126828245774395,
+          "NEG_ev": 0.008126828245774395
+        },
+        "per_dim_boot_ci": {
+          "query_source": [
+            -0.18242950325991295,
+            -0.15104312238166318
+          ],
+          "NEG_ev": [
+            -0.18281202769400456,
+            -0.1508588587264838
+          ]
+        }
+      }
+    },
+    "qwen35_9b_vs_mistral": {
+      "n_common_a0_correct": 2283,
+      "qwen35_9b_flips": 147,
+      "qwen35_9b_flip_rate": 0.06438896189224705,
+      "mistral_flips": 428,
+      "mistral_flip_rate": 0.18747262374069207,
+      "diff_a_minus_b": {
+        "n": 2283,
+        "estimate": -0.12308366184844503,
+        "se_cgm": 0.00813567966342543,
+        "z": -15.128872686786949,
+        "p_float": 1.0446967608595983e-51,
+        "log10_p": -50.981,
+        "p_display": "1.04e-51",
+        "ci95_wald_cgm": [
+          -0.13902930097851382,
+          -0.10713802271837625
+        ],
+        "ci95_cluster_bootstrap_envelope": [
+          -0.13895073143310716,
+          -0.10626013514291703
+        ],
+        "per_dim_n_clusters": {
+          "query_source": 1423,
+          "NEG_ev": 1423
+        },
+        "per_dim_se": {
+          "query_source": 0.00813567966342543,
+          "NEG_ev": 0.00813567966342543
+        },
+        "per_dim_boot_ci": {
+          "query_source": [
+            -0.13895073143310716,
+            -0.10626013514291703
+          ],
+          "NEG_ev": [
+            -0.13878002696966257,
+            -0.1064931031701218
+          ]
+        }
+      }
+    },
+    "qwen38_vs_videollama": {
+      "n_common_a0_correct": 1060,
+      "qwen38_flips": 13,
+      "qwen38_flip_rate": 0.012264150943396227,
+      "videollama_flips": 486,
+      "videollama_flip_rate": 0.45849056603773586,
+      "diff_a_minus_b": {
+        "n": 1060,
+        "estimate": -0.44622641509433963,
+        "se_cgm": 0.016365258577916684,
+        "z": -27.26668894168764,
+        "p_float": 1.0538072569891033e-163,
+        "log10_p": -162.9772,
+        "p_display": "1.05e-163",
+        "ci95_wald_cgm": [
+          -0.4783017325047415,
+          -0.41415109768393776
+        ],
+        "ci95_cluster_bootstrap_envelope": [
+          -0.4813780112490714,
+          -0.4116508865910884
+        ],
+        "per_dim_n_clusters": {
+          "query_source": 848,
+          "NEG_ev": 848
+        },
+        "per_dim_se": {
+          "query_source": 0.016365258577916684,
+          "NEG_ev": 0.016365258577916684
+        },
+        "per_dim_boot_ci": {
+          "query_source": [
+            -0.4813780112490714,
+            -0.4116508865910884
+          ],
+          "NEG_ev": [
+            -0.47780136248886246,
+            -0.41318124015986435
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,120 @@
+\documentclass[9.5pt]{extarticle}
+\usepackage[paperwidth=210mm,paperheight=280mm,left=14mm,right=14mm,top=15mm,bottom=15mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\renewcommand{\ttdefault}{pcr}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage[obeyspaces,spaces]{url}
+\urlstyle{same}
+\sloppy
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.35pt}
+\fancyhead[L]{\fontsize{7.8}{9.5}\selectfont\itshape UARCap v2.3.1 B+ --- Publication Figure Design \& Audit Overview}
+\fancyhead[R]{\fontsize{7.8}{9.5}\selectfont\itshape Okabe--Ito Palette $\cdot$ 100\% Provenance-Backed Vector Graphics}
+\fancyfoot[C]{\fontsize{8}{9.5}\selectfont Page \thepage}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\newcommand{\Az}{A_0}
+\newcommand{\Dnat}{\Delta_{\mathrm{nat}}}
+\newcommand{\Dconf}{\Delta_{\mathrm{conf}}}
+\newcommand{\Dgap}{\Delta_{\mathrm{gap}}}
+
+\newcommand{\figcard}[4]{%
+  \clearpage
+  \noindent{\fontsize{11}{13}\selectfont\bfseries #1}\par
+  \vspace{2pt}
+  {\footnotesize\color{black!80}\textbf{Design \& v2.3 B+ Update:} #2\par}
+  \vspace{4pt}
+  \begin{center}
+    \fboxsep=3pt\fboxrule=0.35pt
+    \fcolorbox{black!25}{white}{\includegraphics[width=0.96\textwidth,height=0.72\textheight,keepaspectratio]{figures/#3}}
+  \end{center}
+  \vspace{4pt}
+  {\footnotesize\textbf{Provenance \& Statistical Scope:} #4\par}
+}
+
+\begin{document}
+
+\vspace*{-2mm}
+{\fontsize{15}{18}\selectfont\bfseries UARCap v2.3.1 B+ --- Scientific Figure Design \& Audit Overview\par}
+\vspace{3pt}
+{\fontsize{9.5}{12}\selectfont\itshape Zero-Hardcoding Vector Graphics Portfolio (Figs.~1--5, Figs.~S1--S3, and Archived Paired-Gap Panel)\par}
+\vspace{4pt}
+\noindent\rule{\textwidth}{0.65pt}
+\vspace{6pt}
+
+\textbf{Design \& Audit Standards Enforced in v2.3.1 B+:}
+\begin{itemize}
+  \item \textbf{Zero Hardcoding \& Independent 137/137 Read-Only Provenance Verification:} All 9 vector graphics (5 main figures, 3 supplementary figures, and 1 archived paired-gap panel) are generated directly from frozen read-only artifacts under \texttt{evidence\_inputs/} via \texttt{scripts/generate\_publication\_figures.py}, exporting 137 provenance-tracked fields into \texttt{audit/FIGURE\_DATA\_PROVENANCE.json} (retaining historical schema \texttt{uarcap\_v2\_2\_1.figure\_data\_provenance.v2} for backward compatibility alongside \texttt{manuscript\_release: uarcap\_v2\_3\_1\_bplus}). \texttt{scripts/audit\_v2\_3\_1\_bplus.py} independently resolves and verifies all 137/137 values, 95\% CIs, $p$-values, and derived inputs against frozen JSON/CSV sources without running any statistical estimator.
+  \item \textbf{Non-Recomputing Build \& Static Partition Equivalence:} Per Codex B+ Proposal \S6 and \S8, the v2.3.1~B+ build and audit pipeline never re-executes \texttt{recompute\_n4\_gen\_letter\_cgm.py} or alters any frozen statistic, CI, $p$-value, or receipt. Historical \texttt{n4\_gen\_letter\_cgm\_receipt.json} remains byte-identical; static read-only inspection confirms 300/300 \texttt{negative\_source\_id == conditions.NEG.evidence\_source} and exact 290-cluster partition and first-appearance order equivalence.
+  \item \textbf{v2.3 / v2.3.1 B+ Scientific Errata Resolved in Graphics:} Fig.~1 explicitly separates Track~A MSR-VTT frames, Track~B VidHalluc Q\&A, selected scales of 6, paired wrong-action \texttt{NEG} vs.\ separate unrelated-action \texttt{NEU}, $100\times(R-H)/n$ (pp), $T=(R+H)/n$, and MSR-VTT-only $\Az$. Fig.~3 focuses on two core panels (shared-600 effects + Video-LLaMA bidirectional flips), archiving the 3-way CGM paired-gap panel into Supplement S4 (\texttt{archive\_fig3b\_paired\_gap.pdf}). Fig.~4 preserves v2.2.1's approved 4b layout while recording $B=1{,}000$ 2-dim bootstrap envelopes and labeling 4c \textit{Qwen3.5 similar-$\Az$ split}. Fig.~5a distinguishes 95\% pointwise envelopes ($B=2{,}000$) from 2-way CGM Wald $p$-values across 2 interfaces (3 rules; exact \texttt{OPT\_CONT} sum $p=4.51\times 10^{-4} \le 4.6\times 10^{-4}$).
+  \item \textbf{Current Live Matplotlib Artist Audit \& Print-Width Typography:} \texttt{scripts/audit\_v2\_3\_1\_bplus.py} executes a live Matplotlib artist inspection in-memory (\texttt{generate\_all(save\_files=False, return\_figs=True)}) separately from historical provenance verification, checking live axes, plotted artists, and text font sizes across all 9 figures alongside on-disk PDF checks and page-by-page print-resolution visual review.
+\end{itemize}
+
+\vspace{6pt}
+\begin{table}[h!]
+\centering
+\fontsize{7.5}{9.2}\selectfont
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{} l l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{58mm} @{}}
+\toprule
+Figure & Target Size & Key v2.3 B+ Update & Primary Frozen Source \\
+\midrule
+Fig.~1 & 7.16 $\times$ 3.72 in & Track~A MSR-VTT / Track~B VidHalluc; NEG vs.\ NEU; 3 Dimensions; $100{\times}(R{-}H)/n$ & \textit{video6518\_f000/f120.png} \\
+Fig.~2 & 7.16 $\times$ 2.55 in & Descriptive $\pm 1.0$ CIDEr reference label; explicit cohort dividers & \textit{val497\_*.csv}, \textit{FINAL\_PAPER\_NUMBER\_PROVENANCE.json} \\
+Fig.~3 & 7.16 $\times$ 3.45 in & Focused 2-panel layout (shared-600 effects + Video-LLaMA flips 127 vs.\ 126) & \textit{V2\_CANONICAL\_PROVENANCE.json} \\
+Fig.~4 & 7.16 $\times$ 3.55 in & Approved 4b layout + $B{=}1{,}000$ envelope provenance; 4c \textit{similar-$\Az$ split} & \textit{FINAL\_P0\_INDEPENDENT\_RECOMPUTATION.json} \\
+Fig.~5 & 7.16 $\times$ 2.95 in & 5a pointwise envelope vs.\ CGM Wald $p$ (2 interfaces, 3 rules); 5b 4/24 cyclic orders & \textit{n4\_gen\_letter\_cgm\_receipt.json}, \textit{v4\_full\_independent\_audit.json} \\
+Fig.~S1 & 7.16 $\times$ 2.65 in & Gaussian length penalty collapses CIDEr-D to 0.00; MSVD budgets only & \textit{FINAL\_PAPER\_NUMBER\_PROVENANCE.json} \\
+Arch.~3b & 5.20 $\times$ 3.45 in & Archived 3-way CGM paired-gap panel migrated to Supplement S4 & \textit{V2\_CANONICAL\_PROVENANCE.json} \\
+Fig.~S2 & 7.16 $\times$ 2.75 in & Grouped dots; char-padded 27w vs.\ 42w + 95\% pointwise envelope axis & \textit{v4\_full\_independent\_audit.json} \\
+Fig.~S3 & 7.16 $\times$ 2.85 in & $\Az$ margin ($1\to 0$ harm AUROC); 6-feat AUPRC $\le 0.066$; Qwen3.5-27B $\text{dev}_+{=}1$ note & \textit{V2\_CANONICAL\_PROVENANCE.json} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\figcard{Figure 1 --- Experimental Architecture and Three Evaluation Dimensions}{%
+Assigns MSR-VTT query frames exclusively to Track~A, labels Track~B VidHalluc clip \& 4-choice Q\&A, denotes Source~1 bars as \textit{Selected scales of 6 (X-CLIP)}, explicitly contrasts \texttt{NEG} (paired wrong-action clip) against \texttt{NEU} (separate unrelated clip), notes MSR-VTT-only $\Az$, and writes $\Delta_{\mathrm{nat}} = 100\times(R-H)/n$ (pp) and $T=(R+H)/n$.}{fig1_framework.pdf}{%
+Visual schematic referencing authentic MSR-VTT query frames (\texttt{video6518\_f000.png}, \texttt{video6518\_f120.png}) and verified cohort sizes ($n=497$, $2{,}690$, $670$, $600$, $2{,}783$).}
+
+\figcard{Figure 2 --- Track A Candidate Access vs.\ Captioning Utility}{%
+Explicitly distinguishes repaired MSR-VTT val497 ($n=497$, panels a--b), MSR-VTT test2690 ($n=2{,}690$, panel c top), and Fixed-Visual ($n=2{,}618$, panel c bottom) while labeling the $\pm 1.0$ CIDEr band as a descriptive visual reference.}{fig2_access_utility.pdf}{%
+100\% loaded from \texttt{val497\_top1\_churn\_downstream.csv}, \texttt{val497\_paired\_contrasts.csv}, and \texttt{FINAL\_PAPER\_NUMBER\_PROVENANCE.json}.}
+
+\figcard{Figure 3 --- Shared-600 Core Effects and Bidirectional Correctness Flips}{%
+Refocused two-panel design highlighting (a)~same-600 natural Top-7 ($\Dnat$, Holm-4) vs.\ controlled conflict ($\Dconf$, Holm-5) with 95\% pointwise cluster-bootstrap envelopes and (b)~Video-LLaMA/EVCap-7B paired correctness flips showing nearly equal flip totals ($127/600$ vs.\ $126/600$) producing opposite net outcomes ($+10.17$ vs.\ $-19.00$ pp).}{fig3_shared600_core.pdf}{%
+100\% loaded from \texttt{V2\_CANONICAL\_PROVENANCE.json} (\texttt{shared600\_actual\_top1\_clip\_clustering}, 554 query/NEG source partitions, 507 distinct Top-1 clips).}
+
+\figcard{Archived Paired-Gap Panel --- Supplement Section S4 (Migrated from v2.2.1 Fig.~3b)}{%
+Preserves the complete 3-way CGM paired regime separation ($\Dgap = \Dnat - \Dconf$, five-model Holm adjustment) with zero loss of statistical evidence when streamlining main Fig.~3.}{archive_fig3b_paired_gap.pdf}{%
+100\% loaded from \texttt{V2\_CANONICAL\_PROVENANCE.json} (\texttt{same600\_five\_model\_matched\_comparison}, $n=600$).}
+
+\figcard{Figure 4 --- Full-Cohort Conflict Heterogeneity ($n=2{,}783$), Conditional Flips, and Similar-$\Az$ Split}{%
+Preserves v2.2.1's approved Fig.~4b two-series dot-and-interval layout while accurately attributing 4b intervals to 95\% pointwise envelopes over per-dimension cluster-percentile bootstrap intervals (query and NEG source, $B=1{,}000$) and titling 4c \textit{Qwen3.5 similar-$\Az$ split}.}{fig4_full_cohort.pdf}{%
+100\% loaded from \texttt{FINAL\_P0\_INDEPENDENT\_RECOMPUTATION.json} (62,341 independently verified raw predictions).}
+
+\figcard{Figure 5 --- Targeted Within-System Robustness Controls ($n=300$ Strict-POS Subset)}{%
+Separates 95\% pointwise cluster-bootstrap envelopes ($B=2{,}000$) from 2-way CGM Wald $p$-values across 2 interfaces (3 scoring rules) in panel~(a), and explicitly notes 4 of 24 cyclic orders of the same 300 items (not independent cohorts) in panel~(b).}{fig5_controls.pdf}{%
+100\% loaded from frozen \texttt{n4\_gen\_letter\_cgm\_receipt.json} (byte-identical) and \texttt{v4\_full\_independent\_audit.json}.}
+
+\figcard{Figure S1 --- Cross-Protocol Captioning Diagnostics (CaReBench and MSVD)}{%
+Explicitly notes that Gaussian length penalty collapses CIDEr-D to 0.00 on CaReBench R-Full (232.4w) and that MSVD test670 evaluates positive budgets only under official PTB CIDEr.}{figS1_carebench_msvd.pdf}{%
+100\% loaded from \texttt{FINAL\_PAPER\_NUMBER\_PROVENANCE.json}.}
+
+\figcard{Figure S2 --- Multi-Evidence Competition and Exploratory Prompt Probe ($n=300$)}{%
+Grouped dot plot with Oracle $\mathrm{POS}^\dagger$ badge in panel~(a) and 242-char trailing-space control disclosure (27w vs.\ 42w) plus 95\% pointwise envelope axis label in panel~(b).}{figS2_mixed_visualfirst.pdf}{%
+100\% loaded from \texttt{v4\_full\_independent\_audit.json}.}
+
+\figcard{Figure S3 --- Corrected Post-Retrieval Risk Audit and Offline Routing Replay}{%
+Labels green triangles explicitly as $\Az$ margin ($1\to 0$ harm AUROC), scopes AUPRC $\le 0.066$ strictly to the fixed 6-feature geometry classifier, notes Qwen3.5-27B ($\text{dev}_+=1$) omission, and labels panel~(b) as offline pre-computed replay.}{figS3_risk_routing.pdf}{%
+100\% loaded from \texttt{V2\_CANONICAL\_PROVENANCE.json} and \texttt{v4\_full\_independent\_audit.json}.}
+
+\end{document}

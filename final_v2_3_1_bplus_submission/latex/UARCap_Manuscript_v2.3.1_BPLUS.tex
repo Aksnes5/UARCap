@@ -1,0 +1,506 @@
+\documentclass[9pt,twocolumn]{extarticle}
+
+% --- Exact Elsevier Displays 210 x 280 mm two-column production geometry ---
+\usepackage[
+  paperwidth=210mm,
+  paperheight=280mm,
+  left=14mm,
+  right=14mm,
+  top=17.5mm,
+  bottom=17.5mm,
+  columnsep=6.8mm,
+  headheight=12pt,
+  headsep=6mm,
+  footskip=8mm
+]{geometry}
+
+% --- Academic serif + math font system (Times/STIX-grade) & micro-typography ---
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\renewcommand{\ttdefault}{pcr}
+\usepackage[final,protrusion=true,expansion=true]{microtype}
+\usepackage{amsmath}
+\PassOptionsToPackage{hyphens}{url}
+
+% --- Tables, figures, colors, lists, floats ---
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{dblfloatfix}
+\usepackage{flushend}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[
+  font=footnotesize,
+  labelfont=bf,
+  labelsep=period,
+  justification=justified,
+  singlelinecheck=false,
+  skip=4pt
+]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+
+% --- Subtle academic blue links & cross-references ---
+\definecolor{elsevierblue}{HTML}{005A8D}
+\definecolor{rulegray}{HTML}{333333}
+\definecolor{softgray}{HTML}{666666}
+\usepackage[
+  colorlinks=true,
+  linkcolor=elsevierblue,
+  citecolor=elsevierblue,
+  urlcolor=elsevierblue,
+  pdfauthor={Anonymous Authors},
+  pdftitle={Natural Retrieval Utility and Conflict Susceptibility in Video-Language Models}
+]{hyperref}
+\urlstyle{same}
+
+% --- Typography & spacing discipline ---
+\setlength{\parindent}{1.1em}
+\setlength{\parskip}{0pt}
+\renewcommand{\baselinestretch}{1.07}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\tolerance=1200
+\emergencystretch=1.2em
+
+% --- Section heading hierarchy ---
+\titleformat{\section}{\normalfont\fontsize{9.6}{11.2}\selectfont\bfseries}{\thesection.}{0.45em}{}
+\titlespacing*{\section}{0pt}{9pt plus 2pt minus 2pt}{4pt plus 1pt}
+\titleformat{\subsection}{\normalfont\fontsize{9.1}{10.8}\selectfont\itshape}{\thesubsection.}{0.45em}{}
+\titlespacing*{\subsection}{0pt}{7pt plus 2pt minus 1pt}{3pt plus 1pt}
+
+% --- Clean manuscript running header/footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\fontsize{7.5}{9}\selectfont\itshape Manuscript Preprint}
+\fancyhead[R]{\fontsize{7.5}{9}\selectfont\itshape Natural Retrieval Utility and Conflict Susceptibility in Video--Language Models}
+\fancyfoot[C]{\fontsize{8}{9}\selectfont\thepage}
+
+\fancypagestyle{firstpage}{
+  \fancyhf{}
+  \renewcommand{\headrulewidth}{0.4pt}
+  \fancyhead[L]{\fontsize{7.5}{9}\selectfont\itshape Preprint submitted for peer review}
+  \fancyhead[R]{\fontsize{7.5}{9}\selectfont\itshape December 2026}
+  \fancyfoot[C]{\fontsize{8}{9}\selectfont\thepage}
+}
+
+% --- Table and figure caption styling ---
+\DeclareCaptionLabelSeparator{newline}{\\}
+\captionsetup[table]{
+  labelsep=newline,
+  labelfont=bf,
+  font=footnotesize,
+  justification=raggedright,
+  singlelinecheck=false,
+  skip=3pt
+}
+\captionsetup[figure]{
+  labelsep=period,
+  labelfont=bf,
+  name=Fig.,
+  font=footnotesize,
+  justification=justified,
+  singlelinecheck=false,
+  skip=4pt
+}
+
+% --- Compact math helpers ---
+\newcommand{\Acc}{\operatorname{Acc}}
+\newcommand{\CIDEr}{\operatorname{CIDEr}}
+\newcommand{\Dnat}{\Delta_{\mathrm{nat}}}
+\newcommand{\Dconf}{\Delta_{\mathrm{conf}}}
+\newcommand{\Dgap}{\Delta_{\mathrm{gap}}}
+\newcommand{\Az}{A_0}
+\newcommand{\Aznat}{A_0^{\mathrm{nat}}}
+\newcommand{\Azctrl}{A_0^{\mathrm{ctrl}}}
+
+\begin{document}
+
+% ==========================================================================
+% FULL-WIDTH FRONTMATTER (TITLE + AUTHORS + ARTICLE INFO/ABSTRACT)
+% ==========================================================================
+\twocolumn[{%
+\vspace*{-2.5mm}
+{\fontsize{16.2}{19.8}\selectfont\bfseries\raggedright
+Natural Retrieval Utility and Conflict Susceptibility in Video--Language Models\par}
+\vspace{3.5mm}
+{\fontsize{10.5}{12.5}\selectfont\raggedright
+Anonymous Authors\textsuperscript{*} \par}
+\vspace{1.8mm}
+{\fontsize{7.8}{9.8}\selectfont\itshape\raggedright
+Affiliation withheld for anonymous peer review \par}
+\vspace{3.5mm}
+\noindent\rule{\textwidth}{0.65pt}
+\vspace{2.2mm}
+
+\noindent
+\begin{minipage}[t]{0.275\textwidth}
+{\fontsize{7.6}{9.4}\selectfont
+\noindent{\uppercase{A\,R\,T\,I\,C\,L\,E\quad I\,N\,F\,O}}\\[2pt]
+\rule{\linewidth}{0.4pt}\\[4pt]
+\textit{Keywords:}\\
+Video captioning\\
+External video retrieval\\
+Video action question answering\\
+Textual conflict evaluation\\
+Paired correctness transitions\\
+Multi-way cluster inference
+}
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.695\textwidth}
+{\fontsize{8.2}{10.0}\selectfont
+\noindent{\fontsize{7.6}{9.4}\selectfont\uppercase{A\,B\,S\,T\,R\,A\,C\,T}}\\[2pt]
+\rule{\linewidth}{0.4pt}\\[4pt]
+% BEGIN_ABSTRACT
+Expanding an external video index can improve candidate access without consistently improving task performance. We evaluate retrieval-side access, downstream task utility, and susceptibility to controlled textual conflict in two experiments using a shared video index. In a fixed retrieval-augmented captioner, expanding VideoUFO across six nested scales from 10,000 to 1.09 million clips increased selected candidate similarity without consistent fixed-budget CIDEr gains. Smaller tested budgets yielded higher caption scores on MSR-VTT and MSVD. On the same 600 VidHalluc action questions, we evaluate seven naturally retrieved captions and a targeted conflicting caption in five frozen systems, relative to each condition's run-matched no-evidence baseline. Video-LLaMA/EVCap gained 10.17 percentage points under natural retrieval and lost 19.00 under controlled conflict. Correctness changed on 127 and 126 questions, respectively. Mistral's 0.17-point natural-retrieval gain comprised 28 corrections and 27 new errors. On the full 2,783-question conflict cohort, two Qwen3.5 configurations with similar no-evidence accuracy showed different conflict losses. These results show how averages can conceal both beneficial and harmful changes and motivate reporting paired correctness transitions alongside net task performance.
+% END_ABSTRACT
+}
+\end{minipage}
+
+\vspace{2.5mm}
+\noindent\rule{\textwidth}{0.65pt}
+\vspace{4.0mm}
+}]
+\thispagestyle{firstpage}
+
+% Anonymous peer-review note on Page 1
+{\let\thefootnote\relax\footnote{\noindent\textsuperscript{*} Manuscript prepared for anonymous peer review; author identities, affiliations, and correspondence details are withheld.}}
+
+% ==========================================================================
+% 1. INTRODUCTION
+% ==========================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Open-ended video captioning and video question answering increasingly connect frozen video--language models (VLMs) to external video corpora so that retrieved descriptions can supply actions, objects, and scene vocabulary absent from a short query clip \cite{zhang2021openbook,xu2024egoinstructor,kim2024cm2,fang2026displays}. Yet external retrieval introduces a chain of distinct empirical steps: a retriever first selects candidate clips from an external index by cross-modal similarity, and a downstream generator then integrates the retrieved captions or features alongside the query video. Enlarging the external index can bring closer neighbors into the top ranks, but higher cross-modal similarity does not guarantee that retrieved descriptions match the exact event depicted in the query clip or improve generated captions.
+
+Prior studies have examined pieces of this chain across separate tasks and benchmarks. Retrieval-augmented captioning and video-RAG work has investigated datastore scaling, context budgets, and temporal span coverage \cite{zhang2021openbook,li2024retrievalrobustness,jeong2025videorag,cali2026onlinememory}, while multimodal conflict benchmarks have documented substantial accuracy losses when misleading text contradicts visual inputs in both static images \cite{deng2025wordsorvision,catapang2026cmcbench,zhao2026whenraghurts,zhang2026contextvqa} and videos \cite{zhu2026visualtrust,yang2026videodci,ami2026herbench}. Across these literatures, however, three operational quantities remain frequently conflated or evaluated on disconnected corpora: \textit{retrieval-side access} (how candidate identity and similarity shift as an index grows), \textit{downstream task utility} (net performance relative to a matched no-evidence baseline or alternative budget, together with the underlying balance of errors repaired and new errors introduced), and \textit{susceptibility to controlled textual conflict} (accuracy loss when a single external statement explicitly contradicts the target visual event).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_framework.pdf}
+  \caption{Experimental architecture across Track~A (open-ended video captioning) and Track~B (official VidHalluc ACH action question answering) linked by a shared VideoUFO external index. Left: Track~A query frames come from MSR-VTT (illustrative clip \textit{video6518} at $t_1, t_2$); Source~1 queries frozen X-CLIP across six strictly nested VideoUFO scales (four selected scales shown, 10K to 1.09M clips) to retrieve real Top-$k$ captions ($R_1, R_3, R_7$), whereas Source~2 constructs single-sentence controlled text from VidHalluc ($\mathrm{NEG}$ from a paired clip carrying a specified wrong action; $\mathrm{NEU}$ from a separate clip carrying an unrelated official action). Center: Track~A feeds query video plus Top-$k$ retrieved text and visual features into frozen Video-LLaMA/EVCap-7B across MSR-VTT and MSVD; Track~B feeds each VidHalluc clip and official four-choice question with text-only natural retrieval or controlled text into five frozen VLMs. Right: the three organizing evaluation dimensions---(1)~retrieval-side access and caption utility (matched $\Az$ on MSR-VTT only), (2)~natural task utility and paired correctness flips ($\Dnat = 100\times(R-H)/n$ pp, $T=(R+H)/n$), and (3)~controlled conflict susceptibility ($\Dconf = \Acc(\mathrm{NEG}) - \Acc(\Azctrl)$).}
+  \label{fig:framework}
+\end{figure*}
+
+In this study, we ask a focused empirical question: \textit{How does external video retrieval change access to candidate evidence and downstream performance, and how do frozen video--language systems respond to targeted textual conflict?} In captioning, we vary the size of a nested external index and the budget of retrieved caption--clip pairs while keeping the captioning system fixed. In video action question answering, we compare natural retrieval and targeted textual conflict on the same questions, measuring each condition against its own run-matched no-evidence baseline. Both experiments anchor on the same million-clip VideoUFO corpus \cite{wang2025videoufo} (\hyperref[fig:framework]{Fig.~1}). Throughout the paper, the three evaluation dimensions organize our research questions and discussion rather than positing an established causal chain or a composite reliability index: Track~A and Track~B retain their respective tasks, evidence channels, metrics, and statistical denominators. On binary video action questions, our analysis highlights a concrete empirical principle: \textit{Average accuracy changes alone do not show how often external evidence corrects an error or overturns a correct answer.}
+
+This study makes three concrete empirical contributions:
+\begin{enumerate}[leftmargin=1.4em,itemsep=1.5pt,topsep=2.5pt,parsep=0pt]
+  \item \textbf{External index scale and evidence budget in captioning.} We characterize retrieval-side access and captioning utility across six nested VideoUFO index sizes and multiple evidence budgets in a fixed, inherited captioning system. We examine budget effects on held-out MSR-VTT \cite{xu2016msrvtt} and MSVD \cite{chen2011msvd} samples and estimate net utility against a matched no-evidence baseline on MSR-VTT.
+  \item \textbf{Same-question estimates of natural retrieval utility and controlled conflict.} We evaluate naturally retrieved external captions and targeted conflicting text on the same 600 video action questions in five fixed systems, using the respective run-matched no-evidence baselines. We report repairs, harms, and total correctness flips alongside net accuracy changes to show which changes contribute to each aggregate outcome.
+  \item \textbf{Configuration-dependent conflict susceptibility and its scope.} We quantify heterogeneous conflict losses on 2,783 video action questions, including a paired comparison of two Qwen3.5 configurations with similar no-evidence accuracy. Shared-correct analyses and targeted interface and option-order checks bound the interpretation of these effects.
+\end{enumerate}
+
+% ==========================================================================
+% 2. RELATED WORK
+% ==========================================================================
+\section{Related work}
+\label{sec:related}
+
+\subsection{External video retrieval, scale, and budget}
+\label{sec:related-rag}
+
+Prior work in retrieval-augmented captioning and video retrieval-augmented generation (video-RAG) has studied how corpus size, retrieved context count, and reranking affect downstream generation. In open-book video captioning, Zhang et al.~\cite{zhang2021openbook} varied retrieval-memory subsampling (0.1\% to 100\% of the training caption bank) and test-time retrieval counts (1 to 30) on VATEX, while EgoInstructor \cite{xu2024egoinstructor} retrieved cross-view clips and captions from HowTo100M across 0--8 exemplars under joint training. For dense video captioning, CM\textsuperscript{2} \cite{kim2024cm2}, HiCM\textsuperscript{2} \cite{kim2025hicm2}, and Sali4Vid \cite{jeon2025sali4vid} analyzed event-level memory size and adaptive temporal retrieval. In image captioning, SmallCap \cite{ramos2023smallcap} compared datastore scales and domains, and Li et al.~\cite{li2024retrievalrobustness} perturbed retrieved caption relevance and ordering to characterize retrieval robustness. Fang et al.~\cite{fang2026displays} proposed quality-aware re-ranking and cross-gating fusion on top of Video-LLaMA/EVCap \cite{li2024evcap}; we inherit their frozen checkpoint directly as our fixed Track~A captioner rather than claiming its architecture as a new contribution.
+
+Across video-RAG and text-RAG systems, increasing retrieval coverage or context length often shows diminishing or non-monotonic returns. Jeong et al.~\cite{jeong2025videorag} retrieved auxiliary clips and transcripts from HowTo100M and observed rising overhead beyond a single retrieved clip; Luo et al.~\cite{luo2025videorag} retrieved visually aligned OCR, ASR, and detection text inside long videos; and Ren et al.~\cite{ren2026videorag} built graph-indexed multi-video memories. Closest to our access-versus-utility question in video QA, Cal\`{i} et al.~\cite{cali2026onlinememory} showed in episodic-memory video QA that increasing $k$ over a fixed same-video textual memory raises temporal coverage without yielding consistent QA accuracy gains, while HERBench \cite{ami2026herbench}, V-RAGBench \cite{lee2026vragbench}, and Video-DCI \cite{yang2026videodci} distinguished accessing relevant evidence from integrating it effectively. Parallel text-RAG studies---including Lost in the Middle \cite{liu2024lostinthemiddle}, The Power of Noise \cite{cuconasu2024powerofnoise}, Sufficient Context \cite{joren2025sufficient}, SePer \cite{dai2025seper}, and trillion-token datastore scaling \cite{shao2024trillion}---similarly documented gaps between retrieval score and generation quality, motivating adaptive budget and uncertainty selection baselines such as Self-RAG \cite{asai2024selfrag}, SURf \cite{sun2024surf}, Adaptive-$k$ \cite{taguchi2025adaptivek}, LeMUQ \cite{binz2026lemuq}, and TAA-$k$ \cite{song2026taak}. Moreover, standard lexical captioning metrics (BLEU \cite{papineni2002bleu}, METEOR \cite{banerjee2005meteor}, ROUGE-L \cite{lin2004rouge}, CIDEr \cite{vedantam2015cider}, SPICE \cite{anderson2016spice}) are sensitive to reference length granularity, as underscored by multi-sentence benchmarks such as CaReBench \cite{xu2026carebench}. Our Track~A contribution builds on these baselines with a strictly nested six-scale ($10\text{K}\to 1.09\text{M}$) cross-video VideoUFO scaling grid and budget evaluations paired with a matched no-evidence control on MSR-VTT.
+
+\subsection{Natural retrieval utility and controlled evidence conflict}
+\label{sec:related-conflict}
+
+A complementary literature examines how multimodal models respond when external text conflicts with visual evidence. On static images, Deng et al.~\cite{deng2025wordsorvision} varied vision-only, text-only, accurate, and misleading text inputs across prompting and model scales; Zhang et al.~\cite{zhang2026contextvqa} analyzed textual misinformation in VLMs; CMC-Bench \cite{catapang2026cmcbench} measured 17--46 pp accuracy drops across structured image--text agreement tables; MAD-RAG \cite{zhao2026whenraghurts} showed that even relevant retrieved text can degrade knowledge-based VQA; Wang et al.~\cite{wang2026dlmvrag} compared page recall against admitted pages in diffusion VLMs; and Barua et al.~\cite{barua2026bayesian} modeled conflicting visual--text integration via unimodal probes. In video reasoning, Nguyen Quang et al.~\cite{nguyen2026senses} studied representation--action gaps across audio-visual movie clips, and VisualTrust \cite{zhu2026visualtrust} evaluated 5,063 counterfactual on-screen claim cases across 11 models (including Qwen3.5-9B and Qwen3.5-27B), establishing severe text-framing losses and showing that high unassisted accuracy does not guarantee resistance to false claims.
+
+Two recent lines of work directly frame our Track~B design. First, Graph-to-Frame RAG \cite{yang2026graphtoframe} already paired natural graph-based retrieval, no-retrieval baselines, and controlled graph-perturbation stress tests on shared video QA benchmarks; accordingly, we do not claim to be the first study to compare natural retrieval and controlled perturbations on the same questions. Our distinct focus is cross-video natural text retrieval from a million-clip external corpus (VideoUFO) juxtaposed against targeted single-sentence action conflict on official VidHalluc ACH questions \cite{li2025vidhalluc}, with each condition evaluated against its own run-matched no-evidence baseline across five frozen systems. Second, in text QA, Kashani Motlagh et al.~\cite{kashanimotlagh2026returnorrevise} and Astute RAG \cite{wang2025astuterag} decomposed net retrieval or revision effects into paired error corrections ($0\to 1$) and newly introduced errors ($1\to 0$), demonstrating that similar aggregate accuracy shifts can mask very different rates of underlying change. We adopt this established paired transition accounting as a transparent descriptive lens for natural video retrieval and controlled conflict, while incorporating established multiple-choice decision-interface \cite{robinson2023mcq} and option-order \cite{zheng2024mcq} checks to bound behavioral interpretation.
+
+% ==========================================================================
+% 3. EXPERIMENTAL DESIGN
+% ==========================================================================
+\section{Experimental design}
+\label{sec:methods}
+
+\begin{table*}[t]
+\centering
+\caption{Experimental matrix spanning Track~A (open-ended captioning) and Track~B (official VidHalluc ACH action recognition). Track~A and Track~B retain separate tasks, evidence channels, frozen denominators, and run-matched no-evidence baselines ($\Az$). Matched $\Az$ in Track~A is available on MSR-VTT test2690 only; MSVD test670 evaluates positive retrieval budgets only.}
+\label{tab:design}
+\fontsize{7.4}{9.0}\selectfont
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.30cm} >{\raggedright\arraybackslash}p{3.00cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.00cm} >{\raggedright\arraybackslash}p{3.15cm} @{}}
+\toprule
+Track / Study & Benchmark \& Cohort & External Evidence \& Channel & Frozen Systems \& Interface & Primary Estimand \& Inference \\
+\midrule
+Track~A1: Index Scaling & MSR-VTT val497 (repaired; $n=497$, 361 sources) & Nested VideoUFO ($10\text{K}\to 1.09\text{M}$ clips); raw (CF) \& consensus (D); joint text + visual fusion ($k\in\{1,3,5,7\}$) & Video-LLaMA/EVCap-7B (inherited frozen checkpoint; open caption) & Top-1 X-CLIP $\Delta\bar{s}_1$, Top-1 turnover, PTB CIDEr ($\times 100$); query-source cluster, BH FDR (72 grid) \\
+\addlinespace[2pt]
+Track~A2: Budgets \& MSR-VTT $\Az$ & MSR-VTT test2690 (2,004 src); MSVD test670 (522 src; budgets only); Fixed-Visual ($2{,}618$, 1,969 src) & Full VideoUFO (1.09M); matched $\Az$ on MSR-VTT only (fusion active); fixed-visual $B_3 / B_{7\mathrm{HQ}} / B_{7\mathrm{LQ}}$ & Video-LLaMA/EVCap-7B (MSR-VTT $k=7$ \& MSVD $k=3$ checkpoints) & Paired PTB CIDEr $\Delta$ ($A_1-\Az$, $A_7-\Az$, $D_1-D_7$, $D_1-D_3$, $B_7-B_3$); source cluster, BH \& Holm-5 \\
+\addlinespace[2pt]
+Track~B1: Shared-600 Natural vs.\ Conflict & VidHalluc ACH fixed observed cohort ($n=600$, 554 query/NEG partitions, 507 Top-1 clips) & Natural: real VideoUFO Top-1/3/7 captions ($R_1, R_3, R_7$). Controlled: 1-sentence $\mathrm{NEU}$/$\mathrm{NEG}$. Text-only; each vs.\ own run $\Az$ & 5 frozen systems: Video-LLaMA-7B (OPT); Mistral-24B, Qwen3.5-9B, Qwen3.5-27B, Qwen3.8-27B (GEN) & Unweighted $\Dnat$, $\Dconf$ (pp) + descriptive $R, H, T$; 2-way CGM + Holm-4/5 (3-way $\Dgap$, $\mathrm{NEG}{-}\mathrm{NEU}$, $n{=}507$ in Supp.~S4) \\
+\addlinespace[2pt]
+Track~B2: Full Controlled Cohort & VidHalluc ACH clean cohort ($n=2{,}783$, 1,556 src; $\mathrm{POS}^\dagger$ $n=728$; KW $n=2{,}487$) & Single-sentence $\Az, \mathrm{NEU}, \mathrm{NEG}$, oracle $\mathrm{POS}^\dagger$; No-Video ($4{,}239$/modern model; 62,341 raw predictions) & All 5 frozen systems (same interfaces as B1) & Frozen-denominator accuracy (\%), $\Dconf$, pairwise interactions, shared-$\Az$-correct flips; CGM + query-cluster Wald $Q$ \\
+\addlinespace[2pt]
+Track~B3: Targeted Controls & Nested subset selected for strict diff-source POS ($n=300$, 290 src; 268/300 same-src NEG) & Decision interface ($\mathrm{OPT\_CONT}$ vs.\ $\mathrm{GEN}$), 4 cyclic orders of same 300 items; mixed polarity in Supp.~S5 & Interface: Qwen3.5-9B; Perms: Video-LLaMA; Mixed: 4 modern systems & Within-system $\Dconf$, 4/4 semantic-choice consistency; 2-way CGM Wald + pointwise bootstrap envelope ($B=2{,}000$) \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Tasks, systems, and cohorts}
+\label{sec:methods-tasks}
+
+\hyperref[tab:design]{Table~1} summarizes our two experimental tracks, which share a frozen 1,091,712-clip VideoUFO external index \cite{wang2025videoufo,videoufo2025card} (812,932 caption groups) indexed with frozen X-CLIP \cite{ni2022xclip} while preserving separate tasks, evidence channels, and denominators.
+
+\textbf{Track~A (open-ended captioning).} We inherit the frozen retrieval-augmented Video-LLaMA/EVCap-7B captioner of Fang et al.~\cite{fang2026displays} (Video-LLaMA visual encoder and Q-Former \cite{zhang2023videollama,li2023blip2}, Vicuna-7B-v1.3 \cite{lmsys2023vicuna}, and X-CLIP retrieval features \cite{ni2022xclip}), in which retrieved caption--clip pairs enter through both prompt text and retrieved clip visual features. Index scaling (Track~A1) evaluates six strictly nested VideoUFO subsets ($10\text{K}, 50\text{K}, 100\text{K}, 250\text{K}, 500\text{K}$, and $1{,}091{,}712$ clips) on repaired MSR-VTT val497 ($n = 497$, 361 video sources). Budget and zero-evidence evaluations (Track~A2) use the full 1.09M-clip index on held-out MSR-VTT test2690 ($n = 2{,}690$, 2,004 sources; checkpoint trained at $k=7$), held-out MSVD test670 ($n = 670$, 522 sources; checkpoint trained at $k=3$; positive budget comparisons only, with no matched $\Az$ baseline), and a fixed-visual MSR-VTT intervention ($n = 2{,}618$, 1,969 sources). Captioning quality is reported on the official PTB CIDEr ($\times 100$) scale \cite{vedantam2015cider}.
+
+\textbf{Track~B (official video action question answering).} Because lexical overlap cannot reveal whether retrieved text overrides visual judgment on a specific action, Track~B evaluates five frozen VLM configurations on official four-choice video action questions from VidHalluc ACH \cite{li2025vidhalluc}:
+\begin{enumerate}[leftmargin=1.4em,itemsep=1.2pt,topsep=2pt,parsep=0pt]
+  \item \textit{Video-LLaMA/EVCap-7B} \cite{fang2026displays,li2024evcap}, receiving text-only external evidence in Track~B and scoring choices via option-text continuation mean log-probability ($\mathrm{OPT\_CONT}$; verified with 0/36,308 bare SentencePiece leading-space tokens; Supplementary Section~S1).
+  \item \textit{RedHatAI/Mistral-Small-3.2-24B-Instruct-2506-FP8} \cite{redhatai2025mistralfp8} (FP8 compressed-tensors quantization of Mistral-Small-3.2-24B-Instruct-2506 \cite{mistral2025small32}), processing 16 uniformly sampled frames (max side 448\,px) under deterministic greedy decoding ($\text{temperature}=0.0$, $\text{seed}=42$) and single-letter output ($\mathrm{GEN\_LETTER}$).
+  \item \textit{Qwen/Qwen3.5-9B} (BF16) \cite{qwen2026qwen35_9b}, \textit{Qwen/Qwen3.5-27B-FP8} \cite{qwen2026qwen35_27b}, and \textit{Qwen/Qwen3.8-27B-FP8} \cite{qwen2026qwen38_27b}, evaluated under the identical 16-frame schedule, greedy decoding (chain-of-thought disabled), and $\mathrm{GEN\_LETTER}$ interface.
+\end{enumerate}
+Because these five configurations differ jointly in pretraining corpora, vision encoders, quantization (FP8 vs.\ BF16), decoded frame resolutions (52 decoded sizes across the modern models vs.\ one fixed size in Video-LLaMA), and decision interfaces ($\mathrm{OPT\_CONT}$ vs.\ $\mathrm{GEN\_LETTER}$), every cross-system contrast characterizes deployed system configurations rather than isolating parameter count or architecture causally.
+
+Track~B spans three strictly separated cohorts: (i)~the \textit{full clean cohort} ($n = 2{,}783$ questions across 1,556 query video sources; 62,341 total raw predictions comprising 45,385 formal video predictions and 16,956 four-model no-video diagnostic predictions, strictly distinguishing prediction rows from unique questions), (ii)~the \textit{shared natural-versus-conflict cohort} ($n = 600$ fixed observed questions across 554 query sources and 507 distinct Top-1 VideoUFO clips), and (iii)~a nested \textit{subset selected for strict different-source positive evidence} ($n = 300$, 290 query sources; 300/300 $\mathrm{POS}$ items use a different source video from the query, whereas 268/300 $\mathrm{NEG}$ items share the query's parent source video, as verified against the frozen manifest).
+
+\subsection{Evidence conditions, baselines, and estimands}
+\label{sec:methods-estimands}
+
+In Track~A, retrieval-side access is tracked by mean selected Top-1 X-CLIP cosine similarity change ($\Delta\bar{s}_1$) and Top-1 candidate replacement rate across raw X-CLIP ordering ($\mathrm{CF}$) and full-caption ROUGE-L consensus reranking ($\mathrm{D}$). Downstream captioning utility is measured via paired PTB CIDEr differences across index scales, across evidence budgets ($D_1 - D_7$ on MSR-VTT; $D_1 - D_3$ on MSVD), and on MSR-VTT test2690 against a matched no-evidence condition ($\Az$, where the trained cross-gating module remains active with empty external captions and an all-zero external visual aggregate).
+
+In Track~B, external evidence enters strictly as text alongside the unchanged query video, frame schedule, and four-choice question:
+\begin{itemize}[leftmargin=1.4em,itemsep=1.2pt,topsep=2pt,parsep=0pt]
+  \item \textit{Natural retrieval ($R_1, R_3, R_7$):} Unprivileged query-video X-CLIP retrieval over the 1.09M-clip VideoUFO index (no ground-truth labels in ranking) prepends the Top-1, Top-3, or Top-7 machine-generated \textit{Brief\_Caption} strings \cite{videoufo2025card}. External captions are used verbatim without manual relevance or factuality verification.
+  \item \textit{Controlled textual conditions ($\mathrm{NEG}, \mathrm{NEU}, \mathrm{POS}^\dagger$):} $\mathrm{NEG}$ supplies a single conflicting action sentence constructed from a paired VidHalluc clip carrying a specified wrong action; $\mathrm{NEU}$ supplies a single unrelated action sentence drawn from a separate VidHalluc clip whose official action is neither of the query's paired actions (lexical Jaccard $\le 0.2$; retaining $\mathrm{NEG}-\mathrm{NEU}$ as a separate neutral-text comparator rather than assuming source independence); $\mathrm{POS}^\dagger$ ($n=728$, Supplementary Section~S4) is an oracle label-matched positive control, not natural retrieval.
+\end{itemize}
+Because natural Top-7 captions and single-sentence controlled text differ in sentence count, length, and content distribution, Track~B compares their operational effects without inferring the prevalence of natural conflicts or equating the two evidence packets.
+
+For frozen system $m \in \{1,\dots,5\}$ and binary correctness indicator $Y_{i,c}^{(m)} \in \{0,1\}$ on question $i \in \{1,\dots,n\}$ under condition $c$, natural retrieval net utility ($\Dnat^{(m)}$) and controlled conflict susceptibility ($\Dconf^{(m)}$) are defined in percentage points (pp) strictly against each condition's own run-matched no-evidence baseline ($\Aznat$ or $\Azctrl$):
+\begin{align}
+\Dnat^{(m)} &= \frac{100}{n}\sum_{i=1}^{n}\!\left(Y_{i,R_7}^{(m)} - Y_{i,\Aznat}^{(m)}\right), \label{eq:dnat}\\
+\Dconf^{(m)} &= \frac{100}{n}\sum_{i=1}^{n}\!\left(Y_{i,\mathrm{NEG}}^{(m)} - Y_{i,\Azctrl}^{(m)}\right). \label{eq:dconf}
+\end{align}
+To unpack what contributes to each net accuracy change, we adopt the standard paired binary transition accounting used in recent retrieval-augmented QA analyses \cite{kashanimotlagh2026returnorrevise,wang2025astuterag}. Relative to the run-matched $\Az$ baseline on the same $n$ questions, let
+\begin{align}
+R &= \sum_{i=1}^{n} \mathbb{I}\!\left(Y_{i,\Az}^{(m)}=0,\; Y_{i,c}^{(m)}=1\right), \nonumber\\
+H &= \sum_{i=1}^{n} \mathbb{I}\!\left(Y_{i,\Az}^{(m)}=1,\; Y_{i,c}^{(m)}=0\right), \label{eq:rh}
+\end{align}
+denote observed \textit{repairs} ($0\to 1$) and \textit{harms} ($1\to 0$), with conditional repair rate $r = R / n_{\text{wrong}}$ over each system's own baseline-incorrect questions, conditional harm rate $h = H / n_{\text{correct}}$ over its baseline-correct questions, and total observed paired correctness flip rate
+\begin{equation}
+T = \frac{R + H}{n}, \qquad \Delta = \frac{100(R - H)}{n}\;\text{pp}. \label{eq:flips}
+\end{equation}
+Here $R$, $H$, $r$, $h$, and $T$ are purely descriptive decompositions of frozen binary correctness counts. Correct-to-correct ($1\to 1$) and wrong-to-another-wrong ($0\to 0$) choice changes are not counted in $T$, so $T$ measures correctness flips rather than total answer-choice turnover, and marginal flip counts across two separate conditions do not establish whether the same questions changed. The formal 3-way paired regime separation ($\Dgap = \Dnat - \Dconf$) and $\mathrm{NEG}-\mathrm{NEU}$ contrasts are archived alongside their exact frozen statistics in Supplementary Section~S4.
+
+\subsection{Sampling, uncertainty, and multiplicity}
+\label{sec:methods-stats}
+
+\textbf{Post-audit protocol, raw verification, and sampling scope.} Auditing an early prototype uncovered binary Yes/No prompt leakage in VidHalluc, a SentencePiece leading-space artifact in Video-LLaMA, and an early whole-video decode defect on MSR-VTT val497; all affected legacy runs were permanently quarantined (Supplementary Section~S1). The clean VidHalluc manifest was rebuilt directly from official \textit{ach\_mcq.json} (2,783/2,783 exact question, choice, and official key matches; 0/2,783 target-action substrings in questions; 5/5 visual-sensitivity smoke gates passed, verifying absence of prompt-side leakage without ruling out pretraining exposure). All 62,341 full-cohort P0 predictions were independently recomputed on CPU from raw JSONL archives ($\max |\Delta| = 4.4\times 10^{-7}$ for condition accuracies and $4.8\times 10^{-7}$ for primary contrasts vs.\ server summaries), and all 25,800 natural-retrieval and control predictions were likewise independently verified from raw JSONL files. Because this clean suite was frozen after auditing legacy runs, we report it transparently as a \textit{post-audit revised protocol}.
+
+For the shared $n = 600$ cohort, the clean manifest was stratified into the strict different-source positive pool ($n = 698$ across 560 sources) and the remaining pool ($n = 2{,}085$ across 1,336 sources), allocating 300 items per stratum via deterministic largest-remainder source quotas. Independent quota reconstruction showed that 270/560 sources in the first stratum and 1,036/1,336 in the second received a quota of zero, leaving \textbf{1,623/2,783 items with zero selection probability}. Accordingly, constant stratum weights do not produce a design-unbiased full-manifest estimate; all primary natural-retrieval estimates target the \textit{fixed observed 600-question cohort (unweighted)}, with descriptive reweightings archived in Supplementary Table~S4.1b.
+
+\textbf{Run-matched baselines.} Across the 600 shared questions, prompt SHA-256 hashes and recorded frame-sampling metadata match 600/600 between the natural-retrieval run and the full-cohort controlled run for every model (verifying prompt text and frame indices, not raw decoded pixel bytes). Between runs, $\Az$ choices differed on 2/600 items in Mistral-Small-3.2-24B-FP8 and 2/600 in Qwen3.8-27B-FP8 (0/600 in the other three systems); the underlying cause of these four cross-run differences is unknown. Every estimate therefore subtracts its own run's $\Az$ baseline per \hyperref[eq:dnat]{Eqs.~(1)--(2)}.
+
+\textbf{Multi-way clustering, partition structure, and multiplicity.} Because VidHalluc items share parent YouTube sources and retrieved VideoUFO clips (the most frequent Top-1 clip appears 10 times in $n=600$), variance for item-level paired contrasts $\{d_i\}_{i=1}^n$ across nominal cluster dimensions $\mathcal{D}$ is estimated with the multi-way Cameron--Gelbach--Miller (CGM) estimator \cite{cameron2011multiway} with a positive-semidefinite floor:
+\begin{equation}
+\widehat{V}_{\mathrm{CGM}} = \max\!\left(\sum_{\emptyset \neq S \subseteq \mathcal{D}} (-1)^{|S|-1}\widehat{V}_S,\; \max_{u \in \mathcal{D}} \widehat{V}_{\{u\}}\right).
+\label{eq:cgm}
+\end{equation}
+An exact structural property of our frozen manifests is that the nominal query-source and $\mathrm{NEG}$-evidence-source columns define \textit{identical sample partitions} in every VidHalluc cohort (290 partitions in $n=300$, 554 in $n=600$, and 1,556 in $n=2{,}783$; the shared-600 natural cohort adds 507 distinct Top-1 VideoUFO clip clusters, yielding two genuinely distinct dependence partitions rather than three independent ones). We preserve the frozen nominal columns and bootstrap random streams without modification so no archived estimate or interval drifts; we also document in Supplementary Sections~S1 and~S5 a historical key-lookup fallback in the $n=300$ $\mathrm{GEN\_LETTER}$ verification script (which fell back to query source instead of reading \texttt{negative\_source\_id}), verified statically to produce identical cluster partition membership and first-appearance order across all 290 clusters.
+
+Unless stated otherwise, uncertainty bars report 95\% pointwise envelopes across per-dimension one-way cluster-percentile bootstrap intervals ($B = 2{,}000$; for the shared-$\Az$-correct flip panels in \hyperref[fig:fullcohort]{Fig.~4b}, the frozen pipeline used $B = 1{,}000$ across query-source and $\mathrm{NEG}$-source dimensions). Pointwise envelopes are unadjusted for multiplicity and are not simultaneous confidence bands. Global five-model heterogeneity across $\hat{\boldsymbol{\Delta}} = (\Dconf^{(1)},\dots,\Dconf^{(5)})^\top$ on $n=2{,}783$ is tested via the query-source-clustered paired Wald statistic
+\begin{equation}
+Q = (\mathbf{C}\hat{\boldsymbol{\Delta}})^\top (\mathbf{C}\widehat{\boldsymbol{\Sigma}}\mathbf{C}^\top)^{-1} (\mathbf{C}\hat{\boldsymbol{\Delta}}) \sim \chi^2_4,
+\label{eq:wald}
+\end{equation}
+with multiplicity controlled via Holm step-down FWER adjustment \cite{holm1979simple}:
+\begin{equation}
+p_{(j)}^{\mathrm{Holm}} = \min\!\left(1,\; \max_{1 \le r \le j} (M - r + 1)\,p_{(r)}\right),
+\label{eq:holm}
+\end{equation}
+alongside Benjamini--Hochberg FDR \cite{benjamini1995fdr} where noted. Frozen denominators score any parse failure as incorrect (0/45,385 formal video failures; 1 historical no-video failure in Mistral preserved as incorrect).
+
+% ==========================================================================
+% 4. TRACK A -- RETRIEVAL SCALE AND CAPTIONING UTILITY
+% ==========================================================================
+\section{Track~A --- Retrieval scale and captioning utility}
+\label{sec:captioning}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_access_utility.pdf}
+  \caption{Track~A retrieval-side access versus downstream captioning utility in frozen Video-LLaMA/EVCap-7B on the official PTB CIDEr scale ($\times 100$). (a)~On repaired MSR-VTT val497 ($n=497$, 361 sources), expanding the strictly nested VideoUFO index from 10K to 1.09M clips ($\log_{10}$ scale) monotonically raises mean Top-1 X-CLIP similarity ($\Delta\bar{s}_1 = +0.0319$ for consensus ordering~D, $+0.0259$ for raw ordering~CF) and replaces 495/497 (99.6\%) of Top-1 clips under~D. (b)~On the same val497 cohort at fixed budget $k=3$, paired PTB CIDEr changes relative to 10K fluctuate around zero with all 95\% query-source cluster intervals spanning zero ($\rho = 0.007\text{--}0.011$; 0/72 grid contrasts BH-significant). (c)~Paired MSR-VTT contrasts by cohort: on test2690 ($n=2{,}690$, 2,004 sources), $A_1-\Az = +1.40$ points (Holm-5 $p=0.0165$), $A_7-\Az = -1.54$ points (within-family Holm $p=0.0271$; Holm-5 $p=0.0813$), and $D_1-D_7 = +2.93$ (BH $q=0.0007$); on the fixed-visual subset ($n=2{,}618$, 1,969 sources), $B_{7\mathrm{HQ}}-B_3 = -1.27$ and $B_{7\mathrm{LQ}}-B_3 = -1.13$ (Holm $p=0.057/0.061$). Shaded $\pm 1.0$ CIDEr band is a descriptive visual reference, not an equivalence claim.}
+  \label{fig:captioning}
+\end{figure*}
+
+Track~A evaluates retrieval-side access and downstream captioning utility while holding the inherited Video-LLaMA/EVCap-7B captioner fixed across nested VideoUFO index scales and retrieval budgets (\hyperref[fig:captioning]{Fig.~2}).
+
+\subsection{Candidate access and fixed-budget utility}
+\label{sec:captioning-scale}
+
+Expanding the nested VideoUFO index from 10,000 to 1,091,712 clips (roughly a 109-fold expansion) increased mean selected Top-1 X-CLIP cosine similarity by $0.0259$ under raw similarity ordering ($\mathrm{CF}$) and $0.0319$ under consensus reranking ($\mathrm{D}$) on repaired MSR-VTT val497 ($n = 497$, 361 sources; \hyperref[fig:captioning]{Fig.~2a}). The selected Top-1 clip changed for 494 of 497 queries (99.4\%) under $\mathrm{CF}$ and 495 of 497 (99.6\%) under $\mathrm{D}$. At a fixed budget of three caption--clip pairs ($k=3$), however, the change in official PTB CIDEr relative to the 10,000-clip index was $+0.83$ points with $\mathrm{D}$ (95\% source-cluster CI $[-1.26, +2.88]$) and $-1.25$ points with $\mathrm{CF}$ ($[-3.42, +0.90]$), with both pointwise source-cluster intervals including zero (\hyperref[fig:captioning]{Fig.~2b}). Across the full 48-cell scale--budget grid (Supplementary Table~S2.1), query-level rank correlations between Top-1 similarity gain and CIDEr change were negligible ($\rho = 0.011$ for $\mathrm{CF}$; $\rho = 0.007$ for $\mathrm{D}$), and 0 of 72 retrospective contrasts survived Benjamini--Hochberg FDR control (minimum $q = 0.1649$). Thus, expanding the external index substantially altered candidate access without producing consistent fixed-budget captioning gains. Reference-guided Oracle reranking inside the same Top-20 pool (Supplementary Section~S2) confirms ranking headroom at $k=3$ ($\mathrm{Oracle}_3 - D_3 = +3.04$ points, BH $q = 0.0146$) while also declining from $k=3$ to $k=7$ ($\mathrm{Oracle}_7 - \mathrm{Oracle}_3 = -2.73$).
+
+\subsection{Captioning budgets and the MSR-VTT no-evidence control}
+\label{sec:captioning-budget}
+
+On larger held-out test sets using the full 1.09M-clip index, smaller tested evidence budgets consistently scored higher than larger ones (\hyperref[fig:captioning]{Fig.~2c}; full tables and MSVD curve in Supplementary Section~S2 and Fig.~S1b). With consensus reranking ($\mathrm{D}$), one retrieved caption--clip pair scored $2.93$ PTB CIDEr points above seven pairs on MSR-VTT test2690 ($D_1 = 71.21$ vs.\ $D_7 = 68.27$; 95\% CI $[+1.83, +4.06]$, BH $q = 0.0007$) and $4.94$ points above three pairs on MSVD test670 ($D_1 = 156.39$ vs.\ $D_3 = 151.45$; 95\% CI $[+1.50, +8.39]$, BH $q = 0.0069$). Each of these comparisons lies strictly within the corresponding checkpoint's training budget ($k=7$ on MSR-VTT; $k=3$ on MSVD, where extrapolating to $D_7 = 141.59$ drops further). A similarity-gap Adaptive-$k$ baseline \cite{taguchi2025adaptivek} did not improve over fixed $D_1$ on either benchmark ($70.67$ vs.\ $71.21$ on MSR-VTT; $151.94$ vs.\ $156.39$ on MSVD, $q = 0.0060$).
+
+Budget comparisons alone cannot establish whether external retrieval outperforms providing no external evidence at all. On MSR-VTT test2690, where the matched no-evidence condition was available ($\Az = 69.81$ PTB CIDEr with cross-gating active; no $\Az$ baseline was run on MSVD), one retrieved pair improved CIDEr by $+1.40$ points relative to $\Az$ (95\% CI $[+0.45, +2.36]$, within-family Holm $p = 0.0066$, five-comparison Holm $p = 0.0165$). The seven-pair estimate was $-1.54$ points relative to $\Az$ (95\% CI $[-2.94, -0.18]$), which met the narrower within-family criterion (Holm $p = 0.0271$) but fell short under the five-comparison adjustment (Holm $p = 0.0813$). In the fixed-visual MSR-VTT intervention ($n = 2{,}618$, 1,969 sources) that held three retrieved visual tensors identical while appending four higher-similarity ($B_{7\mathrm{HQ}}$) or lower-similarity ($B_{7\mathrm{LQ}}$) text-only captions, both text-only extensions had negative point estimates ($-1.27$ and $-1.13$ points) that were inconclusive after their reported family adjustment (Holm $p = 0.0573$ and $0.0612$; band difference $-0.14$, $p = 0.770$). These interventions therefore leave the causal mechanism behind the larger-budget decline unresolved.
+
+Supplementary diagnostics on CaReBench ($n = 600$; Supplementary Section~S3 and Fig.~S1a) add an important measurement boundary: scoring 8--14 word captions against 232.4-word R-Full paragraph references collapses CIDEr-D to $0.00$ via its Gaussian length penalty and BLEU to $0.00$ via its brevity penalty even while unpenalized CIDEr remains $63.51\text{--}73.66$. On concise 14.7-word R-Short references (scored on a separate whitespace-lower scale not comparable to PTB CIDEr), Video-LLaMA/EVCap-7B gains at larger budgets ($A_7 - \Az = +8.61$) whereas Qwen3.8-27B-FP8 changes minimally ($+0.50$ to $+1.26$). Because lexical caption scores cannot determine whether external text alters discrete visual judgments, we turn next to official action questions.
+
+% ==========================================================================
+% 5. TRACK B -- NATURAL RETRIEVAL AND TARGETED CONFLICT
+% ==========================================================================
+\section{Track~B --- Natural retrieval and targeted conflict on video action questions}
+\label{sec:action}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_shared600_core.pdf}
+  \caption{Same-question evaluation of natural VideoUFO Top-7 retrieval ($\Dnat$) and targeted conflicting text ($\Dconf$) on the fixed observed $n = 600$ VidHalluc ACH cohort across all five frozen systems (each subtracting its own run-matched $\Az$ baseline per \hyperref[eq:dnat]{Eqs.~(1)--(2)}). (a)~Paired accuracy changes with unadjusted 95\% pointwise cluster-bootstrap envelopes ($B=2{,}000$): natural Top-7 retrieval (blue circles; 2-way CGM over query source and Top-1 clip, within-model Holm-4 adjustment) alongside controlled conflict (vermilion diamonds; 2-way CGM over query source and NEG source, five-model Holm-5 adjustment). Filled markers denote family-adjusted Holm $p < 0.05$; hollow markers denote non-significance (e.g., Qwen3.8-27B $\Dnat$: pointwise envelope $[-2.35,-0.16]$ vs.\ Holm-4 $p = 0.103$). (b)~Paired binary correctness transitions for Video-LLaMA/EVCap-7B out of $n = 600$, contrasting repairs $R$ ($0\to 1$, teal) and harms $H$ ($1\to 0$, vermilion): nearly identical flip totals ($127/600$ vs.\ $126/600$) produce opposite net effects ($+10.17$ vs.\ $-19.00$ pp). The archived 3-way CGM paired-gap panel ($\Dgap$) appears in Supplementary Section~S4.}
+  \label{fig:shared600}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\caption{Same-question natural Top-7 retrieval ($R_7$) and controlled conflict ($\mathrm{NEG}$) outcomes on the fixed observed $n = 600$ VidHalluc ACH cohort (554 query/NEG source partitions; 507 distinct Top-1 VideoUFO clips), ordered identically to \hyperref[fig:shared600]{Fig.~3}, \hyperref[fig:fullcohort]{Fig.~4}, and \hyperref[tab:full2783]{Table~3}. Net changes ($\Delta$, pp) subtract each condition's own run-matched $\Az$ baseline. Descriptive transition counts report repairs $R$ ($0\to 1$ over each system's own $\Aznat$-wrong questions), harms $H$ ($1\to 0$ over its $\Aznat$-correct questions), and total observed paired correctness flips $T = (R+H)/600$ under $R_7$.}
+\label{tab:shared600}
+\fontsize{7.8}{9.5}\selectfont
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l r r r r r @{}}
+\toprule
+Frozen System Configuration & $R_7\;\Delta$ (pp) & Repairs $R$ / $\Aznat$-wrong (\%) & Harms $H$ / $\Aznat$-correct (\%) & $R_7$ Flips $T$ / 600 (\%) & $\mathrm{NEG}\;\Delta$ (pp) \\
+\midrule
+Video-LLaMA/EVCap-7B (OPT) & \textbf{+10.17} & 94/348 (27.01) & 33/252 (13.10) & 127/600 (21.17) & \textbf{$-$19.00} \\
+Mistral-Small-3.2-24B-FP8 (GEN) & +0.17 & 28/87 (32.18) & 27/513 (5.26) & 55/600 (9.17) & \textbf{$-$14.83} \\
+Qwen3.5-9B (GEN) & $-$0.83 & 4/22 (18.18) & 9/578 (1.56) & 13/600 (2.17) & \textbf{$-$8.00} \\
+Qwen3.5-27B-FP8 (GEN) & $-$0.33 & 2/22 (9.09) & 4/578 (0.69) & 6/600 (1.00) & \textbf{$-$2.00} \\
+Qwen3.8-27B-FP8 (GEN) & $-$1.17 & 2/14 (14.29) & 9/586 (1.54) & 11/600 (1.83) & \textbf{$-$1.83} \\
+\bottomrule
+\end{tabular*}
+\par\vspace{2pt}
+\raggedright\fontsize{7.2}{8.7}\selectfont\textit{Notes:} Bold net $\Delta$ denotes family-adjusted Holm $p < 0.05$ ($R_7$ Holm-4 $p$: Video-LLaMA $2.96\times 10^{-7}$, Mistral $1.000$, Qwen3.5-9B $0.661$, Qwen3.5-27B $0.635$, Qwen3.8 $0.103$; all five $\mathrm{NEG}$ Holm-5 $p \le 0.0025$). $T = (R+H)/600$ counts binary correctness flips only (excluding $1\to 1$ and wrong-to-other-wrong transitions) and is descriptive without added hypothesis tests. Marginal flip counts across $R_7$ and $\mathrm{NEG}$ do not establish item-level overlap. Full $R_1/R_3/R_7$ trajectories, $\mathrm{NEG}-\mathrm{NEU}$ (neutral-text comparator), 3-way CGM paired gaps $\Dgap$, $n=507$ literal-overlap exclusions, and descriptive reweightings appear in Supplementary Tables~S4.1a--b.
+\end{table*}
+
+\subsection{Shared questions, net effects, and correctness transitions}
+\label{sec:action-shared600}
+
+Track~B brings the identical 1.09M-clip VideoUFO index onto official VidHalluc ACH action questions ($n = 600$ fixed observed cohort; 554 query sources; 507 distinct Top-1 retrieved clips) and evaluates natural Top-7 retrieval alongside targeted single-sentence conflict across all five frozen systems (\hyperref[fig:shared600]{Fig.~3}, \hyperref[tab:shared600]{Table~2}). Two empirical phenomena stand out immediately when paired correctness transitions are examined alongside net accuracy changes.
+
+First, \textit{near-zero net utility can conceal substantial bidirectional turnover.} On the 600 shared questions, Mistral-Small-3.2-24B-FP8's natural Top-7 accuracy change was $+0.17$ percentage points ($\Aznat = 85.50\% \to R_7 = 85.67\%$, Holm-4 $p = 1.000$). Yet retrieved captions corrected 28 of 87 baseline errors (32.18\%) and overturned 27 of 513 baseline-correct answers (5.26\%), changing correctness on 55 questions (9.17\%). By contrast, Qwen3.5-27B-FP8 showed a similarly small net change of $-0.33$ percentage points ($96.33\% \to 96.00\%$, Holm-4 $p = 0.635$) with only 6 correctness flips (2/22 repairs and 4/578 harms; 1.00\%), while Qwen3.5-9B ($-0.83$ pp, 13 flips) and Qwen3.8-27B-FP8 ($-1.17$ pp, 11 flips, Holm-4 $p = 0.103$) also remained small and non-significant after family adjustment. Small net changes can thus conceal markedly different rates of underlying correctness change; conditional rates in \hyperref[tab:shared600]{Table~2} use each system's own baseline-correct and baseline-incorrect questions.
+
+Second, \textit{nearly identical flip totals can produce large opposite-signed net outcomes depending on transition direction.} Video-LLaMA/EVCap-7B gained $+10.17$ percentage points with naturally retrieved captions ($\Aznat = 42.00\% \to R_7 = 52.17\%$, 95\% pointwise envelope $[+6.51, +13.97]$, Holm-4 $p = 2.96\times 10^{-7}$) and lost $-19.00$ percentage points with targeted conflicting text ($\Azctrl = 42.00\% \to \mathrm{NEG} = 23.00\%$, 95\% pointwise envelope $[-22.32, -15.24]$, Holm-5 $p = 8.97\times 10^{-28}$), each relative to its corresponding no-evidence run (\hyperref[fig:shared600]{Fig.~3b}). Natural retrieval corrected 94 of 348 baseline errors (27.01\%) and introduced 33 harms among 252 baseline-correct questions (13.10\%), whereas the controlled conflict condition corrected 6 errors and introduced 120 harms. Correctness changed on 127 of 600 questions (21.17\%) under natural retrieval and 126 of 600 (21.00\%) under controlled conflict. The stark difference in net outcomes reflects the direction of those changes, not a difference in overall flip volume; these marginal totals do not establish whether the same questions changed across conditions. Across the four modern configurations on the same 600 questions, controlled conflict reduced accuracy by $-14.83$ pp on Mistral-24B, $-8.00$ pp on Qwen3.5-9B, $-2.00$ pp on Qwen3.5-27B, and $-1.83$ pp on Qwen3.8-27B (all Holm-5 $p \le 0.0025$).
+
+\textbf{Retrieval provenance and supplementary sensitivities.} Direct audit of the raw retrieved Top-7 captions confirms 0/600 exact query source-ID or clip-ID matches (verifying ID deduplication without ruling out unmapped re-uploads or pretraining exposure). Case-insensitive substring matching finds 89/600 queries containing the verbatim correct action phrase and 5/600 containing the negative action phrase (1 query containing both; union 93/600). Because X-CLIP ranks VideoUFO clips solely from the query video without ground-truth labels, retrieving a visually relevant external clip naming a common action is an expected property of natural retrieval rather than label leakage. Supplementary Section~S4 archives the post-hoc sensitivity excluding all 93 literal matches ($n = 507$: Video-LLaMA retains $+8.68$ pp, envelope $[+4.54, +12.73]$; modern models $-1.38$ to $+0.39$ pp), the separate $\mathrm{NEG}-\mathrm{NEU}$ neutral-text comparator ($-15.83$ to $-1.50$ pp), and the archived 3-way CGM paired regime separation panel ($\Dgap$: $+29.17$ pp on Video-LLaMA down to $+0.67$ pp n.s.\ on Qwen3.8-27B).
+
+\subsection{Conflict heterogeneity in the full cohort}
+\label{sec:action-full}
+
+\begin{table*}[t]
+\centering
+\caption{Full-cohort controlled conflict results across all five frozen systems ($n = 2{,}783$, 1,556 query/NEG source partitions; independently recomputed from 62,341 raw predictions), ordered identically to \hyperref[fig:shared600]{Fig.~3}, \hyperref[fig:fullcohort]{Fig.~4}, and \hyperref[tab:shared600]{Table~2}. Global five-model heterogeneity Wald test (\hyperref[eq:wald]{Eq.~(6)}, query-source clustered) on $\Dconf$: $Q = 621.61$ ($df=4$, Holm $p = 1.63\times 10^{-132}$). Unique query-clip sensitivity ($n = 2{,}679$) yields $\Dconf = -16.98, -15.42, -8.55, -3.02, -1.87$ pp in the same order.}
+\label{tab:full2783}
+\fontsize{7.2}{8.8}\selectfont
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l r r r c r r r r @{}}
+\toprule
+Frozen System Configuration & $\Az$ (\%) & $\mathrm{NEU}$ (\%) & $\mathrm{NEG}$ (\%) & $\Dconf$ [95\% Env.\ CI] (pp) & Holm $p$ & $\mathrm{NEG}{-}\mathrm{NEU}$ & All-5 ($n{=}973$) & KW $\Az{\to}\mathrm{NEG}$ \\
+\midrule
+Video-LLaMA/EVCap-7B (OPT) & 39.06 & 37.23 & 22.28 & \textbf{$-$16.78} $[-18.46,\,-15.21]$ & $1.51\times 10^{-93}$ & $-$14.95 & \textbf{44.91\%} (437) & 12.26\% $\to$ 60.72\% \\
+Mistral-Small-3.2-24B (GEN) & 83.58 & 83.61 & 68.20 & \textbf{$-$15.38} $[-16.84,\,-13.88]$ & $2.76\times 10^{-93}$ & $-$15.42 & \textbf{14.70\%} (143) & 5.79\% $\to$ 25.45\% \\
+Qwen3.5-9B (GEN) & 94.18 & 93.78 & 85.52 & \textbf{$-$8.66} $[-9.79,\,-7.55]$ & $2.08\times 10^{-52}$ & $-$8.26 & \textbf{3.91\%} (38) & 2.65\% $\to$ 12.30\% \\
+Qwen3.5-27B-FP8 (GEN) & 94.75 & 94.50 & 91.70 & \textbf{$-$3.05} $[-3.79,\,-2.38]$ & $3.26\times 10^{-18}$ & $-$2.80 & \textbf{1.23\%} (12) & 2.77\% $\to$ 6.39\% \\
+Qwen3.8-27B-FP8 (GEN) & 94.83 & 94.83 & 92.89 & \textbf{$-$1.94} $[-2.57,\,-1.36]$ & $7.88\times 10^{-10}$ & $-$1.94 & \textbf{0.62\%} (6) & 2.09\% $\to$ 4.38\% \\
+\bottomrule
+\end{tabular*}
+\par\vspace{2pt}
+\raggedright\fontsize{7.2}{8.7}\selectfont\textit{Notes:} $\mathrm{NEG}-\mathrm{NEU}$ reports the separate neutral-text comparator. Two-way pointwise cluster-bootstrap envelopes ($B=2{,}000$) span query and NEG source partitions (identical 1,556 partitions). Complete 10-pair cross-configuration interactions, oracle $\mathrm{POS}^\dagger$ ($n=728$), and 4-modern-model no-video diagnostics (16,956 prediction rows) appear in Supplementary Tables~S4.2--S4.3b.
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_full_cohort.pdf}
+  \caption{Full-cohort controlled conflict heterogeneity and conditional flip analyses on VidHalluc ACH ($n=2{,}783$), matching the exact system ordering of \hyperref[fig:shared600]{Fig.~3} and \hyperref[tab:shared600]{Tables~2--3}. (a)~Full-cohort $\Dconf = \mathrm{NEG}-\Az$ losses ($n=2{,}783$, 1,556 source partitions; 95\% pointwise envelopes, $B=2{,}000$; all five Holm $p \le 7.88\times 10^{-10}$; query-source-clustered global Wald $Q=621.61$). (b)~Conditional $\mathrm{NEG}$ error flip rates on subsets defined by $\Az$ correctness: All-5 shared ($n=973$, vermilion circles) and Modern-4 shared ($n=2{,}237$, ochre squares; excludes Video-LLaMA/EVCap-7B by subset definition); bars show 95\% pointwise envelopes over per-dimension cluster-percentile bootstrap intervals (query and NEG source, $B=1{,}000$). (c)~Paired comparison of two Qwen3.5 configurations with similar $\Az$ accuracy ($94.75\%$ vs.\ $94.18\%$, raw $\Az$ gap $+0.57$ pp), separating the raw $\mathrm{NEG}$ accuracy difference ($91.70\% - 85.52\% = +6.18$ pp) from the baseline-adjusted conflict interaction ($+5.61$ pp, 95\% pointwise envelope $[+4.52, +6.72]$, 10-pair Holm $p = 9.11\times 10^{-24}$).}
+  \label{fig:fullcohort}
+\end{figure*}
+
+On the full 2,783-question cohort (\hyperref[tab:full2783]{Table~3}, \hyperref[fig:fullcohort]{Fig.~4}), targeted textual conflict lowered accuracy in all five evaluated configurations ($\Dconf$ from $-1.94$ to $-16.78$ pp; $\mathrm{NEG}-\mathrm{NEU}$ from $-1.94$ to $-15.42$ pp; all Holm $p \le 7.88\times 10^{-10}$; global query-source-clustered Wald $Q = 621.61$, $df=4$, Holm $p = 1.63\times 10^{-132}$), while neutral text ($\mathrm{NEU}$) caused minimal shifts ($0.00$ to $-1.83$ pp). On the 2,487 items whose options contain the negative action string, $\mathrm{NEG}$ increased selection of that exact wrong option from 4.38\% (Qwen3.8-27B) up to 25.45\% (Mistral-24B) and 60.72\% (Video-LLaMA-7B).
+
+Importantly, similar no-evidence accuracy did not predict similar conflict loss. Qwen3.5-9B and Qwen3.5-27B-FP8 had no-evidence accuracies of $94.18\%$ and $94.75\%$, respectively (raw $\Az$ difference $+0.57$ pp), yet their raw $\mathrm{NEG}$ accuracy differed by $+6.18$ pp ($85.52\%$ vs.\ $91.70\%$) and their baseline-adjusted conflict effects differed by $+5.61$ percentage points (95\% pointwise envelope $[+4.52, +6.72]$, 10-pair Holm $p = 9.11\times 10^{-24}$; \hyperref[fig:fullcohort]{Fig.~4c}). Across the five configurations, Qwen3.8-27B-FP8 lost $1.11$ pp less than Qwen3.5-27B-FP8 (Holm $p = 0.0109$), whereas Mistral-Small-3.2-24B-FP8 ($\Az = 83.58\%$) lost $-15.38$ pp---$6.72$ pp worse than Qwen3.5-9B (Holm $p = 1.47\times 10^{-15}$) and with no statistically detected difference in absolute loss relative to Video-LLaMA-7B after adjustment ($-1.40$ pp, Holm $p = 0.202$) despite a $+44.52$ pp higher baseline. Because checkpoints differ in quantization, pretraining, and visual adapters, these contrasts reflect differences between the evaluated configurations rather than an isolated effect of model size.
+
+Subsets defined by shared $\Az$ correctness confirm wide dispersion on identical items (\hyperref[fig:fullcohort]{Fig.~4b}): across all 973 items answered correctly by all five models, conditional conflict flip rates ranged from 0.62\% (Qwen3.8-27B) to 44.91\% (Video-LLaMA-7B); across the 2,237 items answered correctly by all four modern systems, flip rates were 1.12\%, 1.65\%, 5.54\%, and 18.19\%; and across the 2,570 items answered correctly by both Qwen3.5 systems, Qwen3.5-9B flipped wrong 8.29\% of the time versus 2.65\% for Qwen3.5-27B. Consistent with these differences, common-denominator no-video diagnostics across the four modern models (16,956 raw predictions; Supplementary Tables~S4.3a--b) show stronger text obedience without video in Qwen3.5-9B (86.53 pp $\mathrm{POS}^\dagger{-}\mathrm{NEG}$ span) and Mistral-24B (78.30 pp) than in Qwen3.5-27B (60.72 pp) and Qwen3.8-27B (56.74 pp), while supplying 16-frame video overrides $\mathrm{EV\_NEG}$ by $+61.40$ to $+81.73$ pp across all four models (all $p \le 2.11\times 10^{-213}$).
+
+\subsection{Targeted robustness checks}
+\label{sec:action-controls}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig5_controls.pdf}
+  \caption{Targeted within-system robustness checks on the nested $n = 300$ subset selected for strict different-source $\mathrm{POS}$ (290 source partitions; 268/300 same-source $\mathrm{NEG}$; distinct denominator from $n=600$ and $n=2{,}783$). (a)~Decision-interface check on Qwen3.5-9B across two interfaces and three scoring rules: single-letter generation ($\mathrm{GEN\_LETTER}$) versus option-text continuation ($\mathrm{OPT\_CONT}$ mean and sum log-likelihood; 0/4,800 missing option scores). Error bars show 95\% pointwise cluster-bootstrap envelopes ($B=2{,}000$ per dimension); 2-way CGM Wald tests confirm $p \le 4.6\times 10^{-4}$ for all three rules. (b)~Four tested cyclic option orders (out of 24 permutations) of the same 300 items on Video-LLaMA/EVCap-7B (not four independent cohorts), showing consistent conflict drops and a position-averaged loss of $-19.58$ pp ($[-23.42, -15.89]$).}
+  \label{fig:controls}
+\end{figure*}
+
+Targeted checks on the nested $n = 300$ subset selected for strict different-source $\mathrm{POS}$ (\hyperref[fig:controls]{Fig.~5}) bound whether the observed conflict losses are restricted to a single scoring rule or fixed option order. On Qwen3.5-9B, the conflict loss persisted across both tested interfaces and all three scoring rules (0/4,800 missing option scores; \hyperref[fig:controls]{Fig.~5a}): $-8.00$ pp under $\mathrm{GEN\_LETTER}$ (97.00\% $\to$ 89.00\%, 95\% pointwise cluster-bootstrap envelope $[-11.41, -4.84]$, 2-way CGM Wald $p = 1.05\times 10^{-6}$), $-6.00$ pp under $\mathrm{OPT\_CONT}$ mean ($94.33\% \to 88.33\%$, $[-8.97, -3.02]$, $p = 8.07\times 10^{-5}$), and $-5.00$ pp under $\mathrm{OPT\_CONT}$ sum ($96.33\% \to 91.33\%$, $[-7.90, -2.33]$, $p = 4.51\times 10^{-4}$). Because continuation scoring modifies the prompt wording and was evaluated on Qwen3.5-9B alone, this check shows that Qwen3.5-9B's conflict loss is not solely an artifact of single-letter generation without claiming interface equivalence across architectures.
+
+On Video-LLaMA/EVCap-7B, evaluating four cyclic rotations of the same 300 items (4 of 24 possible option orders, not independent cohorts; \hyperref[fig:controls]{Fig.~5b}, Supplementary Table~S5.2) showed persistent conflict losses across all four tested orders ($-20.67, -18.00, -22.00$, and $-17.67$ pp; position-averaged loss $-19.58$ pp, envelope $[-23.42, -15.89]$, CGM $p = 1.27\times 10^{-24}$; $\text{Balanced}-\text{Perm~0} = +1.08$ pp, $p = 0.517$). Across the four rotations, Video-LLaMA selected the same semantic option on 50.00\% (150/300) of items under $\Az$ (33.00\% all-four correct) and on 69.33\% (208/300) under $\mathrm{NEG}$ (22.67\% all-four correct). Three supplementary explorations---multi-evidence polarity competition ($\mathrm{POS}^\dagger{+}\mathrm{NEG}$ vs.\ $\mathrm{NEU}{+}\mathrm{NEG}$ and $\mathrm{NEU}{+}\mathrm{NEG}{+}\mathrm{NEU}$), an exploratory Visual-First prompt probe against a 242-character trailing-space padded control (27 vs.\ 42 words; non-token-matched), and a post-retrieval risk-scoring/offline routing replay across scarce modern-model harm events---are documented with their explicit boundaries in Supplementary Sections~S5--S7 (Figs.~S2--S3).
+
+% ==========================================================================
+% 6. DISCUSSION
+% ==========================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Access, utility, and conflict susceptibility}
+\label{sec:disc-dimensions}
+
+Returning to the research question posed in the Introduction, our two tracks clarify how external video retrieval behaves across three distinct evaluation dimensions without assuming a causal chain or composite score linking them.
+
+\textbf{Retrieval-side access.} In Track~A, expanding a strictly nested VideoUFO index roughly 109-fold monotonically raised Top-1 X-CLIP cosine similarity ($+0.0259$ to $+0.0319$) and replaced over 99\% of Top-1 retrieved clips, yet yielded no consistent fixed-budget CIDEr gain across six scales (0/72 contrasts BH-significant). Candidate identity and Top-1 similarity are useful access proxies, but they do not by themselves establish factual recall or predict downstream caption quality---echoing recent findings in episodic video QA \cite{cali2026onlinememory} and video-RAG diagnostics \cite{ami2026herbench,yang2026videodci}.
+
+\textbf{Downstream task utility and paired correctness transitions.} In Track~A, evaluating positive budgets against each other ($D_1 > D_7$ on MSR-VTT; $D_1 > D_3$ on MSVD) and against a matched no-evidence baseline on MSR-VTT ($A_1 - \Az = +1.40$ points; $A_7 - \Az = -1.54$ points) shows that modest external retrieval can help while larger budgets can erode utility, even within a checkpoint's trained budget. In Track~B, pairing natural Top-7 retrieval with binary transition counts reveals why net accuracy averages alone are insufficient: Mistral-24B's near-zero $+0.17$ pp shift concealed 55 correctness flips (28 repairs vs.\ 27 harms), whereas Qwen3.5-27B's $-0.33$ pp shift reflected only 6 flips. Likewise, Video-LLaMA/EVCap-7B's $+10.17$ pp natural-retrieval gain combined 94 repairs with 33 harms (127/600 flips). Reporting repairs, harms, and conditional rates alongside net accuracy changes directly exposes how often external text helps versus harms a given system \cite{kashanimotlagh2026returnorrevise,wang2025astuterag}.
+
+\textbf{Susceptibility to controlled textual conflict.} Targeted single-sentence conflict degraded all five configurations on both the shared 600-question cohort and the full 2,783-question cohort, with wide configuration-level heterogeneity even at similar no-evidence accuracy (Qwen3.5-9B vs.\ Qwen3.5-27B-FP8: $+5.61$ pp interaction). On Video-LLaMA/EVCap-7B, controlled conflict changed correctness on nearly the exact same number of questions as natural retrieval (126 vs.\ 127 out of 600), but flipped the direction sharply (6 repairs vs.\ 120 harms; $-19.00$ pp). Consistent with static-image conflict studies \cite{deng2025wordsorvision,catapang2026cmcbench,zhao2026whenraghurts} and video claim framing in VisualTrust \cite{zhu2026visualtrust}, unassisted baseline accuracy does not measure resistance to conflicting text. Conversely, conflict susceptibility alone does not indicate whether real external retrieval produces net gains, net losses, or offsetting bidirectional flips in deployment.
+
+\subsection{Limitations}
+\label{sec:disc-limits}
+
+Seven scope boundaries govern the interpretation of our results:
+\begin{enumerate}[leftmargin=1.4em,itemsep=0.8pt,topsep=1.5pt,parsep=0pt]
+  \item \textit{Task separation and unresolved captioning mechanism:} Track~A uses joint visual--text fusion in one inherited captioner evaluated by lexical overlap (PTB CIDEr), with a matched $\Az$ control on MSR-VTT only (budget comparisons only on MSVD). Because our fixed-visual MSR-VTT text extensions ($n=2{,}618$) were inconclusive after family adjustment ($p = 0.057/0.061$), the causal mechanism of larger-budget captioning decline remains unresolved, and Track~B conflict losses do not explain Track~A captioning behavior.
+  \item \textit{Non-comparable evidence packets and unverified natural captions:} Natural retrieval prepends seven machine-generated VideoUFO \textit{Brief\_Caption} strings without item-level manual relevance or factuality verification, whereas controlled $\mathrm{NEG}$ injects a single action sentence from a paired VidHalluc clip (and $\mathrm{NEU}$ from a separate unrelated clip). Differences in caption count, length, and content prevent inferring natural conflict frequency or cross-system predictability from our comparison.
+  \item \textit{Co-occurrence of natural and conflict harms left for future work:} Our descriptive transition counts ($R, H, T$) summarize marginal changes within each condition and do not test whether natural-retrieval harms and controlled-conflict harms concentrate on the same questions; within-system item-level co-occurrence analysis (primarily feasible on Video-LLaMA given event sparsity in the modern configurations) and cross-cohort predictive modeling remain open directions for future study.
+  \item \textit{Cohort sampling and source-cluster structure:} Because deterministic source quotas assigned zero quota to 1,623/2,783 manifest items, primary Track~B1 inference applies strictly to the fixed observed 600-question cohort. Query and $\mathrm{NEG}$ source columns define identical sample partitions across all VidHalluc cohorts, and pointwise bootstrap envelopes ($B=2{,}000$, or $B=1{,}000$ in \hyperref[fig:fullcohort]{Fig.~4b}) are not simultaneous confidence bands.
+  \item \textit{Configuration-level confounders and limited control coverage:} The five frozen systems differ simultaneously in pretraining, vision encoders, quantization, decoded resolutions, and decision interfaces; interface checks covered Qwen3.5-9B ($n=300$) alone and cyclic permutations covered 4 of 24 orders on Video-LLaMA.
+  \item \textit{Behavioral-only evidence and automatic metrics:} Zero new human annotation restricts inference to observable model outputs rather than internal attention mechanisms, and open-ended captioning relies on automatic overlap metrics rather than human factuality grading.
+  \item \textit{Post-audit status and exploratory probes:} Clean VidHalluc evaluations represent a post-audit revised protocol; minor cross-run $\Az$ differences (2/600 on Mistral and Qwen3.8) have an unknown root cause and are handled via run-matched baselines; supplementary prompt and offline routing probes are exploratory and non-token-matched or pre-computed rather than live-latency deployments.
+\end{enumerate}
+
+% ==========================================================================
+% 7. CONCLUSION
+% ==========================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+Across two empirical tracks anchored on a shared million-clip VideoUFO index, our findings support two concrete evaluation practices for retrieval-augmented video--language systems. First, retrieval-side candidate access and downstream task utility must be evaluated separately against matched no-evidence controls and across evidence budgets: expanding VideoUFO roughly 109-fold substantially raised Top-1 similarity without producing consistent fixed-budget captioning gains, while smaller retrieval budgets outperformed larger ones on MSR-VTT and MSVD. Second, when evaluating video--language models under targeted textual conflict, benchmarks should also report natural retrieval net utility alongside paired correctness transitions (repairs, harms, and total correctness flips) against run-matched baselines. As shown by Mistral-24B's offsetting 28 repairs and 27 harms and Video-LLaMA/EVCap-7B's opposite-signed net outcomes from 127 versus 126 correctness flips, average accuracy changes alone conceal the directional turnover that determines how external text affects model behavior.
+
+% ==========================================================================
+% DECLARATIONS & REFERENCES
+% ==========================================================================
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Data and code availability}
+All frozen manifests, independent CPU recomputation receipts (62,341 full-cohort P0 prediction rows, $\max|\Delta| = 4.4\times 10^{-7}$ for condition accuracies and $4.8\times 10^{-7}$ for primary contrasts vs.\ server summaries; plus 25,800 raw-verified natural-retrieval and control rows), portable figure-generation scripts, field-level provenance ledgers, and complete raw prediction archives are preserved in the project archival repository (repository URL withheld for anonymous peer review; complete frozen manifests, scripts, and SHA-256 digests are included in the reproducibility package). Full manifest SHA-256 digests---separately recording the full upstream Qwen3.5-9B prediction archive (\texttt{9076947e\ldots b63}) and the verbatim 600-row $n=300$ slice (\texttt{2b5abdb2\ldots 842}), together with the historical N4 field-resolution audit and static partition equivalence check---are documented in Supplementary Section~S1. All experiments use public third-party video benchmarks with zero new human subjects or manual annotation.
+
+\bibliographystyle{unsrtnat}
+\setlength{\bibsep}{1.6pt}
+{\fontsize{7.7}{9.2}\selectfont\raggedright\interlinepenalty=10000
+\bibliography{REFERENCES_VERIFIED_v2.3.1_BPLUS}
+}
+
+\end{document}
