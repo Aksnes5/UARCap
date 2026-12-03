@@ -1,0 +1,113 @@
+\documentclass[9.5pt]{extarticle}
+\usepackage[paperwidth=210mm,paperheight=280mm,left=14mm,right=14mm,top=15mm,bottom=15mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\renewcommand{\ttdefault}{pcr}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage[obeyspaces,spaces]{url}
+\urlstyle{same}
+\sloppy
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.35pt}
+\fancyhead[L]{\fontsize{7.8}{9.5}\selectfont\itshape UARCap v2.2 --- Publication Figure Design \& Audit Overview}
+\fancyhead[R]{\fontsize{7.8}{9.5}\selectfont\itshape Okabe--Ito Palette $\cdot$ 100\% Provenance-Backed Vector Graphics}
+\fancyfoot[C]{\fontsize{8}{9.5}\selectfont Page \thepage}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\newcommand{\Az}{A_0}
+
+\newcommand{\figcard}[4]{%
+  \clearpage
+  \noindent{\fontsize{11}{13}\selectfont\bfseries #1}\par
+  \vspace{2pt}
+  {\footnotesize\color{black!80}\textbf{Design \& v2.2 Audit Fix:} #2\par}
+  \vspace{4pt}
+  \begin{center}
+    \fboxsep=3pt\fboxrule=0.35pt
+    \fcolorbox{black!25}{white}{\includegraphics[width=0.96\textwidth,height=0.72\textheight,keepaspectratio]{figures/#3}}
+  \end{center}
+  \vspace{4pt}
+  {\footnotesize\textbf{Provenance \& Statistical Scope:} #4\par}
+}
+
+\begin{document}
+
+\vspace*{-2mm}
+{\fontsize{15}{18}\selectfont\bfseries UARCap v2.2 --- Scientific Figure Design \& Audit Overview\par}
+\vspace{3pt}
+{\fontsize{9.5}{12}\selectfont\itshape Zero-Hardcoding Vector Graphics Portfolio (Figs.~1--5 and Figs.~S1--S3)\par}
+\vspace{4pt}
+\noindent\rule{\textwidth}{0.65pt}
+\vspace{6pt}
+
+\textbf{Design \& Audit Standards Enforced in v2.2:}
+\begin{itemize}
+  \item \textbf{Zero Hardcoding \& Full Field-Level Provenance:} All 8 vector figures are generated directly from frozen evidence artifacts under \texttt{evidence\_inputs/} via portable relative paths (\texttt{scripts/generate\_publication\_figures.py}), exporting 136 provenance-tracked fields into \texttt{audit/FIGURE\_DATA\_PROVENANCE.json} and exact plotted geometry into \texttt{audit/FIGURE\_PLOT\_GEOMETRY\_SNAPSHOT.json}.
+  \item \textbf{P0 Statistical Accuracy Fixes:} Fig.~4c cleanly separates the raw NEG accuracy difference ($+6.18$~pp) and raw $\Az$ gap ($+0.57$~pp) from the formal paired conflict-loss interaction ($+5.61$~pp, 2-way cluster bootstrap envelope $[+4.52,+6.72]$, Holm-10 $p=9.11\times 10^{-24}$). Fig.~5a plots unified 2-way CGM cluster-bootstrap error bars across all three interfaces, using the raw-recomputed \texttt{GEN\_LETTER} interval ($-8.00$~pp, $[-11.41,-4.84]$, $p=1.05\times 10^{-6}$).
+  \item \textbf{Multiplicity Family \& Significance Hygiene:} Fig.~3 explicitly separates within-model 4-contrast Holm (\texttt{Holm-4}) for natural Top-7 retrieval from 5-model Holm (\texttt{Holm-5}) for controlled conflict and paired regime separation, applying strict star thresholds ($^{*}p<0.05$, $^{**}p<0.01$, $^{***}p<0.001$) without redundant stars where filled/hollow encoding is active.
+  \item \textbf{Typography, Colorblind Safety \& Print Sizing:} Rendered directly at target journal double-column width ($7.16$~in), TrueType-embedded Times/STIX serif typography ($\ge 6.4$--$8.0$~pt), Okabe--Ito colorblind-safe palette (Blue \texttt{\#0072B2}, Vermilion \texttt{\#D55E00}, Teal \texttt{\#009E73}, Ochre \texttt{\#E69F00}), and zero-overlap visual verification.
+  \item \textbf{Qualitative VidHalluc Case Check:} Exhaustive scan confirmed 0 authentic VidHalluc video/frame files exist locally; per zero-fabrication and zero-new-inference constraints, the optional qualitative VidHalluc case figure is transparently omitted.
+\end{itemize}
+
+\vspace{6pt}
+\begin{table}[h!]
+\centering
+\fontsize{7.5}{9.2}\selectfont
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{} l l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{60mm} @{}}
+\toprule
+Figure & Target Size & Key v2.2 Upgrade & Primary Frozen Source \\
+\midrule
+Fig.~1 & 7.16 $\times$ 3.65 in & Real frames; Source 1 vs.\ Source 2 disjoint; clean I/O & \textit{video6518\_f000/f120.png} \\
+Fig.~2 & 7.16 $\times$ 2.55 in & Explicit cohort dividers (val497 / test2690 / Fixed-Visual) & \textit{val497\_*.csv}, \textit{FINAL\_PAPER\_NUMBER\_PROVENANCE.json} \\
+Fig.~3 & 7.16 $\times$ 3.55 in & Flagship height; Holm-4 vs.\ Holm-5 legend; strict stars & \textit{V2\_CANONICAL\_PROVENANCE.json} \\
+Fig.~4 & 7.16 $\times$ 3.10 in & P0 Fig.~4c raw (+6.18) vs.\ paired (+5.61); unified order & \textit{FINAL\_P0\_INDEPENDENT\_RECOMPUTATION.json} \\
+Fig.~5 & 7.16 $\times$ 2.95 in & P0 Fig.~5a unified errorbar; same 300 $\times$ 4 disclaimer & \textit{n4\_gen\_letter\_cgm\_receipt.json}, \textit{v4\_full\_independent\_audit.json} \\
+Fig.~S1 & 7.16 $\times$ 2.65 in & Explicit non-comparable CIDEr protocols; synced 51.46/53.00 & \textit{FINAL\_PAPER\_NUMBER\_PROVENANCE.json} \\
+Fig.~S2 & 7.16 $\times$ 2.75 in & Grouped dots (no cross-model lines); Oracle $\mathrm{POS}^\dagger$ badge & \textit{v4\_full\_independent\_audit.json} \\
+Fig.~S3 & 7.16 $\times$ 2.85 in & Small-$n_+$ variance warning; offline replay disclaimer & \textit{V2\_CANONICAL\_PROVENANCE.json} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\figcard{Figure 1 --- Experimental Architecture and Disjoint Evidence Sources}{%
+Reduced text density with authentic MSR-VTT frames, clear visual separation between Source~1 (Natural VideoUFO retrieval, blue) and Source~2 (independently constructed VidHalluc controlled text, vermilion), explicit Input/Model/Output flow, and zero border collisions.}{fig1_framework.pdf}{%
+Visual schematic referencing authentic query frames (\texttt{video6518\_f000.png}, \texttt{video6518\_f120.png}) and verified cohort sizes ($n=497$, $2{,}690$, $670$, $600$, $2{,}783$).}
+
+\figcard{Figure 2 --- Candidate Access vs.\ Caption Utility Across Three Distinct MSR-VTT Cohorts}{%
+Explicitly distinguishes repaired MSR-VTT val497 ($n=497$, panels a--b), MSR-VTT test2690 ($n=2{,}690$, panel c top), and the Fixed-Visual subset ($n=2{,}618$, panel c bottom) with a clear dashed divider and matching filled/hollow Holm-5/BH encoding.}{fig2_access_utility.pdf}{%
+100\% loaded from \texttt{val497\_top1\_churn\_downstream.csv}, \texttt{val497\_paired\_contrasts.csv}, and \texttt{FINAL\_PAPER\_NUMBER\_PROVENANCE.json}.}
+
+\figcard{Figure 3 --- Flagship Same-Question Juxtaposition on Shared VidHalluc ($n=600$)}{%
+Expanded flagship plotting area ($7.16\times 3.55$~in) with unified system ordering, explicit separation of Holm-4 (natural Top-7) vs.\ Holm-5 (controlled conflict and paired gap) families, clean filled/hollow significance encoding in panel~(a), and strict star thresholds ($^{**}p<0.01$, $^{***}p<0.001$) in panel~(b).}{fig3_shared600_core.pdf}{%
+100\% loaded from \texttt{V2\_CANONICAL\_PROVENANCE.json} (\texttt{shared600\_actual\_top1\_clip\_clustering}, 554 query sources, 507 distinct Top-1 clips).}
+
+\figcard{Figure 4 --- Full-Cohort Conflict Heterogeneity ($n=2{,}783$) and P0 Fig.~4c Fix}{%
+Preserves the exact system ordering of Fig.~3; labels panel~(b) explicitly as conditional on shared $\Az$-correct subsets; fixes P0 panel~(c) by labeling the vertical NEG arrow $+6.18$~pp (raw NEG accuracy difference, $91.70\%-85.52\%$) alongside raw $\Az$ gap ($+0.57$~pp) and placing the formal paired conflict-loss interaction ($+5.61$~pp, 2-way CI $[+4.52,+6.72]$, Holm-10 $p=9.11\times 10^{-24}$) in a dedicated callout.}{fig4_full_cohort.pdf}{%
+100\% loaded from \texttt{FINAL\_P0\_INDEPENDENT\_RECOMPUTATION.json} (62,341 independently verified raw predictions).}
+
+\figcard{Figure 5 --- Within-System Robustness Controls ($n=300$) and P0 Fig.~5a Fix}{%
+Fixes P0 panel~(a) by plotting uniform 2-way CGM cluster-bootstrap error bars across all three decision interfaces, incorporating the raw-recomputed \texttt{GEN\_LETTER} CI ($-8.00$~pp, $[-11.41,-4.84]$, $p=1.05\times 10^{-6}$). Panel~(b) explicitly notes that the four cyclic permutations are four rotations of the same 300 items (not independent cohorts).}{fig5_controls.pdf}{%
+100\% loaded from \texttt{n4\_gen\_letter\_cgm\_receipt.json} (recomputed from frozen \texttt{qwen35\_9b/formal\_predictions.jsonl} on \texttt{N4\_MANIFEST.jsonl}) and \texttt{v4\_full\_independent\_audit.json}.}
+
+\figcard{Figure S1 --- Cross-Protocol Captioning Diagnostics (CaReBench and MSVD)}{%
+Explicitly flags that CaReBench (pure-Python whitespace-lower CIDEr-D) and MSVD (official PTB CIDEr) use non-comparable scoring protocols; syncs Video-LLaMA CaReBench R-Short $A_3=51.46$ and $A_5=53.00$ directly from canonical JSON.}{figS1_carebench_msvd.pdf}{%
+100\% loaded from \texttt{FINAL\_PAPER\_NUMBER\_PROVENANCE.json} (\texttt{CORRECTED\_CAREBENCH\_STATISTICS.json} and \texttt{MSVD\_FORMAL\_SUMMARY.json}).}
+
+\figcard{Figure S2 --- Multi-Evidence Competition (Grouped Dots) and Exploratory Prompt Probe}{%
+Replaces cross-model connecting lines in panel~(a) with a grouped dot plot and explicit vertical range connectors, annotating $\mathrm{POS}^\dagger$ as an oracle label-matched positive control (not natural retrieval). Panel~(b) preserves the trailing-space 242-char control disclosure.}{figS2_mixed_visualfirst.pdf}{%
+100\% loaded from \texttt{v4\_full\_independent\_audit.json} (\texttt{n1\_mixed\_evidence} and \texttt{n3\_visual\_first}).}
+
+\figcard{Figure S3 --- Corrected Post-Retrieval Risk Audit and Offline Routing Replay}{%
+Highlights scarce positive test counts ($n_+ \in \{2,5,14,19\}$) and low AUPRC ($\le 0.066$) in panel~(a), and explicitly labels panel~(b) as offline replay over pre-computed configurations rather than live deployment latency.}{figS3_risk_routing.pdf}{%
+100\% loaded from \texttt{V2\_CANONICAL\_PROVENANCE.json} (\texttt{risk\_audit\_real\_jaccard} and \texttt{offline\_routing\_replay}).}
+
+\end{document}

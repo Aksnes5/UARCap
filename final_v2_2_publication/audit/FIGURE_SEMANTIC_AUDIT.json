@@ -1,0 +1,365 @@
+{
+  "schema": "uarcap_v2_2.figure_semantic_audit.v1",
+  "portability_audit": {
+    "passed": true,
+    "absolute_path_hits": []
+  },
+  "evidence_hash_audit": {
+    "passed": true,
+    "checked_files": 9,
+    "details": [
+      {
+        "file": "V2_CANONICAL_PROVENANCE.json",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "d9b6c6d682745434d70fc5ab9d637a80fefe2c8436ac08cec85f7b18e1e9cba8"
+      },
+      {
+        "file": "FINAL_P0_INDEPENDENT_RECOMPUTATION.json",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "9ce13acc1dd04877d3e2a15cde34cb5884a96c02dab46ce80816bce1ad6bea37"
+      },
+      {
+        "file": "FINAL_PAPER_NUMBER_PROVENANCE.json",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "5230c2beb1949a53b3ddd2250eaac13826404df67fd580c973a884ae49709f3b"
+      },
+      {
+        "file": "v4_full_independent_audit.json",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "088eca01793e6b7de7a2f7d2bf78ad2f9decdb65208b59d045db1c377a4ed44a"
+      },
+      {
+        "file": "val497_top1_churn_downstream.csv",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "d2e54773c29ce28fdb436fe560948d9905cfea6d042bb74d7d83a2f094fdf5c4"
+      },
+      {
+        "file": "val497_paired_contrasts.csv",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "eaa59f82ef9efb3d970e9da3b9b721642775682f2793d601a28ff7e4a9be0ca0"
+      },
+      {
+        "file": "frames/video6518_f000.png",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "bb80545b427e3d3f35f807e86852ed271c4ec78e5624157f0e8a87070303ef22"
+      },
+      {
+        "file": "frames/video6518_f120.png",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "e5ffee335bb6bdbce8e427f3e5e975ce73bd911e18a769b217768a85c6e77a32"
+      },
+      {
+        "file": "n4_gen_letter_cgm_receipt.json",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "47eb0c62161698f0a41cd0ce29276f1de2b74455b5e8459625863064f3e7e626"
+      }
+    ]
+  },
+  "provenance_semantic_audit": {
+    "passed": true,
+    "total_records": 136,
+    "figures_covered": [
+      "fig2_access_utility",
+      "fig3_shared600_core",
+      "fig4_full_cohort",
+      "fig5_controls",
+      "figS1_carebench_msvd",
+      "figS2_mixed_visualfirst",
+      "figS3_risk_routing"
+    ],
+    "missing_fields": [],
+    "ci_violations": [],
+    "hash_mismatches": [],
+    "semantic_parity_checks_count": 28,
+    "semantic_parity_failures": []
+  },
+  "plot_geometry_audit": {
+    "passed": true,
+    "checks": [
+      {
+        "check": "P0_Fig4c_raw_NEG_gap_is_6.18_not_5.61",
+        "passed": true,
+        "details": {
+          "raw_A0_diff": 0.57,
+          "raw_NEG_diff": 6.18,
+          "paired_interaction": 5.61,
+          "arrow": {
+            "y0": 85.51922385914482,
+            "y1": 91.699604743083,
+            "label_value_pp": 6.18,
+            "semantic_type": "raw_NEG_accuracy_gap"
+          },
+          "callout": {
+            "value_pp": 5.61,
+            "ci_lo_pp": 4.52,
+            "ci_hi_pp": 6.72,
+            "semantic_type": "paired_delta_conf_interaction"
+          }
+        }
+      },
+      {
+        "check": "P0_Fig5a_all_3_rows_unified_errorbar_authentic_GEN_LETTER_CI",
+        "passed": true,
+        "details": [
+          {
+            "panel": "a",
+            "name": "GEN_LETTER",
+            "y": 2.0,
+            "x": -8.0,
+            "lo": -11.409395973154362,
+            "hi": -4.8376049491825075,
+            "artist": "errorbar"
+          },
+          {
+            "panel": "a",
+            "name": "OPT_CONT mean",
+            "y": 1.0,
+            "x": -6.0,
+            "lo": -8.970099667774086,
+            "hi": -3.0201342281879198,
+            "artist": "errorbar"
+          },
+          {
+            "panel": "a",
+            "name": "OPT_CONT sum",
+            "y": 0.0,
+            "x": -5.0,
+            "lo": -7.895388223032828,
+            "hi": -2.325388880332667,
+            "artist": "errorbar"
+          }
+        ]
+      },
+      {
+        "check": "P0_Fig3_strict_star_logic_and_Holm4_vs_Holm5_separation",
+        "passed": true,
+        "details": [
+          {
+            "model": "videollama",
+            "holm4_r7": 2.9627151220612454e-07,
+            "holm5_gap": 2.418106966392868e-43,
+            "stars": "***"
+          },
+          {
+            "model": "mistral",
+            "holm4_r7": 1.0,
+            "holm5_gap": 1.472322032004709e-17,
+            "stars": "***"
+          },
+          {
+            "model": "qwen35_9b",
+            "holm4_r7": 0.6613283278384353,
+            "holm5_gap": 1.369418090769078e-08,
+            "stars": "***"
+          },
+          {
+            "model": "qwen35_27b",
+            "holm4_r7": 0.6354350148576176,
+            "holm5_gap": 0.007440455142879178,
+            "stars": "**"
+          },
+          {
+            "model": "qwen38",
+            "holm4_r7": 0.10332952026979063,
+            "holm5_gap": 0.3711165747643949,
+            "stars": ""
+          }
+        ]
+      },
+      {
+        "check": "Fig3_and_Fig4_unified_model_order",
+        "passed": true,
+        "details": {
+          "fig3_y_order": [
+            "qwen38",
+            "qwen35_27b",
+            "qwen35_9b",
+            "mistral",
+            "videollama"
+          ],
+          "fig4_y_order": [
+            "qwen38",
+            "qwen35_27b",
+            "qwen35_9b",
+            "mistral",
+            "videollama"
+          ]
+        }
+      },
+      {
+        "check": "Fig1_disjoint_sources_and_real_frames",
+        "passed": true,
+        "details": {
+          "disjoint_source_boxes": [
+            "Source 1: Natural VideoUFO",
+            "Source 2: Controlled Text"
+          ],
+          "real_frames": [
+            "evidence_inputs/frames/video6518_f000.png",
+            "evidence_inputs/frames/video6518_f120.png"
+          ]
+        }
+      }
+    ]
+  },
+  "latex_pdf_typography_audit": {
+    "passed": true,
+    "latex_logs": {
+      "UARCap_Manuscript_v2.2": {
+        "overfull_hbox_count": 0,
+        "overfull_samples": [],
+        "undefined_refs": 0,
+        "undefined_cites": 0,
+        "passed": true
+      },
+      "Supplementary_Materials_v2.2": {
+        "overfull_hbox_count": 0,
+        "overfull_samples": [],
+        "undefined_refs": 0,
+        "undefined_cites": 0,
+        "passed": true
+      },
+      "FIGURE_DESIGN_OVERVIEW_v2.2": {
+        "overfull_hbox_count": 0,
+        "overfull_samples": [],
+        "undefined_refs": 0,
+        "undefined_cites": 0,
+        "passed": true
+      }
+    },
+    "resizebox_count": {
+      "main_tex": 0,
+      "supp_tex": 0
+    },
+    "bibtex_audit": {
+      "total_bib_entries": 58,
+      "compiled_bbl_entries": 58,
+      "uncited_entries": []
+    },
+    "pdf_metrics": {
+      "main": {
+        "pages": 13,
+        "size_kb": 772.3,
+        "type3_fonts": 0,
+        "min_word_span_pt": 4.73,
+        "smallest_5_word_spans": [
+          [
+            4.73,
+            9,
+            "conf"
+          ],
+          [
+            4.93,
+            7,
+            "conf"
+          ],
+          [
+            5.24,
+            9,
+            "conf"
+          ],
+          [
+            5.38,
+            4,
+            "conf"
+          ],
+          [
+            5.38,
+            4,
+            "conf"
+          ]
+        ],
+        "word_spans_below_6_3pt_count": 25
+      },
+      "supplement": {
+        "pages": 8,
+        "size_kb": 412.7,
+        "type3_fonts": 0,
+        "min_word_span_pt": 5.84,
+        "smallest_5_word_spans": [
+          [
+            5.84,
+            8,
+            "test"
+          ],
+          [
+            5.98,
+            5,
+            "conf"
+          ],
+          [
+            5.98,
+            5,
+            "conf"
+          ],
+          [
+            5.98,
+            8,
+            "test"
+          ],
+          [
+            5.98,
+            8,
+            "test"
+          ]
+        ],
+        "word_spans_below_6_3pt_count": 5
+      },
+      "overview": {
+        "pages": 9,
+        "size_kb": 877.9,
+        "type3_fonts": 0,
+        "min_word_span_pt": 4.54,
+        "smallest_5_word_spans": [
+          [
+            4.54,
+            5,
+            "conf"
+          ],
+          [
+            4.73,
+            4,
+            "conf"
+          ],
+          [
+            5.35,
+            4,
+            "conf"
+          ],
+          [
+            5.37,
+            5,
+            "conf"
+          ],
+          [
+            5.49,
+            2,
+            "ctrl"
+          ]
+        ],
+        "word_spans_below_6_3pt_count": 9
+      }
+    },
+    "cross_document_consistency": {
+      "missing_main_tokens": [],
+      "missing_supp_tokens": [],
+      "forbidden_in_main": [],
+      "forbidden_in_supp": []
+    }
+  },
+  "rendered_previews": {
+    "main_pages_rendered": 13,
+    "supp_pages_rendered": 8,
+    "contact_sheet": "PAPER_PREVIEW_CONTACT_SHEET_v2.2.png"
+  },
+  "overall_pass": true
+}
