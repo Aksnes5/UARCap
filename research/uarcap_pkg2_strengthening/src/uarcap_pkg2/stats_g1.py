@@ -29,6 +29,12 @@ from .io_utils import atomic_write_json, resolve_git_sha, sha256_file, utcnow
 from .stats_common import holm_adjust, multiway_cgm_paired_inference
 
 G1_ARMS: tuple[str, ...] = ("T1V1", "T7V1", "T1V7", "T7V7")
+FROZEN_TEST2690_N = 2690
+FROZEN_TEST2690_CLUSTERS = 2004
+FROZEN_HISTORICAL_CIDER_MEANS: dict[str, float] = {
+    "T1V1": 71.2085,
+    "T7V7": 68.2740,
+}
 
 
 def _norm_caption(s: str) -> str:
@@ -143,42 +149,138 @@ def analyze_g1_2x2(
     seed: int = 20261204,
     is_synthetic_mock: bool = False,
     git_commit_sha: str | None = None,
+    expected_n_videos: int | None = FROZEN_TEST2690_N,
+    expected_n_clusters: int | None = FROZEN_TEST2690_CLUSTERS,
+    expected_historical_means: dict[str, float] | None = None,
+    historical_mean_tol: float = 0.05,
 ) -> dict[str, Any]:
-    """Run formal pre-registered 2x2 factorial analysis on held-out test2690."""
+    """Run formal pre-registered 2x2 factorial analysis on held-out test2690.
+
+    In formal mode (`is_synthetic_mock=False`), strictly enforces:
+      1. Zero duplicate IDs per arm and identical query sets across all 4 arms (no silent shrinkage).
+      2. Exact held-out cohort size (`expected_n_videos`, default 2,690).
+      3. Identical reference caption lists across all 4 arms for every video.
+      4. Complete YouTube source cluster mapping (no silent per-video fallback) with exact
+         `expected_n_clusters` (default 2,004).
+      5. Official PTB CIDEr reproduction of frozen historical A1 (`71.2085`) and A7 (`68.2740`)
+         within `historical_mean_tol` (+/-0.05 CIDEr).
+    """
     for arm in G1_ARMS:
         if arm not in arm_paths:
             raise ValueError(f"Missing arm path for {arm}")
 
+    strict_formal = not is_synthetic_mock
     raw_by_arm: dict[str, list[dict[str, Any]]] = {}
     cap_by_arm: dict[str, dict[str, str]] = {}
+    refs_by_arm: dict[str, dict[str, list[str]]] = {}
     cider_by_arm: dict[str, dict[str, float]] = {}
 
     for arm in G1_ARMS:
         recs_all = load_evcap_caption_records(arm_paths[arm])
         recs = [r for r in recs_all if Path(str(r["image_name"])).stem not in excluded_dev_ids]
         raw_by_arm[arm] = recs
-        cap_by_arm[arm] = {str(r["image_name"]): _norm_caption(r["prediction"]) for r in recs}
+        cap_map: dict[str, str] = {}
+        ref_map: dict[str, list[str]] = {}
+        for r in recs:
+            q = str(r["image_name"])
+            if strict_formal and q in cap_map:
+                raise ValueError(f"G1_DUPLICATE_QUERY_ID: arm={arm} duplicate image_name={q}")
+            cap_map[q] = _norm_caption(r["prediction"])
+            ref_map[q] = [_norm_caption(c) for c in r.get("captions", [])]
+        cap_by_arm[arm] = cap_map
+        refs_by_arm[arm] = ref_map
         cider_by_arm[arm] = compute_official_ptb_cider_per_video(
             recs, allow_mock_fallback=is_synthetic_mock
         )
 
-    common_queries = sorted(
-        set(cap_by_arm["T1V1"])
-        & set(cap_by_arm["T7V1"])
-        & set(cap_by_arm["T1V7"])
-        & set(cap_by_arm["T7V7"])
-    )
-    if not common_queries:
-        raise ValueError("Zero overlapping queries across T1V1/T7V1/T1V7/T7V7")
+    arm_key_sets = {arm: set(cap_by_arm[arm].keys()) for arm in G1_ARMS}
+    base_keys = arm_key_sets["T1V1"]
+
+    if strict_formal:
+        for arm in G1_ARMS[1:]:
+            if arm_key_sets[arm] != base_keys:
+                only_base = len(base_keys - arm_key_sets[arm])
+                only_arm = len(arm_key_sets[arm] - base_keys)
+                raise ValueError(
+                    f"G1_SAMPLE_IDENTITY_MISMATCH: arm {arm} query set differs from T1V1 "
+                    f"(missing_vs_T1V1={only_base}, extra_vs_T1V1={only_arm}); silent intersection is forbidden."
+                )
+        common_queries = sorted(base_keys)
+        if expected_n_videos is not None and len(common_queries) != expected_n_videos:
+            raise ValueError(
+                f"G1_COHORT_SIZE_MISMATCH: got {len(common_queries)} held-out videos, "
+                f"expected exact {expected_n_videos} (test2690)."
+            )
+        # Verify identical reference captions across all 4 arms for every video
+        ref_mismatches = 0
+        first_mismatch: str | None = None
+        for q in common_queries:
+            base_refs = refs_by_arm["T1V1"][q]
+            for arm in G1_ARMS[1:]:
+                if refs_by_arm[arm][q] != base_refs:
+                    ref_mismatches += 1
+                    if first_mismatch is None:
+                        first_mismatch = f"{q} ({arm} vs T1V1)"
+        if ref_mismatches > 0:
+            raise ValueError(
+                f"G1_REFERENCE_CAPTION_MISMATCH: {ref_mismatches} arm/video reference mismatches "
+                f"(first: {first_mismatch})."
+            )
+    else:
+        common_queries = sorted(
+            arm_key_sets["T1V1"] & arm_key_sets["T7V1"] & arm_key_sets["T1V7"] & arm_key_sets["T7V7"]
+        )
+        if not common_queries:
+            raise ValueError("Zero overlapping queries across T1V1/T7V1/T1V7/T7V7")
 
     n = len(common_queries)
-    clusters = [source_cluster_map.get(Path(q).stem, Path(q).stem) for q in common_queries]
+    if strict_formal:
+        unmapped = [q for q in common_queries if Path(q).stem not in source_cluster_map or not str(source_cluster_map[Path(q).stem]).strip()]
+        if unmapped:
+            raise ValueError(
+                f"G1_CLUSTER_MAP_INCOMPLETE: {len(unmapped)}/{n} videos missing YouTube source cluster mapping "
+                f"(e.g. {unmapped[0]}); silent per-video fallback is forbidden."
+            )
+        clusters = [str(source_cluster_map[Path(q).stem]).strip() for q in common_queries]
+        n_unique_clusters = len(set(clusters))
+        if expected_n_clusters is not None and n_unique_clusters != expected_n_clusters:
+            raise ValueError(
+                f"G1_CLUSTER_COUNT_MISMATCH: got {n_unique_clusters} unique YouTube clusters, "
+                f"expected exact {expected_n_clusters}."
+            )
+    else:
+        clusters = [source_cluster_map.get(Path(q).stem, Path(q).stem) for q in common_queries]
     cluster_dims = {"youtube_source": clusters}
 
     y = {
         arm: np.array([cider_by_arm[arm][q] for q in common_queries], dtype=np.float64)
         for arm in G1_ARMS
     }
+
+    # Historical PTB CIDEr reproduction verification on frozen A1 (T1V1) and A7 (T7V7)
+    hist_targets = (
+        FROZEN_HISTORICAL_CIDER_MEANS
+        if (strict_formal and expected_historical_means is None)
+        else (expected_historical_means or {})
+    )
+    hist_repro_check: dict[str, Any] = {"checked": bool(hist_targets), "tolerance_cider": historical_mean_tol, "arms": {}, "ok": True}
+    for arm, exp_val in hist_targets.items():
+        obs_val = float(np.mean(y[arm]))
+        abs_diff = abs(obs_val - float(exp_val))
+        ok_arm = abs_diff <= historical_mean_tol
+        hist_repro_check["arms"][arm] = {
+            "expected_historical_cider": float(exp_val),
+            "observed_cider": round(obs_val, 4),
+            "abs_diff": round(abs_diff, 4),
+            "ok": ok_arm,
+        }
+        if not ok_arm:
+            hist_repro_check["ok"] = False
+    if strict_formal and not hist_repro_check["ok"]:
+        raise ValueError(
+            f"G1_HISTORICAL_CIDER_REPRODUCTION_FAILED: PTB CIDEr did not reproduce frozen A1/A7 within "
+            f"+/-{historical_mean_tol}: {hist_repro_check['arms']}"
+        )
 
     contrast_vecs: dict[str, np.ndarray] = {
         "text_main_effect": 0.5 * ((y["T7V1"] - y["T1V1"]) + (y["T7V7"] - y["T1V7"])),
@@ -261,6 +363,7 @@ def analyze_g1_2x2(
         "n_videos": n,
         "n_source_clusters": len(set(clusters)),
         "arm_means_cider": {arm: round(float(np.mean(y[arm])), 4) for arm in G1_ARMS},
+        "historical_reproduction_check": hist_repro_check,
         "arm_input_sha256": {arm: sha256_file(arm_paths[arm]) for arm in G1_ARMS},
         "primary_family_holm5": primary_family,
         "contrasts": results,

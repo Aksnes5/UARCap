@@ -109,12 +109,18 @@ def run_preflight(
     sha_checks = [
         ("evcap_eval_script_sha256", bn["evcap_eval_script"], shas["evcap_eval_script"]),
         ("msrvtt_test_yaml_sha256", bn["msrvtt_test_yaml"], shas["msrvtt_test_yaml"]),
+        ("frozen_A1_predictions_sha256", bn["frozen_A1_pred_or_zip"], shas["frozen_A1_predictions"]),
+        ("frozen_A7_predictions_sha256", bn["frozen_A7_pred_or_zip"], shas["frozen_A7_predictions"]),
     ]
     if verify_heavy_sha:
         sha_checks.append(("evcap_checkpoint_sha256", bn["evcap_checkpoint"], shas["evcap_checkpoint"]))
+        sha_checks.append(("msrvtt_frame_tsv_sha256", bn["msrvtt_frame_tsv"], shas["msrvtt_frame_tsv"]))
     for key, pstr, exp in sha_checks:
         p = Path(pstr)
-        if p.is_file():
+        if not p.is_file():
+            checks[key] = {"expected": exp, "actual": None, "ok": False}
+            blocking.append(f"SHA_TARGET_MISSING: {key} ({pstr})")
+        else:
             actual = sha256_file(p)
             ok = actual == exp
             checks[key] = {"expected": exp, "actual": actual, "ok": ok}
@@ -131,6 +137,56 @@ def run_preflight(
             checks[env_key] = {"ok": ok, "stderr": proc.stderr.strip()[:300]}
             if not ok:
                 blocking.append(f"ENV_IMPORT_FAILED: {env_key}")
+
+    # Technical gate: Java + Stanford PTBTokenizer + pycocoevalcap Cider (required for official G1 evaluation)
+    java_bin = shutil.which("java")
+    if not java_bin:
+        checks["java_runtime"] = {"ok": False, "path": None, "error": "java not found in PATH"}
+        blocking.append("JAVA_UNAVAILABLE_FOR_PTB_TOKENIZER")
+    else:
+        try:
+            jproc = subprocess.run([java_bin, "-version"], capture_output=True, text=True, timeout=15)
+            j_ok = jproc.returncode == 0
+            checks["java_runtime"] = {
+                "ok": j_ok,
+                "path": java_bin,
+                "version_line": (jproc.stderr or jproc.stdout).strip().splitlines()[0][:200] if (jproc.stderr or jproc.stdout).strip() else "",
+            }
+            if not j_ok:
+                blocking.append("JAVA_VERSION_CHECK_FAILED")
+        except Exception as exc:
+            checks["java_runtime"] = {"ok": False, "path": java_bin, "error": str(exc)}
+            blocking.append(f"JAVA_CHECK_ERROR: {exc}")
+
+    ptb_probe_code = (
+        "from pycocoevalcap.tokenizer.ptbtokenizer import PTBTokenizer; "
+        "from pycocoevalcap.cider.cider import Cider; "
+        "tok = PTBTokenizer(); "
+        "gts = tok.tokenize({'v1': [{'caption': 'a person is riding a bike'}]}); "
+        "res = tok.tokenize({'v1': [{'caption': 'a person is riding a bike'}]}); "
+        "s, _ = Cider().compute_score(gts, res); "
+        "assert s is not None and float(s) >= 0.0, f'bad cider {s}'; "
+        "print(f'PTB_CIDER_OK:{float(s):.4f}')"
+    )
+    py_vl = Path(bn["python_videollama"])
+    if py_vl.is_file():
+        try:
+            pproc = subprocess.run([str(py_vl), "-c", ptb_probe_code], capture_output=True, text=True, timeout=45)
+            p_ok = pproc.returncode == 0 and "PTB_CIDER_OK:" in pproc.stdout
+            checks["ptb_cider_gate"] = {
+                "ok": p_ok,
+                "python": str(py_vl),
+                "stdout": pproc.stdout.strip()[:200],
+                "stderr": pproc.stderr.strip()[:300],
+            }
+            if not p_ok:
+                blocking.append("PTB_CIDER_JAVA_GATE_FAILED")
+        except Exception as exc:
+            checks["ptb_cider_gate"] = {"ok": False, "python": str(py_vl), "error": str(exc)}
+            blocking.append(f"PTB_CIDER_JAVA_GATE_ERROR: {exc}")
+    else:
+        checks["ptb_cider_gate"] = {"ok": False, "python": str(py_vl), "error": "python_videollama missing"}
+        blocking.append("PTB_CIDER_PYTHON_MISSING")
 
     rt_root = Path(bn["runtime_root"])
     probe_dir = rt_root if rt_root.exists() else rt_root.parent

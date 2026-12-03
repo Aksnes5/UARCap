@@ -50,6 +50,9 @@
     "max_retries_per_task": 3,
     "watchdog_interval_minutes": 30,
     "watchdog_max_restarts": 3,
+    "watchdog_max_stall_restarts_per_task": 1,
+    "watchdog_model_load_grace_sec": 900,
+    "watchdog_stall_patrols_required": 2,
     "smoke_min_parse_rate": 0.98
   },
   "estimated_bn_a6000_budget": {

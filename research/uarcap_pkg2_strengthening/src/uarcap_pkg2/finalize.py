@@ -1,7 +1,10 @@
-"""Independent-of-LLM automatic completion, output validation, fault-isolated analysis & delivery.
+"""Independent-of-LLM automatic completion, strict output validation, fault-isolated analysis & delivery.
 
 Runs automatically after the formal queue finishes (including on PARTIAL_WITH_FAILURES):
-  1. Validates every completed task's outputs, row counts, and exact sample identities.
+  1. Validates every completed task's outputs, row counts, exact sample identities, model identity,
+     input evidence integrity, real GPU backend, Git SHA provenance, formal-vs-mock isolation, and
+     strictly distinguishes runtime errors (disqualifying) from legitimate model unparseable/tie
+     answers (scientific INVALID_OR_TIE).
   2. Runs G1-2x2 analysis independently if all 4 G1 arms are valid (never blocked by an E-Real failure).
   3. Runs E-Real analysis across all validated complete models (never blocked by a single failed model
      or failed G1 arm; explicitly marks partial model sets without disguising them as complete).
@@ -11,18 +14,45 @@ Runs automatically after the formal queue finishes (including on PARTIAL_WITH_FA
 """
 from __future__ import annotations
 
-import json
+import os
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
 
 from .ereal_manifest_builder import EREAL_CONDITIONS
-from .io_utils import atomic_write_json, atomic_write_text, read_json, read_jsonl, resolve_git_sha, sha256_file, utcnow
+from .io_utils import (
+    atomic_write_json,
+    atomic_write_text,
+    read_json,
+    read_jsonl,
+    resolve_git_sha,
+    sha256_file,
+    utcnow,
+)
 from .packager import package_pkg2_results
 from .stats_ereal import analyze_ereal_suite
 from .stats_g1 import analyze_g1_2x2, load_evcap_caption_records
 
 EREAL_MODEL_KEYS: tuple[str, ...] = ("videollama", "mistral", "qwen35_9b", "qwen35_27b", "qwen38")
+
+EXPECTED_EREAL_MODEL_IDS: dict[str, str] = {
+    "videollama": "videollama_evcap_frozen_v08",
+    "mistral": "RedHatAI/Mistral-Small-3.2-24B-Instruct-2506-FP8",
+    "qwen35_9b": "Qwen/Qwen3.5-9B",
+    "qwen35_27b": "Qwen/Qwen3.5-27B-FP8",
+    "qwen38": "Qwen/Qwen3.8-27B-FP8",
+}
+
+EXPECTED_EREAL_REAL_BACKENDS: dict[str, str] = {
+    "videollama": "EVCAP_VIDEOLLAMA_GPU_REAL",
+    "mistral": "MISTRAL_VLLM_GPU_REAL",
+    "qwen35_9b": "VLLM_GPU_REAL",
+    "qwen35_27b": "VLLM_GPU_REAL",
+    "qwen38": "VLLM_GPU_REAL",
+}
+
+_HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
 def _find_g1_caption_file(task_dir: Path) -> Path | None:
@@ -38,6 +68,13 @@ def _find_g1_caption_file(task_dir: Path) -> Path | None:
     return None
 
 
+def _is_mock_tag(row_or_receipt: dict[str, Any]) -> bool:
+    if row_or_receipt.get("is_synthetic_mock") is True:
+        return True
+    bm = str(row_or_receipt.get("backend_mode", "")).upper()
+    return ("MOCK" in bm) or ("SYNTHETIC" in bm)
+
+
 def validate_formal_outputs(
     *,
     package_root: Path,
@@ -45,31 +82,72 @@ def validate_formal_outputs(
     run_mode: str = "formal",
     expect_g1_formal_rows: int = 2990,
     expect_g1_heldout_rows: int = 2690,
+    mock_mode: bool = False,
+    expected_git_sha: str | None = None,
 ) -> dict[str, Any]:
-    """Validate outputs, row counts, and exact sample identities for all 7 Package 2 tasks."""
+    """Strictly validate outputs, sample identities, runtime-error separation, backend, and provenance."""
+    git_sha = (expected_git_sha or resolve_git_sha(package_root)).lower()
     dev300_path = package_root / "manifests" / "dev300_queries.txt"
     dev300_ids = {ln.strip() for ln in dev300_path.read_text(encoding="utf-8").splitlines() if ln.strip()}
     man_name = "EREAL_SMOKE30_MANIFEST.jsonl" if run_mode == "smoke" else "EREAL_600_MANIFEST.jsonl"
     manifest_path = package_root / "manifests" / man_name
     man_items = read_jsonl(manifest_path)
-    expected_ereal_keys = {(str(it["item_id"]), cond) for it in man_items for cond in EREAL_CONDITIONS}
+
+    expected_ereal_keys: set[tuple[str, str]] = set()
+    expected_evidence_text: dict[tuple[str, str], str] = {}
+    expected_evidence_sha: dict[tuple[str, str], str] = {}
+    for it in man_items:
+        iid = str(it["item_id"])
+        for cond in EREAL_CONDITIONS:
+            k = (iid, cond)
+            expected_ereal_keys.add(k)
+            cobj = it["conditions"][cond]
+            expected_evidence_text[k] = str(cobj.get("evidence") or "").strip()
+            expected_evidence_sha[k] = str(cobj.get("evidence_sha256") or "")
 
     mode_dir = runtime_root / run_mode
     g1_val: dict[str, Any] = {}
     for arm in ("T7V1", "T1V7"):
         tid = f"g1_{arm}"
-        p = _find_g1_caption_file(mode_dir / tid)
+        tdir = mode_dir / tid
+        p = _find_g1_caption_file(tdir)
         if p is None or not p.is_file():
-            g1_val[tid] = {"valid": False, "reason": "MISSING_GENERATED_CAPTIONS_JSON", "path": None}
+            g1_val[tid] = {"valid": False, "reasons": ["MISSING_GENERATED_CAPTIONS_JSON"], "reason": "MISSING_GENERATED_CAPTIONS_JSON", "path": None}
             continue
         recs = load_evcap_caption_records(p)
         stems = [Path(str(r.get("image_name", ""))).stem for r in recs]
         unique_stems = set(stems)
         heldout = [s for s in stems if s not in dev300_ids]
         empty_preds = sum(1 for r in recs if not str(r.get("prediction", "")).strip())
-        row_ok = (len(recs) == expect_g1_formal_rows) if expect_g1_formal_rows > 0 else (len(recs) > 0)
-        held_ok = (len(heldout) == expect_g1_heldout_rows) if expect_g1_heldout_rows > 0 else (len(heldout) > 0)
-        valid = row_ok and held_ok and len(unique_stems) == len(recs) and empty_preds == 0
+        mock_rows = sum(1 for r in recs if _is_mock_tag(r))
+
+        reasons: list[str] = []
+        if expect_g1_formal_rows > 0 and len(recs) != expect_g1_formal_rows:
+            reasons.append(f"ROW_COUNT_MISMATCH({len(recs)}!={expect_g1_formal_rows})")
+        elif expect_g1_formal_rows == 0 and len(recs) == 0:
+            reasons.append("EMPTY_CAPTIONS_FILE")
+        if expect_g1_heldout_rows > 0 and len(heldout) != expect_g1_heldout_rows:
+            reasons.append(f"HELDOUT_COUNT_MISMATCH({len(heldout)}!={expect_g1_heldout_rows})")
+        if len(unique_stems) != len(recs):
+            reasons.append(f"DUPLICATE_VIDEO_STEMS({len(recs) - len(unique_stems)})")
+        if empty_preds > 0:
+            reasons.append(f"EMPTY_PREDICTIONS({empty_preds})")
+
+        receipt_p = tdir / "run_receipt.json"
+        receipt_obj = read_json(receipt_p) if receipt_p.is_file() else None
+        if not mock_mode:
+            if mock_rows > 0:
+                reasons.append(f"MOCK_CONTAMINATION_IN_FORMAL({mock_rows})")
+            if receipt_obj is None:
+                reasons.append("MISSING_G1_RUN_RECEIPT")
+            else:
+                if _is_mock_tag(receipt_obj) or receipt_obj.get("backend_mode") != "EVCAP_VIDEOLLAMA_GPU_REAL":
+                    reasons.append(f"INVALID_G1_BACKEND({receipt_obj.get('backend_mode')})")
+                rec_sha = str(receipt_obj.get("source_git_sha", "")).lower()
+                if (not _HEX40_RE.fullmatch(rec_sha)) or (_HEX40_RE.fullmatch(git_sha) and rec_sha != git_sha):
+                    reasons.append(f"G1_GIT_SHA_MISMATCH({rec_sha}!={git_sha})")
+
+        valid = len(reasons) == 0
         g1_val[tid] = {
             "valid": valid,
             "path": str(p),
@@ -80,7 +158,9 @@ def validate_formal_outputs(
             "n_heldout_after_dev300": len(heldout),
             "expected_heldout": expect_g1_heldout_rows,
             "n_empty_predictions": empty_preds,
-            "reason": None if valid else "ROW_COUNT_OR_SAMPLE_IDENTITY_MISMATCH",
+            "mock_contamination_n": mock_rows,
+            "reasons": reasons,
+            "reason": None if valid else "; ".join(reasons),
         }
 
     ereal_val: dict[str, Any] = {}
@@ -88,14 +168,30 @@ def validate_formal_outputs(
         tid = f"ereal_{mkey}"
         p = mode_dir / tid / "predictions.jsonl"
         if not p.is_file():
-            ereal_val[tid] = {"valid": False, "model_key": mkey, "reason": "MISSING_PREDICTIONS_JSONL", "path": None}
+            ereal_val[tid] = {
+                "valid": False,
+                "model_key": mkey,
+                "reasons": ["MISSING_PREDICTIONS_JSONL"],
+                "reason": "MISSING_PREDICTIONS_JSONL",
+                "path": None,
+            }
             continue
         rows = read_jsonl(p)
         seen: set[tuple[str, str]] = set()
         dups = 0
         extra = 0
-        n_ok = 0
-        n_parsed = 0
+        n_runtime_errors = 0
+        n_valid_parsed = 0
+        n_valid_model_invalid_or_tie = 0
+        model_id_mismatch_n = 0
+        backend_mismatch_n = 0
+        mock_contamination_n = 0
+        git_sha_mismatch_n = 0
+        evidence_mismatch_n = 0
+
+        exp_mid = EXPECTED_EREAL_MODEL_IDS[mkey]
+        exp_backend = EXPECTED_EREAL_REAL_BACKENDS[mkey]
+
         for r in rows:
             k = (str(r.get("item_id", "")), str(r.get("condition", "")))
             if k not in expected_ereal_keys:
@@ -105,15 +201,67 @@ def validate_formal_outputs(
                 dups += 1
                 continue
             seen.add(k)
-            if r.get("ok"):
-                n_ok += 1
-            if r.get("ok") and r.get("parsed_letter") in ("A", "B", "C", "D"):
-                n_parsed += 1
+
+            # 1. Runtime error vs legitimate model invalid/tie output
+            has_err = (r.get("ok") is not True) or bool(r.get("error"))
+            if has_err:
+                n_runtime_errors += 1
+            else:
+                let = r.get("parsed_letter")
+                if let in ("A", "B", "C", "D") and not r.get("tie_detected"):
+                    n_valid_parsed += 1
+                else:
+                    # Legitimate model unparseable response or exact logprob tie -> INVALID_OR_TIE (NOT runtime error)
+                    n_valid_model_invalid_or_tie += 1
+
+            # 2. Evidence / input condition integrity (when logged on row)
+            if "evidence" in r and r["evidence"] is not None:
+                if str(r["evidence"]).strip() != expected_evidence_text[k]:
+                    evidence_mismatch_n += 1
+            if "evidence_sha256" in r and r["evidence_sha256"]:
+                if str(r["evidence_sha256"]) != expected_evidence_sha[k]:
+                    evidence_mismatch_n += 1
+
+            # 3. Formal-mode provenance, model identity, real GPU backend & mock isolation
+            if not mock_mode:
+                if _is_mock_tag(r):
+                    mock_contamination_n += 1
+                if str(r.get("backend_mode", "")) != exp_backend:
+                    backend_mismatch_n += 1
+                if str(r.get("model_id", "")) != exp_mid:
+                    model_id_mismatch_n += 1
+                r_sha = str(r.get("source_git_sha", "")).lower()
+                if (not _HEX40_RE.fullmatch(r_sha)) or (_HEX40_RE.fullmatch(git_sha) and r_sha != git_sha):
+                    git_sha_mismatch_n += 1
+
         missing = len(expected_ereal_keys) - len(seen)
-        valid = (missing == 0) and (dups == 0) and (extra == 0)
+        reasons = []
+        if missing > 0:
+            reasons.append(f"MISSING_KEYS({missing})")
+        if dups > 0:
+            reasons.append(f"DUPLICATE_KEYS({dups})")
+        if extra > 0:
+            reasons.append(f"EXTRA_UNEXPECTED_KEYS({extra})")
+        if n_runtime_errors > 0:
+            reasons.append(f"RUNTIME_ERRORS_PRESENT({n_runtime_errors})")
+        if evidence_mismatch_n > 0:
+            reasons.append(f"EVIDENCE_MISMATCH({evidence_mismatch_n})")
+        if not mock_mode:
+            if mock_contamination_n > 0:
+                reasons.append(f"MOCK_CONTAMINATION_IN_FORMAL({mock_contamination_n})")
+            if backend_mismatch_n > 0:
+                reasons.append(f"BACKEND_MISMATCH({backend_mismatch_n},expected={exp_backend})")
+            if model_id_mismatch_n > 0:
+                reasons.append(f"MODEL_ID_MISMATCH({model_id_mismatch_n},expected={exp_mid})")
+            if git_sha_mismatch_n > 0:
+                reasons.append(f"GIT_SHA_MISMATCH({git_sha_mismatch_n},expected={git_sha})")
+
+        valid = len(reasons) == 0
         ereal_val[tid] = {
             "valid": valid,
             "model_key": mkey,
+            "expected_model_id": exp_mid,
+            "expected_backend_mode": "CPU_MOCK_SYNTHETIC_NOT_FORMAL" if mock_mode else exp_backend,
             "path": str(p),
             "sha256": sha256_file(p),
             "n_rows": len(rows),
@@ -121,16 +269,26 @@ def validate_formal_outputs(
             "missing_keys": missing,
             "duplicate_keys": dups,
             "extra_unexpected_keys": extra,
-            "ok_rate": round(n_ok / max(1, len(expected_ereal_keys)), 4),
-            "valid_parse_rate": round(n_parsed / max(1, len(expected_ereal_keys)), 4),
-            "reason": None if valid else f"IDENTITY_MISMATCH(missing={missing},dups={dups},extra={extra})",
+            "runtime_errors_n": n_runtime_errors,
+            "valid_parsed_n": n_valid_parsed,
+            "valid_model_invalid_or_tie_n": n_valid_model_invalid_or_tie,
+            "evidence_mismatch_n": evidence_mismatch_n,
+            "model_id_mismatch_n": model_id_mismatch_n,
+            "backend_mismatch_n": backend_mismatch_n,
+            "mock_contamination_n": mock_contamination_n,
+            "git_sha_mismatch_n": git_sha_mismatch_n,
+            "ok_rate": round((n_valid_parsed + n_valid_model_invalid_or_tie) / max(1, len(expected_ereal_keys)), 4),
+            "valid_parse_rate": round(n_valid_parsed / max(1, len(expected_ereal_keys)), 4),
+            "reasons": reasons,
+            "reason": None if valid else "; ".join(reasons),
         }
 
     receipt = {
-        "schema": "uarcap_pkg2.output_validation.v1",
+        "schema": "uarcap_pkg2.output_validation.v2",
         "generated_utc": utcnow(),
-        "git_commit_sha": resolve_git_sha(package_root),
+        "git_commit_sha": git_sha,
         "run_mode": run_mode,
+        "mock_mode": mock_mode,
         "g1_tasks": g1_val,
         "ereal_tasks": ereal_val,
         "all_7_tasks_valid": all(v["valid"] for v in g1_val.values()) and all(v["valid"] for v in ereal_val.values()),
@@ -157,15 +315,17 @@ def _write_results_index_md(
         "",
         "## 1. Per-Task Output Validation",
         "",
-        "| Task | Valid | Rows / Expected | SHA-256 (prefix) | Note |",
-        "|---|---:|---:|---|---|",
+        "| Task | Valid | Rows / Expected | Runtime Err | Valid Model Invalid/Tie | SHA-256 (prefix) | Note |",
+        "|---|---:|---:|---:|---:|---|---|",
     ]
     for grp in ("g1_tasks", "ereal_tasks"):
         for tid, info in delivery_status["validation"][grp].items():
             sha_p = (info.get("sha256") or "NONE")[:16]
             lines.append(
                 f"| `{tid}` | `{'PASS' if info['valid'] else 'FAIL'}` | "
-                f"{info.get('n_rows', 0)}/{info.get('expected_rows', 0)} | `{sha_p}` | {info.get('reason') or 'OK'} |"
+                f"{info.get('n_rows', 0)}/{info.get('expected_rows', 0)} | "
+                f"{info.get('runtime_errors_n', 0)} | {info.get('valid_model_invalid_or_tie_n', 0)} | "
+                f"`{sha_p}` | {info.get('reason') or 'OK'} |"
             )
 
     lines += ["", "## 2. Independent Module Analysis Status", ""]
@@ -173,7 +333,8 @@ def _write_results_index_md(
     if g1_report:
         c = g1_report["contrasts"]
         lines.append(
-            f"  - $n={g1_report['n_videos']}$, text main = `{c['text_main_effect']['estimate']:+.3f}` "
+            f"  - $n={g1_report['n_videos']}$ ({g1_report['n_source_clusters']} clusters), "
+            f"text main = `{c['text_main_effect']['estimate']:+.3f}` "
             f"(Holm $p={c['text_main_effect']['holm_p']:.3g}$), visual main = `{c['visual_main_effect']['estimate']:+.3f}` "
             f"(Holm $p={c['visual_main_effect']['holm_p']:.3g}$), interaction = `{c['interaction_text_x_visual']['estimate']:+.3f}` "
             f"(Holm $p={c['interaction_text_x_visual']['holm_p']:.3g}$)"
@@ -184,7 +345,7 @@ def _write_results_index_md(
     if ereal_report:
         lines.append(f"  - Models analyzed ({len(ereal_report['models_evaluated'])}/5): `{', '.join(ereal_report['models_evaluated'])}`")
         if delivery_status["modules"]["e_real"].get("incomplete_models"):
-            lines.append(f"  - Incomplete / failed models: `{', '.join(delivery_status['modules']['e_real']['incomplete_models'])}`")
+            lines.append(f"  - Incomplete / disqualified models: `{', '.join(delivery_status['modules']['e_real']['incomplete_models'])}`")
         for mk in ereal_report["models_evaluated"]:
             ac = ereal_report["per_model"][mk]["accuracy_contrasts"]
             lines.append(
@@ -216,23 +377,26 @@ def finalize_pkg2_delivery(
     g1_t1v1_override: Path | None = None,
     g1_t7v7_override: Path | None = None,
     include_tarball: bool = True,
+    expected_git_sha: str | None = None,
 ) -> dict[str, Any]:
     """Run fault-isolated validation, G1 & E-Real analyses, RESULTS_INDEX, packaging, and final status."""
     cfg = read_json(config_path)
     bn = cfg["bn_paths"]
-    git_sha = resolve_git_sha(package_root)
+    git_sha = (expected_git_sha or resolve_git_sha(package_root)).lower()
 
     state_p = runtime_root / f"runtime_state_{run_mode}.json"
     queue_state = read_json(state_p) if state_p.exists() else {"status": "MISSING"}
     queue_status = str(queue_state.get("status", "UNKNOWN"))
 
-    # 1. Validate outputs & sample identities
+    # 1. Strict output & provenance validation
     val = validate_formal_outputs(
         package_root=package_root,
         runtime_root=runtime_root,
         run_mode=run_mode,
         expect_g1_formal_rows=0 if mock_mode else (8 if run_mode == "smoke" else 2990),
         expect_g1_heldout_rows=0 if mock_mode else (0 if run_mode == "smoke" else 2690),
+        mock_mode=mock_mode,
+        expected_git_sha=git_sha,
     )
 
     analysis_dir = runtime_root / "analysis"
@@ -275,11 +439,12 @@ def finalize_pkg2_delivery(
                     "--n-boot",
                     str(n_boot),
                 ]
-                env = dict(**{"PYTHONPATH": str(package_root / "src"), "UARCAP_PKG2_GIT_SHA": git_sha})
-                import os
-
                 merged_env = dict(os.environ)
-                merged_env["PYTHONPATH"] = f"{package_root / 'src'}:{merged_env['PYTHONPATH']}" if merged_env.get("PYTHONPATH") else str(package_root / "src")
+                merged_env["PYTHONPATH"] = (
+                    f"{package_root / 'src'}:{merged_env['PYTHONPATH']}"
+                    if merged_env.get("PYTHONPATH")
+                    else str(package_root / "src")
+                )
                 merged_env["UARCAP_PKG2_GIT_SHA"] = git_sha
                 proc = subprocess.run(cmd, env=merged_env, capture_output=True, text=True, timeout=600)
                 if proc.returncode != 0:
@@ -311,9 +476,9 @@ def finalize_pkg2_delivery(
     else:
         missing_parts = []
         if not t7v1_info["valid"]:
-            missing_parts.append("g1_T7V1")
+            missing_parts.append(f"g1_T7V1({t7v1_info.get('reason')})")
         if not t1v7_info["valid"]:
-            missing_parts.append("g1_T1V7")
+            missing_parts.append(f"g1_T1V7({t1v7_info.get('reason')})")
         if not a1_path.is_file():
             missing_parts.append("frozen_A1")
         if not a7_path.is_file():
@@ -356,7 +521,7 @@ def finalize_pkg2_delivery(
             ereal_mod["status"] = "ANALYSIS_ERROR"
             ereal_mod["error"] = str(exc)
 
-    # 4. Determine honest delivery_status (NEVER disguise PARTIAL_WITH_FAILURES as complete!)
+    # 4. Honest delivery_status (NEVER disguise PARTIAL_WITH_FAILURES as COMPLETE_VERIFIED!)
     g1_ok = g1_mod["status"] == "COMPLETED"
     er_full_ok = ereal_mod["status"] == "COMPLETED_ALL_5_MODELS"
     any_module_usable = g1_ok or (ereal_mod["status"] in ("COMPLETED_ALL_5_MODELS", "PARTIAL_MODELS_ANALYZED"))
@@ -368,7 +533,6 @@ def finalize_pkg2_delivery(
     else:
         final_status = "FAILED_NO_USABLE_MODULES"
 
-    # 5. Package everything completed so far + SHA-256 + RESULTS_INDEX + FINAL_DELIVERY_STATUS
     banner = "CPU_MOCK_SYNTHETIC_NOT_FORMAL" if mock_mode else "REAL_GPU_EXPERIMENTAL_DELIVERY"
     prelim_status = {
         "schema": "uarcap_pkg2.final_delivery_status.v1",
@@ -383,7 +547,6 @@ def finalize_pkg2_delivery(
         "modules": {"g1_2x2": g1_mod, "e_real": ereal_mod},
         "packaging": {},
     }
-    # Write preliminary index before packaging so RESULTS_INDEX.md is included or written cleanly
     pack_man = package_pkg2_results(
         runtime_root=runtime_root,
         out_dir=delivery_dir,

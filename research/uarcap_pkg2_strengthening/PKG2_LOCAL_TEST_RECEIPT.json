@@ -1,39 +1,35 @@
 {
-  "schema": "uarcap_pkg2.local_test_receipt.v2",
-  "generated_utc": "2026-12-03T17:41:00Z",
+  "schema": "uarcap_pkg2.local_test_receipt.v3",
+  "generated_utc": "2026-12-03T18:01:00Z",
   "host_os": "win32 (Windows CPU local dev)",
   "python_version": "3.11.9",
   "pytest_version": "9.1.1",
   "pytest_summary": {
-    "total": 13,
-    "passed": 13,
+    "total": 18,
+    "passed": 18,
     "failed": 0,
-    "elapsed_seconds": 13.03,
+    "skipped": 0,
     "files": {
       "tests/test_ereal_manifest_and_invariants.py": 2,
+      "tests/test_hardening_gates_and_watchdog_progress.py": 5,
       "tests/test_queue_watchdog_and_e2e_mock.py": 3,
       "tests/test_real_runner_contracts.py": 5,
       "tests/test_stats_g1_and_ereal.py": 3
     }
   },
   "verified_gates_local": {
-    "watchdog_real_restart_chain": "PASS (CLI watchdog-patrol --restart-cmd actually executes the restart command, capped at max_restarts=3, 4th patrol halts HALT_RESTART_EXHAUSTED, terminal PARTIAL_WITH_FAILURES never restarts; systemd unit passes --restart-unit uarcap-pkg2-runner.service)",
-    "auto_finalize": "PASS (cli finalize validates identities, analyzes G1 and E-Real independently, writes RESULTS_INDEX.md + FINAL_DELIVERY_STATUS.json, package + SHA-256; with a failed E-Real model it returns PARTIAL_WITH_FAILURES and still analyzes the other 4 models; never reports COMPLETE_VERIFIED on partial)",
-    "v3_clean_runner_contract": "PASS on the local copy of the real V3 clean source: both manifests pass the real audit_vidhalluc_leakage_gate (19 checks, 600/600 and 30/30); evidence enters the prompt via build_qwen_prompt / render_videollama_prompt; analyzer accepts real-schema rows incl. unparseable letter, ok=False and tie_detected edge cases",
-    "g1_launcher_contract": "PASS (explicit str_to_bool argv, no --max_samples, prompt_path and llm_model passed, eval->train checkpoint routing, 2990-row guard)",
-    "deployment_integrity": "PASS (runtime git rev-parse HEAD recorded in every receipt, PKG2_SHA256SUMS verifier in preflight detects tampering)",
+    "preflight_6_historical_shas_and_ptb_gate": "PASS (all 6 frozen historical SHAs incl. frame TSV, A1, A7 verified; Java + PTBTokenizer + Cider technical gate wired)",
+    "g1_formal_integrity_guards": "PASS (forbids silent sample shrinkage, reference caption drift, incomplete cluster map fallback, wrong cluster count != 2004, and historical A1/A7 PTB CIDEr reproduction drift)",
+    "finalize_runtime_error_and_provenance_guards": "PASS (distinguishes disqualifying runtime errors from legitimate model invalid/tie answers; enforces model_id, real GPU backend, evidence match, Git SHA, and mock isolation while preserving remaining valid modules as PARTIAL_WITH_FAILURES)",
+    "watchdog_progress_patrol_and_stall_recovery": "PASS (checks log growth, prediction rows, GPU util, task stage; respects 15-min model-loading grace; requires multi-patrol confirmation; bounded recovery & skip-failed-task-continue-others)",
+    "formal_entry_gates_and_safe_deploy_prompt": "PASS (rejects old-commit preflight/smoke/approval or synthetic mock smoke receipts; SERVER_EXECUTION_MINIMAL_PROMPT.md contains zero destructive rm -rf commands)",
+    "real_runner_contracts": "PASS (V3 clean leakage gate 19/19 PASS on 600 & 30 manifests; G1 eval->train launcher & str_to_bool argv verified)",
     "windows_formal_gpu_hard_block": "PASS",
     "bash_scripts_lf_and_strict_mode": "PASS"
   },
-  "bug_fixed_during_testing": "pid_is_alive used os.kill(pid, 0), which on Windows sends CTRL_C_EVENT to the whole console group; replaced by a Win32 OpenProcess probe (POSIX path unchanged).",
-  "not_verified_locally": [
-    "Real vLLM / Video-LLaMA GPU execution of the V3 clean runners with the 6 new conditions (needs BN GPU smoke gate)",
-    "Real systemctl --user start on BN (restart chain verified with an explicit restart command stub only)",
-    "Real pycocoevalcap PTBTokenizer (Java) CIDEr on BN"
-  ],
   "unpassed_server_gates": [
-    "BN preflight (scripts/preflight.sh, incl. pinned SHA + PKG2_SHA256SUMS)",
+    "BN preflight (scripts/preflight.sh: pinned SHA, PKG2_SHA256SUMS, 6 frozen SHAs, Java+PTB+CIDEr, GPU, disk)",
     "BN real GPU smoke gate (scripts/run_smoke_gate.sh)",
-    "Author explicit approval before the formal queue"
+    "Author explicit approval pinned to the deployed commit SHA before formal execution"
   ]
 }

@@ -319,6 +319,7 @@ def evaluate_technical_smoke_gate(
     task_ids: list[str],
     out_receipt_path: Path,
     git_commit_sha: str | None = None,
+    is_synthetic_mock: bool = False,
 ) -> dict[str, Any]:
     """Strictly TECHNICAL smoke gate (NEVER checks effect direction or statistical significance!)."""
     n_smoke = len(read_jsonl(manifest_smoke_path))
@@ -355,9 +356,13 @@ def evaluate_technical_smoke_gate(
                 all_ok = False
 
     receipt = {
-        "schema": "uarcap_pkg2.smoke_gate_receipt.v1",
+        "schema": "uarcap_pkg2.smoke_gate_receipt.v2",
         "generated_utc": utcnow(),
         "git_commit_sha": git_commit_sha or resolve_git_sha(),
+        "is_synthetic_mock": is_synthetic_mock,
+        "data_authenticity_banner": (
+            "CPU_MOCK_SYNTHETIC_NOT_FORMAL" if is_synthetic_mock else "REAL_GPU_SMOKE_GATE"
+        ),
         "gate_policy": (
             "Evaluates ONLY technical execution readiness (zero runtime errors, expected row counts, "
             "valid non-empty captions, >=98% valid MCQ option parsing, VRAM headroom). "
@@ -368,6 +373,55 @@ def evaluate_technical_smoke_gate(
     }
     atomic_write_json(out_receipt_path, receipt)
     return receipt
+
+
+def verify_formal_entry_gates(
+    *,
+    runtime_root: Path,
+    expected_git_sha: str,
+    require_author_approval: bool = True,
+) -> None:
+    """Enforce strict same-commit, non-mock preflight, smoke, and approval gates before formal GPU runs."""
+    pre_p = runtime_root / "gates" / "PREFLIGHT_RECEIPT.json"
+    smk_p = runtime_root / "gates" / "SMOKE_GATE_RECEIPT.json"
+    app_p = runtime_root / "gates" / "AUTHOR_FORMAL_APPROVAL.json"
+
+    if not pre_p.exists():
+        raise RuntimeError("FORMAL_GATE_BLOCKED: PREFLIGHT_RECEIPT.json missing")
+    pre = read_json(pre_p)
+    if pre.get("status") != "PASS":
+        raise RuntimeError("FORMAL_GATE_BLOCKED: PREFLIGHT_RECEIPT.json status is not PASS")
+    if str(pre.get("git_commit_sha", "")).lower() != expected_git_sha.lower():
+        raise RuntimeError(
+            f"FORMAL_GATE_BLOCKED: PREFLIGHT_RECEIPT git_commit_sha ({pre.get('git_commit_sha')}) "
+            f"!= current commit ({expected_git_sha}); old-commit preflight receipt cannot be reused."
+        )
+
+    if not smk_p.exists():
+        raise RuntimeError("FORMAL_GATE_BLOCKED: SMOKE_GATE_RECEIPT.json missing")
+    smk = read_json(smk_p)
+    if smk.get("gate_status") != "PASS":
+        raise RuntimeError("FORMAL_GATE_BLOCKED: SMOKE_GATE_RECEIPT.json gate_status is not PASS")
+    if smk.get("is_synthetic_mock") is True or "MOCK" in str(smk.get("data_authenticity_banner", "")).upper():
+        raise RuntimeError("FORMAL_GATE_BLOCKED: synthetic CPU mock SMOKE_GATE_RECEIPT cannot authorize formal GPU run.")
+    if str(smk.get("git_commit_sha", "")).lower() != expected_git_sha.lower():
+        raise RuntimeError(
+            f"FORMAL_GATE_BLOCKED: SMOKE_GATE_RECEIPT git_commit_sha ({smk.get('git_commit_sha')}) "
+            f"!= current commit ({expected_git_sha}); old-commit smoke receipt cannot be reused."
+        )
+
+    if require_author_approval:
+        if not app_p.exists():
+            raise RuntimeError("FORMAL_GATE_BLOCKED: AUTHOR_FORMAL_APPROVAL.json missing")
+        app = read_json(app_p)
+        if not app.get("approved"):
+            raise RuntimeError("FORMAL_GATE_BLOCKED: AUTHOR_FORMAL_APPROVAL.json not approved")
+        app_sha = str(app.get("approved_git_sha", "")).lower()
+        if app_sha != expected_git_sha.lower():
+            raise RuntimeError(
+                f"FORMAL_GATE_BLOCKED: AUTHOR_FORMAL_APPROVAL approved_git_sha ({app_sha}) "
+                f"!= current commit ({expected_git_sha}); author approval must match the pinned commit."
+            )
 
 
 def run_package2_queue(
@@ -394,26 +448,31 @@ def run_package2_queue(
     runtime_root.mkdir(parents=True, exist_ok=True)
     state_path = runtime_root / f"runtime_state_{run_mode}.json"
 
-    # Formal gates on BN Linux server
-    if run_mode == "formal" and (not mock_backend):
-        pre_p = runtime_root / "gates" / "PREFLIGHT_RECEIPT.json"
-        smk_p = runtime_root / "gates" / "SMOKE_GATE_RECEIPT.json"
-        app_p = runtime_root / "gates" / "AUTHOR_FORMAL_APPROVAL.json"
-        if not pre_p.exists() or read_json(pre_p).get("status") != "PASS":
-            raise RuntimeError("FORMAL_GATE_BLOCKED: PREFLIGHT_RECEIPT.json missing or not PASS")
-        if not smk_p.exists() or read_json(smk_p).get("gate_status") != "PASS":
-            raise RuntimeError("FORMAL_GATE_BLOCKED: SMOKE_GATE_RECEIPT.json missing or not PASS")
-        if require_author_approval and (not app_p.exists() or not read_json(app_p).get("approved")):
-            raise RuntimeError("FORMAL_GATE_BLOCKED: AUTHOR_FORMAL_APPROVAL.json missing or not approved")
-
     git_sha = resolve_git_sha(package_root)
 
-    # Resume existing state if present
+    # Formal gates on BN Linux server (strict same-commit & non-mock enforcement)
+    if run_mode == "formal" and (not mock_backend):
+        verify_formal_entry_gates(
+            runtime_root=runtime_root,
+            expected_git_sha=git_sha,
+            require_author_approval=require_author_approval,
+        )
+
+    # Resume existing state if present (protect against mixing mock or stale-commit state into formal run)
     if state_path.exists():
         state = read_json(state_path)
+        if run_mode == "formal" and (not mock_backend):
+            if state.get("is_synthetic_mock") is True:
+                raise RuntimeError("FORMAL_STATE_CONTAMINATION: existing runtime_state_formal.json is synthetic mock.")
+            prev_sha = str(state.get("git_commit_sha", "")).lower()
+            if prev_sha and prev_sha != git_sha.lower():
+                raise RuntimeError(
+                    f"FORMAL_STATE_COMMIT_MISMATCH: existing runtime_state_formal.json belongs to commit {prev_sha} "
+                    f"!= current {git_sha}. Archive or inspect existing runtime before launching a new commit."
+                )
     else:
         state = {
-            "schema": "uarcap_pkg2.runtime_state.v1",
+            "schema": "uarcap_pkg2.runtime_state.v2",
             "run_mode": run_mode,
             "git_commit_sha": git_sha,
             "is_synthetic_mock": mock_backend,
@@ -426,6 +485,8 @@ def run_package2_queue(
     state["git_commit_sha"] = git_sha
     state["pid"] = os.getpid()
     state["status"] = "RUNNING"
+    state["current_task_id"] = None
+    state["current_task_started_utc"] = None
     state["heartbeat_utc"] = utcnow()
     atomic_write_json(state_path, state)
 
@@ -441,12 +502,17 @@ def run_package2_queue(
     with cooperative_gpu_lock(queue_lock_path, owner_tag=f"uarcap_pkg2_queue_{run_mode}"):
         for tid in selected:
             tstate = state["tasks"][tid]
-            if tstate.get("status") == "COMPLETED":
+            if tstate.get("status") in ("COMPLETED", "FAILED"):
                 continue
 
+            now_ts = utcnow()
             tstate["status"] = "RUNNING"
-            tstate["started_utc"] = utcnow()
-            state["heartbeat_utc"] = utcnow()
+            tstate["started_utc"] = now_ts
+            state["current_task_id"] = tid
+            state["current_task_started_utc"] = now_ts
+            state["current_task_log_path"] = str(runtime_root / "logs" / f"{run_mode}_{tid}.log")
+            state["current_task_output_dir"] = str(runtime_root / run_mode / tid)
+            state["heartbeat_utc"] = now_ts
             atomic_write_json(state_path, state)
 
             success = False
@@ -505,6 +571,8 @@ def run_package2_queue(
     all_done = all(state["tasks"][t]["status"] == "COMPLETED" for t in selected)
     any_failed = any(state["tasks"][t]["status"] == "FAILED" for t in selected)
     state["status"] = "COMPLETED" if all_done else ("PARTIAL_WITH_FAILURES" if any_failed else "STOPPED")
+    state["current_task_id"] = None
+    state["current_task_started_utc"] = None
     state["finished_utc"] = utcnow()
     state["heartbeat_utc"] = utcnow()
     atomic_write_json(state_path, state)
@@ -516,6 +584,7 @@ def run_package2_queue(
             task_ids=selected,
             out_receipt_path=runtime_root / "gates" / "SMOKE_GATE_RECEIPT.json",
             git_commit_sha=git_sha,
+            is_synthetic_mock=mock_backend,
         )
 
     return state

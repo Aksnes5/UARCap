@@ -86,10 +86,15 @@ def sha256_text(text: str) -> str:
 
 
 def sha256_file(path: Path, normalize_lf: bool = False) -> str:
-    data = Path(path).read_bytes()
+    h = hashlib.sha256()
     if normalize_lf:
-        data = data.replace(b"\r\n", b"\n")
-    return hashlib.sha256(data).hexdigest()
+        data = Path(path).read_bytes().replace(b"\r\n", b"\n")
+        h.update(data)
+        return h.hexdigest()
+    with Path(path).open("rb") as f:
+        for chunk in iter(lambda: f.read(4 * 1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def read_json(path: Path) -> Any:
