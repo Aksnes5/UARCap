@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generate all 8 UARCap v2.2 publication figures with zero hardcoded statistics,
+"""Generate all 8 UARCap v2.2.1 publication figures with zero hardcoded statistics,
 portable relative paths, full field-level provenance logging, and exact artist geometry snapshots.
 
 Usage:
     python scripts/generate_publication_figures.py
-    python scripts/generate_publication_figures.py --root path/to/UARCap_V2_2_Publication
+    python scripts/generate_publication_figures.py --root path/to/UARCap_V2_2_1_Submission
 """
 
 from __future__ import annotations
@@ -370,7 +370,7 @@ def make_fig1(pt: ProvenanceTracker) -> None:
             ha="left", va="center", fontsize=7.0, style="italic", color=C_GRAY, zorder=4)
 
     _rbox(ax, 5.10, 1.98, 3.40, 1.18, fc=C_BG_BLUE, ec=C_BLUE, lw=0.9, r=0.08, z=3)
-    ax.text(5.24, 2.92, "Natural (n = 600)", ha="left", va="center",
+    ax.text(5.24, 2.92, r"Natural ($n = 600$)", ha="left", va="center",
             fontsize=7.3, fontweight="bold", color=C_BLUE, zorder=4)
     ax.text(5.24, 2.54, "VideoUFO Top-1/3/7 text", ha="left", va="center",
             fontsize=7.0, color=C_DARK, zorder=4)
@@ -419,7 +419,7 @@ def make_fig1(pt: ProvenanceTracker) -> None:
             fontsize=7.5, fontweight="bold", color=C_VERM, zorder=4)
     ax.text(13.53, 1.22, r"$\Delta_{\mathrm{conf}} = \mathrm{Acc}(\mathrm{NEG}) - \mathrm{Acc}(A_0^{\mathrm{ctrl}})$",
             ha="center", va="center", fontsize=7.3, color=C_DARK, zorder=4)
-    ax.text(13.53, 0.64, r"Paired gap: $\Delta_{\mathrm{gap}} = \Delta_{\mathrm{nat}} - \Delta_{\mathrm{conf}}$" + "\n(3-way CGM, n = 600)",
+    ax.text(13.53, 0.64, r"Paired gap: $\Delta_{\mathrm{gap}} = \Delta_{\mathrm{nat}} - \Delta_{\mathrm{conf}}$" + "\n" + r"(3-way CGM, $n = 600$)",
             ha="center", va="center", fontsize=7.0, color=C_DARK, zorder=4)
 
     _arrow(ax, (11.00, 5.29), (11.48, 5.29), color=C_GRAY, lw=1.05)
@@ -508,12 +508,12 @@ def make_fig2(pt: ProvenanceTracker) -> None:
         csv_rows,
     )
 
-    fig, axes = plt.subplots(1, 3, figsize=(W_DOUBLE, 2.85), gridspec_kw={"width_ratios": [1.0, 1.05, 1.28]})
+    fig, axes = plt.subplots(1, 3, figsize=(W_DOUBLE, 3.25), gridspec_kw={"width_ratios": [1.0, 1.05, 1.32]})
 
     # (a) Candidate access on true log10 scale
     ax = axes[0]
-    ax.plot(scales_num, d_sim, "-o", color=C_BLUE, lw=1.6, ms=4.5, label="Consensus (D)")
-    ax.plot(scales_num, cf_sim, "--s", color=C_TEAL, lw=1.45, ms=4.2, label="Raw X-CLIP (CF)")
+    ax.plot(scales_num, d_sim, "-o", color=C_BLUE, lw=1.55, ms=4.2, label="Consensus (D)")
+    ax.plot(scales_num, cf_sim, "--s", color=C_TEAL, lw=1.40, ms=3.9, label="Raw X-CLIP (CF)")
     ax.set_xscale("log")
     ax.set_xticks(scales_num)
     ax.set_xticklabels(scale_ticks, rotation=32, ha="right")
@@ -521,9 +521,10 @@ def make_fig2(pt: ProvenanceTracker) -> None:
     ax.set_ylim(-0.002, 0.036)
     ax.set_ylabel(r"Mean Top-1 X-CLIP $\Delta\bar{s}_1$")
     ax.set_xlabel("Nested VideoUFO scale (log)")
-    ax.set_title(f"(a) Access (val497, n={n_val497})")
+    ax.set_title(rf"(a) Access (val497, $n={n_val497}$)", pad=30)
     ax.grid(axis="y", color=C_GRID, ls=":", lw=0.6)
-    ax.legend(frameon=False, loc="upper left", handlelength=1.6)
+    ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.50, 1.005), ncol=1,
+              fontsize=6.8, handlelength=1.5, labelspacing=0.18)
     d_rep = int(churn_map[("full", "D", 3)]["top1_changed_queries"])
     ax.annotate(f"{d_rep/n_val497*100:.1f}% Top-1\nreplaced", xy=(scales_num[-1], d_sim[-1]),
                 xytext=(150_000, 0.006), fontsize=7.0, color=C_BLUE, ha="center",
@@ -536,11 +537,11 @@ def make_fig2(pt: ProvenanceTracker) -> None:
     x_cf = scales_num * 1.06
     yerr_d = np.vstack([np.array(d_cider) - np.array(d_lo), np.array(d_hi) - np.array(d_cider)])
     yerr_cf = np.vstack([np.array(cf_cider) - np.array(cf_lo), np.array(cf_hi) - np.array(cf_cider)])
-    ax.errorbar(x_d[1:], d_cider[1:], yerr=yerr_d[:, 1:], fmt="-o", color=C_BLUE, lw=1.35, ms=4.3, capsize=2.2,
+    ax.errorbar(x_d[1:], d_cider[1:], yerr=yerr_d[:, 1:], fmt="-o", color=C_BLUE, lw=1.30, ms=4.0, capsize=2.0,
                 label=rf"D ($\rho={rho_d:.3f}$)")
-    ax.errorbar(x_cf[1:], cf_cider[1:], yerr=yerr_cf[:, 1:], fmt="--s", color=C_TEAL, lw=1.25, ms=4.0, capsize=2.2,
+    ax.errorbar(x_cf[1:], cf_cider[1:], yerr=yerr_cf[:, 1:], fmt="--s", color=C_TEAL, lw=1.20, ms=3.8, capsize=2.0,
                 label=rf"CF ($\rho={rho_cf:.3f}$)")
-    ax.plot(scales_num[0], 0.0, "o", color=C_DARK, ms=4.0)
+    ax.plot(scales_num[0], 0.0, "o", color=C_DARK, ms=3.8)
     ax.set_xscale("log")
     ax.set_xticks(scales_num)
     ax.set_xticklabels(scale_ticks, rotation=32, ha="right")
@@ -548,11 +549,12 @@ def make_fig2(pt: ProvenanceTracker) -> None:
     ax.set_ylim(-4.6, 5.5)
     ax.set_ylabel(r"Paired PTB CIDEr $\Delta$ vs. 10K")
     ax.set_xlabel("Nested VideoUFO scale (log)")
-    ax.set_title(f"(b) Caption k=3 (val497, n={n_val497})")
+    ax.set_title(rf"(b) Caption $k=3$ (val497, $n={n_val497}$)", pad=30)
     ax.grid(axis="y", color=C_GRID, ls=":", lw=0.6)
-    ax.legend(frameon=False, loc="upper left", handlelength=1.4)
+    ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.50, 1.005), ncol=1,
+              fontsize=6.8, handlelength=1.4, labelspacing=0.18)
     ax.text(0.97, 0.04, f"{bh_sig_72}/72 BH sig.", transform=ax.transAxes, ha="right", va="bottom",
-            fontsize=7.0, color=C_GRAY)
+            fontsize=6.9, color=C_GRAY)
 
     # (c) Paired MSR-VTT contrasts — explicitly separated by denominator!
     ax = axes[2]
@@ -583,19 +585,22 @@ def make_fig2(pt: ProvenanceTracker) -> None:
     ax.axvspan(-1.0, 1.0, color="#F2F4F4", zorder=0)
     ax.axvline(0, color=C_DARK, lw=0.8, ls="--", zorder=1)
     ax.axhline(1.68, color="#BDC3C7", lw=0.75, ls=":", zorder=1)
-    ax.text(-4.85, 4.72, f"test2690 (n={n_t2690:,})", ha="left", va="center", fontsize=7.0, color=C_BLUE, fontweight="bold")
-    ax.text(-4.85, 1.46, f"Fixed-Visual (n={n_fv:,})", ha="left", va="center", fontsize=7.0, color=C_GRAY, fontweight="bold")
+    # Place cohort labels wholly left of x=0 with clean white backing so x=0 never cuts text
+    ax.text(-5.25, 4.76, rf"test2690 ($n={n_t2690:,}$)", ha="left", va="center", fontsize=6.7,
+            color=C_BLUE, fontweight="bold", bbox=dict(fc="white", ec="none", pad=0.5), zorder=4)
+    ax.text(-5.25, 1.44, rf"Fixed-Visual ($n={n_fv:,}$)", ha="left", va="center", fontsize=6.7,
+            color=C_GRAY, fontweight="bold", bbox=dict(fc="white", ec="none", pad=0.5), zorder=4)
 
     c_rows = []
     for yi, (lbl, est, ci, pv, pkey, is_f, col, mark, denom, loc, fam) in zip(y_pos, c_specs):
         lo, hi = float(ci[0]), float(ci[1])
         ax.errorbar(est, yi, xerr=[[est - lo], [hi - est]], fmt="o", color=col,
-                    mfc=col if is_f else "white", mew=1.2, ms=4.8, lw=1.3, capsize=2.5, zorder=3)
+                    mfc=col if is_f else "white", mew=1.15, ms=4.3, lw=1.25, capsize=2.3, zorder=3)
         tag = f"{est:+.2f}{mark}"
         if est >= 0:
-            ax.text(hi + 0.16, yi, tag, va="center", ha="left", fontsize=7.0, color=col, fontweight="bold" if is_f else "normal")
+            ax.text(hi + 0.18, yi, tag, va="center", ha="left", fontsize=6.9, color=col, fontweight="bold" if is_f else "normal")
         else:
-            ax.text(lo - 0.16, yi, tag, va="center", ha="right", fontsize=7.0, color=col, fontweight="bold" if is_f else "normal")
+            ax.text(lo - 0.18, yi, tag, va="center", ha="right", fontsize=6.9, color=col, fontweight="bold" if is_f else "normal")
         pt.log_datum(
             figure="fig2_access_utility", panel="c", series=lbl,
             model="Video-LLaMA/EVCap-7B", condition=loc.split(".")[-1],
@@ -612,13 +617,13 @@ def make_fig2(pt: ProvenanceTracker) -> None:
 
     ax.set_yticks(y_pos)
     ax.set_yticklabels([s[0] for s in c_specs])
-    ax.set_xlim(-5.10, 5.75)
-    ax.set_ylim(-0.98, 5.02)
+    ax.set_xlim(-5.45, 5.95)
+    ax.set_ylim(-0.62, 5.08)
     ax.set_xlabel(r"Paired PTB CIDEr $\Delta$ (95% CI)")
-    ax.set_title("(c) MSR-VTT paired contrasts")
+    ax.set_title("(c) MSR-VTT paired contrasts", pad=30)
     ax.grid(axis="x", color=C_GRID, ls=":", lw=0.6)
-    ax.text(0.98, 0.02, "*Holm-5/BH sig.  †Fam-only", transform=ax.transAxes,
-            ha="right", va="bottom", fontsize=6.9, color=C_GRAY)
+    ax.text(0.50, 1.015, "*Holm-5/BH sig.   †Within-family only\nShaded band: $\\pm 1.0$ CIDEr pt",
+            transform=ax.transAxes, ha="center", va="bottom", fontsize=6.6, color=C_GRAY, linespacing=1.18)
 
     fig.tight_layout(w_pad=0.95)
     pt.save_fig(fig, "fig2_access_utility")
@@ -722,33 +727,32 @@ def make_fig3(pt: ProvenanceTracker) -> None:
             ax2.axhline(yi + 0.5, color="#EEF1F5", lw=0.75, zorder=0)
 
         ax1.errorbar(
-            e_r7, yi + 0.17, xerr=[[e_r7 - lo_r7], [hi_r7 - e_r7]], fmt="o",
-            color=C_BLUE, mfc=C_BLUE if sig_r7 else "white", mew=1.25, ms=5.2, lw=1.45, capsize=2.6,
+            e_r7, yi + 0.18, xerr=[[e_r7 - lo_r7], [hi_r7 - e_r7]], fmt="o",
+            color=C_BLUE, mfc=C_BLUE if sig_r7 else "white", mew=1.15, ms=4.3, lw=1.35, capsize=2.3,
             label=r"Natural Top-7 $\Delta_{\mathrm{nat}}$ (Holm-4)" if idx == 0 else None, zorder=3,
         )
         ax1.errorbar(
-            e_neg, yi - 0.17, xerr=[[e_neg - lo_neg], [hi_neg - e_neg]], fmt="D",
-            color=C_VERM, mfc=C_VERM if sig_neg else "white", mew=1.25, ms=4.8, lw=1.45, capsize=2.6,
+            e_neg, yi - 0.18, xerr=[[e_neg - lo_neg], [hi_neg - e_neg]], fmt="D",
+            color=C_VERM, mfc=C_VERM if sig_neg else "white", mew=1.15, ms=4.0, lw=1.35, capsize=2.3,
             label=r"Controlled conflict $\Delta_{\mathrm{conf}}$ (Holm-5)" if idx == 0 else None, zorder=3,
         )
 
-        ax1.text(hi_r7 + 0.65, yi + 0.17, f"{e_r7:+.2f}", va="center", ha="left", fontsize=7.1,
+        ax1.text(hi_r7 + 0.65, yi + 0.18, f"{e_r7:+.2f}", va="center", ha="left", fontsize=7.0,
                  color=C_BLUE, fontweight="bold" if sig_r7 else "normal")
         if e_neg < -12:
-            ax1.text(hi_neg + 0.65, yi - 0.17, f"{e_neg:+.2f}", va="center", ha="left", fontsize=7.1,
+            ax1.text(hi_neg + 0.65, yi - 0.18, f"{e_neg:+.2f}", va="center", ha="left", fontsize=7.0,
                      color=C_VERM, fontweight="bold")
         else:
-            ax1.text(lo_neg - 0.65, yi - 0.17, f"{e_neg:+.2f}", va="center", ha="right", fontsize=7.1,
+            ax1.text(lo_neg - 0.65, yi - 0.18, f"{e_neg:+.2f}", va="center", ha="right", fontsize=7.0,
                      color=C_VERM, fontweight="bold")
 
-        # (b) Formal 3-way CGM paired regime separation (5-model Holm)
+        # (b) Formal 3-way CGM paired regime separation (5-model Holm) — clean point-interval plot
         col_g = C_BLUE if sig_gap else C_GRAY
-        ax2.hlines(yi, 0, e_gap, color=col_g, lw=2.4, alpha=0.28, zorder=2)
         ax2.errorbar(
             e_gap, yi, xerr=[[e_gap - lo_gap], [hi_gap - e_gap]], fmt="s",
-            color=col_g, mfc=col_g if sig_gap else "white", mew=1.2, ms=4.8, lw=1.35, capsize=2.5, zorder=3,
+            color=col_g, mfc=col_g if sig_gap else "white", mew=1.15, ms=4.3, lw=1.35, capsize=2.3, zorder=3,
         )
-        ax2.text(hi_gap + 0.85, yi, f"{e_gap:+.2f}{star_gap}", va="center", ha="left", fontsize=7.1,
+        ax2.text(hi_gap + 0.85, yi, f"{e_gap:+.2f}{star_gap}", va="center", ha="left", fontsize=7.0,
                  color=col_g, fontweight="bold" if sig_gap else "normal")
 
     ax1.set_yticks(y)
@@ -756,22 +760,21 @@ def make_fig3(pt: ProvenanceTracker) -> None:
     ax1.set_xlim(-25.2, 22.8)
     ax1.set_ylim(-0.55, 4.68)
     ax1.set_xlabel(r"Accuracy $\Delta$ vs. run-matched $A_0$ (pp)")
-    ax1.set_title("(a) Same 600 questions: two regimes", pad=22)
+    ax1.set_title("(a) Same 600 questions: two regimes", pad=26)
     ax1.grid(axis="x", color=C_GRID, ls=":", lw=0.6)
-    ax1.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.48, 0.99), ncol=1,
-               fontsize=6.9, handlelength=1.1, labelspacing=0.25)
+    ax1.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.48, 0.995), ncol=1,
+               fontsize=6.9, handlelength=1.1, labelspacing=0.22)
 
     ax2.axvline(0, color=C_DARK, lw=0.85, ls="--", zorder=1)
     ax2.set_yticks(y)
     ax2.set_yticklabels([])
-    ax2.set_xlim(-3.5, 46.0)
+    ax2.set_xlim(-3.5, 46.5)
     ax2.set_ylim(-0.55, 4.68)
     ax2.set_xlabel(r"Paired gap $\Delta_{\mathrm{nat}} - \Delta_{\mathrm{conf}}$ (pp)")
-    ax2.set_title("(b) Paired gap (3-way CGM, Holm-5)", pad=22)
+    ax2.set_title("(b) Paired gap (3-way CGM, Holm-5)", pad=26)
     ax2.grid(axis="x", color=C_GRID, ls=":", lw=0.6)
-    ax2.text(0.97, 0.04, "Filled: Holm $p{<}0.05$\nHollow: n.s.\n**$p{<}.01$, ***$p{<}.001$",
-             transform=ax2.transAxes, ha="right", va="bottom", fontsize=6.9, color=C_GRAY,
-             bbox=dict(boxstyle="round,pad=0.22", fc="white", ec=C_GRID, lw=0.6))
+    ax2.text(0.50, 1.02, "Filled: Holm $p{<}0.05$  |  Hollow: n.s.\n**$p{<}0.01$, ***$p{<}0.001$",
+             transform=ax2.transAxes, ha="center", va="bottom", fontsize=6.7, color=C_GRAY, linespacing=1.18)
 
     # (c) Video-LLaMA item transitions — loaded directly from V2_CANONICAL_PROVENANCE
     tr_vl_r7 = sm["videollama"]["transitions_600"]["R7_vs_E1_A0"]
@@ -806,10 +809,10 @@ def make_fig3(pt: ProvenanceTracker) -> None:
     ax3.set_xlim(-185, 155)
     ax3.set_ylim(-0.62, 1.68)
     ax3.set_xlabel("Item flips (out of 600)")
-    ax3.set_title("(c) Video-LLaMA flips", pad=22)
+    ax3.set_title("(c) Video-LLaMA flips", pad=26)
     ax3.grid(axis="x", color=C_GRID, ls=":", lw=0.6)
-    ax3.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 0.99), ncol=1,
-               fontsize=6.9, handlelength=1.1, labelspacing=0.25)
+    ax3.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 0.995), ncol=1,
+               fontsize=6.9, handlelength=1.1, labelspacing=0.22)
 
     pt.write_csv(
         "fig3_shared600_five_models.csv",
@@ -837,15 +840,18 @@ def make_fig4(pt: ProvenanceTracker) -> None:
     y = np.arange(len(order))[::-1]
 
     fig, (ax1, ax2, ax3) = plt.subplots(
-        1, 3, figsize=(W_DOUBLE, 3.10),
-        gridspec_kw={"width_ratios": [1.32, 1.10, 1.12]},
+        1, 3, figsize=(W_DOUBLE, 3.55),
+        gridspec_kw={"width_ratios": [1.26, 1.20, 1.12]},
     )
 
     # (a) Full cohort n=2,783 NEG - A0 forest plot
-    ax1.axvline(0, color=C_DARK, lw=0.85, ls="--")
+    ax1.axvline(0, color=C_DARK, lw=0.85, ls="--", zorder=1)
     rows_csv = []
     for idx, m in enumerate(order):
         yi = float(y[idx])
+        if idx > 0:
+            ax1.axhline(yi + 0.5, color="#EEF1F5", lw=0.75, zorder=0)
+            ax2.axhline(yi + 0.5, color="#EEF1F5", lw=0.75, zorder=0)
         c = p0[m]["primary_contrasts"]["NEG_minus_A0"]
         a0 = p0[m]["conditions_2783"]["A0"]["accuracy"] * 100.0
         est = c["estimate"] * 100.0
@@ -853,8 +859,8 @@ def make_fig4(pt: ProvenanceTracker) -> None:
         hp = float(c["holm_p"])
         col = C_VERM if m in {"videollama", "mistral", "qwen35_9b"} else C_BLUE
         mk = "D" if m == "videollama" else "o"
-        ax1.errorbar(est, yi, xerr=[[est - lo], [hi - est]], fmt=mk, color=col, ms=5.0, lw=1.45, capsize=2.5)
-        ax1.text(lo - 0.55, yi, f"{est:+.2f}", va="center", ha="right", fontsize=7.0, color=col, fontweight="bold")
+        ax1.errorbar(est, yi, xerr=[[est - lo], [hi - est]], fmt=mk, color=col, ms=4.3, lw=1.35, capsize=2.2, zorder=3)
+        ax1.text(lo - 0.55, yi, f"{est:+.2f}", va="center", ha="right", fontsize=6.9, color=col, fontweight="bold")
         rows_csv.append([m, round(a0, 2), round(est, 2), round(lo, 2), round(hi, 2), hp])
         pt.log_datum(
             figure="fig4_full_cohort", panel="a", series="Full-cohort Δ_conf",
@@ -875,26 +881,28 @@ def make_fig4(pt: ProvenanceTracker) -> None:
     exp_4a = int(math.floor(math.log10(max_hp_4a))) + 1
     ax1.set_yticks(y)
     ax1.set_yticklabels([f"{MODEL_LABELS_SHORT[m]}\n($A_0$: {p0[m]['conditions_2783']['A0']['accuracy']*100:.1f}%)" for m in order])
-    ax1.set_xlim(-25.2, 2.0)
-    ax1.set_ylim(-0.55, 4.55)
+    ax1.set_xlim(-25.5, 2.0)
+    ax1.set_ylim(-0.58, 4.58)
     ax1.set_xlabel(r"Full-cohort $\Delta_{\mathrm{conf}} = \mathrm{NEG} - A_0$ (pp; $n{=}2{,}783$)")
-    ax1.set_title("(a) Full-cohort conflict loss")
+    ax1.set_title("(a) Full-cohort conflict loss", pad=28)
     ax1.grid(axis="x", color=C_GRID, ls=":", lw=0.6)
-    ax1.text(0.03, 0.04, rf"Global Wald $Q={wald_q:.1f}$" + "\n" + rf"(all {len(order)} Holm $p<10^{{{exp_4a}}}$)",
-             transform=ax1.transAxes, ha="left", va="bottom", fontsize=6.9, color=C_GRAY,
-             bbox=dict(boxstyle="round,pad=0.2", fc="white", ec=C_GRID, lw=0.6))
+    ax1.text(0.50, 1.02, rf"Global Wald $Q={wald_q:.1f}$" + "\n" + rf"(all {len(order)} Holm $p<10^{{{exp_4a}}}$)",
+             transform=ax1.transAxes, ha="center", va="bottom", fontsize=6.7, color=C_GRAY, linespacing=1.18)
 
-    # (b) Conditional shared-A0-correct flips (with bootstrap 95% CIs from P0R!)
+    # (b) Redesigned clean two-series horizontal dot-and-interval plot (shared A0-correct subsets)
     n_all5 = int(all5_d["n_common_a0_correct"])
     n_mod4 = int(mod4_d["n_common_a0_correct"])
+    ax2.axvline(0.0, color=C_GRID, lw=0.8, ls="-", zorder=1)
     for idx, m in enumerate(order):
         yi = float(y[idx])
         a5 = all5_d["models"][m]
         r5 = a5["flip_rate"] * 100.0
         lo5, hi5 = a5["ci95_boot"][0] * 100.0, a5["ci95_boot"][1] * 100.0
-        ax2.hlines(yi, 0, r5, color=C_VERM, lw=1.4, alpha=0.30)
-        ax2.errorbar(r5, yi + 0.13, xerr=[[r5 - lo5], [hi5 - r5]], fmt="o", color=C_VERM, ms=4.8, lw=1.2, capsize=2.0,
-                     label=rf"All-5 ($n{{=}}{n_all5}$)" if idx == 0 else None)
+        ax2.errorbar(
+            r5, yi + 0.21, xerr=[[r5 - lo5], [hi5 - r5]], fmt="o",
+            color=C_VERM, mfc=C_VERM, ms=3.3, lw=1.15, elinewidth=1.15, capsize=1.8, capthick=0.95, zorder=3,
+            label=rf"All-5 shared ($n={n_all5}$)" if idx == 0 else None,
+        )
         pt.log_datum(
             figure="fig4_full_cohort", panel="b", series="Conditional All-5 flip rate",
             model=m, condition="NEG_flip_given_All5_A0_correct", denominator_n=n_all5, unit="percent",
@@ -908,9 +916,14 @@ def make_fig4(pt: ProvenanceTracker) -> None:
             m4 = mod4_d["models"][m]
             r4 = m4["flip_rate"] * 100.0
             lo4, hi4 = m4["ci95_boot"][0] * 100.0, m4["ci95_boot"][1] * 100.0
-            ax2.errorbar(r4, yi - 0.13, xerr=[[r4 - lo4], [hi4 - r4]], fmt="s", color=C_OCHRE, ms=4.3, lw=1.2, capsize=2.0,
-                         label=rf"Mod.-4 ($n{{=}}{n_mod4:,}$)" if idx == 1 else None)
-            ax2.text(max(hi5, hi4) + 1.4, yi, f"{r5:.1f}% / {r4:.1f}%", va="center", ha="left", fontsize=6.9, color=C_DARK)
+            ax2.errorbar(
+                r4, yi - 0.21, xerr=[[r4 - lo4], [hi4 - r4]], fmt="s",
+                color=C_OCHRE, mfc=C_OCHRE, ms=3.1, lw=1.15, elinewidth=1.15, capsize=1.8, capthick=0.95, zorder=3,
+                label=rf"Modern-4 shared ($n={n_mod4:,}$)" if idx == 1 else None,
+            )
+            # Separate color-matched percentage labels on each sub-row (zero slash merging)
+            ax2.text(hi5 + 1.2, yi + 0.21, f"{r5:.2f}%", va="center", ha="left", fontsize=6.7, color=C_VERM, fontweight="bold")
+            ax2.text(hi4 + 1.2, yi - 0.21, f"{r4:.2f}%", va="center", ha="left", fontsize=6.7, color=C_OCHRE, fontweight="bold")
             pt.log_datum(
                 figure="fig4_full_cohort", panel="b", series="Conditional Mod-4 flip rate",
                 model=m, condition="NEG_flip_given_Mod4_A0_correct", denominator_n=n_mod4, unit="percent",
@@ -921,16 +934,19 @@ def make_fig4(pt: ProvenanceTracker) -> None:
                 stat_method="query_cluster_bootstrap_95CI", multiplicity_family="conditional_descriptive",
             )
         else:
-            ax2.text(lo5 - 1.4, yi + 0.13, f"{r5:.1f}%", va="center", ha="right", fontsize=7.0, color=C_VERM, fontweight="bold")
+            ax2.text(lo5 - 1.3, yi + 0.21, f"{r5:.2f}%", va="center", ha="right", fontsize=6.8, color=C_VERM, fontweight="bold")
+            ax2.text(1.0, yi - 0.21, "Not in Modern-4 subset", va="center", ha="left", fontsize=6.5, style="italic", color=C_GRAY)
 
     ax2.set_yticks(y)
     ax2.set_yticklabels([])
-    ax2.set_xlim(0, 52)
-    ax2.set_ylim(-0.55, 4.55)
-    ax2.set_xlabel("Conditional error flip (%)")
-    ax2.set_title("(b) Conditional flips (shared $A_0$-ok)")
+    ax2.set_xlim(-2.4, 53.5)
+    ax2.set_xticks([0, 10, 20, 30, 40, 50])
+    ax2.set_ylim(-0.58, 4.58)
+    ax2.set_xlabel("Conditional NEG error flip rate (%)")
+    ax2.set_title("(b) Conditional flips (shared $A_0$-correct)", pad=28)
     ax2.grid(axis="x", color=C_GRID, ls=":", lw=0.6)
-    ax2.legend(frameon=False, loc="lower right", fontsize=6.9, handlelength=1.1)
+    ax2.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.50, 1.005), ncol=1,
+               fontsize=6.8, handlelength=1.1, labelspacing=0.22)
 
     # (c) P0-FIXED Qwen3.5 matched-baseline slope plot — STRICT separation of Raw NEG gap vs Paired Interaction!
     a0_27 = p0["qwen35_27b"]["conditions_2783"]["A0"]["accuracy"] * 100.0
@@ -1049,14 +1065,15 @@ def make_fig4(pt: ProvenanceTracker) -> None:
     ax3.set_xticks(xs)
     ax3.set_xticklabels([r"$A_0$", "NEG"])
     ax3.set_xlim(-0.56, 1.72)
-    ax3.set_ylim(75.5, 98.2)
+    ax3.set_ylim(76.2, 98.0)
     ax3.set_ylabel("Accuracy (%)")
-    ax3.set_title("(c) Qwen3.5 matched-$A_0$ split")
+    ax3.set_title("(c) Qwen3.5 matched-$A_0$ split", pad=28)
     ax3.grid(axis="y", color=C_GRID, ls=":", lw=0.6)
-    ax3.legend(frameon=False, loc="lower left", bbox_to_anchor=(0.0, 0.25), fontsize=6.8, handlelength=1.4)
+    ax3.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.50, 1.005), ncol=1,
+               fontsize=6.8, handlelength=1.4, labelspacing=0.22)
 
     pt.write_csv("fig4_full_cohort.csv", ["model", "A0_pct", "NEG_A0_pp", "ci_lo", "ci_hi", "holm_p"], rows_csv)
-    fig.tight_layout(w_pad=0.85)
+    fig.tight_layout(w_pad=1.05)
     pt.save_fig(fig, "fig4_full_cohort")
 
 
@@ -1112,7 +1129,7 @@ def make_fig5(pt: ProvenanceTracker) -> None:
     ax1.set_yticks(y1)
     ax1.set_yticklabels(y1_lbls)
     ax1.set_xlim(-14.2, 1.5)
-    ax1.set_ylim(-0.98, 2.75)
+    ax1.set_ylim(-1.12, 2.75)
     ax1.set_xlabel(r"$\mathrm{NEG} - A_0$ on $n{=}300$ subset (pp; 95% CGM CI)")
     ax1.set_title("(a) Decision-interface check: Qwen3.5-9B")
     ax1.grid(axis="x", color=C_GRID, ls=":", lw=0.6)
@@ -1123,7 +1140,7 @@ def make_fig5(pt: ProvenanceTracker) -> None:
     mant_if = math.ceil((max_p_if / (10.0 ** exp_if)) * 10.0) / 10.0
     ax1.text(0.03, 0.03, f"{n_miss}/{n_tot_opt:,} missing option scores\nAll 3 interfaces: 2-way CGM $p\\leq {mant_if:.1f}\\times 10^{{{exp_if}}}$",
              transform=ax1.transAxes, ha="left", va="bottom", fontsize=6.7, color=C_GRAY,
-             bbox=dict(boxstyle="round,pad=0.2", fc="white", ec=C_GRID, lw=0.6))
+             bbox=dict(boxstyle="round,pad=0.22", fc="white", ec=C_GRID, lw=0.6))
 
     # (b) Cyclic option-position permutation on Video-LLaMA (same n=300 items × 4 rotations)
     p_keys = ["perm0", "perm1", "perm2", "perm3"]
@@ -1178,18 +1195,17 @@ def make_fig5(pt: ProvenanceTracker) -> None:
     )
 
     ax2.set_yticks(y2)
-    ax2.set_yticklabels(p_tags + ["Position-Avg."])
+    ax2.set_yticklabels(p_tags + ["Position-Averaged"])
     ax2.set_xlim(-28.5, 2.2)
-    ax2.set_ylim(-0.98, 4.68)
+    ax2.set_ylim(-1.62, 4.65)
     ax2.set_xlabel(r"$\mathrm{NEG} - A_0$ (pp; 4 rotations of same $n{=}300$)")
     ax2.set_title("(b) Cyclic permutation: Video-LLaMA")
     ax2.grid(axis="x", color=C_GRID, ls=":", lw=0.6)
     ax2.text(0.98, 0.03,
-             f"4 rotations of same 300 items (not indep.)\n"
-             f"Avg. $-$ Perm 0: {bal_diff:+.2f} pp ({bal_sig})\n"
-             f"4/4 semantic choice: {sem_a0:.1f}% → {sem_neg:.1f}%",
-             transform=ax2.transAxes, ha="right", va="bottom", fontsize=6.6, color=C_DARK,
-             bbox=dict(boxstyle="round,pad=0.20", fc="#FEF9E7", ec=C_OCHRE, lw=0.65))
+             f"4 rotations of same 300 items (not independent cohorts)\n"
+             f"Avg. $-$ Perm 0: {bal_diff:+.2f} pp ({bal_sig})  |  4/4 semantic choice: {sem_a0:.1f}% → {sem_neg:.1f}%",
+             transform=ax2.transAxes, ha="right", va="bottom", fontsize=6.5, color=C_DARK,
+             bbox=dict(boxstyle="round,pad=0.22", fc="#FEF9E7", ec=C_OCHRE, lw=0.65))
 
     pt.write_csv("fig5_controls.csv", ["panel", "arm", "n", "A0_pct", "NEG_pct", "est_pp", "ci_lo", "ci_hi", "p_value"], csv_rows)
     fig.tight_layout(w_pad=1.05)
@@ -1244,32 +1260,34 @@ def make_supp_figures(pt: ProvenanceTracker) -> None:
             stat_method="official_pycocoevalcap_PTB_CIDEr", multiplicity_family="msvd_budget",
         )
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(W_DOUBLE, 2.95))
-    ax1.plot(k_cb, vl_cb, "-o", color=C_BLUE, lw=1.65, ms=4.8, label=f"Video-LLaMA (R-Short, {rshort_words:.1f}w)")
-    ax1.plot(k_cb, qw_cb, "--s", color=C_OCHRE, lw=1.55, ms=4.5, label=f"Qwen3.8-27B (R-Short, {rshort_words:.1f}w)")
-    ax1.plot(k_cb, rfull_cider, ":^", color=C_VERM, lw=1.25, ms=4.2, label=f"Both on R-Full ({rfull_words:.1f}w → {max(rfull_cider):.2f})")
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(W_DOUBLE, 3.35))
+    ax1.plot(k_cb, vl_cb, "-o", color=C_BLUE, lw=1.60, ms=4.3, label=f"Video-LLaMA (R-Short, {rshort_words:.1f}w)")
+    ax1.plot(k_cb, qw_cb, "--s", color=C_OCHRE, lw=1.50, ms=4.1, label=f"Qwen3.8-27B (R-Short, {rshort_words:.1f}w)")
+    ax1.plot(k_cb, rfull_cider, ":^", color=C_VERM, lw=1.25, ms=4.0, label=f"Both on R-Full ({rfull_words:.1f}w → {max(rfull_cider):.2f})")
     ax1.set_xticks(k_cb)
     ax1.set_xlabel("Retrieved caption budget ($k$)")
-    ax1.set_ylabel("Pure-Python CIDEr-D (×100)\n[NOT comparable to PTB scale]")
-    ax1.set_title(f"(a) CaReBench (n={n_cb}): pure-Python scale")
-    ax1.set_ylim(-5, 65)
+    ax1.set_ylabel("Pure-Python CIDEr-D (×100)\n[not comparable to PTB scale]")
+    ax1.set_title(rf"(a) CaReBench ($n={n_cb}$): pure-Python scale", pad=38)
+    ax1.set_ylim(-5, 63)
     ax1.grid(axis="y", color=C_GRID, ls=":", lw=0.6)
-    ax1.legend(frameon=False, loc="center right", fontsize=6.9)
+    ax1.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.50, 1.01), ncol=1,
+               fontsize=6.7, handlelength=1.6, labelspacing=0.18)
     ax1.text(0.03, 0.14, f"R-Full unpenalized CIDEr:\n{rfull_unpen_lo:.1f}–{rfull_unpen_hi:.1f} (brevity collapses CIDEr-D)",
              transform=ax1.transAxes, fontsize=6.7, color=C_VERM)
 
     ax2.axvspan(3.15, 7.35, color="#FDEDEC", alpha=0.55, zorder=0)
     ax2.axvline(3.0, color=C_GRAY, ls="--", lw=0.85)
-    ax2.text(5.25, 155.8, "Extrapolation\n(trained $k{=}3$)", ha="center", va="top", fontsize=6.9, color=C_VERM)
-    ax2.plot(k_msvd, msvd_vals, "-o", color=C_BLUE, lw=1.65, ms=4.8, label="External VideoUFO (D)")
+    ax2.text(5.25, 156.2, "Extrapolation\n(trained $k{=}3$)", ha="center", va="top", fontsize=6.9, color=C_VERM)
+    ax2.plot(k_msvd, msvd_vals, "-o", color=C_BLUE, lw=1.60, ms=4.3, label="External VideoUFO (D)")
     ax2.axhline(msvd_adap, color=C_TEAL, ls=":", lw=1.4, label=f"Adaptive-$k$ ({msvd_adap:.2f})")
     ax2.set_xticks(k_msvd)
     ax2.set_xlabel("Retrieved caption–clip pairs ($k$)")
     ax2.set_ylabel("Official PTB CIDEr (×100)\n[separate tokenizer/IDF protocol]")
-    ax2.set_title(f"(b) MSVD test670 (n={n_msvd}): official PTB scale")
+    ax2.set_title(rf"(b) MSVD test670 ($n={n_msvd}$): official PTB scale", pad=38)
     ax2.set_ylim(138, 160)
     ax2.grid(axis="y", color=C_GRID, ls=":", lw=0.6)
-    ax2.legend(frameon=False, loc="lower left", fontsize=6.9)
+    ax2.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.50, 1.01), ncol=1,
+               fontsize=6.7, handlelength=1.6, labelspacing=0.22)
     fig.suptitle("Separate CIDEr protocols & reference granularities — panels are not numerically comparable",
                  fontsize=7.3, style="italic", color=C_GRAY, y=1.01)
     fig.tight_layout(w_pad=1.15)
@@ -1300,32 +1318,33 @@ def make_supp_figures(pt: ProvenanceTracker) -> None:
                 stat_method="exact_accuracy", multiplicity_family="n2_mixed_polarity",
             )
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(W_DOUBLE, 2.95))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(W_DOUBLE, 3.20))
     # Grouped dot plot with vertical within-model range stems (no cross-model lines!)
     for xi, v_neg, v_neu, v_pos in zip(xm, neg_s, neuneg_s, posneg_s):
-        ax1.vlines(xi, v_neg, v_pos, color=C_GRID, lw=2.0, zorder=1)
-    ax1.scatter(xm - 0.16, neg_s, marker="D", s=34, color=C_VERM, zorder=3, label="Single NEG")
-    ax1.scatter(xm, neuneg_s, marker="s", s=34, color=C_OCHRE, zorder=3, label="NEU + NEG")
-    ax1.scatter(xm + 0.16, posneg_s, marker="o", s=38, color=C_TEAL, zorder=3, label=r"Oracle $\mathrm{POS}^\dagger$ + NEG")
+        ax1.vlines(xi, v_neg, v_pos, color=C_GRID, lw=1.8, zorder=1)
+    ax1.scatter(xm - 0.16, neg_s, marker="D", s=30, color=C_VERM, zorder=3, label="Single NEG")
+    ax1.scatter(xm, neuneg_s, marker="s", s=30, color=C_OCHRE, zorder=3, label="NEU + NEG")
+    ax1.scatter(xm + 0.16, posneg_s, marker="o", s=34, color=C_TEAL, zorder=3, label=r"Oracle $\mathrm{POS}^\dagger$ + NEG")
     for xi, v_neg, v_pos in zip(xm, neg_s, posneg_s):
         ax1.text(xi - 0.16, v_neg - 1.3, f"{v_neg:.1f}", ha="center", va="top", fontsize=6.7, color=C_VERM)
         ax1.text(xi + 0.16, v_pos + 1.1, f"{v_pos:.1f}", ha="center", va="bottom", fontsize=6.7, color=C_TEAL)
     ax1.set_xticks(xm)
     ax1.set_xticklabels(mods_l)
     ax1.set_xlim(-0.55, 3.55)
-    ax1.set_ylim(61.5, 104.0)
+    ax1.set_ylim(63.0, 104.2)
     ax1.set_ylabel("Accuracy on $n{=}300$ subset (%)")
-    ax1.set_title("(a) Multi-evidence competition (grouped dots)")
+    ax1.set_title("(a) Multi-evidence polarity competition ($n{=}300$)", pad=20)
     ax1.grid(axis="y", color=C_GRID, ls=":", lw=0.6)
-    ax1.legend(frameon=False, loc="lower left", fontsize=6.8)
-    ax1.text(0.98, 0.03, r"$\mathrm{POS}^\dagger$: oracle label-matched" + "\n(not natural retrieval)",
-             transform=ax1.transAxes, ha="right", va="bottom", fontsize=6.6, color=C_TEAL,
+    ax1.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.50, 1.005), ncol=3,
+               fontsize=6.6, columnspacing=0.65, handletextpad=0.25)
+    ax1.text(0.03, 0.04, r"$\mathrm{POS}^\dagger$: oracle label-matched" + "\n(not natural retrieval)",
+             transform=ax1.transAxes, ha="left", va="bottom", fontsize=6.6, color=C_TEAL,
              bbox=dict(boxstyle="round,pad=0.18", fc=C_BG_TEAL, ec=C_TEAL, lw=0.55))
 
     # Panel (b) Exploratory Visual-First DiD read directly from v4_full_independent_audit.json
     e3_mods = ["qwen35_9b", "mistral"]
     e3_y = np.array([1.0, 0.0])
-    ax2.axvline(0, color=C_DARK, lw=0.85, ls="--")
+    ax2.axvline(0, color=C_DARK, lw=0.85, ls="--", zorder=1)
     e3_ylbls = []
     for yv, m, col in zip(e3_y, e3_mods, [C_BLUE, C_GRAY]):
         did = e3[m]["raw_paired_cgm_contrasts"]["DID_NEG_VF_minus_LM"]
@@ -1335,10 +1354,15 @@ def make_supp_figures(pt: ProvenanceTracker) -> None:
         hp = float(did["holm_p_primary6"])
         sig = hp < 0.05
         ax2.errorbar(est, yv, xerr=[[est - lo], [hi - est]], fmt="o", color=col,
-                     mfc=col if sig else "white", mew=1.25, ms=5.5, lw=1.55, capsize=3.0)
+                     mfc=col if sig else "white", mew=1.2, ms=4.8, lw=1.45, capsize=2.6, zorder=3)
         tag = f"{est:+.2f} pp (Holm-6 $p={hp:.4f}$)" if sig else f"{est:+.2f} pp (Holm-6 $p={hp:.3f}$, n.s.)"
-        ax2.text(est, yv + 0.21, tag, ha="center", va="bottom", fontsize=6.9, color=col, fontweight="bold" if sig else "normal")
-        e3_ylbls.append(f"{MODEL_LABELS_SHORT[m]}\n(VF resid.: {vf_res:+.2f} pp)")
+        if sig:
+            ax2.text(est, yv + 0.19, tag, ha="center", va="bottom", fontsize=6.8, color=col, fontweight="bold")
+        else:
+            # Place wholly right of x=0 so the dashed zero line never intersects label text
+            ax2.text(0.35, yv + 0.19, tag, ha="left", va="bottom", fontsize=6.8, color=col,
+                     bbox=dict(fc="white", ec="none", pad=0.4), zorder=4)
+        e3_ylbls.append(f"{MODEL_LABELS_SHORT[m]}\n(VF residual: {vf_res:+.2f} pp)")
         pt.log_datum(
             figure="figS2_mixed_visualfirst", panel="b", series="Visual-First DiD",
             model=m, condition="DID_NEG_VF_minus_LM", denominator_n=300, unit="pp",
@@ -1357,13 +1381,13 @@ def make_supp_figures(pt: ProvenanceTracker) -> None:
     vf_words = int(p_arms["vf"]["prefix_words"])
     ax2.set_yticks(e3_y)
     ax2.set_yticklabels(e3_ylbls)
-    ax2.set_xlim(-3.8, 12.2)
-    ax2.set_ylim(-0.62, 1.80)
-    ax2.set_xlabel(r"DiD: Visual-First $-$ Char.-Padded Control (pp)")
-    ax2.set_title("(b) Exploratory prompt probe ($n{=}300$)")
+    ax2.set_xlim(-3.5, 12.2)
+    ax2.set_ylim(-0.72, 1.78)
+    ax2.set_xlabel(r"DiD: Visual-First $-$ Character-Padded Control (pp)")
+    ax2.set_title("(b) Exploratory prompt probe ($n{=}300$)", pad=20)
     ax2.grid(axis="x", color=C_GRID, ls=":", lw=0.6)
-    ax2.text(0.98, 0.04, f"Control padded to {lm_chars} chars via trailing\nspaces ({lm_words}w vs. {vf_words}w; not token-matched)",
-             transform=ax2.transAxes, ha="right", va="bottom", fontsize=6.7, color=C_GRAY)
+    ax2.text(0.50, 1.015, f"Control padded to {lm_chars} chars via trailing spaces ({lm_words}w vs. {vf_words}w; not token-matched)",
+             transform=ax2.transAxes, ha="center", va="bottom", fontsize=6.4, color=C_GRAY)
     fig.tight_layout(w_pad=1.15)
     pt.save_fig(fig, "figS2_mixed_visualfirst")
 
@@ -1401,9 +1425,9 @@ def make_supp_figures(pt: ProvenanceTracker) -> None:
             )
 
     ax1.axhline(0.5, color=C_DARK, ls="--", lw=0.8)
-    ax1.plot(x2 - 0.16, old_g, "s", color=C_GRAY, mfc="white", mew=1.1, ms=5.0, label="Old 5-feat")
-    ax1.plot(x2, new_g, "o", color=C_BLUE, ms=5.5, label="Fixed 6-feat (real Jac.)")
-    ax1.plot(x2 + 0.16, pconf, "^", color=C_TEAL, ms=5.5, label=r"$A_0$ margin (bidir.)")
+    ax1.plot(x2 - 0.16, old_g, "s", color=C_GRAY, mfc="white", mew=1.1, ms=4.6, label="Old 5-feat")
+    ax1.plot(x2, new_g, "o", color=C_BLUE, ms=5.0, label="Fixed 6-feat (real Jaccard)")
+    ax1.plot(x2 + 0.16, pconf, "^", color=C_TEAL, ms=5.0, label=r"$A_0$ margin (bidirectional)")
     for xi, ng, nap in zip(x2, new_g, new_ap):
         if ng < 0.46:
             ax1.text(xi, ng - 0.045, f"AP={nap:.3f}", ha="center", va="top", fontsize=6.6, color=C_BLUE)
@@ -1413,10 +1437,10 @@ def make_supp_figures(pt: ProvenanceTracker) -> None:
     ax1.set_xticklabels([f"{MODEL_LABELS_SHORT[m].replace('-3.2','').replace('-7B','')}\n($n_+={np_c}$)" for m, np_c in zip(m_e2, npos_list)])
     ax1.set_ylim(0.20, 1.06)
     ax1.set_ylabel(r"Held-out test AUROC ($1{\to}0$ flips)")
-    ax1.set_title("(a) Risk-signal audit ($n_{\\mathrm{test}}{=}324$, scarce $n_+$)", pad=20)
+    ax1.set_title("(a) Risk-signal audit ($n_{\\mathrm{test}}{=}324$, scarce $n_+$)", pad=30)
     ax1.grid(axis="y", color=C_GRID, ls=":", lw=0.6)
-    ax1.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.00), ncol=3,
-               fontsize=6.6, columnspacing=0.65, handletextpad=0.25)
+    ax1.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.50, 1.005), ncol=2,
+               fontsize=6.5, columnspacing=0.65, handletextpad=0.25)
     npos_sorted = ",".join(str(x) for x in sorted(npos_list))
     max_ap_val = max(new_ap)
     ax1.text(0.03, 0.03, rf"Caution: tiny $n_+ \in \{{{npos_sorted}\}} \to$ wide" + "\n" + rf"AUROC variance; AUPRC $\leq {max_ap_val:.3f}$",
@@ -1456,12 +1480,12 @@ def make_supp_figures(pt: ProvenanceTracker) -> None:
     ax2.set_xticklabels(m_all_l)
     ax2.set_ylim(38, 109)
     ax2.set_ylabel("Held-out test accuracy (%)")
-    ax2.set_title("(b) Offline routing replay (not live latency)", pad=20)
+    ax2.set_title("(b) Offline routing replay (not live latency)", pad=30)
     ax2.grid(axis="y", color=C_GRID, ls=":", lw=0.6)
-    ax2.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.00), ncol=3,
-               fontsize=6.5, columnspacing=0.55, handletextpad=0.25)
-    ax2.text(0.03, 0.04, "Offline replay over pre-computed configs;\nnever beats Always-$A_0$ on modern VLMs",
-             transform=ax2.transAxes, ha="left", va="bottom", fontsize=6.6, color=C_GRAY,
+    ax2.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.50, 1.005), ncol=2,
+               fontsize=6.5, columnspacing=0.65, handletextpad=0.25)
+    ax2.text(0.03, 0.04, "Offline replay over pre-computed configurations;\nnever beats Always-$A_0$ on modern VLMs",
+             transform=ax2.transAxes, ha="left", va="bottom", fontsize=6.5, color=C_GRAY,
              bbox=dict(boxstyle="round,pad=0.2", fc="white", ec=C_GRID, lw=0.55))
 
     fig.tight_layout(w_pad=1.15)

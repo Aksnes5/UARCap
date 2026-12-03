@@ -184,14 +184,14 @@
         "passed": true,
         "details": {
           "eb3a_count": 10,
-          "eb3b_segments_count": 10,
+          "eb3b_segments_count": 5,
           "panel_b_texts": [
             "+29.17***",
             "+15.00***",
             "+7.17***",
             "+1.67**",
             "+0.67",
-            "Filled: Holm $p{<}0.05$\nHollow: n.s.\n**$p{<}.01$, ***$p{<}.001$"
+            "Filled: Holm $p{<}0.05$  |  Hollow: n.s.\n**$p{<}0.01$, ***$p{<}0.001$"
           ],
           "panel_c_bar_widths": [
             -120.0,
@@ -202,11 +202,15 @@
         }
       },
       {
-        "check": "Live_Fig4_errorbars_and_panel_c_arrow_6.18_vs_paired_5.61",
+        "check": "Live_Fig4_errorbars_panel_b_redesign_and_panel_c_arrow_6.18_vs_paired_5.61",
         "passed": true,
         "details": {
           "eb4a_count": 5,
-          "eb4b_segments_count": 14,
+          "eb4b_exact_count": 9,
+          "title4b": "(b) Conditional flips (shared $A_0$-correct)",
+          "no_slash_4b": true,
+          "has_not_in_mod4": true,
+          "has_sep_pcts": true,
           "arrow_ys": [
             [
               85.52,
@@ -329,7 +333,7 @@
         "passed": true,
         "details": {
           "panel_a_texts": "AP=0.035 | AP=0.010 | AP=0.066 | AP=0.054 | Caution: tiny $n_+ \\in \\{2,5,14,19\\} \\to$ wide\nAUROC variance; AUPRC $\\leq 0.066$",
-          "panel_b_texts": "1.01\u00d7 | 1.00\u00d7 | 1.00\u00d7 | 1.08\u00d7 | 1.90\u00d7 | Offline replay over pre-computed configs;\nnever beats Always-$A_0$ on modern VLMs"
+          "panel_b_texts": "1.01\u00d7 | 1.00\u00d7 | 1.00\u00d7 | 1.08\u00d7 | 1.90\u00d7 | Offline replay over pre-computed configurations;\nnever beats Always-$A_0$ on modern VLMs"
         }
       }
     ],
@@ -454,7 +458,7 @@
     "pdf_metrics": {
       "main": {
         "pages": 13,
-        "size_kb": 768.9,
+        "size_kb": 784.1,
         "type3_fonts": 0,
         "min_word_span_pt": 4.73,
         "smallest_5_word_spans": [
@@ -488,12 +492,12 @@
       },
       "supplement": {
         "pages": 8,
-        "size_kb": 413.4,
+        "size_kb": 412.0,
         "type3_fonts": 0,
-        "min_word_span_pt": 5.84,
+        "min_word_span_pt": 5.71,
         "smallest_5_word_spans": [
           [
-            5.84,
+            5.71,
             8,
             "test"
           ],
@@ -522,7 +526,7 @@
       },
       "overview": {
         "pages": 9,
-        "size_kb": 880.2,
+        "size_kb": 894.0,
         "type3_fonts": 0,
         "min_word_span_pt": 4.54,
         "smallest_5_word_spans": [
@@ -547,7 +551,7 @@
             "conf"
           ],
           [
-            5.9,
+            5.77,
             9,
             "test"
           ]

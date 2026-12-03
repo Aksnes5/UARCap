@@ -590,11 +590,20 @@ def audit_live_artists_and_pdfs(root: Path) -> dict[str, Any]:
         "details": {"eb3a_count": len(eb3a), "eb3b_segments_count": len(eb3b), "panel_b_texts": t3b, "panel_c_bar_widths": bars3c},
     })
 
-    # --- Fig. 4: Live errorbars, panel (c) slopes, Annotation arrow y=(85.52, 91.70), label +6.18 not +5.61 ---
+    # --- Fig. 4: Live errorbars, panel (b) clean 2-series design (0 hlines, separate labels, outside legend,
+    # formal title, explicit Modern-4 exclusion), and panel (c) arrow +6.18 vs paired +5.61 ---
     f4 = figs["fig4_full_cohort"]
+    f4.canvas.draw()
     ax4a, ax4b, ax4c = f4.axes[0], f4.axes[1], f4.axes[2]
     eb4a = _extract_horiz_errorbars(ax4a)
     eb4b = _extract_horiz_errorbars(ax4b)
+    t4b = [t.get_text().strip() for t in ax4b.texts if t.get_text().strip()]
+    title4b = ax4b.get_title()
+    leg4b = ax4b.get_legend()
+    leg4b_outside = leg4b is not None and leg4b.get_window_extent().y0 >= ax4b.get_window_extent().y1 - 1.0
+    no_slash_4b = not any("/" in s for s in t4b)
+    has_not_in_mod4 = any("Not in Modern-4 subset" in s for s in t4b)
+    has_sep_pcts = all(tok in t4b for tok in ["44.91%", "14.70%", "18.19%", "3.91%", "5.54%", "1.23%", "1.65%", "0.62%", "1.12%"])
     lines4c = [([round(float(v), 2) for v in ln.get_xdata()], [round(float(v), 2) for v in ln.get_ydata()]) for ln in ax4c.lines]
     ann4c = [a for a in ax4c.texts if isinstance(a, Annotation)]
     arrow_ys = [(round(float(min(a.xyann[1], a.xy[1])), 2), round(float(max(a.xyann[1], a.xy[1])), 2)) for a in ann4c if a.arrowprops]
@@ -603,20 +612,34 @@ def audit_live_artists_and_pdfs(root: Path) -> dict[str, Any]:
     has_618_label = any("+6.18 pp" in s and "Raw NEG" in s for s in t4c)
     has_561_callout = any("+5.61 pp" in s and "+4.52" in s and "+6.72" in s for s in t4c)
     checks.append({
-        "check": "Live_Fig4_errorbars_and_panel_c_arrow_6.18_vs_paired_5.61",
+        "check": "Live_Fig4_errorbars_panel_b_redesign_and_panel_c_arrow_6.18_vs_paired_5.61",
         "passed": (
             len(eb4a) == 5
-            and len(eb4b) >= 9
+            and len(eb4b) == 9
+            and leg4b_outside
+            and "A0-ok" not in title4b
+            and "correct" in title4b
+            and no_slash_4b
+            and has_not_in_mod4
+            and has_sep_pcts
             and _has_close_interval(eb4a, -18.46, -15.21)
             and _has_close_interval(eb4a, -9.79, -7.55)
             and _has_close_interval(eb4a, -3.79, -2.38)
+            and _has_close_interval(eb4b, 41.62, 48.20)
+            and _has_close_interval(eb4b, 0.20, 1.22)
+            and _has_close_interval(eb4b, 0.66, 1.62)
             and ([0.0, 1.0], [94.75, 91.70]) in lines4c
             and ([0.0, 1.0], [94.18, 85.52]) in lines4c
             and has_neg_arrow
             and has_618_label
             and has_561_callout
         ),
-        "details": {"eb4a_count": len(eb4a), "eb4b_segments_count": len(eb4b), "arrow_ys": arrow_ys, "panel_c_texts": t4c},
+        "details": {
+            "eb4a_count": len(eb4a), "eb4b_exact_count": len(eb4b),
+            "title4b": title4b, "no_slash_4b": no_slash_4b,
+            "has_not_in_mod4": has_not_in_mod4, "has_sep_pcts": has_sep_pcts,
+            "arrow_ys": arrow_ys, "panel_c_texts": t4c,
+        },
     })
 
     # --- Fig. 5: Panel (a) MUST have 3 live horizontal errorbars (incl. GEN_LETTER [-11.41, -4.84]) ---
