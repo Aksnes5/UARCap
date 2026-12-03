@@ -1,0 +1,37 @@
+{
+  "schema": "uarcap_route_f.pilot_gate_receipt.v1",
+  "generated_utc": "2026-12-03T10:39:51.426874+00:00",
+  "backend_mode": "EVCAP_VIDEOLLAMA_GPU_REAL",
+  "is_synthetic_mock": false,
+  "source_git_sha": "af140a2759dd341793667f2dc44492629d3e5161",
+  "manifest_sha256": "f2547f0d2276d54f41a8c6156f8f91116aef480e5f400e8f7189599ca58d1e0c",
+  "gate_policy": "Evaluates ONLY pre-frozen technical & measurement-readiness criteria (tensor identity, token boundaries, zero truncation, finite MCQ scoring, visual/evidence logit sensitivity, caption validity/detection/ambiguity thresholds, and VRAM headroom). NEVER selects on effect direction, sign of D, or statistical significance.",
+  "checks": {
+    "zero_runtime_errors": true,
+    "shared_prefix_tensor_identity": true,
+    "shared_prefix_token_boundary_exact": true,
+    "visual_topn_zero_enforced": true,
+    "zero_context_truncation": true,
+    "within_budget_cue_token_parity": true,
+    "zero_bare_space_token_29871_and_finite_mcq": true,
+    "visual_and_evidence_sensitivity_effective": true,
+    "caption_validity_coverage_and_ambiguity_within_bounds": true,
+    "vram_within_single_a6000_headroom": true
+  },
+  "telemetry": {
+    "n_caption_rows": 240,
+    "n_mcq_rows": 240,
+    "n_trace_rows": 240,
+    "valid_caption_rate": 1.0,
+    "action_detection_rate": 0.625,
+    "ambiguity_rate": 0.0,
+    "bare_space_token_29871_hits": 0,
+    "non_finite_mcq_hits": 0,
+    "token_parity_failures": 0,
+    "visual_embedding_mean_l2_diff": 64.315715,
+    "mcq_visual_mean_l1_shift": 0.23754,
+    "mcq_evidence_neg_vs_neu_mean_l1_shift": 0.046809,
+    "peak_vram_mib": 18762
+  },
+  "gate_status": "PASS"
+}

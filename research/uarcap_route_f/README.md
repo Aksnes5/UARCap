@@ -8,9 +8,11 @@ Independent research strengthening module for UARCap evaluating:
 
 - `LOCAL_DEVELOPMENT_PASS`
 - `LOCAL_SYNTHETIC_TEST_PASS` (55/55 unit & E2E CPU mock tests passing)
-- `SERVER_PREFLIGHT_PENDING`
-- `GPU_PILOT_PENDING`
-- `FORMAL_EXECUTION_PENDING`
+- `SERVER_PREFLIGHT_PASS`
+- `GPU_PILOT_PASS` (`pilot/PILOT_GATE_RECEIPT.json`, 2026-12-03)
+- `FORMAL_EXECUTION_COMPLETE` (4800/4800 pairs, 0 errors; see
+  `runs/bn_formal_20261203/RESULTS_INDEX.md`)
+- `PRIMARY_D_INCONCLUSIVE_WIDE_INTERVAL` (D = 3.375 pp, 95% CI [−0.76, 7.51] pp)
 
 ## Directory Structure
 
@@ -21,6 +23,7 @@ Independent research strengthening module for UARCap evaluating:
 - `services/`: User-level systemd runner and 30-minute independent watchdog timer units.
 - `tests/`: Comprehensive local pytest suite (55 tests).
 - `dry_run_artifacts/`: Clearly watermarked `CPU_MOCK_SYNTHETIC_NOT_FORMAL` E2E dry-run outputs.
+- `runs/`: Completed real-execution artifacts. `runs/bn_formal_20261203/` holds the BN server pilot + formal run receipts, predictions, traces, and statistical analysis.
 - Key handoff documents in this directory:
   - `ROUTE_F_FROZEN_PROTOCOL.json`
   - `ROUTE_F_SAMPLE_FLOW.json`

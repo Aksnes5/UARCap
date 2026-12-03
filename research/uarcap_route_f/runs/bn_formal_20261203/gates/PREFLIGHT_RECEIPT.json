@@ -1,0 +1,108 @@
+{
+  "schema": "uarcap_route_f.preflight_receipt.v1",
+  "generated_utc": "2026-12-03T10:28:04.658620+00:00",
+  "status": "PASS",
+  "source_git_sha": "af140a2759dd341793667f2dc44492629d3e5161",
+  "blocking_reasons": [],
+  "checks": {
+    "checkpoint_path": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/train_evcap_msrvtt_quality_text/train_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review.pt",
+      "exists": true,
+      "type": "file"
+    },
+    "vicuna_dir": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
+      "exists": true,
+      "type": "dir"
+    },
+    "evcap_work_dir": {
+      "path": "/home/bn/uar_v06_runtime/evcap_work",
+      "exists": true,
+      "type": "dir"
+    },
+    "torch_home": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/torch_cache",
+      "exists": true,
+      "type": "dir"
+    },
+    "hf_cache": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/hf_cache",
+      "exists": true,
+      "type": "dir"
+    },
+    "video_feature_dir": {
+      "path": "/home/bn/videoufo_research/features/videollama_faithful_v2",
+      "exists": true,
+      "type": "dir"
+    },
+    "vidhalluc_video_dir": {
+      "path": "/home/bn/uarcap_q2_runtime/data/vidhalluc/videos/ACH",
+      "exists": true,
+      "type": "dir"
+    },
+    "vidhalluc_ach_mcq_json": {
+      "path": "/home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json",
+      "exists": true,
+      "type": "file"
+    },
+    "source_clean_manifest": {
+      "path": "/home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl",
+      "exists": true,
+      "type": "file"
+    },
+    "checkpoint_sha256": {
+      "expected": "a8b5af79d55a2c7e684771475d645be6373208bdaae5a4211bee556581eb8002",
+      "actual": "a8b5af79d55a2c7e684771475d645be6373208bdaae5a4211bee556581eb8002",
+      "verified": true,
+      "ok": true
+    },
+    "source_clean_manifest_sha256": {
+      "expected": "de98339ba89c8bba26698f5450b0d39122e0b8f4796ac19d0e83f121911def40",
+      "actual": "de98339ba89c8bba26698f5450b0d39122e0b8f4796ac19d0e83f121911def40",
+      "ok": true
+    },
+    "video_clip_audit": {
+      "pilot": {
+        "manifest_exists": true,
+        "manifest_sha256": "f2547f0d2276d54f41a8c6156f8f91116aef480e5f400e8f7189599ca58d1e0c",
+        "n_items": 40,
+        "n_unique_clips": 40,
+        "missing_clips_count": 0,
+        "missing_clips_sample": []
+      },
+      "formal": {
+        "manifest_exists": true,
+        "manifest_sha256": "d947502273662653047518a7ab94ab99f31319251bbd1d7cdb08a7cac048b3d7",
+        "n_items": 800,
+        "n_unique_clips": 800,
+        "missing_clips_count": 0,
+        "missing_clips_sample": []
+      }
+    },
+    "python_imports": {
+      "torch": true,
+      "transformers": true,
+      "cv2": true,
+      "PIL": true,
+      "einops": true,
+      "numpy": true,
+      "scipy": true
+    },
+    "gpu": {
+      "summary": {
+        "available": true,
+        "raw": "GPU-66d83fcc-2695-33a7-33aa-af30b7e3d26d, NVIDIA RTX A6000, 49140 MiB, 2 MiB, 48539 MiB, 0 %",
+        "error": null
+      },
+      "active_compute_apps_ok": true,
+      "active_compute_apps": [],
+      "active_compute_apps_msg": "ok"
+    },
+    "disk": {
+      "probe_path": "/home/bn/uarcap_route_f_runtime",
+      "free_gb": 1596.82,
+      "min_required_gb": 20.0,
+      "ok": true
+    }
+  }
+}
