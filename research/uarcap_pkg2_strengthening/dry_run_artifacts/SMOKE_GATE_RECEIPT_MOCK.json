@@ -1,16 +1,17 @@
 {
   "schema": "uarcap_pkg2.smoke_gate_receipt.v1",
-  "generated_utc": "2026-12-03T16:20:07.029348+00:00",
+  "generated_utc": "2026-12-03T17:40:37.495364+00:00",
+  "git_commit_sha": "6a660cd00470110e6cbb70c2c1d1355b94ec80c7",
   "gate_policy": "Evaluates ONLY technical execution readiness (zero runtime errors, expected row counts, valid non-empty captions, >=98% valid MCQ option parsing, VRAM headroom). NEVER selects on effect sign, magnitude, or statistical significance.",
   "gate_status": "PASS",
   "checks": {
     "g1_T7V1": {
       "ok": true,
-      "n_captions": 30
+      "n_captions": 8
     },
     "g1_T1V7": {
       "ok": true,
-      "n_captions": 30
+      "n_captions": 8
     },
     "ereal_qwen35_9b": {
       "ok": true,

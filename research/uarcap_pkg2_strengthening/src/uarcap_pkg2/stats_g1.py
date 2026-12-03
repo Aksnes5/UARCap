@@ -25,7 +25,7 @@ from typing import Any
 
 import numpy as np
 
-from .io_utils import atomic_write_json, sha256_file, utcnow
+from .io_utils import atomic_write_json, resolve_git_sha, sha256_file, utcnow
 from .stats_common import holm_adjust, multiway_cgm_paired_inference
 
 G1_ARMS: tuple[str, ...] = ("T1V1", "T7V1", "T1V7", "T7V7")
@@ -142,6 +142,7 @@ def analyze_g1_2x2(
     n_boot: int = 2000,
     seed: int = 20261204,
     is_synthetic_mock: bool = False,
+    git_commit_sha: str | None = None,
 ) -> dict[str, Any]:
     """Run formal pre-registered 2x2 factorial analysis on held-out test2690."""
     for arm in G1_ARMS:
@@ -248,6 +249,7 @@ def analyze_g1_2x2(
     report = {
         "schema": "uarcap_pkg2.g1_2x2_analysis.v1",
         "generated_utc": utcnow(),
+        "git_commit_sha": git_commit_sha or resolve_git_sha(),
         "data_authenticity_banner": (
             "CPU_MOCK_SYNTHETIC_NOT_FORMAL" if is_synthetic_mock else "REAL_GPU_EXPERIMENTAL_ANALYSIS"
         ),

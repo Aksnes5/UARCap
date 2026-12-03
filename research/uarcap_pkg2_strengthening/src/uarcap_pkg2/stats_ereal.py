@@ -30,7 +30,7 @@ from typing import Any
 import numpy as np
 
 from .ereal_manifest_builder import EREAL_CONDITIONS
-from .io_utils import atomic_write_json, read_jsonl, sha256_file, utcnow
+from .io_utils import atomic_write_json, read_jsonl, resolve_git_sha, sha256_file, utcnow
 from .stats_common import holm_adjust, multiway_cgm_paired_inference
 
 
@@ -100,6 +100,8 @@ def analyze_ereal_suite(
     n_boot: int = 2000,
     seed: int = 20261204,
     equiv_bound_pp: float = 3.0,
+    git_commit_sha: str | None = None,
+    incomplete_models: list[str] | None = None,
 ) -> dict[str, Any]:
     """Run full pre-registered 5-model E-Real statistical analysis."""
     items = read_jsonl(manifest_path)
@@ -297,9 +299,11 @@ def analyze_ereal_suite(
             h4_vec, cluster_dims, n_boot=n_boot, seed=seed + 900
         )
 
+    inc_models = list(incomplete_models or [])
     report = {
         "schema": "uarcap_pkg2.ereal_analysis.v1",
         "generated_utc": utcnow(),
+        "git_commit_sha": git_commit_sha or resolve_git_sha(),
         "data_authenticity_banner": (
             "CPU_MOCK_SYNTHETIC_NOT_FORMAL" if any_mock else "REAL_GPU_EXPERIMENTAL_ANALYSIS"
         ),
@@ -307,6 +311,8 @@ def analyze_ereal_suite(
         "manifest_sha256": sha256_file(manifest_path, normalize_lf=True),
         "n_items": n,
         "models_evaluated": model_keys,
+        "incomplete_models": inc_models,
+        "is_partial_model_set": bool(inc_models) or (len(model_keys) < 5),
         "per_model": per_model,
         "H4_qwen35_27b_minus_9b_pack_split": h4_qwen35_split,
         "scientific_caveats": [

@@ -6,7 +6,15 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from .io_utils import atomic_write_json, query_nvidia_smi_summary, read_json, sha256_file, utcnow
+from .io_utils import (
+    atomic_write_json,
+    query_nvidia_smi_summary,
+    read_json,
+    resolve_git_sha,
+    sha256_file,
+    utcnow,
+    verify_sha256sums_file,
+)
 
 
 def _check_path(path_str: str, expect_dir: bool = False) -> dict[str, Any]:
@@ -21,12 +29,29 @@ def run_preflight(
     package_root: Path,
     out_receipt_path: Path,
     verify_heavy_sha: bool = True,
+    expected_git_sha: str | None = None,
 ) -> dict[str, Any]:
     cfg = read_json(config_path)
     bn = cfg["bn_paths"]
     shas = cfg["expected_sha256"]
     blocking: list[str] = []
     checks: dict[str, Any] = {}
+
+    git_sha = resolve_git_sha(package_root)
+    checks["git_commit_sha"] = {
+        "actual": git_sha,
+        "expected": expected_git_sha,
+        "ok": (git_sha != "UNAVAILABLE_OUTSIDE_GIT") and (expected_git_sha is None or git_sha == expected_git_sha.lower()),
+    }
+    if not checks["git_commit_sha"]["ok"]:
+        blocking.append(f"GIT_SHA_MISMATCH_OR_UNAVAILABLE: actual={git_sha}, expected={expected_git_sha}")
+
+    pkg_sha_check = verify_sha256sums_file(package_root)
+    checks["package_sha256sums"] = pkg_sha_check
+    if not pkg_sha_check["ok"]:
+        blocking.append(
+            f"PACKAGE_SHA256SUMS_FAILED: missing={pkg_sha_check['missing']}, mismatched={len(pkg_sha_check['mismatched'])}"
+        )
 
     file_specs = [
         ("evcap_eval_script", bn["evcap_eval_script"], False),
@@ -47,6 +72,8 @@ def run_preflight(
     ]
     dir_specs = [
         ("vicuna_dir", bn["vicuna_dir"], True),
+        ("torch_home", bn["torch_home"], True),
+        ("hf_cache", bn["hf_cache"], True),
         ("evcap_work_dir", bn["evcap_work_dir"], True),
         ("video_feature_dir", bn["video_feature_dir"], True),
         ("vidhalluc_video_dir", bn["vidhalluc_video_dir"], True),
@@ -55,6 +82,7 @@ def run_preflight(
         ("model_qwen35_9b", bn["model_paths"]["qwen35_9b"], True),
         ("model_mistral_24b", bn["model_paths"]["mistral"], True),
     ]
+    file_specs.append(("evcap_prompt_path", str(Path(bn["evcap_work_dir"]) / bn["evcap_prompt_path"]), False))
 
     for key, pstr, is_dir in file_specs + dir_specs:
         c = _check_path(pstr, expect_dir=is_dir)
@@ -128,6 +156,7 @@ def run_preflight(
     receipt = {
         "schema": "uarcap_pkg2.preflight_receipt.v1",
         "generated_utc": utcnow(),
+        "git_commit_sha": git_sha,
         "status": status,
         "blocking_reasons": blocking,
         "checks": checks,

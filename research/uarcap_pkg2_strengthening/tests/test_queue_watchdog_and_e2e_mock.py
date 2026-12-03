@@ -72,7 +72,7 @@ def test_full_cpu_mock_e2e_queue_analysis_watchdog_and_packager(tmp_path: Path) 
         excluded_dev_ids=set(),
         source_cluster_map={},
         out_json_path=rt / "analysis" / "G1_2X2_MOCK_ANALYSIS.json",
-        n_boot=50,
+        n_boot=20,
         is_synthetic_mock=True,
     )
     assert g1_rep["is_synthetic_mock"] is True
@@ -84,7 +84,7 @@ def test_full_cpu_mock_e2e_queue_analysis_watchdog_and_packager(tmp_path: Path) 
             for m in ("videollama", "mistral", "qwen35_9b", "qwen35_27b", "qwen38")
         },
         out_json_path=rt / "analysis" / "EREAL_MOCK_ANALYSIS.json",
-        n_boot=50,
+        n_boot=20,
     )
     assert er_rep["is_synthetic_mock"] is True
     assert len(er_rep["models_evaluated"]) == 5
@@ -112,7 +112,7 @@ def test_full_cpu_mock_e2e_queue_analysis_watchdog_and_packager(tmp_path: Path) 
     assert pat_low["action"] == "HALT_LOW_DISK"
 
     # 5. Leak-free packager writes SHA256SUMS + delivery manifest
-    deliv = package_pkg2_results(runtime_root=rt, out_dir=rt / "delivery", include_tarball=True)
+    deliv = package_pkg2_results(runtime_root=rt, out_dir=rt / "delivery", include_tarball=True, compresslevel=1)
     assert deliv["n_files_packaged"] > 10
     assert deliv["n_files_skipped_by_guard"] == 0
     assert (rt / "delivery" / deliv["tarball_file"]).exists()

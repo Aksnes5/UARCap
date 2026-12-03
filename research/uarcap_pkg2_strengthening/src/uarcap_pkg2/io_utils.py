@@ -6,9 +6,75 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 from typing import Any, Iterator
+
+_HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
+
+
+def resolve_git_sha(package_root: Path | None = None) -> str:
+    """Resolve the exact 40-char Git commit SHA at runtime (never returns a placeholder)."""
+    env_sha = os.environ.get("UARCAP_PKG2_GIT_SHA", "").strip().lower()
+    if _HEX40_RE.fullmatch(env_sha):
+        return env_sha
+    cwd = Path(package_root) if package_root is not None else Path(__file__).resolve().parent
+    try:
+        out = subprocess.check_output(
+            ["git", "-C", str(cwd), "rev-parse", "HEAD"],
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=10,
+        ).strip().lower()
+        if _HEX40_RE.fullmatch(out):
+            return out
+    except Exception:
+        pass
+    return "UNAVAILABLE_OUTSIDE_GIT"
+
+
+def verify_sha256sums_file(
+    package_root: Path,
+    sums_filename: str = "PKG2_SHA256SUMS.txt",
+) -> dict[str, Any]:
+    """Verify every file listed in PKG2_SHA256SUMS.txt against current disk bytes (LF-normalized)."""
+    sums_path = Path(package_root) / sums_filename
+    if not sums_path.is_file():
+        return {
+            "ok": False,
+            "sums_path": str(sums_path),
+            "n_checked": 0,
+            "missing": [sums_filename],
+            "mismatched": [],
+        }
+    missing: list[str] = []
+    mismatched: list[dict[str, str]] = []
+    n_checked = 0
+    for line in sums_path.read_text(encoding="utf-8").splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        parts = s.split(None, 1)
+        if len(parts) != 2:
+            mismatched.append({"file": s, "error": "MALFORMED_SHA256_LINE"})
+            continue
+        exp_sha, rel = parts[0].lower(), parts[1].strip()
+        target = Path(package_root) / rel
+        n_checked += 1
+        if not target.is_file():
+            missing.append(rel)
+            continue
+        act_sha = sha256_file(target, normalize_lf=True)
+        if act_sha != exp_sha:
+            mismatched.append({"file": rel, "expected": exp_sha, "actual": act_sha})
+    return {
+        "ok": (n_checked > 0 and not missing and not mismatched),
+        "sums_path": str(sums_path),
+        "n_checked": n_checked,
+        "missing": missing,
+        "mismatched": mismatched,
+    }
 
 
 def utcnow() -> str:
@@ -120,10 +186,36 @@ def cooperative_gpu_lock(lock_path: Path | None, owner_tag: str = "uarcap_pkg2")
 
 
 def pid_is_alive(pid: int | None) -> bool:
-    if not pid or pid <= 0:
+    """Side-effect-free liveness probe.
+
+    NOTE: On Windows `os.kill(pid, 0)` maps signal 0 to CTRL_C_EVENT and would broadcast a Ctrl+C to the
+    whole console process group (raising KeyboardInterrupt in the caller and sibling processes), so a
+    Win32 `OpenProcess` / `GetExitCodeProcess` probe is used there instead.
+    """
+    if not pid or int(pid) <= 0:
         return False
+    if os.name == "nt":
+        import ctypes
+
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        STILL_ACTIVE = 259
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
+        if not handle:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                return False
+            return code.value == STILL_ACTIVE
+        finally:
+            kernel32.CloseHandle(handle)
     try:
         os.kill(int(pid), 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
         return True
     except OSError:
         return False

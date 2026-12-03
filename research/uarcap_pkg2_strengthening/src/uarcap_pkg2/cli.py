@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 from pathlib import Path
 
 from .ereal_manifest_builder import generate_ereal_manifests
+from .finalize import finalize_pkg2_delivery
 from .g2_cpu_audit import run_g2_cpu_retrospective_audit
 from .io_utils import read_json
 from .packager import package_pkg2_results
@@ -38,6 +40,7 @@ def main(argv: list[str] | None = None) -> int:
     p_pre.add_argument("--config", type=Path, required=True)
     p_pre.add_argument("--package-root", type=Path, required=True)
     p_pre.add_argument("--out", type=Path, required=True)
+    p_pre.add_argument("--expected-git-sha", default=None)
     p_pre.add_argument("--skip-heavy-sha", action="store_true")
 
     p_man = sub.add_parser("build-ereal-manifests")
@@ -78,7 +81,20 @@ def main(argv: list[str] | None = None) -> int:
     p_wd.add_argument("--package-root", type=Path, required=True)
     p_wd.add_argument("--runtime-root", type=Path, required=True)
     p_wd.add_argument("--mode", default="formal")
+    p_wd.add_argument("--restart-unit", default=None, help="systemd user unit to start when runner is dead")
+    p_wd.add_argument("--restart-cmd", default=None, help="Explicit restart command string (parsed via shlex.split)")
     p_wd.add_argument("--dry-run", action="store_true")
+    p_wd.add_argument("--min-free-disk-gb", type=float, default=None)
+
+    p_fin = sub.add_parser("finalize")
+    p_fin.add_argument("--config", type=Path, required=True)
+    p_fin.add_argument("--package-root", type=Path, required=True)
+    p_fin.add_argument("--runtime-root", type=Path, required=True)
+    p_fin.add_argument("--mode", choices=("smoke", "formal"), default="formal")
+    p_fin.add_argument("--g1-python", default=None, help="Python executable for G1 PTB CIDEr analysis (e.g. videollama2)")
+    p_fin.add_argument("--n-boot", type=int, default=2000)
+    p_fin.add_argument("--mock", action="store_true")
+    p_fin.add_argument("--no-tar", action="store_true")
 
     p_pk = sub.add_parser("package")
     p_pk.add_argument("--runtime-root", type=Path, required=True)
@@ -93,8 +109,9 @@ def main(argv: list[str] | None = None) -> int:
             package_root=args.package_root,
             out_receipt_path=args.out,
             verify_heavy_sha=not args.skip_heavy_sha,
+            expected_git_sha=args.expected_git_sha,
         )
-        print(json.dumps({"status": rec["status"], "blocking": rec["blocking_reasons"]}, indent=2))
+        print(json.dumps({"status": rec["status"], "git_commit_sha": rec["git_commit_sha"], "blocking": rec["blocking_reasons"]}, indent=2))
         return 0 if rec["status"] == "PASS" else 2
 
     if args.cmd == "build-ereal-manifests":
@@ -113,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
             mock_backend=args.mock_backend,
             require_author_approval=not args.no_approval_gate,
         )
-        print(json.dumps({"status": st["status"], "tasks": {k: v["status"] for k, v in st["tasks"].items()}}, indent=2))
+        print(json.dumps({"status": st["status"], "git_commit_sha": st["git_commit_sha"], "tasks": {k: v["status"] for k, v in st["tasks"].items()}}, indent=2))
         return 0 if st["status"] == "COMPLETED" else 1
 
     if args.cmd == "analyze-g1":
@@ -145,15 +162,33 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "watchdog-patrol":
+        parsed_cmd = shlex.split(args.restart_cmd) if args.restart_cmd else None
         pat = run_watchdog_patrol(
             config_path=args.config,
             package_root=args.package_root,
             runtime_root=args.runtime_root,
             run_mode=args.mode,
+            restart_unit=args.restart_unit,
+            restart_cmd=parsed_cmd,
             dry_run=args.dry_run,
+            min_free_disk_gb_override=args.min_free_disk_gb,
         )
         print(json.dumps(pat, indent=2))
         return 0
+
+    if args.cmd == "finalize":
+        status = finalize_pkg2_delivery(
+            config_path=args.config,
+            package_root=args.package_root,
+            runtime_root=args.runtime_root,
+            run_mode=args.mode,
+            n_boot=args.n_boot,
+            mock_mode=args.mock,
+            g1_python_executable=args.g1_python,
+            include_tarball=not args.no_tar,
+        )
+        print(json.dumps({"delivery_status": status["delivery_status"], "queue_status": status["queue_status"], "git_commit_sha": status["git_commit_sha"]}, indent=2))
+        return 0 if status["delivery_status"] == "COMPLETE_VERIFIED" else 1
 
     if args.cmd == "package":
         man = package_pkg2_results(

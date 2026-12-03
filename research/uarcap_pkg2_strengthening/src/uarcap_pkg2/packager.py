@@ -6,7 +6,7 @@ import tarfile
 from pathlib import Path
 from typing import Any
 
-from .io_utils import atomic_write_json, atomic_write_text, sha256_file, utcnow
+from .io_utils import atomic_write_json, atomic_write_text, resolve_git_sha, sha256_file, utcnow
 
 FORBIDDEN_EXTS = {".pt", ".pth", ".ckpt", ".safetensors", ".bin", ".mp4", ".avi", ".mkv", ".tsv", ".npy", ".npz"}
 
@@ -17,6 +17,7 @@ def package_pkg2_results(
     out_dir: Path,
     include_tarball: bool = True,
     compresslevel: int = 3,
+    git_commit_sha: str | None = None,
 ) -> dict[str, Any]:
     """Collect all formal predictions, receipts, gates, watchdog logs, and analyses with SHA-256."""
     ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -60,6 +61,7 @@ def package_pkg2_results(
     manifest = {
         "schema": "uarcap_pkg2.delivery_manifest.v1",
         "generated_utc": utcnow(),
+        "git_commit_sha": git_commit_sha or resolve_git_sha(),
         "timestamp_tag": ts,
         "runtime_root": str(runtime_root),
         "n_files_packaged": len(file_entries),

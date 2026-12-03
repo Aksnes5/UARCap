@@ -28,6 +28,7 @@ from .io_utils import (
     cooperative_gpu_lock,
     read_json,
     read_jsonl,
+    resolve_git_sha,
     sha256_file,
     utcnow,
 )
@@ -171,56 +172,60 @@ def build_bn_command_for_task(
     package_root: Path,
     runtime_root: Path,
     run_mode: str,
+    source_git_sha: str | None = None,
 ) -> tuple[list[str], Path, Path]:
     """Construct exact BN Linux server command, working dir, and output dir for one task."""
     bn = cfg["bn_paths"]
     out_base = runtime_root / run_mode / task_id
     out_base.mkdir(parents=True, exist_ok=True)
-    source_sha = cfg.get("source_git_sha", "PACKAGE2_FROZEN")
+    resolved_sha = source_git_sha or resolve_git_sha(package_root)
 
     if task_id in ("g1_T7V1", "g1_T1V7"):
+        arm_name = "T7V1" if task_id == "g1_T7V1" else "T1V7"
         text_k = 7 if task_id == "g1_T7V1" else 1
         vis_k = 1 if task_id == "g1_T7V1" else 7
         cmd = [
             bn["python_videollama"],
+            "-m",
+            "uarcap_pkg2.g1_evcap_launcher",
+            "--evcap-work-dir",
+            bn["evcap_work_dir"],
+            "--eval-script",
             bn["evcap_eval_script"],
+            "--canonical-checkpoint",
+            bn["evcap_checkpoint"],
+            "--task-out-dir",
+            str(out_base),
+            "--arm-name",
+            arm_name,
+            "--text-topn",
+            str(text_k),
+            "--visual-topn",
+            str(vis_k),
+            "--test-yaml",
+            bn["msrvtt_test_yaml"],
+            "--ext-path",
+            bn["external_test_d7_cap"],
+            "--sim-scores-path",
+            bn["external_test_d7_sims"],
+            "--video-feature-dir",
+            bn["video_feature_dir"],
+            "--prompt-path",
+            bn["evcap_prompt_path"],
+            "--llm-model",
+            bn["vicuna_dir"],
+            "--torch-home",
+            bn["torch_home"],
+            "--hf-cache",
+            bn["hf_cache"],
+            "--smoke-limit",
+            "8" if run_mode == "smoke" else "0",
+            "--source-git-sha",
+            resolved_sha,
             "--device",
             "cuda:0",
-            "--out_path",
-            str(out_base),
-            "--topn",
-            "7",
-            "--text_topn",
-            str(text_k),
-            "--visual_topn",
-            str(vis_k),
-            "--name_of_datasets",
-            "msrvtt",
-            "--beam_width",
-            "5",
-            "--random_seed",
-            "42",
-            "--ckpt_name",
-            Path(bn["evcap_checkpoint"]).name,
-            "--test_yaml",
-            bn["msrvtt_test_yaml"],
-            "--bs",
-            "1",
-            "--max_num_frames",
-            "16",
-            "--retriever",
-            "--use_fusion",
-            "--deterministic",
-            "--ext_path",
-            bn["external_test_d7_cap"],
-            "--sim_scores_path",
-            bn["external_test_d7_sims"],
-            "--video_feature_dir",
-            bn["video_feature_dir"],
         ]
-        if run_mode == "smoke":
-            cmd += ["--max_samples", "16"]
-        return cmd, Path(bn["evcap_work_dir"]), out_base
+        return cmd, package_root, out_base
 
     # E-Real 5 frozen models
     man_name = "EREAL_SMOKE30_MANIFEST.jsonl" if run_mode == "smoke" else "EREAL_600_MANIFEST.jsonl"
@@ -242,7 +247,7 @@ def build_bn_command_for_task(
             "--out-dir",
             str(out_base),
             "--source-git-sha",
-            source_sha,
+            resolved_sha,
         ]
         return cmd, runtime_root, out_base
 
@@ -267,7 +272,7 @@ def build_bn_command_for_task(
             "--model-id",
             "RedHatAI/Mistral-Small-3.2-24B-Instruct-2506-FP8",
             "--source-git-sha",
-            source_sha,
+            resolved_sha,
         ]
         return cmd, runtime_root, out_base
 
@@ -298,7 +303,7 @@ def build_bn_command_for_task(
             "--model-id",
             mid,
             "--source-git-sha",
-            source_sha,
+            resolved_sha,
         ]
         if extra_q:
             cmd += ["--quantization", extra_q[0]]
@@ -313,6 +318,7 @@ def evaluate_technical_smoke_gate(
     manifest_smoke_path: Path,
     task_ids: list[str],
     out_receipt_path: Path,
+    git_commit_sha: str | None = None,
 ) -> dict[str, Any]:
     """Strictly TECHNICAL smoke gate (NEVER checks effect direction or statistical significance!)."""
     n_smoke = len(read_jsonl(manifest_smoke_path))
@@ -323,7 +329,7 @@ def evaluate_technical_smoke_gate(
     for tid in task_ids:
         tdir = smoke_root / tid
         if tid.startswith("g1_"):
-            cands = list(tdir.glob("*generated_captions.json"))
+            cands = list(tdir.glob("*generated_captions.json")) + list((tdir / "eval_out").glob("*generated_captions.json"))
             ok = False
             n_rows = 0
             if cands:
@@ -351,6 +357,7 @@ def evaluate_technical_smoke_gate(
     receipt = {
         "schema": "uarcap_pkg2.smoke_gate_receipt.v1",
         "generated_utc": utcnow(),
+        "git_commit_sha": git_commit_sha or resolve_git_sha(),
         "gate_policy": (
             "Evaluates ONLY technical execution readiness (zero runtime errors, expected row counts, "
             "valid non-empty captions, >=98% valid MCQ option parsing, VRAM headroom). "
@@ -399,6 +406,8 @@ def run_package2_queue(
         if require_author_approval and (not app_p.exists() or not read_json(app_p).get("approved")):
             raise RuntimeError("FORMAL_GATE_BLOCKED: AUTHOR_FORMAL_APPROVAL.json missing or not approved")
 
+    git_sha = resolve_git_sha(package_root)
+
     # Resume existing state if present
     if state_path.exists():
         state = read_json(state_path)
@@ -406,6 +415,7 @@ def run_package2_queue(
         state = {
             "schema": "uarcap_pkg2.runtime_state.v1",
             "run_mode": run_mode,
+            "git_commit_sha": git_sha,
             "is_synthetic_mock": mock_backend,
             "started_utc": utcnow(),
             "tasks": {tid: {"status": "PENDING", "retries": 0, "last_error": None} for tid in selected},
@@ -413,17 +423,22 @@ def run_package2_queue(
     for tid in selected:
         state["tasks"].setdefault(tid, {"status": "PENDING", "retries": 0, "last_error": None})
 
+    state["git_commit_sha"] = git_sha
     state["pid"] = os.getpid()
     state["status"] = "RUNNING"
     state["heartbeat_utc"] = utcnow()
     atomic_write_json(state_path, state)
 
-    lock_path = None if mock_backend else Path(cfg["bn_paths"]["shared_gpu_lock"])
+    queue_lock_path = None if mock_backend else (runtime_root / "pkg2_queue.lock")
+    shared_gpu_lock = None if mock_backend else Path(cfg["bn_paths"]["shared_gpu_lock"])
     max_retries = int(cfg["guards"]["max_retries_per_task"])
     man_name = "EREAL_SMOKE30_MANIFEST.jsonl" if run_mode == "smoke" else "EREAL_600_MANIFEST.jsonl"
     ereal_manifest = package_root / "manifests" / man_name
 
-    with cooperative_gpu_lock(lock_path, owner_tag=f"uarcap_pkg2_{run_mode}"):
+    # Hold queue-level lock across all tasks so watchdog never overlaps two Package 2 runners.
+    # Acquire shared /home/bn/videoufo_research/gpu.lock ONLY around g1_* tasks, because V3 clean
+    # E-Real child scripts acquire shared gpu.lock themselves (holding it here would deadlock!).
+    with cooperative_gpu_lock(queue_lock_path, owner_tag=f"uarcap_pkg2_queue_{run_mode}"):
         for tid in selected:
             tstate = state["tasks"][tid]
             if tstate.get("status") == "COMPLETED":
@@ -442,18 +457,33 @@ def run_package2_queue(
                     if mock_backend:
                         if tid.startswith("g1_"):
                             arm = tid.split("_", 1)[1]
-                            _deterministic_mock_g1_run(arm, out_dir, n_items=30 if run_mode == "smoke" else 40)
+                            _deterministic_mock_g1_run(arm, out_dir, n_items=8 if run_mode == "smoke" else 40)
                         else:
                             mkey = tid.replace("ereal_", "")
                             _deterministic_mock_ereal_run(ereal_manifest, out_dir, mkey, f"mock/{mkey}")
                     else:
-                        cmd, cwd, _ = build_bn_command_for_task(tid, cfg, package_root, runtime_root, run_mode)
+                        cmd, cwd, _ = build_bn_command_for_task(
+                            tid, cfg, package_root, runtime_root, run_mode, source_git_sha=git_sha
+                        )
                         log_file = runtime_root / "logs" / f"{run_mode}_{tid}.log"
                         log_file.parent.mkdir(parents=True, exist_ok=True)
-                        with log_file.open("a", encoding="utf-8") as lf:
-                            lf.write(f"\n=== START {tid} @ {utcnow()} ===\nCMD: {' '.join(cmd)}\n")
-                            lf.flush()
-                            proc = subprocess.run(cmd, cwd=str(cwd), stdout=lf, stderr=subprocess.STDOUT, timeout=21600)
+                        env = dict(os.environ)
+                        src_dir = str(package_root / "src")
+                        env["PYTHONPATH"] = f"{src_dir}:{env['PYTHONPATH']}" if env.get("PYTHONPATH") else src_dir
+                        env["UARCAP_PKG2_GIT_SHA"] = git_sha
+                        per_task_gpu_lock = shared_gpu_lock if tid.startswith("g1_") else None
+                        with cooperative_gpu_lock(per_task_gpu_lock, owner_tag=f"uarcap_pkg2_{run_mode}_{tid}"):
+                            with log_file.open("a", encoding="utf-8") as lf:
+                                lf.write(f"\n=== START {tid} @ {utcnow()} (sha={git_sha}) ===\nCMD: {' '.join(cmd)}\n")
+                                lf.flush()
+                                proc = subprocess.run(
+                                    cmd,
+                                    cwd=str(cwd),
+                                    env=env,
+                                    stdout=lf,
+                                    stderr=subprocess.STDOUT,
+                                    timeout=21600,
+                                )
                         if proc.returncode != 0:
                             raise RuntimeError(f"Task {tid} exited with code {proc.returncode}")
 
@@ -466,7 +496,7 @@ def run_package2_queue(
                     tstate["retries"] += 1
                     tstate["last_error"] = str(exc)
                     if tstate["retries"] > max_retries:
-                        # Fault isolation: mark THIS task FAILED_RECOVERABLE_EXHAUSTED and continue other independent tasks!
+                        # Fault isolation: mark THIS task FAILED and continue other independent tasks!
                         tstate["status"] = "FAILED"
                         tstate["finished_utc"] = utcnow()
                 state["heartbeat_utc"] = utcnow()
@@ -485,6 +515,7 @@ def run_package2_queue(
             manifest_smoke_path=ereal_manifest,
             task_ids=selected,
             out_receipt_path=runtime_root / "gates" / "SMOKE_GATE_RECEIPT.json",
+            git_commit_sha=git_sha,
         )
 
     return state

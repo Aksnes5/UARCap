@@ -5,6 +5,6 @@ Description=UARCap Package 2 Independent Watchdog Patrol (Isolated from Route F)
 Type=oneshot
 WorkingDirectory=/home/bn/uarcap_pkg2_deploy/research/uarcap_pkg2_strengthening
 Environment=PYTHONPATH=/home/bn/uarcap_pkg2_deploy/research/uarcap_pkg2_strengthening/src
-ExecStart=/home/bn/frozen200_venv_20261108/bin/python -m uarcap_pkg2.cli watchdog-patrol --config /home/bn/uarcap_pkg2_deploy/research/uarcap_pkg2_strengthening/configs/pkg2_config.json --package-root /home/bn/uarcap_pkg2_deploy/research/uarcap_pkg2_strengthening --runtime-root /home/bn/uarcap_pkg2_runtime --mode formal
+ExecStart=/home/bn/frozen200_venv_20261108/bin/python -m uarcap_pkg2.cli watchdog-patrol --config /home/bn/uarcap_pkg2_deploy/research/uarcap_pkg2_strengthening/configs/pkg2_config.json --package-root /home/bn/uarcap_pkg2_deploy/research/uarcap_pkg2_strengthening --runtime-root /home/bn/uarcap_pkg2_runtime --mode formal --restart-unit uarcap-pkg2-runner.service
 StandardOutput=journal
 StandardError=journal

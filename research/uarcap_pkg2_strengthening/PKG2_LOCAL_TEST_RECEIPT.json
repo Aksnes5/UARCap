@@ -1,35 +1,39 @@
 {
-  "schema": "uarcap_pkg2.local_test_receipt.v1",
-  "generated_utc": "2026-12-03T16:25:00Z",
+  "schema": "uarcap_pkg2.local_test_receipt.v2",
+  "generated_utc": "2026-12-03T17:41:00Z",
   "host_os": "win32 (Windows CPU local dev)",
   "python_version": "3.11.9",
   "pytest_version": "9.1.1",
   "pytest_summary": {
-    "total": 8,
-    "passed": 8,
+    "total": 13,
+    "passed": 13,
     "failed": 0,
-    "elapsed_seconds": 7.53,
-    "tests": [
-      "tests/test_ereal_manifest_and_invariants.py::test_frozen_ereal_manifests_pass_all_seven_controls",
-      "tests/test_ereal_manifest_and_invariants.py::test_g2_cpu_retrospective_audit_schema_and_guardrails",
-      "tests/test_queue_watchdog_and_e2e_mock.py::test_windows_formal_gpu_hard_blocked",
-      "tests/test_queue_watchdog_and_e2e_mock.py::test_full_cpu_mock_e2e_queue_analysis_watchdog_and_packager",
-      "tests/test_queue_watchdog_and_e2e_mock.py::test_shell_scripts_use_lf_and_strict_mode",
-      "tests/test_stats_g1_and_ereal.py::test_holm_and_multiway_cgm_distinct_partitions",
-      "tests/test_stats_g1_and_ereal.py::test_g1_2x2_exact_factorial_algebra_and_string_tracking",
-      "tests/test_stats_g1_and_ereal.py::test_ereal_4way_exact_identity_and_dilution_classification"
-    ]
+    "elapsed_seconds": 13.03,
+    "files": {
+      "tests/test_ereal_manifest_and_invariants.py": 2,
+      "tests/test_queue_watchdog_and_e2e_mock.py": 3,
+      "tests/test_real_runner_contracts.py": 5,
+      "tests/test_stats_g1_and_ereal.py": 3
+    }
   },
   "verified_gates_local": {
-    "g2_cpu_real_retrospective_audit": "PASS (497/497 val497 exact stem-joined captions; 2690/2690 test2690; 670/670 MSVD; 5x600 Track B E1; stamped RETROSPECTIVE_HISTORICAL_REANALYSIS)",
-    "ereal_manifest_7_controls": "PASS (600 items x 6 arms = 3,600 rows/model; 554 query/NEG clusters; 507 Top-1 VideoUFO clips; 527 NEG-in-MCQ items)",
-    "windows_formal_gpu_hard_block": "PASS (raises RuntimeError WINDOWS_GPU_BLOCKED when mock_backend=False on Windows)",
-    "cpu_mock_e2e_pipeline": "PASS (smoke gate + formal-scale mock queue + G1 & E-Real multi-way CGM analyzers + watchdog patrol & low-disk guard + leak-free packager)",
-    "bash_scripts_lf_and_strict_mode": "PASS (5/5 scripts LF-only with #!/usr/bin/env bash and set -euo pipefail)"
+    "watchdog_real_restart_chain": "PASS (CLI watchdog-patrol --restart-cmd actually executes the restart command, capped at max_restarts=3, 4th patrol halts HALT_RESTART_EXHAUSTED, terminal PARTIAL_WITH_FAILURES never restarts; systemd unit passes --restart-unit uarcap-pkg2-runner.service)",
+    "auto_finalize": "PASS (cli finalize validates identities, analyzes G1 and E-Real independently, writes RESULTS_INDEX.md + FINAL_DELIVERY_STATUS.json, package + SHA-256; with a failed E-Real model it returns PARTIAL_WITH_FAILURES and still analyzes the other 4 models; never reports COMPLETE_VERIFIED on partial)",
+    "v3_clean_runner_contract": "PASS on the local copy of the real V3 clean source: both manifests pass the real audit_vidhalluc_leakage_gate (19 checks, 600/600 and 30/30); evidence enters the prompt via build_qwen_prompt / render_videollama_prompt; analyzer accepts real-schema rows incl. unparseable letter, ok=False and tie_detected edge cases",
+    "g1_launcher_contract": "PASS (explicit str_to_bool argv, no --max_samples, prompt_path and llm_model passed, eval->train checkpoint routing, 2990-row guard)",
+    "deployment_integrity": "PASS (runtime git rev-parse HEAD recorded in every receipt, PKG2_SHA256SUMS verifier in preflight detects tampering)",
+    "windows_formal_gpu_hard_block": "PASS",
+    "bash_scripts_lf_and_strict_mode": "PASS"
   },
+  "bug_fixed_during_testing": "pid_is_alive used os.kill(pid, 0), which on Windows sends CTRL_C_EVENT to the whole console group; replaced by a Win32 OpenProcess probe (POSIX path unchanged).",
+  "not_verified_locally": [
+    "Real vLLM / Video-LLaMA GPU execution of the V3 clean runners with the 6 new conditions (needs BN GPU smoke gate)",
+    "Real systemctl --user start on BN (restart chain verified with an explicit restart command stub only)",
+    "Real pycocoevalcap PTBTokenizer (Java) CIDEr on BN"
+  ],
   "unpassed_server_gates": [
-    "BN Ubuntu RTX A6000 preflight (scripts/preflight.sh)",
+    "BN preflight (scripts/preflight.sh, incl. pinned SHA + PKG2_SHA256SUMS)",
     "BN real GPU smoke gate (scripts/run_smoke_gate.sh)",
-    "Author explicit confirmation prior to formal BN execution (scripts/run_formal_queue.sh)"
+    "Author explicit approval before the formal queue"
   ]
 }
