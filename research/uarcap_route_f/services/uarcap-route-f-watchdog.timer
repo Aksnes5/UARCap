@@ -1,0 +1,11 @@
+[Unit]
+Description=Run UARCap Route F Watchdog Patrol every 30 minutes (Independent of LLM sessions)
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=30min
+Persistent=true
+Unit=uarcap-route-f-watchdog.service
+
+[Install]
+WantedBy=timers.target

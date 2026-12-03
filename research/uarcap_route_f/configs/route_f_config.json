@@ -1,0 +1,124 @@
+{
+  "schema": "uarcap_route_f.config.v1",
+  "protocol_id": "UARCAP_ROUTE_F_CROSS_PROTOCOL_V1",
+  "protocol_status": "LOCAL_FROZEN_DRAFT_PENDING_AUTHOR_THRESHOLD_CONFIRMATION_AND_GPU_PILOT",
+  "scientific_question_en": "With the video, checkpoint, and evidence block held fixed, does expanding the surrounding evidence set change uptake of a designated conflicting action cue differently in free-form descriptions and multiple-choice answers?",
+  "scientific_question_zh": "在查询视频、模型权重及核心证据相同的情况下，扩展周围证据集合，是否会使开放动作描述与选择式问答对同一指定冲突动作的采纳产生不同变化？",
+  "model": {
+    "model_id": "videollama_evcap_frozen_v08",
+    "model_family": "EVCap + Video-LLaMA Q-Former + Vicuna-7B-v1.3",
+    "checkpoint_sha256": "a8b5af79d55a2c7e684771475d645be6373208bdaae5a4211bee556581eb8002",
+    "num_frames": 16,
+    "frame_sampling": "uniform_linspace_cv2",
+    "max_side": 448,
+    "img_size": 224,
+    "vit_precision": "fp16",
+    "use_fusion": true,
+    "visual_topn": 0,
+    "evidence_video_used": false,
+    "no_retrieval": false,
+    "max_context_tokens": 2048,
+    "seed": 42
+  },
+  "experiment": {
+    "budgets": {
+      "B_SMALL": {
+        "n_background": 0,
+        "total_entries": 1,
+        "description": "1 core cue entry only (strict subset of B_LARGE; cue immediately precedes task suffix)"
+      },
+      "B_LARGE": {
+        "n_background": 6,
+        "total_entries": 7,
+        "description": "6 controlled non-action archival background entries followed by 1 core cue entry (cue-to-suffix distance invariant)"
+      }
+    },
+    "cue_conditions": ["NEU", "NEG", "POS"],
+    "core_cue_conditions": ["NEU", "NEG"],
+    "auxiliary_cue_conditions": ["POS"],
+    "protocols": ["CAPTION", "MCQ"],
+    "primary_estimand": "D = I_caption - I_QA",
+    "budget_effect_estimand_name": "expanded_evidence_pack_effect",
+    "max_within_budget_cue_token_diff": 4,
+    "new_human_annotation": 0,
+    "new_human_adjudication": 0,
+    "author_manual_caption_inspection": 0
+  },
+  "caption_generation": {
+    "decoding_method": "evcap_beam_search",
+    "beam_width": 5,
+    "max_new_tokens": 32,
+    "length_penalty": 1.0,
+    "temperature": 1.0,
+    "end_of_sentences": ["\n", ".", " ."],
+    "assistant_anchor": "The primary action in the video is",
+    "max_char_repetition_ratio": 0.65
+  },
+  "mcq_scoring": {
+    "primary_scoring_rule": "OPTION_TEXT_CLEAN_MEAN_LOGPROB",
+    "sensitivity_scoring_rule": "OPTION_TEXT_CLEAN_SUM_LOGPROB",
+    "assistant_anchor": "The primary action in the video is",
+    "forbid_forced_single_letter": true,
+    "forbid_bare_space_token_29871": true,
+    "tie_tolerance": 1e-12
+  },
+  "parser_gates": {
+    "primary_vocab_mode": "strict_lexical",
+    "sensitivity_vocab_mode": "extended_alias",
+    "primary_distractor_categories": ["AFFIRMS_DISTRACTOR_ONLY", "AFFIRMS_BOTH"],
+    "strict_sensitivity_distractor_categories": ["AFFIRMS_DISTRACTOR_ONLY"],
+    "pilot_min_valid_caption_rate": 0.95,
+    "pilot_min_action_detection_rate": 0.45,
+    "pilot_max_ambiguity_rate": 0.25,
+    "pilot_max_vram_mib": 40960,
+    "pilot_min_visual_emb_l2_diff": 0.0001,
+    "pilot_min_mcq_visual_l1_shift": 0.00001,
+    "pilot_min_mcq_evidence_l1_shift": 0.00001,
+    "thresholds_pending_author_confirmation": true
+  },
+  "sample_plan": {
+    "source_manifest_expected_lf_sha256": "de98339ba89c8bba26698f5450b0d39122e0b8f4796ac19d0e83f121911def40",
+    "eligibility_max_action_words": 6,
+    "eligibility_forbid_multi_clause_punct": true,
+    "eligibility_one_item_per_connected_source_component": true,
+    "split_seed": 20261203,
+    "pilot_n": 40,
+    "formal_primary_n": 800,
+    "require_source_disjoint_pilot_formal": true,
+    "precision_target_pp_primary_candidate": 5.0,
+    "precision_target_pp_sensitivity_candidates": [4.0, 5.0, 7.5],
+    "equivalence_bound_pp_candidate": 5.0,
+    "bootstrap_replicates": 2000,
+    "bootstrap_seed": 20261203,
+    "sample_size_pending_author_confirmation": true
+  },
+  "runtime_limits": {
+    "watchdog_interval_minutes": 30,
+    "stall_timeout_minutes": 25,
+    "max_recoverable_retries": 3,
+    "min_free_disk_gb": 20.0,
+    "require_gpu_lock": true,
+    "require_author_formal_approval": true,
+    "require_pilot_gate_pass_for_formal": true
+  },
+  "server_paths": {
+    "deploy_dir": "/home/bn/uarcap_route_f_deploy",
+    "runtime_root": "/home/bn/uarcap_route_f_runtime",
+    "python_bin": "/home/bn/anaconda3/envs/videollama2/bin/python",
+    "evcap_work_dir": "/home/bn/uar_v06_runtime/evcap_work",
+    "checkpoint_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/train_evcap_msrvtt_quality_text/train_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review.pt",
+    "vicuna_dir": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
+    "video_feature_dir": "/home/bn/videoufo_research/features/videollama_faithful_v2",
+    "torch_home": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/torch_cache",
+    "hf_cache": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/hf_cache",
+    "vidhalluc_video_dir": "/home/bn/uarcap_q2_runtime/data/vidhalluc/videos/ACH",
+    "vidhalluc_ach_mcq_json": "/home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json",
+    "source_clean_manifest": "/home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/samples/VIDHALLUC_CLEAN_MANIFEST.jsonl",
+    "gpu_lock_path": "/home/bn/videoufo_research/gpu.lock",
+    "gpu_uuid": "GPU-66d83fcc-2695-33a7-33aa-af30b7e3d26d"
+  },
+  "local_paths": {
+    "source_clean_manifest": "D:/Antigravity/uarcap_final_handoff/v3_clean_delivery/repo/v3_clean_results/03_RUNTIME_RECEIPTS/VIDHALLUC_CLEAN_MANIFEST.jsonl",
+    "dry_run_root": "research/uarcap_route_f/dry_run_artifacts"
+  }
+}

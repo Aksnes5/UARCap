@@ -1,0 +1,12 @@
+[Unit]
+Description=UARCap Route F 30-Minute Independent Watchdog Patrol (User-Level)
+After=default.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=__RUNTIME_ROOT__
+Environment="PYTHONPATH=__DEPLOY_DIR__/research/uarcap_route_f/src"
+Environment="HF_HUB_OFFLINE=1"
+Environment="TRANSFORMERS_OFFLINE=1"
+ExecStart=__PYTHON_BIN__ -m uarcap_route_f.cli --config __DEPLOY_DIR__/research/uarcap_route_f/configs/route_f_config.json watchdog --run-dir __RUNTIME_ROOT__/formal --watchdog-dir __RUNTIME_ROOT__/watchdog --resume-cmd /usr/bin/env bash __DEPLOY_DIR__/research/uarcap_route_f/scripts/resume_route_f.sh formal
+TimeoutStartSec=300

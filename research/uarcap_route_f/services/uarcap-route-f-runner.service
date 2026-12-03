@@ -1,0 +1,18 @@
+[Unit]
+Description=UARCap Route F Gated Formal Cross-Protocol Runner (User-Level)
+After=default.target
+
+[Service]
+Type=simple
+WorkingDirectory=__RUNTIME_ROOT__
+Environment="ROUTE_F_PYTHON=__PYTHON_BIN__"
+Environment="ROUTE_F_RUNTIME_ROOT=__RUNTIME_ROOT__"
+Environment="HF_HUB_OFFLINE=1"
+Environment="TRANSFORMERS_OFFLINE=1"
+ExecStart=/usr/bin/env bash __DEPLOY_DIR__/research/uarcap_route_f/scripts/run_route_f_formal.sh
+Restart=no
+KillMode=mixed
+TimeoutStopSec=60
+
+[Install]
+WantedBy=default.target

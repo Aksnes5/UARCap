@@ -1,0 +1,63 @@
+{
+  "schema": "uarcap_route_f.sample_flow.v1",
+  "generated_utc": "2026-12-03T10:01:15.338296+00:00",
+  "source_manifest_lf_sha256": "de98339ba89c8bba26698f5450b0d39122e0b8f4796ac19d0e83f121911def40",
+  "source_total_items": 2783,
+  "eligibility_rules": {
+    "E1": "eligible_for_confirmatory == True",
+    "E2": "non-empty distinct normalized correct_action (g) and negative_action (f)",
+    "E3": "correct_action uniquely matches exactly one of the 4 official MCQ choices and matches correct_presented_letter",
+    "E4": "negative_action uniquely matches exactly one of the 4 official MCQ choices (distinct letter from gold)",
+    "E5": "non-empty content words for g and f, with neither content-word set a subset of the other",
+    "E6": "concise single-clause phrases: word count <= 6 and no multi-clause punctuation , ; : / ( )",
+    "E7": "deterministic 1 item per connected (source_id, negative_source_id) component for unit independence"
+  },
+  "exclusions": {
+    "E4_distractor_not_unique_in_choices": 291,
+    "E5_lexical_containment_collision": 11,
+    "E6_action_phrase_exceeds_max_words": 605,
+    "E6_action_phrase_multi_clause_punctuation": 15,
+    "E7_secondary_item_in_same_source_component": 842
+  },
+  "eligible_before_component_dedup": 1861,
+  "eligible_independent_source_components": 1019,
+  "splits": {
+    "PILOT": {
+      "n_items": 40,
+      "n_unique_source_id": 40,
+      "n_unique_negative_source_id": 40,
+      "order_block_counts": {
+        "GF": 20,
+        "FG": 20
+      },
+      "max_background_action_overlap": 0,
+      "manifest_sha256": "f2547f0d2276d54f41a8c6156f8f91116aef480e5f400e8f7189599ca58d1e0c"
+    },
+    "FORMAL": {
+      "n_items": 800,
+      "n_unique_source_id": 800,
+      "n_unique_negative_source_id": 800,
+      "order_block_counts": {
+        "GF": 400,
+        "FG": 400
+      },
+      "max_background_action_overlap": 0,
+      "manifest_sha256": "d947502273662653047518a7ab94ab99f31319251bbd1d7cdb08a7cac048b3d7"
+    },
+    "RESERVE": {
+      "n_items": 179,
+      "n_unique_source_id": 179,
+      "n_unique_negative_source_id": 179,
+      "order_block_counts": {
+        "GF": 90,
+        "FG": 89
+      },
+      "manifest_sha256": "fd7841e9913ce9ef8c85b6218e1e824ca404f033b4391047e8298ed232c351ae"
+    }
+  },
+  "source_disjointness_verified": {
+    "pilot_vs_formal_overlap": 0,
+    "pilot_vs_reserve_overlap": 0,
+    "formal_vs_reserve_overlap": 0
+  }
+}

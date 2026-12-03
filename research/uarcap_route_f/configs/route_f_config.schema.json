@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UARCap Route F Configuration Schema",
+  "type": "object",
+  "required": [
+    "schema",
+    "protocol_id",
+    "model",
+    "experiment",
+    "caption_generation",
+    "mcq_scoring",
+    "parser_gates",
+    "sample_plan",
+    "runtime_limits",
+    "server_paths",
+    "local_paths"
+  ],
+  "properties": {
+    "schema": {"const": "uarcap_route_f.config.v1"},
+    "protocol_id": {"type": "string", "minLength": 1},
+    "model": {
+      "type": "object",
+      "required": ["model_id", "checkpoint_sha256", "num_frames", "visual_topn", "evidence_video_used"],
+      "properties": {
+        "model_id": {"type": "string"},
+        "checkpoint_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "num_frames": {"const": 16},
+        "visual_topn": {"const": 0},
+        "evidence_video_used": {"const": false}
+      }
+    },
+    "experiment": {
+      "type": "object",
+      "required": ["budgets", "cue_conditions", "core_cue_conditions", "protocols", "primary_estimand", "new_human_annotation", "new_human_adjudication"],
+      "properties": {
+        "cue_conditions": {"type": "array", "items": {"enum": ["NEU", "NEG", "POS"]}, "minItems": 3, "maxItems": 3},
+        "core_cue_conditions": {"type": "array", "items": {"enum": ["NEU", "NEG"]}, "minItems": 2, "maxItems": 2},
+        "protocols": {"type": "array", "items": {"enum": ["CAPTION", "MCQ"]}, "minItems": 2, "maxItems": 2},
+        "primary_estimand": {"const": "D = I_caption - I_QA"},
+        "new_human_annotation": {"const": 0},
+        "new_human_adjudication": {"const": 0}
+      }
+    },
+    "mcq_scoring": {
+      "type": "object",
+      "required": ["primary_scoring_rule", "forbid_forced_single_letter", "forbid_bare_space_token_29871"],
+      "properties": {
+        "primary_scoring_rule": {"const": "OPTION_TEXT_CLEAN_MEAN_LOGPROB"},
+        "forbid_forced_single_letter": {"const": true},
+        "forbid_bare_space_token_29871": {"const": true}
+      }
+    },
+    "runtime_limits": {
+      "type": "object",
+      "required": ["watchdog_interval_minutes", "max_recoverable_retries", "require_author_formal_approval", "require_pilot_gate_pass_for_formal"],
+      "properties": {
+        "watchdog_interval_minutes": {"const": 30},
+        "require_author_formal_approval": {"const": true},
+        "require_pilot_gate_pass_for_formal": {"const": true}
+      }
+    }
+  }
+}

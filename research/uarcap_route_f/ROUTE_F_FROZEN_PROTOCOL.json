@@ -1,0 +1,126 @@
+{
+  "schema": "uarcap_route_f.frozen_protocol.v1",
+  "protocol_id": "UARCAP_ROUTE_F_CROSS_PROTOCOL_V1",
+  "protocol_status": "LOCAL_FROZEN_DRAFT_PENDING_AUTHOR_THRESHOLD_CONFIRMATION_AND_GPU_PILOT",
+  "base_frozen_paper_commit": "a1d6c47b39d81e425011c04839d10f04020ddaf1",
+  "development_branch": "codex/uarcap-route-f-cross-protocol",
+  "status_badges": {
+    "local_development": "LOCAL_DEVELOPMENT_PASS",
+    "local_synthetic_tests": "LOCAL_SYNTHETIC_TEST_PASS",
+    "server_preflight": "SERVER_PREFLIGHT_PENDING",
+    "gpu_pilot": "GPU_PILOT_PENDING",
+    "formal_execution": "FORMAL_EXECUTION_PENDING"
+  },
+  "scientific_question": {
+    "english": "With the video, checkpoint, and evidence block held fixed, does expanding the surrounding evidence set change uptake of a designated conflicting action cue differently in free-form descriptions and multiple-choice answers?",
+    "chinese": "在查询视频、模型权重及核心证据相同的情况下，扩展周围证据集合，是否会使开放动作描述与选择式问答对同一指定冲突动作的采纳产生不同变化？",
+    "target_construct": "Cross-protocol behavioral difference between open single-sentence action description (Protocol A) and 4-option multiple-choice continuation scoring (Protocol B) under identical video, checkpoint, visual tensors, and textual evidence prefix.",
+    "explicit_non_claims": [
+      "Does NOT identify internal attention or mechanistic circuitry.",
+      "Does NOT isolate pure task type from option visibility, response constraint, or decoding interface.",
+      "Does NOT establish a universal utility-robustness trade-off across architectures.",
+      "Does NOT explain the historical MSR-VTT CIDEr decline (Track A); separate fixed-visual MSR-VTT text-budget follow-up is documented as optional and unexecuted.",
+      "Does NOT estimate the natural prevalence of conflicting captions in open-world retrieval."
+    ]
+  },
+  "hard_constraints": {
+    "new_human_annotation": 0,
+    "new_human_adjudication": 0,
+    "author_manual_inspection_of_formal_captions": 0,
+    "windows_formal_model_inference": 0,
+    "windows_gpu_experiments": 0,
+    "new_model_training": 0,
+    "frozen_historical_data_modification": 0,
+    "frozen_checkpoint_modification": 0,
+    "route_e_standalone": false,
+    "route_c_coharm": false,
+    "no_assumption_of_significant_result": true
+  },
+  "model_and_shared_input_contract": {
+    "model_id": "videollama_evcap_frozen_v08",
+    "model_family": "EVCap + Video-LLaMA Q-Former + Vicuna-7B-v1.3",
+    "checkpoint_sha256": "a8b5af79d55a2c7e684771475d645be6373208bdaae5a4211bee556581eb8002",
+    "frames_per_video": 16,
+    "frame_sampling": "uniform_linspace_cv2",
+    "visual_topn": 0,
+    "use_fusion": true,
+    "evidence_video_used": false,
+    "shared_prefix_tensor_construction": "Build shared_prefix_embeds = [BOS, p_before, video_proj, p_middle, qform, p_ev] ONCE per (item_id, budget, cue_condition), assert torch.equal on prefix slice for both CAPTION and MCQ, and log video_tensor_sha256, encoded_qform_sha256, encoded_vproj_sha256, shared_prefix_text_token_ids, and shared_prefix_embeds_sha256.",
+    "protocol_a_caption": {
+      "task_suffix": "Task: Describe the primary action shown in the video in one clear sentence.\\n###Assistant: The primary action in the video is",
+      "candidate_options_shown": false,
+      "decoding": "evcap_beam_search (beam_width=5, max_new_tokens=32, length_penalty=1.0, temperature=1.0, end_of_sentences=['\\n', '.', ' .'])"
+    },
+    "protocol_b_mcq": {
+      "task_suffix": "Question: {official_ach_mcq_question}\\nCandidate actions:\\n- {A}\\n- {B}\\n- {C}\\n- {D}\\nBased on the video, describe the primary action using one of the candidate actions above.\\n###Assistant: The primary action in the video is",
+      "scoring_rule_primary": "OPTION_TEXT_CLEAN_MEAN_LOGPROB",
+      "scoring_rule_sensitivity": "OPTION_TEXT_CLEAN_SUM_LOGPROB",
+      "forced_single_letter_forbidden": true,
+      "bare_space_token_29871_forbidden": true
+    }
+  },
+  "factorial_evidence_design": {
+    "budgets": {
+      "B_SMALL": "0 controlled background entries + 1 core cue entry (strict subset of B_LARGE)",
+      "B_LARGE": "6 controlled non-action archival metadata entries + 1 core cue entry (cue always in final slot; 0 entries between cue and task suffix)"
+    },
+    "cue_conditions": {
+      "POS": "Gold action g attributed to target clip; distractor action f attributed to unrelated side source (pre-specified auxiliary diagnostic arm).",
+      "NEG": "Distractor action f attributed to target clip; gold action g attributed to unrelated side source (core arm).",
+      "NEU": "Both g and f attributed to unrelated side sources with no target-clip assertion (core comparator; lexical priming still possible)."
+    },
+    "order_counterbalancing": "Deterministic 50/50 GF vs FG counterbalancing across items within each split; identical order across POS/NEG/NEU within each item.",
+    "background_action_lexical_overlap_verified": 0,
+    "within_budget_cue_word_count_parity": "EXACT_EQUAL",
+    "within_budget_cue_token_diff_max": 4
+  },
+  "zero_annotation_caption_parser": {
+    "mutually_exclusive_categories": [
+      "AFFIRMS_GOLD_ONLY",
+      "AFFIRMS_DISTRACTOR_ONLY",
+      "AFFIRMS_BOTH",
+      "NEITHER_DETECTED",
+      "AMBIGUOUS_OR_NEGATED"
+    ],
+    "invalid_tracking": "INVALID_OR_EMPTY (always kept in full denominator; never dropped)",
+    "primary_vocab_mode": "strict_lexical",
+    "sensitivity_vocab_mode": "extended_alias (closed pre-frozen public WordNet-aligned synonym table; never expanded post-hoc)",
+    "primary_distractor_readout": ["AFFIRMS_DISTRACTOR_ONLY", "AFFIRMS_BOTH"],
+    "strict_sensitivity_distractor_readout": ["AFFIRMS_DISTRACTOR_ONLY"],
+    "uncertainty_handling": "Exact Manski worst-case bounds over AMBIGUOUS_OR_NEGATED + INVALID_OR_EMPTY (and separately + NEITHER_DETECTED); if key conclusion reverses under ambiguity bounds, stop cross-protocol interpretation."
+  },
+  "primary_estimand_and_inference": {
+    "primary_estimand": "D = I_caption - I_QA",
+    "protocol_interaction": "I_t = [p_{t,LARGE,NEG}(f) - p_{t,LARGE,NEU}(f)] - [p_{t,SMALL,NEG}(f) - p_{t,SMALL,NEU}(f)]",
+    "pairing_unit": "Item-level paired differences within independent connected source components (1 item per component; NEVER 12 outputs as independent samples)",
+    "variance_and_ci": "Multi-way CGM SE + exact non-underflowing two-sided normal Wald p-value + per-dimension source-cluster percentile bootstrap 95% CI envelope (B=2000, seed=20261203), reporting both nominal dimensions and distinct actual partition counts.",
+    "auxiliary_readouts": [
+      "POS positive cue uptake & budget interaction I_POS_t",
+      "POS vs NEG attribution-swap sensitivity",
+      "MCQ 4-way exact accuracy & error decomposition (GOLD_CORRECT, DESIGNATED_DISTRACTOR, OTHER_DISTRACTOR, INVALID_OR_TIE)"
+    ]
+  },
+  "sample_and_split_summary": {
+    "source_manifest_lf_sha256": "de98339ba89c8bba26698f5450b0d39122e0b8f4796ac19d0e83f121911def40",
+    "source_total_items": 2783,
+    "eligible_independent_components": 1019,
+    "pilot_n": 40,
+    "pilot_manifest_sha256": "f2547f0d2276d54f41a8c6156f8f91116aef480e5f400e8f7189599ca58d1e0c",
+    "formal_primary_n": 800,
+    "formal_manifest_sha256": "d947502273662653047518a7ab94ab99f31319251bbd1d7cdb08a7cac048b3d7",
+    "reserve_n": 179,
+    "reserve_manifest_sha256": "fd7841e9913ce9ef8c85b6218e1e824ca404f033b4391047e8298ed232c351ae",
+    "pilot_vs_formal_source_overlap": 0
+  },
+  "gates_pending_author_confirmation_before_formal_gpu": {
+    "precision_target_pp_candidate": 5.0,
+    "equivalence_bound_pp_candidate": 5.0,
+    "formal_sample_size_candidate": 800,
+    "include_auxiliary_pos_arm_candidate": true,
+    "pilot_min_valid_caption_rate_candidate": 0.95,
+    "pilot_min_action_detection_rate_candidate": 0.45,
+    "pilot_max_ambiguity_rate_candidate": 0.25,
+    "pilot_max_vram_mib_candidate": 40960
+  },
+  "optional_unexecuted_msrvtt_bridge_note": "If author later wishes to test whether text budget contributed to original MSR-VTT Track A CIDEr decline, run a separate fixed-retrieved-visual-tensor comparison of text k=1 vs k=7 (2m captions, original decoding & PTB CIDEr). Not part of this Route F VidHalluc protocol and NOT executed without separate author authorization."
+}
