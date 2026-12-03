@@ -1,0 +1,14 @@
+[Unit]
+Description=UARCap Package 2 Formal Experiment Queue Runner (Isolated from Route F)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/bn/uarcap_pkg2_deploy/research/uarcap_pkg2_strengthening
+ExecStart=/usr/bin/env bash /home/bn/uarcap_pkg2_deploy/research/uarcap_pkg2_strengthening/scripts/run_formal_queue.sh
+Restart=no
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

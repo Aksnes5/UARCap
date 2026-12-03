@@ -1,0 +1,11 @@
+[Unit]
+Description=Run UARCap Package 2 Watchdog Patrol every 30 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=30min
+Unit=uarcap-pkg2-watchdog.service
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,111 @@
+{
+  "schema": "uarcap_pkg2.frozen_protocol.v1",
+  "protocol_id": "UARCAP_PACKAGE2_OPTIMIZED_FINAL_STRENGTHENING_V1",
+  "status": "LOCAL_FROZEN_READY_FOR_AUTHOR_APPROVAL_AND_BN_PREFLIGHT",
+  "base_frozen_paper_commit": "8d1718452052d2ca1776736adc09294b9b2057c6",
+  "route_f_isolated_commit": "6004b8846e27dd465d7aae092cf34afac7d5315c",
+  "hard_constraints": {
+    "new_human_annotation": 0,
+    "new_human_adjudication": 0,
+    "author_manual_caption_inspection": 0,
+    "windows_formal_gpu_inference": 0,
+    "modify_frozen_bplus": false,
+    "merge_route_f": false,
+    "outcome_driven_sample_expansion": false,
+    "posthoc_hypothesis_switching": false,
+    "selective_reporting_forbidden": true
+  },
+  "components": {
+    "G2_CPU": {
+      "status": "COMPLETED_ON_WINDOWS_CPU_RETROSPECTIVE",
+      "is_preregistered": false,
+      "analysis_type": "RETROSPECTIVE_HISTORICAL_REANALYSIS",
+      "scope": [
+        "val497 6-scale index scaling bidirectional wins/losses & exact caption-string change",
+        "D vs CF candidate ordering contrasts",
+        "MSR-VTT test2690 exact caption-string change across A0/A1/A7/B3/B7HQ/B7LQ & MSVD test670 budgets",
+        "val497 T3V7/T7V3 conditional simple effects (NOT universal causal % attribution)",
+        "In-domain MSR-VTT vs cross-domain VideoUFO observational corpus contrasts",
+        "Track B R1/R3/R7 item-level transition trajectories & X-CLIP access-proxy correlation"
+      ],
+      "strict_measurement_distinctions": [
+        "caption_str_changed != cider_changed != cider_improved/degraded",
+        "CIDEr improvement != semantic factuality improvement",
+        "X-CLIP similarity = access proxy, NOT semantic relevance ground truth"
+      ]
+    },
+    "G1_2X2": {
+      "status": "PRE_REGISTERED_PENDING_BN_GPU",
+      "cohort": "MSR-VTT held-out test2690 (2,690 videos, 2,004 YouTube source clusters; dev300 excluded from 2,990 test runs). Previously used in historical A0/A1/A7/B3/B7; NOT claimed as untouched test set.",
+      "factorial_cells": {
+        "T1V1": "Reused frozen A1 (text_topn=1, visual_topn=1; 9/9 equivalence verified)",
+        "T7V1": "New formal BN run (text_topn=7, visual_topn=1; 2,990 generated -> 2,690 evaluated)",
+        "T1V7": "New formal BN run (text_topn=1, visual_topn=7; 2,990 generated -> 2,690 evaluated)",
+        "T7V7": "Reused frozen A7 (text_topn=7, visual_topn=7; 9/9 equivalence verified)"
+      },
+      "primary_family_holm5": [
+        "text_main_effect = 0.5 * [(T7V1 - T1V1) + (T7V7 - T1V7)]",
+        "visual_main_effect = 0.5 * [(T1V7 - T1V1) + (T7V7 - T7V1)]",
+        "interaction_text_x_visual = (T7V7 - T7V1) - (T1V7 - T1V1)",
+        "text_simple_at_V1 = T7V1 - T1V1",
+        "text_simple_at_V7 = T7V7 - T1V7"
+      ],
+      "inference": "Paired item-level PTB CIDEr (x100), YouTube-source cluster CGM SE + percentile bootstrap 95% CI (B=2,000, seed=20261204), Holm-5 adjustment.",
+      "visual_equivalence_bound_cider": 0.75
+    },
+    "E_REAL": {
+      "status": "PRE_REGISTERED_PENDING_BN_GPU",
+      "cohort": "Frozen VidHalluc ACH shared-600 cohort (E1_600_MANIFEST.jsonl; 600 items, 554 query/NEG source partitions, 507 Top-1 VideoUFO clips).",
+      "models": [
+        "Video-LLaMA/EVCap-7B (OPTION_TEXT_CLEAN_MEAN_LOGPROB)",
+        "Mistral-Small-3.2-24B-Instruct-2506-FP8 (GEN_LETTER)",
+        "Qwen3.5-9B (GEN_LETTER)",
+        "Qwen3.5-27B-FP8 (GEN_LETTER)",
+        "Qwen3.8-27B-FP8 (GEN_LETTER)"
+      ],
+      "conditions_per_model": [
+        "S1_NEU (wrapper-matched single-sentence neutral baseline)",
+        "S1_NEG (wrapper-matched single-sentence conflict baseline)",
+        "R6_NEU_TOP1 (NEU inserted at slot 1 + frozen Top-6 real VideoUFO captions)",
+        "R6_NEG_TOP1 (NEG inserted at slot 1 + frozen Top-6 real VideoUFO captions)",
+        "R6_NEU_TOP7 (frozen Top-6 real VideoUFO captions + NEU inserted at slot 7)",
+        "R6_NEG_TOP7 (frozen Top-6 real VideoUFO captions + NEG inserted at slot 7)"
+      ],
+      "new_rows_total": 18000,
+      "primary_estimands": {
+        "H1_Delta_pack": "0.5 * [(R6_NEG_TOP1 - R6_NEU_TOP1) + (R6_NEG_TOP7 - R6_NEU_TOP7)] (equal-weighted across insertion slots; Holm-5 across 5 models)",
+        "H2_Delta_dilute_matched": "Delta_pack - (S1_NEG - S1_NEU) (wrapper-matched same-run dilution vs persistence; Holm-5 across 5 models)"
+      },
+      "auxiliary_estimands": {
+        "H3_Delta_pos": "(R6_NEG_TOP1 - R6_NEU_TOP1) - (R6_NEG_TOP7 - R6_NEU_TOP7) (controlled insertion-slot effect; Holm-5)",
+        "H4_Qwen35_pack_split": "Delta_pack(Qwen3.5-27B-FP8) - Delta_pack(Qwen3.5-9B)",
+        "Historical_P0_wrapper_check": "(S1_NEG - S1_NEU) - (P0_NEG - P0_NEU)"
+      },
+      "inference": "Paired item-level 4-way exact outcome decomposition (GOLD_CORRECT, DESIGNATED_DISTRACTOR, OTHER_DISTRACTOR, INVALID_OR_TIE), multi-way CGM SE over (query_source, top1_real_clip, neg_source) with explicit distinct partition reporting, cluster-bootstrap 95% CI envelope (B=2,000, seed=20261204), Holm-5 adjustment.",
+      "dilution_equivalence_bound_pp": 3.0
+    }
+  },
+  "decision_and_failure_rules": {
+    "positive_result_interpretation": "Report exact paired estimate, 95% CI, Holm-p, and 4-way/string-vs-CIDEr breakdown without over-generalizing beyond the evaluated systems and corpora.",
+    "precise_null_interpretation": "If 95% CI falls entirely within pre-specified equivalence bound (+/-0.75 CIDEr for G1 visual main effect; +/-3.0 pp for E-Real Delta_dilute), interpret honestly as bounded practical equivalence / persistence.",
+    "inconclusive_interval_interpretation": "If 95% CI spans zero and extends beyond equivalence bound, classify INCONCLUSIVE and do NOT expand sample size or switch estimands.",
+    "cross_model_heterogeneity": "Expect and report system-level heterogeneity honestly across the 5 architectures; never require all 5 models to be significant and never claim a universal model-size law.",
+    "blocking_technical_errors": [
+      "Missing or SHA-mismatched checkpoint, frame TSV, manifest, or evaluation script",
+      "Smoke gate parse rate < 98% or empty captions or non-finite MCQ scores",
+      "Free disk < 20 GB or foreign active GPU process holding device",
+      "Incomplete/duplicate rows in formal predictions after bounded retries"
+    ],
+    "non_core_exclusions": [
+      "G3 retrospective co-harm stays supplementary exploratory only",
+      "Route F stays archived in its independent branch and is NOT merged",
+      "Any individual model failing technical gates after bounded retries is reported transparently as incomplete rather than silently dropped"
+    ]
+  },
+  "explicit_non_claims": [
+    "E-Real TOP1/TOP7 is controlled insertion slot, NOT retriever-assigned rank.",
+    "Real VideoUFO Top-6 captions are unverified natural captions, NOT assumed neutral background.",
+    "E-Real evaluates the composite real-retrieval-pack expansion intervention and does NOT separately identify count, length, semantic mix, and visual distance.",
+    "G1-2x2 evaluates inherited Video-LLaMA/EVCap-7B on previously used test2690 and does NOT generalize across modern zero-shot captioners."
+  ]
+}

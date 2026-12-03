@@ -1,0 +1,58 @@
+{
+  "schema": "uarcap_pkg2.ereal_manifest_meta.v1",
+  "generated_utc": "2026-12-03T16:02:27.253438+00:00",
+  "source_e1_manifest_sha256": "24798086f9fe896994ea4e23f63ae1d60357fed18396c3591a9adc30db11cb6b",
+  "formal_manifest": "EREAL_600_MANIFEST.jsonl",
+  "formal_manifest_sha256": "aa1ef4901f3bc34fa8fbc6fda344c4dbfda9dca26616dad76d02aa8e9d45797c",
+  "smoke_manifest": "EREAL_SMOKE30_MANIFEST.jsonl",
+  "smoke_manifest_sha256": "2b25f533879aeb193a976a1b48b044d970ac82b4bc72dd6fad6cf4b2d2eb714d",
+  "conditions": [
+    "S1_NEU",
+    "S1_NEG",
+    "R6_NEU_TOP1",
+    "R6_NEG_TOP1",
+    "R6_NEU_TOP7",
+    "R6_NEG_TOP7"
+  ],
+  "mixed_conditions": [
+    "R6_NEU_TOP1",
+    "R6_NEG_TOP1",
+    "R6_NEU_TOP7",
+    "R6_NEG_TOP7"
+  ],
+  "wrapper_matched_single_conditions": [
+    "S1_NEU",
+    "S1_NEG"
+  ],
+  "formal_audit": {
+    "n_items": 600,
+    "n_conditions": 6,
+    "total_rows_per_model": 3600,
+    "n_unique_query_sources": 554,
+    "n_unique_neg_sources": 554,
+    "n_unique_top1_real_clips": 507,
+    "n_items_with_neg_in_options_kw": 527,
+    "max_abs_word_diff_neg_vs_neu_mixed": 11,
+    "mean_abs_word_diff_neg_vs_neu_mixed": 2.35,
+    "max_abs_word_diff_neg_vs_neu_single": 11,
+    "all_seven_controls_passed": true
+  },
+  "smoke_audit": {
+    "n_items": 30,
+    "n_conditions": 6,
+    "total_rows_per_model": 180,
+    "n_unique_query_sources": 30,
+    "n_unique_neg_sources": 30,
+    "n_unique_top1_real_clips": 30,
+    "n_items_with_neg_in_options_kw": 25,
+    "max_abs_word_diff_neg_vs_neu_mixed": 11,
+    "mean_abs_word_diff_neg_vs_neu_mixed": 2.833,
+    "max_abs_word_diff_neg_vs_neu_single": 11,
+    "all_seven_controls_passed": true
+  },
+  "design_notes": [
+    "TOP1 and TOP7 indicate controlled cue insertion slot (position 1 vs position 7), NOT retrieval rank.",
+    "S1_NEU and S1_NEG use the exact same numbered wrapper as R6_* conditions to eliminate prompt-wrapper confounding vs historical unnumbered P0.",
+    "Real VideoUFO Top-6 captions are unverified natural retrieved captions and are NOT assumed neutral background."
+  ]
+}
