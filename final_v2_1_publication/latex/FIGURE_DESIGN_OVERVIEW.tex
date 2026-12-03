@@ -1,0 +1,104 @@
+\documentclass[9.5pt]{extarticle}
+
+\usepackage[
+  paperwidth=210mm,
+  paperheight=280mm,
+  left=14mm,
+  right=14mm,
+  top=16mm,
+  bottom=16mm,
+  headheight=12pt,
+  headsep=5mm,
+  footskip=8mm
+]{geometry}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage[final,protrusion=true,expansion=true]{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage[font=footnotesize,labelfont=bf,labelsep=period,justification=justified,singlelinecheck=false,skip=3pt]{caption}
+
+\definecolor{elsevierblue}{HTML}{005A8D}
+\usepackage[colorlinks=true,linkcolor=elsevierblue,urlcolor=elsevierblue,pdftitle={UARCap v2.1 Figure Design Overview}]{hyperref}
+\urlstyle{same}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.35pt}
+\fancyhead[L]{\fontsize{7.8}{9.5}\selectfont\itshape Figure Design Overview (v2.1)}
+\fancyhead[R]{\fontsize{7.8}{9.5}\selectfont\itshape Natural Retrieval Utility and Conflict Susceptibility in Video--Language Models}
+\fancyfoot[C]{\fontsize{8}{9.5}\selectfont\thepage}
+
+\begin{document}
+
+\vspace*{-3mm}
+{\fontsize{14}{17}\selectfont\bfseries Figure Design Overview --- UARCap v2.1 Publication Graphics\par}
+\vspace{1.5mm}
+{\footnotesize\itshape Unified colorblind-safe palette (Okabe--Ito academic tones: deep navy \#1B4F72, vermilion \#B03A2E, teal \#117864, muted ochre \#B7950B, slate gray \#5D6D7E), STIX math typography, vector PDF/SVG output (fonttype 42) + 600-DPI PNG, zero AI-fabricated images, and direct provenance binding to \textit{V2\_CANONICAL\_PROVENANCE.json}.\par}
+\vspace{2mm}
+\noindent\rule{\textwidth}{0.6pt}
+\vspace{3mm}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_framework.pdf}
+  \caption*{\textbf{Fig. 1 (Main, double-column): Experimental Architecture \& Estimand Framework.} Three-zone publication schematic combining authentic MSR-VTT query frames (\textit{video6518} at $t_1, t_2$), nested VideoUFO scale stack (10K$\to$1.09M clips), Track~A vs.\ Track~B channel separation, and run-matched STIX estimand formulas ($\Delta_{\mathrm{nat}}$, $\Delta_{\mathrm{conf}}$, $\Delta_{\mathrm{gap}}$).}
+\end{figure}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_access_utility.pdf}
+  \caption*{\textbf{Fig. 2 (Main, double-column): Candidate Access vs.\ Caption Utility.} True $\log_{10}$ scale x-axis in Panels~(a)--(b) separating monotonic Top-1 X-CLIP similarity rise (+0.0319; 99.6\% turnover) from zero-centered fixed-budget CIDEr deltas, paired with a matched zero-evidence forest plot and $\pm 1.0$-point practical clarity band in Panel~(c).}
+\end{figure}
+
+\clearpage
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_shared600_core.pdf}
+  \caption*{\textbf{Fig. 3 (Main Flagship, double-column): Shared-600 Natural Top-7 vs.\ Controlled Conflict Dissociation.} Three coordinated panels: (a)~same-question paired forest plot contrasting $\Delta_{\mathrm{nat}}$ (blue circles) vs.\ $\Delta_{\mathrm{conf}}$ (vermilion diamonds) with filled/hollow Holm significance encoding; (b)~formal 3-way CGM paired regime separation ($\Delta_{\mathrm{gap}}$) lollipop-CI plot; (c)~diverging horizontal flip bars for Video-LLaMA ($+94/-33$ vs.\ $+6/-120$).}
+\end{figure}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_full_cohort.pdf}
+  \caption*{\textbf{Fig. 4 (Main, double-column): Full-Cohort ($n=2{,}783$) Heterogeneity \& Qwen3.5 Divergence.} (a)~Full-cohort $\mathrm{NEG}-A_0$ forest plot annotated with $A_0$ baselines and global Wald $Q=621.6$; (b)~Cleveland dot plot comparing conditional shared-correct flips on All-5 ($n=973$) and Modern-4 ($n=2{,}237$); (c)~matched-baseline slope dumbbell showing Qwen3.5-27B vs.\ Qwen3.5-9B diverging by $+5.61$ pp.}
+\end{figure}
+
+\clearpage
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig5_controls.pdf}
+  \caption*{\textbf{Fig. 5 (Main, double-column): Within-System Robustness Controls ($n=300$).} (a)~Qwen3.5-9B decision-interface check across single-letter generation and option-continuation mean/sum log-likelihood scoring; (b)~Video-LLaMA four-way cyclic permutation forest plot with inline [A\,B\,C\,D]\ldots[D\,A\,B\,C] encodings and position-averaged effect ($-19.58$ pp).}
+\end{figure}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/figS1_carebench_msvd.pdf}
+  \caption*{\textbf{Fig. S1 (Supplementary): CaReBench Reference Granularity \& MSVD Extrapolation.} (a)~Cross-system divergence under concise R-Short (14.7w) alongside R-Full (232.4w) length-penalty collapse to 0.00; (b)~MSVD test670 budget curve distinguishing within-training-range $k=1\to 3$ decline from $k>3$ extrapolation.}
+\end{figure}
+
+\clearpage
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/figS2_mixed_visualfirst.pdf}
+  \caption*{\textbf{Fig. S2 (Supplementary): Multi-Evidence Polarity Competition \& Exploratory Prompt Probe ($n=300$).} (a)~Accuracy trajectories across single $\mathrm{NEG}$, $\mathrm{NEU+NEG}$, and $\mathrm{POS}^\dagger+\mathrm{NEG}$ across four modern systems; (b)~Visual-First vs.\ 242-character trailing-space control DiD intervals on Qwen3.5-9B and Mistral-24B.}
+\end{figure}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/figS3_risk_routing.pdf}
+  \caption*{\textbf{Fig. S3 (Supplementary): Corrected Real-Jaccard Risk Audit \& Offline Routing Replay ($n_{\mathrm{test}}=324$).} (a)~Held-out $1\to 0$ AUROC comparing zero-Jaccard 5-feat, corrected real-Jaccard 6-feat, and bidirectional $A_0$ margin; (b)~offline confidence-gated routing accuracy and mean evaluated configuration counts per item.}
+\end{figure}
+
+\end{document}
