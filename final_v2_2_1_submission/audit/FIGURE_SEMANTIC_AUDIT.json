@@ -1,0 +1,571 @@
+{
+  "schema": "uarcap_v2_2_1.figure_semantic_audit.v2",
+  "portability_audit": {
+    "passed": true,
+    "absolute_path_hits": []
+  },
+  "evidence_hash_audit": {
+    "passed": true,
+    "checked_files": 11,
+    "details": [
+      {
+        "file": "V2_CANONICAL_PROVENANCE.json",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "d9b6c6d682745434d70fc5ab9d637a80fefe2c8436ac08cec85f7b18e1e9cba8"
+      },
+      {
+        "file": "FINAL_P0_INDEPENDENT_RECOMPUTATION.json",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "9ce13acc1dd04877d3e2a15cde34cb5884a96c02dab46ce80816bce1ad6bea37"
+      },
+      {
+        "file": "FINAL_PAPER_NUMBER_PROVENANCE.json",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "5230c2beb1949a53b3ddd2250eaac13826404df67fd580c973a884ae49709f3b"
+      },
+      {
+        "file": "v4_full_independent_audit.json",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "088eca01793e6b7de7a2f7d2bf78ad2f9decdb65208b59d045db1c377a4ed44a"
+      },
+      {
+        "file": "val497_top1_churn_downstream.csv",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "d2e54773c29ce28fdb436fe560948d9905cfea6d042bb74d7d83a2f094fdf5c4"
+      },
+      {
+        "file": "val497_paired_contrasts.csv",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "eaa59f82ef9efb3d970e9da3b9b721642775682f2793d601a28ff7e4a9be0ca0"
+      },
+      {
+        "file": "frames/video6518_f000.png",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "bb80545b427e3d3f35f807e86852ed271c4ec78e5624157f0e8a87070303ef22"
+      },
+      {
+        "file": "frames/video6518_f120.png",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "e5ffee335bb6bdbce8e427f3e5e975ce73bd911e18a769b217768a85c6e77a32"
+      },
+      {
+        "file": "n4_gen_letter_cgm_receipt.json",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "e00619f13ef7be548f58b44bbb0727fcaeeae98dd7f9c088168e5b7babd0d5f0"
+      },
+      {
+        "file": "N4_MANIFEST.jsonl",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "b823e28b2e4a6e85547a81ad5439775e34cd22fc1c544213756845c9ee2aa004"
+      },
+      {
+        "file": "qwen35_9b_n4_a0_neg_slice.jsonl",
+        "exists": true,
+        "sha256_match": true,
+        "sha256": "2b5abdb266caa1300780ab46a4f1679ebcf8adce552ff2be0dfdde5fbaf81842"
+      }
+    ]
+  },
+  "gen_letter_recomputation_audit": {
+    "passed": true,
+    "checks": [
+      {
+        "check": "A0_accuracy",
+        "saved": 0.97,
+        "recomputed": 0.97,
+        "passed": true
+      },
+      {
+        "check": "NEG_accuracy",
+        "saved": 0.89,
+        "recomputed": 0.89,
+        "passed": true
+      },
+      {
+        "check": "estimate",
+        "saved": -0.08,
+        "recomputed": -0.08,
+        "passed": true
+      },
+      {
+        "check": "se_cgm",
+        "saved": 0.016387577932567142,
+        "recomputed": 0.016387577932567142,
+        "passed": true
+      },
+      {
+        "check": "p_value",
+        "saved": 1.0515041469195307e-06,
+        "recomputed": 1.0515041469195307e-06,
+        "passed": true
+      },
+      {
+        "check": "ci_lo",
+        "saved": -0.11409395973154363,
+        "recomputed": -0.11409395973154363,
+        "passed": true
+      },
+      {
+        "check": "ci_hi",
+        "saved": -0.04837604949182507,
+        "recomputed": -0.04837604949182507,
+        "passed": true
+      },
+      {
+        "check": "reproducibility_metadata_and_input_hashes",
+        "passed": true
+      }
+    ]
+  },
+  "provenance_semantic_audit": {
+    "passed": true,
+    "total_records": 137,
+    "verified_records_total": 137,
+    "direct_records_verified": 135,
+    "derived_records_verified": 2,
+    "ci_intervals_verified": 55,
+    "p_values_verified": 46,
+    "coverage_pct": 100.0,
+    "figures_covered": [
+      "fig2_access_utility",
+      "fig3_shared600_core",
+      "fig4_full_cohort",
+      "fig5_controls",
+      "figS1_carebench_msvd",
+      "figS2_mixed_visualfirst",
+      "figS3_risk_routing"
+    ],
+    "missing_fields": [],
+    "unknown_source_files": [],
+    "hash_mismatches": [],
+    "duplicate_records": [],
+    "invalid_metadata": [],
+    "ci_violations": [],
+    "locator_failures": [],
+    "value_mismatches": [],
+    "ci_mismatches": [],
+    "p_mismatches": []
+  },
+  "live_artist_and_pdf_audit": {
+    "passed": true,
+    "live_artist_checks": [
+      {
+        "check": "Live_Fig1_all_labels_7_to_8pt_and_real_frames",
+        "passed": true,
+        "details": {
+          "text_artist_count": 44,
+          "min_fontsize_pt": 7.0,
+          "max_fontsize_pt": 8.0,
+          "below_7pt": [],
+          "above_8pt": [],
+          "image_frames_count": 2
+        }
+      },
+      {
+        "check": "Live_Fig2_errorbars_and_access_curves",
+        "passed": true,
+        "details": {
+          "panel_b_vert_eb_count": 10,
+          "panel_c_horiz_eb_count": 5
+        }
+      },
+      {
+        "check": "Live_Fig3_errorbars_strict_stars_and_bars",
+        "passed": true,
+        "details": {
+          "eb3a_count": 10,
+          "eb3b_segments_count": 10,
+          "panel_b_texts": [
+            "+29.17***",
+            "+15.00***",
+            "+7.17***",
+            "+1.67**",
+            "+0.67",
+            "Filled: Holm $p{<}0.05$\nHollow: n.s.\n**$p{<}.01$, ***$p{<}.001$"
+          ],
+          "panel_c_bar_widths": [
+            -120.0,
+            -33.0,
+            6.0,
+            94.0
+          ]
+        }
+      },
+      {
+        "check": "Live_Fig4_errorbars_and_panel_c_arrow_6.18_vs_paired_5.61",
+        "passed": true,
+        "details": {
+          "eb4a_count": 5,
+          "eb4b_segments_count": 14,
+          "arrow_ys": [
+            [
+              85.52,
+              91.7
+            ]
+          ],
+          "panel_c_texts": [
+            "94.75%",
+            "94.18%",
+            "91.70%",
+            "85.52%",
+            "-3.05 pp",
+            "-8.66 pp",
+            "Raw NEG\ngap:\n+6.18 pp",
+            "Paired $\\Delta_{\\mathrm{conf}}$ interaction: +5.61 pp\n95% CI [+4.52, +6.72] (Holm $p<10^{-23}$)\n(Raw $A_0$ gap: +0.57 pp)"
+          ]
+        }
+      },
+      {
+        "check": "Live_Fig5_all_3_interface_errorbars_and_5_perm_errorbars",
+        "passed": true,
+        "details": {
+          "eb5a": [
+            [
+              2.0,
+              -11.4094,
+              -4.8376
+            ],
+            [
+              1.0,
+              -8.9701,
+              -3.0201
+            ],
+            [
+              0.0,
+              -7.8954,
+              -2.3254
+            ]
+          ],
+          "eb5b": [
+            [
+              4.0,
+              -25.7638,
+              -15.4599
+            ],
+            [
+              3.0,
+              -22.82,
+              -13.2884
+            ],
+            [
+              2.0,
+              -27.027,
+              -16.9435
+            ],
+            [
+              1.0,
+              -22.6674,
+              -12.8376
+            ],
+            [
+              0.0,
+              -23.4168,
+              -15.8863
+            ]
+          ]
+        }
+      },
+      {
+        "check": "Live_FigS1a_CaReBench_RShort_synced_51.46_53.00_and_dynamic_note",
+        "passed": true,
+        "details": {
+          "series_ys": [
+            [
+              45.1,
+              50.55,
+              51.46,
+              53.0,
+              53.71
+            ],
+            [
+              49.87,
+              50.37,
+              49.68,
+              50.74,
+              51.13
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "texts": "R-Full unpenalized CIDEr:\n63.5\u201373.7 (brevity collapses CIDEr-D) | Video-LLaMA (R-Short, 14.7w) | Qwen3.8-27B (R-Short, 14.7w) | Both on R-Full (232.4w \u2192 0.00)"
+        }
+      },
+      {
+        "check": "Live_FigS2_no_cross_model_lines_and_dynamic_VF_probe",
+        "passed": true,
+        "details": {
+          "cross_model_lines": 0,
+          "eb_s2b": [
+            [
+              1.0,
+              2.3567,
+              9.0916
+            ],
+            [
+              0.0,
+              -1.7008,
+              3.9738
+            ]
+          ]
+        }
+      },
+      {
+        "check": "Live_FigS3_dynamic_nplus_max_ap_and_offline_replay",
+        "passed": true,
+        "details": {
+          "panel_a_texts": "AP=0.035 | AP=0.010 | AP=0.066 | AP=0.054 | Caution: tiny $n_+ \\in \\{2,5,14,19\\} \\to$ wide\nAUROC variance; AUPRC $\\leq 0.066$",
+          "panel_b_texts": "1.01\u00d7 | 1.00\u00d7 | 1.00\u00d7 | 1.08\u00d7 | 1.90\u00d7 | Offline replay over pre-computed configs;\nnever beats Always-$A_0$ on modern VLMs"
+        }
+      }
+    ],
+    "on_disk_pdf_checks": [
+      {
+        "figure": "fig1_framework",
+        "sha256_match_figures_vs_latex": true,
+        "missing_tokens": [],
+        "min_rendered_word_pt": 7.0,
+        "passed": true
+      },
+      {
+        "figure": "fig2_access_utility",
+        "sha256_match_figures_vs_latex": true,
+        "missing_tokens": [],
+        "min_rendered_word_pt": null,
+        "passed": true
+      },
+      {
+        "figure": "fig3_shared600_core",
+        "sha256_match_figures_vs_latex": true,
+        "missing_tokens": [],
+        "min_rendered_word_pt": null,
+        "passed": true
+      },
+      {
+        "figure": "fig4_full_cohort",
+        "sha256_match_figures_vs_latex": true,
+        "missing_tokens": [],
+        "min_rendered_word_pt": null,
+        "passed": true
+      },
+      {
+        "figure": "fig5_controls",
+        "sha256_match_figures_vs_latex": true,
+        "missing_tokens": [],
+        "min_rendered_word_pt": null,
+        "passed": true
+      },
+      {
+        "figure": "figS1_carebench_msvd",
+        "sha256_match_figures_vs_latex": true,
+        "missing_tokens": [],
+        "min_rendered_word_pt": null,
+        "passed": true
+      },
+      {
+        "figure": "figS2_mixed_visualfirst",
+        "sha256_match_figures_vs_latex": true,
+        "missing_tokens": [],
+        "min_rendered_word_pt": null,
+        "passed": true
+      },
+      {
+        "figure": "figS3_risk_routing",
+        "sha256_match_figures_vs_latex": true,
+        "missing_tokens": [],
+        "min_rendered_word_pt": null,
+        "passed": true
+      }
+    ]
+  },
+  "plot_geometry_snapshot_audit": {
+    "passed": true,
+    "checks": [
+      {
+        "check": "Snapshot_Fig4c_raw_NEG_gap_is_6.18_not_5.61",
+        "passed": true
+      },
+      {
+        "check": "Snapshot_Fig5a_unified_errorbar_GEN_LETTER_CI",
+        "passed": true
+      },
+      {
+        "check": "Snapshot_Fig3_Fig4_unified_model_order",
+        "passed": true
+      },
+      {
+        "check": "Snapshot_Fig1_separate_sources_and_real_frames",
+        "passed": true
+      }
+    ]
+  },
+  "latex_pdf_typography_audit": {
+    "passed": true,
+    "latex_logs": {
+      "UARCap_Manuscript_v2.2.1": {
+        "overfull_hbox_count": 0,
+        "overfull_samples": [],
+        "undefined_refs": 0,
+        "undefined_cites": 0,
+        "passed": true
+      },
+      "Supplementary_Materials_v2.2.1": {
+        "overfull_hbox_count": 0,
+        "overfull_samples": [],
+        "undefined_refs": 0,
+        "undefined_cites": 0,
+        "passed": true
+      },
+      "FIGURE_DESIGN_OVERVIEW_v2.2.1": {
+        "overfull_hbox_count": 0,
+        "overfull_samples": [],
+        "undefined_refs": 0,
+        "undefined_cites": 0,
+        "passed": true
+      }
+    },
+    "resizebox_count": {
+      "main_tex": 0,
+      "supp_tex": 0
+    },
+    "bibtex_audit": {
+      "total_bib_entries": 58,
+      "compiled_bbl_entries": 58,
+      "uncited_entries": []
+    },
+    "synced_md_docx": {
+      "md_exists": true,
+      "docx_exists": true
+    },
+    "pdf_metrics": {
+      "main": {
+        "pages": 13,
+        "size_kb": 768.9,
+        "type3_fonts": 0,
+        "min_word_span_pt": 4.73,
+        "smallest_5_word_spans": [
+          [
+            4.73,
+            9,
+            "conf"
+          ],
+          [
+            4.93,
+            7,
+            "conf"
+          ],
+          [
+            5.24,
+            9,
+            "conf"
+          ],
+          [
+            5.38,
+            4,
+            "conf"
+          ],
+          [
+            5.38,
+            4,
+            "conf"
+          ]
+        ],
+        "word_spans_below_6_3pt_count": 25
+      },
+      "supplement": {
+        "pages": 8,
+        "size_kb": 413.4,
+        "type3_fonts": 0,
+        "min_word_span_pt": 5.84,
+        "smallest_5_word_spans": [
+          [
+            5.84,
+            8,
+            "test"
+          ],
+          [
+            5.98,
+            5,
+            "conf"
+          ],
+          [
+            5.98,
+            5,
+            "conf"
+          ],
+          [
+            5.98,
+            8,
+            "test"
+          ],
+          [
+            5.98,
+            8,
+            "test"
+          ]
+        ],
+        "word_spans_below_6_3pt_count": 5
+      },
+      "overview": {
+        "pages": 9,
+        "size_kb": 880.2,
+        "type3_fonts": 0,
+        "min_word_span_pt": 4.54,
+        "smallest_5_word_spans": [
+          [
+            4.54,
+            5,
+            "conf"
+          ],
+          [
+            4.73,
+            4,
+            "conf"
+          ],
+          [
+            5.35,
+            4,
+            "conf"
+          ],
+          [
+            5.37,
+            5,
+            "conf"
+          ],
+          [
+            5.9,
+            9,
+            "test"
+          ]
+        ],
+        "word_spans_below_6_3pt_count": 9
+      }
+    },
+    "cross_document_consistency": {
+      "missing_main_tokens": [],
+      "missing_supp_tokens": [],
+      "forbidden_in_main": [],
+      "forbidden_in_supp": []
+    }
+  },
+  "rendered_previews": {
+    "main_pages_rendered": 13,
+    "supp_pages_rendered": 8,
+    "contact_sheet": "PAPER_PREVIEW_CONTACT_SHEET_v2.2.1.png"
+  },
+  "overall_pass": true
+}
