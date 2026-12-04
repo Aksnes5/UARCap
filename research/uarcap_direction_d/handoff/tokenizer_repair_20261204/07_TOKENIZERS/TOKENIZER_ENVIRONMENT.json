@@ -1,0 +1,70 @@
+{
+  "python": "3.11.0",
+  "transformers": "5.17.0",
+  "tokenizers": "0.23.2",
+  "sentencepiece": "0.2.2",
+  "mistral_common": "1.11.7",
+  "loading_call": "transformers.AutoTokenizer.from_pretrained(path, local_files_only=True, trust_remote_code=True)",
+  "token_count_method": "tokenizer.encode(text) length (special tokens included as produced by the tokenizer)",
+  "vicuna-7b-v1.3": {
+    "class": "LlamaTokenizer",
+    "vocab_size": 32000,
+    "len": 32000,
+    "model_max_length": 2048,
+    "init_kwargs_subset": {
+      "vocab_file": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3/tokenizer.model",
+      "name_or_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
+      "backend": "tokenizers"
+    },
+    "sample_encode": [
+      1,
+      263,
+      2022,
+      338,
+      364,
+      4821,
+      263,
+      4768,
+      446
+    ]
+  },
+  "mistral-small-3.2-24b-instruct-2506-fp8": {
+    "class": "TokenizersBackend",
+    "vocab_size": 131072,
+    "len": 131072,
+    "model_max_length": 1000000000000000019884624838656,
+    "init_kwargs_subset": {
+      "vocab_file": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Jnh_rag/models/Mistral-Small-3.2-24B-Instruct-2506-FP8/tekken.json",
+      "name_or_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Jnh_rag/models/Mistral-Small-3.2-24B-Instruct-2506-FP8",
+      "backend": "tokenizers"
+    },
+    "sample_encode": [
+      1097,
+      2965,
+      1395,
+      42817,
+      1261,
+      41546
+    ]
+  },
+  "qwen3.5-9b": {
+    "class": "Qwen2Tokenizer",
+    "vocab_size": 248044,
+    "len": 248077,
+    "model_max_length": 262144,
+    "init_kwargs_subset": {
+      "vocab_file": "/home/bn/uarcap_q2_runtime/models/Qwen3.5-9B/vocab.json",
+      "merges_file": "/home/bn/uarcap_q2_runtime/models/Qwen3.5-9B/merges.txt",
+      "name_or_path": "/home/bn/uarcap_q2_runtime/models/Qwen3.5-9B",
+      "backend": "tokenizers"
+    },
+    "sample_encode": [
+      64,
+      1637,
+      369,
+      19232,
+      264,
+      12591
+    ]
+  }
+}

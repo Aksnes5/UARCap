@@ -1,0 +1,116 @@
+{
+  "note": "Only tokenizer/CPU files and configs are included; no model weights. Vicuna tokenizer.model is intentionally excluded (license) and must be fetched from the public source; its expected SHA-256 is recorded.",
+  "models": {
+    "vicuna-7b-v1.3": {
+      "source_dir_on_bn": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
+      "public_source": "https://huggingface.co/lmsys/vicuna-7b-v1.3 (tokenizer files only)",
+      "files": [
+        {
+          "name": "tokenizer_config.json",
+          "present": true,
+          "bytes": 727,
+          "sha256": "bd87e244d21d45c358e5d822aeb2efd4e4d60127e43b648ed3efe7823fd35060",
+          "included": true
+        },
+        {
+          "name": "special_tokens_map.json",
+          "present": true,
+          "bytes": 435,
+          "sha256": "2ea88203b955648951a454e73a73967ff77ba4e79ae8ceb4400d4ab2cb040777",
+          "included": true
+        },
+        {
+          "name": "README.md",
+          "present": true,
+          "bytes": 1979,
+          "sha256": "a93d675c192f28406cae14375f074fceed74b91890bfaa96b87c3b7881419559",
+          "included": true
+        }
+      ],
+      "excluded_files": {
+        "tokenizer.model": {
+          "sha256": "9e556afd44213b6bd1be2b850ebbbd98f5481437a8021afaf58ee7fb1818d347",
+          "bytes": 499723,
+          "reason": "LLaMA-1-derived non-commercial tokenizer artifact; not redistributed. Fetch from public source lmsys/vicuna-7b-v1.3 (tokenizer.model)."
+        }
+      }
+    },
+    "mistral-small-3.2-24b-instruct-2506-fp8": {
+      "source_dir_on_bn": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Jnh_rag/models/Mistral-Small-3.2-24B-Instruct-2506-FP8",
+      "public_source": "https://huggingface.co/RedHatAI/Mistral-Small-3.2-24B-Instruct-2506-FP8",
+      "files": [
+        {
+          "name": "tekken.json",
+          "present": true,
+          "bytes": 19399895,
+          "sha256": "6e2501687ccd0e1f30f36319eaf2b46958b897811e246cd8eb5d385b9e3de7d1",
+          "included": true
+        },
+        {
+          "name": "params.json",
+          "present": true,
+          "bytes": 1432,
+          "sha256": "3907b05b393a3e35503390d66e1613abf17da0abd3f2c37fe3c05424bc351d82",
+          "included": true
+        },
+        {
+          "name": "README.md",
+          "present": true,
+          "bytes": 25637,
+          "sha256": "49ba74be97b1d43139a6480e44fffd48aeeaba8db930c722633bcb772641d0a2",
+          "included": true
+        }
+      ],
+      "excluded_files": {}
+    },
+    "qwen3.5-9b": {
+      "source_dir_on_bn": "/home/bn/uarcap_q2_runtime/models/Qwen3.5-9B",
+      "public_source": "https://huggingface.co/Qwen/Qwen3.5-9B",
+      "files": [
+        {
+          "name": "tokenizer.json",
+          "present": true,
+          "bytes": 12807982,
+          "sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+          "included": true
+        },
+        {
+          "name": "vocab.json",
+          "present": true,
+          "bytes": 6722759,
+          "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+          "included": true
+        },
+        {
+          "name": "merges.txt",
+          "present": true,
+          "bytes": 3353259,
+          "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+          "included": true
+        },
+        {
+          "name": "tokenizer_config.json",
+          "present": true,
+          "bytes": 16710,
+          "sha256": "316230d6a809701f4db5ea8f8fc862bc3a6f3229c937c174e674ff3ca0a64ac8",
+          "included": true
+        },
+        {
+          "name": "chat_template.jinja",
+          "present": true,
+          "bytes": 7756,
+          "sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+          "included": true
+        },
+        {
+          "name": "LICENSE",
+          "present": true,
+          "bytes": 11343,
+          "sha256": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+          "included": true
+        }
+      ],
+      "excluded_files": {}
+    }
+  }
+}

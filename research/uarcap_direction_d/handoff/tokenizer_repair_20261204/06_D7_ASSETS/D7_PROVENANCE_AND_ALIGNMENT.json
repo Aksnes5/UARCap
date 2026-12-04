@@ -1,0 +1,41 @@
+{
+  "schema": "uarcap_direction_d.d7_assets_provenance.v1",
+  "external_test_d7_cap": {
+    "path_on_bn": "/home/bn/videoufo_research/external/external_test_d7_cap.json",
+    "bytes": 3311809,
+    "sha256": "6238f379f6d35fe12fda2d3ec59f498683485d03341a1f0931caf6e234f9efe8",
+    "expected_sha256_in_config": "6238f379f6d35fe12fda2d3ec59f498683485d03341a1f0931caf6e234f9efe8",
+    "mtime_utc": "2026-11-19T22:21:16Z",
+    "structure": "[captions[7], sims[7], clip_ids[7]] per video key",
+    "used_by_evcap": "captions self.cap[k][0]; clip ids self.cap[k][2]; sims field [1] is NOT read"
+  },
+  "external_test_d7_sims": {
+    "path_on_bn": "/home/bn/videoufo_research/external/external_test_d7_sims.json",
+    "bytes": 2156249,
+    "sha256": "3a79cb5e90f2e213752679441defaba62e7d5e1dabc2842ca3a9b3dca2135021",
+    "expected_sha256_in_config": "3a79cb5e90f2e213752679441defaba62e7d5e1dabc2842ca3a9b3dca2135021",
+    "mtime_utc": "2026-11-19T22:21:17Z",
+    "structure": "[captions[7], sim_scores[7]] per video key",
+    "used_by_evcap": "self.sims_scores[k][0] captions and [1] scores in fusion"
+  },
+  "provenance_note": "Both files are the frozen EVCap external retrieval inputs used by the existing A1/T7V1 pipelines (created 2026-11-20 on BN; no generator script is retained in the repository). Their SHAs match the frozen config.",
+  "alignment_check": {
+    "strict_nesting_verified": false,
+    "n_total_test2990": 2990,
+    "n_heldout_test2690": 2690,
+    "n_dev300": 300,
+    "n_bad_len": 0,
+    "n_empty_slot1": 0,
+    "n_sims_slot1_mismatch": 2690,
+    "nesting_mechanism": "Both frozen T1V1 (A1) and T7V1 load external_test_d7_cap.json and slice self.cap[image_id][0][:text_topn] ([:1] vs [:7]) and [:visual_topn] ([:1] for both) inside EVCap.prompt_wrap (L281-288) and EVCap.fusion_train (L339-355) with zero re-sorting."
+  },
+  "alignment_explanation": "Caption lists match on all rows; the cap-embedded similarity array differs from d7_sims scores and is never consumed by the prompt5 model. The failing verifier compares that unused field.",
+  "mismatch_statistics_from_full_scan": {
+    "rows": 2990,
+    "caption_list_mismatch": 0,
+    "slot1_similarity_mismatch_gt_1e-6": 2990,
+    "slot1_abs_delta_min": 0.000134839,
+    "slot1_abs_delta_median": 0.158013,
+    "slot1_abs_delta_max": 0.581285
+  }
+}

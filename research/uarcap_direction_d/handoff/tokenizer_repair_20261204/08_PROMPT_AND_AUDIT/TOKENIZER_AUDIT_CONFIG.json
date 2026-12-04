@@ -1,0 +1,24 @@
+{
+  "schema": "uarcap_direction_d.tokenizer_audit_config.v1",
+  "token_preflight_max_p95_diff": 10,
+  "token_strict_tolerance": 5,
+  "model_context_limits": {
+    "videollama": 2048,
+    "mistral": 32768,
+    "qwen35_9b": 32768
+  },
+  "model_visual_embed_tokens_est": {
+    "videollama": 64,
+    "mistral": 4096,
+    "qwen35_9b": 4096
+  },
+  "effective_token_formula": "full_prompt_text_tokens + visual_embedding_tokens + 32 max_new_tokens",
+  "track_a_evidence_measure": "tail-6 block tokens (captions[1:]) and full prompt text tokens",
+  "track_b_evidence_measure": "evidence block tokens for each of 8 conditions; paired REAL vs SWAP_*",
+  "source_modules": [
+    "research/uarcap_direction_d/src/uarcap_direction_d/tokenizer_audit.py",
+    "research/uarcap_direction_d/src/uarcap_direction_d/protocol.py",
+    "research/uarcap_direction_d/src/uarcap_direction_d/historical_loader.py"
+  ],
+  "thresholds_source_line": "protocol.py: TOKEN_PREFLIGHT_MAX_P95_DIFF=10, TOKEN_STRICT_TOLERANCE=5"
+}

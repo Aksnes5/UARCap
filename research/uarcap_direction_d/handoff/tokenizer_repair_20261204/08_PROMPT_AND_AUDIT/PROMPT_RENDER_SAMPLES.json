@@ -1,0 +1,75 @@
+{
+  "template_file": "/home/bn/uar_v06_runtime/evcap_work/prompts/prompt_evcap_msrvtt_detail_smallcap_prompt5.txt",
+  "template_sha256": "8e618c6957f3f20352002a3a7213b13c1485a733fa4ab67f560f82c3f4b7ee80",
+  "template_text": "<Video><VideoHere></Video> \nSimilar videos <Video><VideoHere></Video> show \n{}.\nThis video shows",
+  "render_function": "block = '\\n' + '\\n'.join(caps); if '{captions}' in tmpl: tmpl.format(captions='\\n'.join(caps)) else f'###Human: {tmpl.format(block)} ###Assistant: '",
+  "prompt_template_constant": "###Human: <Video><VideoHere></Video><Video><VideoHere></Video> Similar videos show:\n{captions}\nProvide a one-sentence caption for the video. ###Assistant: ",
+  "samples": {
+    "datasets/MSRVTT-v2/videos/video7011.mp4": {
+      "A1": {
+        "n_captions": 1,
+        "rendered_prompt": "###Human: <Video><VideoHere></Video> \nSimilar videos <Video><VideoHere></Video> show \n\nA cartoon character in a yellow and blue outfit..\nThis video shows ###Assistant: ",
+        "token_count": 50
+      },
+      "A7_REAL": {
+        "n_captions": 7,
+        "rendered_prompt": "###Human: <Video><VideoHere></Video> \nSimilar videos <Video><VideoHere></Video> show \n\nA cartoon character in a yellow and blue outfit.\nA cartoon character holding a pink bottle with a crown on it.\nA cartoon character standing in front of a large yellow and blue robot.\nA person pouring a drink into a blue bucket.\nA cartoon of a purple and pink machine with a hand pointing at it.\nA person in purple gloves holding a test tube with a red liquid in it.\nA person is painting a yellow bucket with a paintbrush..\nThis video shows ###Assistant: ",
+        "token_count": 148
+      },
+      "A7_SWAP_COH": {
+        "n_captions": 7,
+        "rendered_prompt": "###Human: <Video><VideoHere></Video> \nSimilar videos <Video><VideoHere></Video> show \n\nA cartoon character in a yellow and blue outfit.\nA person is drawing a cartoon character with a marker on a coloring book.\nA cartoon character is drawing with crayons on a colorful background.\nA person is drawing a cartoon of a grocery store on a whiteboard.\nA coloring page with a cartoon character on it.\nA cartoon character is drawing a rainbow in the sky with a purple pencil.\nA child is coloring a picture on a piece of paper..\nThis video shows ###Assistant: ",
+        "token_count": 152
+      },
+      "A7_SWAP_DISP": {
+        "n_captions": 7,
+        "rendered_prompt": "###Human: <Video><VideoHere></Video> \nSimilar videos <Video><VideoHere></Video> show \n\nA cartoon character in a yellow and blue outfit.\nA person is opening a box with a ribbon on it.\nA close up of a toy with a bottle of milk in it.\nA news channel with a blue background.\nA news anchor is reporting live from the scene of a breaking news event.\nThe player is in a minecraft game and is attacking an enemy with a bow.\nA living room with a purple wall and a chandelier..\nThis video shows ###Assistant: ",
+        "token_count": 141
+      }
+    },
+    "datasets/MSRVTT-v2/videos/video7012.mp4": {
+      "A1": {
+        "n_captions": 1,
+        "rendered_prompt": "###Human: <Video><VideoHere></Video> \nSimilar videos <Video><VideoHere></Video> show \n\nA green background with a red arrow pointing to youtube..\nThis video shows ###Assistant: ",
+        "token_count": 51
+      },
+      "A7_REAL": {
+        "n_captions": 7,
+        "rendered_prompt": "###Human: <Video><VideoHere></Video> \nSimilar videos <Video><VideoHere></Video> show \n\nA green background with a red arrow pointing to youtube.\nA red background with a megaphone and the words we are hiring.\nA blue background with the words introduction to data science.\nA green background with a thank you for watching sign.\nA red background with the words token economics course info.\nA black screen with a red heart on it.\nA picture of a chair with a blue arrow pointing to it..\nThis video shows ###Assistant: ",
+        "token_count": 130
+      },
+      "A7_SWAP_COH": {
+        "n_captions": 7,
+        "rendered_prompt": "###Human: <Video><VideoHere></Video> \nSimilar videos <Video><VideoHere></Video> show \n\nA green background with a red arrow pointing to youtube.\nA cartoon dinosaur is standing in front of a tree.\nA picture of a blue t-rex on a black background.\nA cartoon dinosaur with the letter d in front of it.\nA cartoon dinosaur with the letter p on it.\nA cartoon dinosaur is standing next to a blue and yellow background.\nThe logo for final fantasy xv is on a black background..\nThis video shows ###Assistant: ",
+        "token_count": 143
+      },
+      "A7_SWAP_DISP": {
+        "n_captions": 7,
+        "rendered_prompt": "###Human: <Video><VideoHere></Video> \nSimilar videos <Video><VideoHere></Video> show \n\nA green background with a red arrow pointing to youtube.\nA cartoon cat sitting at a table with a pizza in front of it.\nA picture of a cat with a gun on it.\nA man is checking the tire of a semi-trailer truck.\nA cartoon character with green hair and a black hat.\nA minecraft game with the text day 13.\nA cartoon of a mario character in a blue and purple background..\nThis video shows ###Assistant: ",
+        "token_count": 141
+      }
+    },
+    "datasets/MSRVTT-v2/videos/video8505.mp4": {
+      "A1": {
+        "n_captions": 1,
+        "rendered_prompt": "###Human: <Video><VideoHere></Video> \nSimilar videos <Video><VideoHere></Video> show \n\nA man and a woman are sitting at tables outside of a restaurant on a sunny day..\nThis video shows ###Assistant: ",
+        "token_count": 57
+      },
+      "A7_REAL": {
+        "n_captions": 7,
+        "rendered_prompt": "###Human: <Video><VideoHere></Video> \nSimilar videos <Video><VideoHere></Video> show \n\nA man and a woman are sitting at tables outside of a restaurant on a sunny day.\nThere is a group of people sitting at tables outside a building in a city.\nA woman is sitting at a table in front of a restaurant and eating fried chicken wings.\nThere are people sitting at tables outside a restaurant on a city street.\nThere are people sitting at tables outside a building on a city street.\nPeople are eating at outdoor tables in front of a restaurant on a city street.\nPeople are sitting at outdoor tables and chairs in front of shops and restaurants on a city street..\nThis video shows ###Assistant: ",
+        "token_count": 171
+      },
+      "A7_SWAP_COH": {
+        "n_captions": 7,
+        "rendered_prompt": "###Human: <Video><VideoHere></Video> \nSimilar videos <Video><VideoHere></Video> show \n\nA man and a woman are sitting at tables outside of a restaurant on a sunny day.\nA young woman is sitting in front of the camera and talking to the viewer.\nA young girl is sitting in front of a camera and talking to the viewer.\nA young woman is sitting in front of a camera and talking to the viewer.\nA young asian woman is sitting in front of the camera and talking to the viewer.\nA young girl is sitting in front of the camera and talking to the interviewer.\nA young girl is standing in front of the camera and talking to the viewer..\nThis video shows ###Assistant: ",
+        "token_count": 168
+      },
+      "A7_SWAP_DISP": {
+        "n_captions": 7,
+        "rendered_prompt": "###Human: <Video><VideoHere></Video> \nSimilar videos <Video><VideoHere></Video> show \n\nA man and a woman are sitting at tables outside of a restaurant on a sunny day.\nA young woman is sitting in front of the camera and talking to the viewer.\nA little girl is standing next to a horse in a stable and petting the horse.\nA smartphone is placed on a table with blinking lights in the background.\nA man is swimming underwater in a pool with blue water.\nA person is singing and playing the guitar on stage in front of an audience.\nA person is cooking fish on a grill, and the fish are being cooked on the grill..\nThis video shows ###Assistant: ",
+        "token_count": 167
+      }
+    }
+  }
+}
