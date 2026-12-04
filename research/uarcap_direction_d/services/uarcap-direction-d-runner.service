@@ -1,0 +1,13 @@
+[Unit]
+Description=UARCap Direction D Autonomous Formal Queue Runner (RTX A6000)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/bn/uarcap_direction_d_deploy
+ExecStart=/bin/bash /home/bn/uarcap_direction_d_deploy/research/uarcap_direction_d/scripts/run_formal_queue.sh
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

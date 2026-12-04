@@ -1,0 +1,281 @@
+{
+  "schema": "uarcap_direction_d.donor_dependency_and_power_audit.v1",
+  "generated_utc": "2026-12-04T05:22:48.446184+00:00",
+  "track_a": {
+    "n_videos_test2690": 2690,
+    "n_exchange_blocks": 134,
+    "youtube_source_map_verified": false,
+    "cross_block_design_edges": 0,
+    "block_isolation_verified": true,
+    "dependency_graphs": {
+      "query_youtube_source_only": {
+        "n_nodes": 2690,
+        "n_edges": 0,
+        "n_connected_components": 2690,
+        "max_component_size": 1,
+        "max_component_share_pct": 0.04,
+        "top5_component_sizes": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "effective_n_if_icc_0_10": 2690.0,
+        "effective_n_if_icc_0_20": 2690.0,
+        "giant_component_flag": false
+      },
+      "slot1_retrieved_source_only": {
+        "n_nodes": 2690,
+        "n_edges": 1503,
+        "n_connected_components": 2144,
+        "max_component_size": 22,
+        "max_component_share_pct": 0.82,
+        "top5_component_sizes": [
+          22,
+          19,
+          14,
+          13,
+          10
+        ],
+        "effective_n_if_icc_0_10": 2415.1,
+        "effective_n_if_icc_0_20": 2191.2,
+        "giant_component_flag": false
+      },
+      "swap_coh_donor_only": {
+        "n_nodes": 2690,
+        "n_edges": 2690,
+        "n_connected_components": 1345,
+        "max_component_size": 2,
+        "max_component_share_pct": 0.07,
+        "top5_component_sizes": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "effective_n_if_icc_0_10": 2445.5,
+        "effective_n_if_icc_0_20": 2241.7,
+        "giant_component_flag": false
+      },
+      "swap_disp_6slot_donor_only": {
+        "n_nodes": 2690,
+        "n_edges": 16140,
+        "n_connected_components": 134,
+        "max_component_size": 30,
+        "max_component_share_pct": 1.12,
+        "top5_component_sizes": [
+          30,
+          20,
+          20,
+          20,
+          20
+        ],
+        "effective_n_if_icc_0_10": 924.0,
+        "effective_n_if_icc_0_20": 557.8,
+        "giant_component_flag": false
+      },
+      "joint_design_Q_COH_DISP": {
+        "n_nodes": 2690,
+        "n_edges": 18830,
+        "n_connected_components": 134,
+        "max_component_size": 30,
+        "max_component_share_pct": 1.12,
+        "top5_component_sizes": [
+          30,
+          20,
+          20,
+          20,
+          20
+        ],
+        "effective_n_if_icc_0_10": 924.0,
+        "effective_n_if_icc_0_20": 557.8,
+        "giant_component_flag": false
+      }
+    },
+    "power_planning_benchmark": {
+      "historical_T7V1_minus_T1V1_cider": -3.161,
+      "historical_se_cgm_cider": 0.566,
+      "planning_se_block_cider": 0.6,
+      "planning_ci95_halfwidth_cider": 1.19,
+      "planning_mde80_unadj_cider": 1.69,
+      "planning_mde80_holm3_cider": 1.96,
+      "equiv_margin_cider": 1.5,
+      "caveat": "Historical G1 SE is a planning benchmark only, not a guarantee of swapped-arm variance."
+    }
+  },
+  "track_b": {
+    "n_items": 600,
+    "n_exchange_blocks": 29,
+    "cross_block_design_edges": 0,
+    "block_isolation_verified": true,
+    "dependency_graphs": {
+      "query_source_only": {
+        "n_nodes": 600,
+        "n_edges": 46,
+        "n_connected_components": 554,
+        "max_component_size": 4,
+        "max_component_share_pct": 0.67,
+        "top5_component_sizes": [
+          4,
+          2,
+          2,
+          2,
+          2
+        ],
+        "effective_n_if_icc_0_10": 590.4,
+        "effective_n_if_icc_0_20": 581.0,
+        "giant_component_flag": false
+      },
+      "neg_source_only": {
+        "n_nodes": 600,
+        "n_edges": 46,
+        "n_connected_components": 554,
+        "max_component_size": 4,
+        "max_component_share_pct": 0.67,
+        "top5_component_sizes": [
+          4,
+          2,
+          2,
+          2,
+          2
+        ],
+        "effective_n_if_icc_0_10": 590.4,
+        "effective_n_if_icc_0_20": 581.0,
+        "giant_component_flag": false
+      },
+      "original_top1_real_clip_only": {
+        "n_nodes": 600,
+        "n_edges": 93,
+        "n_connected_components": 507,
+        "max_component_size": 10,
+        "max_component_share_pct": 1.67,
+        "top5_component_sizes": [
+          10,
+          5,
+          5,
+          5,
+          4
+        ],
+        "effective_n_if_icc_0_10": 566.4,
+        "effective_n_if_icc_0_20": 536.4,
+        "giant_component_flag": false
+      },
+      "original_all_r6_real_sources_observational": {
+        "n_nodes": 600,
+        "n_edges": 1174,
+        "n_connected_components": 221,
+        "max_component_size": 281,
+        "max_component_share_pct": 46.83,
+        "top5_component_sizes": [
+          281,
+          10,
+          6,
+          6,
+          5
+        ],
+        "effective_n_if_icc_0_10": 42.3,
+        "effective_n_if_icc_0_20": 21.9,
+        "giant_component_flag": true
+      },
+      "swap_coh_donor_only": {
+        "n_nodes": 600,
+        "n_edges": 600,
+        "n_connected_components": 300,
+        "max_component_size": 2,
+        "max_component_share_pct": 0.33,
+        "top5_component_sizes": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "effective_n_if_icc_0_10": 545.5,
+        "effective_n_if_icc_0_20": 500.0,
+        "giant_component_flag": false
+      },
+      "swap_disp_6slot_donor_only": {
+        "n_nodes": 600,
+        "n_edges": 3600,
+        "n_connected_components": 29,
+        "max_component_size": 32,
+        "max_component_share_pct": 5.33,
+        "top5_component_sizes": [
+          32,
+          24,
+          22,
+          22,
+          20
+        ],
+        "effective_n_if_icc_0_10": 200.4,
+        "effective_n_if_icc_0_20": 120.3,
+        "giant_component_flag": false
+      },
+      "joint_design_Q_NEG_COH_DISP": {
+        "n_nodes": 600,
+        "n_edges": 4292,
+        "n_connected_components": 29,
+        "max_component_size": 32,
+        "max_component_share_pct": 5.33,
+        "top5_component_sizes": [
+          32,
+          24,
+          22,
+          22,
+          20
+        ],
+        "effective_n_if_icc_0_10": 200.4,
+        "effective_n_if_icc_0_20": 120.3,
+        "giant_component_flag": false
+      },
+      "joint_design_plus_top1_real_clip": {
+        "n_nodes": 600,
+        "n_edges": 4385,
+        "n_connected_components": 2,
+        "max_component_size": 580,
+        "max_component_share_pct": 96.67,
+        "top5_component_sizes": [
+          580,
+          20
+        ],
+        "effective_n_if_icc_0_10": 10.5,
+        "effective_n_if_icc_0_20": 5.3,
+        "giant_component_flag": true
+      }
+    },
+    "power_planning_benchmark": {
+      "videollama": {
+        "historical_H2_pp": -0.083,
+        "historical_H2_se_cgm_pp": 1.767,
+        "planning_se_J_block_pp": 1.908,
+        "planning_ci95_halfwidth_t29_pp": 3.9,
+        "planning_mde80_unadj_pp": 5.53,
+        "planning_mde80_holm3_pp": 6.48,
+        "equiv_margin_pp": 2.0,
+        "caveat": "Historical variance is for pre-run planning only; actual swapped-arm variance may differ."
+      },
+      "mistral": {
+        "historical_H2_pp": 4.5,
+        "historical_H2_se_cgm_pp": 1.335,
+        "planning_se_J_block_pp": 1.442,
+        "planning_ci95_halfwidth_t29_pp": 2.95,
+        "planning_mde80_unadj_pp": 4.18,
+        "planning_mde80_holm3_pp": 4.89,
+        "equiv_margin_pp": 2.0,
+        "caveat": "Historical variance is for pre-run planning only; actual swapped-arm variance may differ."
+      },
+      "qwen35_9b": {
+        "historical_H2_pp": 3.0,
+        "historical_H2_se_cgm_pp": 0.791,
+        "planning_se_J_block_pp": 0.854,
+        "planning_ci95_halfwidth_t29_pp": 1.75,
+        "planning_mde80_unadj_pp": 2.48,
+        "planning_mde80_holm3_pp": 2.9,
+        "equiv_margin_pp": 2.0,
+        "caveat": "Historical variance is for pre-run planning only; actual swapped-arm variance may differ."
+      }
+    }
+  }
+}
