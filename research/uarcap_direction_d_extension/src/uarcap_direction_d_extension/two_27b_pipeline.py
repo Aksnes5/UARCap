@@ -62,8 +62,10 @@ from uarcap_direction_d.validator import extract_parsed_letter, write_validation
 
 from .full_queue_orchestrator import (
     count_valid_track_b_records,
+    mark_stage_outcome,
     prepare_safe_resume_or_attempt,
     promote_validated_attempt,
+    set_active_stage,
 )
 from .protocol_ext import (
     ALL_FIVE_TRACK_B_MODELS,
@@ -502,6 +504,9 @@ def _run_tracked_subprocess(
     state_path: Path | None = None,
     state: dict[str, Any] | None = None,
     task_id: str | None = None,
+    full_state_path: Path | None = None,
+    full_state: dict[str, Any] | None = None,
+    full_stage_id: str | None = None,
 ) -> None:
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with log_path.open("a", encoding="utf-8") as lf:
@@ -515,6 +520,13 @@ def _run_tracked_subprocess(
             state["runner_heartbeat_utc"] = utcnow()
             state["updated_utc"] = utcnow()
             atomic_write_json(state_path, state)
+        if full_state_path and full_state is not None:
+            full_state["runner_pid"] = os.getpid()
+            full_state["child_pid"] = proc.pid
+            if full_stage_id and full_stage_id in full_state.get("stages", {}):
+                full_state["stages"][full_stage_id]["pid"] = proc.pid
+            full_state["updated_utc"] = utcnow()
+            atomic_write_json(full_state_path, full_state)
         while proc.poll() is None:
             time.sleep(30)
             if state_path and state is not None:
@@ -531,6 +543,12 @@ def _run_tracked_subprocess(
         state["tasks"][task_id]["child_pid"] = None
         state["runner_heartbeat_utc"] = utcnow()
         atomic_write_json(state_path, state)
+    if full_state_path and full_state is not None:
+        full_state["child_pid"] = None
+        if full_stage_id and full_stage_id in full_state.get("stages", {}):
+            full_state["stages"][full_stage_id]["pid"] = None
+        full_state["updated_utc"] = utcnow()
+        atomic_write_json(full_state_path, full_state)
     if rc != 0:
         raise RuntimeError(f"Subprocess exited {rc}; inspect {log_path}")
 
@@ -649,6 +667,9 @@ def run_e1_replay_smoke_gate(
     direction_d_root: Path,
     config_path: Path,
     runtime_root: Path,
+    full_state: dict[str, Any] | None = None,
+    full_state_path: Path | None = None,
+    subprocess_runner: Callable[..., None] | None = None,
 ) -> dict[str, Any]:
     """Verify exact historical baseline equivalence for both 27B models on REPLAY20 (R6_NEU_TOP1, R6_NEG_TOP1)."""
     cfg = read_json(config_path)
@@ -659,6 +680,7 @@ def run_e1_replay_smoke_gate(
     replay_dir.mkdir(parents=True, exist_ok=True)
     git_sha = resolve_git_sha(ext_root)
     bundle_sha = _e1_manifest_bundle_sha(d_man_dir)
+    run_sub = subprocess_runner or _run_tracked_subprocess
 
     rep_man = d_man_dir / "EREAL_DIRECTION_D_REPLAY20_MANIFEST.jsonl"
     rep_items = read_jsonl(rep_man)
@@ -670,6 +692,12 @@ def run_e1_replay_smoke_gate(
     for m in E1_MODELS:
         out_m = replay_dir / m
         out_m.mkdir(parents=True, exist_ok=True)
+        if full_state is not None and full_state_path is not None:
+            set_active_stage(
+                full_state, full_state_path, phase="E1_REPLAY_SMOKE", stage_id="e1_replay_smoke",
+                model=m, expected_records=len(rep_ids) * len(rep_conds),
+                output_path=str(out_m / "predictions.jsonl"), attempt_dir=str(out_m), reset_attempt=True,
+            )
         cmd = build_ext_track_b_command(
             model_key=m,
             bn_paths=bn,
@@ -678,7 +706,10 @@ def run_e1_replay_smoke_gate(
             out_dir=out_m,
             resolved_git_sha=git_sha,
         )
-        _run_tracked_subprocess(cmd, cwd=runtime_root, log_path=out_m / "replay.log")
+        run_sub(
+            cmd, cwd=runtime_root, log_path=out_m / "replay.log",
+            full_state_path=full_state_path, full_state=full_state, full_stage_id="e1_replay_smoke",
+        )
         val = validate_ext_track_b_predictions(
             out_m / "predictions.jsonl",
             model_key=m,
@@ -714,6 +745,9 @@ def run_e1_swap_smoke_gate(
     direction_d_root: Path,
     config_path: Path,
     runtime_root: Path,
+    full_state: dict[str, Any] | None = None,
+    full_state_path: Path | None = None,
+    subprocess_runner: Callable[..., None] | None = None,
 ) -> dict[str, Any]:
     """Run 30-item × 8-swap technical smoke gate for both 27B models (480 rows total)."""
     cfg = read_json(config_path)
@@ -724,6 +758,7 @@ def run_e1_swap_smoke_gate(
     smk_dir.mkdir(parents=True, exist_ok=True)
     git_sha = resolve_git_sha(ext_root)
     bundle_sha = _e1_manifest_bundle_sha(d_man_dir)
+    run_sub = subprocess_runner or _run_tracked_subprocess
 
     smk_man = d_man_dir / "EREAL_DIRECTION_D_SMOKE30_MANIFEST.jsonl"
     smk_items = read_jsonl(smk_man)
@@ -734,6 +769,12 @@ def run_e1_swap_smoke_gate(
     for m in E1_MODELS:
         out_m = smk_dir / m
         out_m.mkdir(parents=True, exist_ok=True)
+        if full_state is not None and full_state_path is not None:
+            set_active_stage(
+                full_state, full_state_path, phase="E1_SWAP_SMOKE", stage_id="e1_swap_smoke",
+                model=m, expected_records=len(smk_ids) * len(TRACK_B_SWAP_CONDITIONS),
+                output_path=str(out_m / "predictions.jsonl"), attempt_dir=str(out_m), reset_attempt=True,
+            )
         cmd = build_ext_track_b_command(
             model_key=m,
             bn_paths=bn,
@@ -742,7 +783,10 @@ def run_e1_swap_smoke_gate(
             out_dir=out_m,
             resolved_git_sha=git_sha,
         )
-        _run_tracked_subprocess(cmd, cwd=runtime_root, log_path=out_m / "smoke.log")
+        run_sub(
+            cmd, cwd=runtime_root, log_path=out_m / "smoke.log",
+            full_state_path=full_state_path, full_state=full_state, full_stage_id="e1_swap_smoke",
+        )
         checks[f"e1_swap_smoke_{m}"] = validate_ext_track_b_predictions(
             out_m / "predictions.jsonl",
             model_key=m,
@@ -769,8 +813,13 @@ def run_e1_formal_queue(
     direction_d_root: Path,
     config_path: Path,
     runtime_root: Path,
+    full_state: dict[str, Any] | None = None,
+    full_state_path: Path | None = None,
+    subprocess_runner: Callable[..., None] | None = None,
+    retry_sleep_sec: int = 15,
 ) -> dict[str, Any]:
-    """Run serial isolated formal inference for Qwen3.5-27B-FP8 (4,800) and Qwen3.8-27B-FP8 (4,800)."""
+    """Run serial isolated formal inference for Qwen3.5-27B-FP8 (4,800) and Qwen3.8-27B-FP8 (4,800)
+    with real-time per-model and per-attempt sync into FULL_EXTENSION_QUEUE_STATE.json when provided."""
     cfg = read_json(config_path)
     bn = cfg["bn_paths"]
     d_man_dir = direction_d_root / "manifests"
@@ -779,6 +828,7 @@ def run_e1_formal_queue(
     formal_dir.mkdir(parents=True, exist_ok=True)
     state_path = runtime_root / "QUEUE_STATE_E1_FORMAL.json"
     state = _load_or_init_e1_state(state_path, mode="FORMAL_GPU")
+    run_sub = subprocess_runner or _run_tracked_subprocess
 
     git_sha = resolve_git_sha(ext_root)
     bundle_sha = _e1_manifest_bundle_sha(d_man_dir)
@@ -809,6 +859,7 @@ def run_e1_formal_queue(
     for tid in E1_FORMAL_TASKS:
         tstate = state["tasks"][tid]
         m = tid.replace("e1_track_b_", "")
+        full_sid = f"e1_formal_{m}"
         out_d = formal_dir / tid
         out_d.mkdir(parents=True, exist_ok=True)
         log_p = out_d / "runner.log"
@@ -833,11 +884,19 @@ def run_e1_formal_queue(
         if plan["action"] == "SKIP_VALIDATED":
             tstate["status"] = "COMPLETED"
             tstate["output_dir"] = str(out_d)
+            tstate["attempt_dir"] = None
             tstate["log_path"] = str(log_p)
             tstate["validation"] = plan["validation"]
             tstate["last_error"] = None
             tstate["updated_utc"] = utcnow()
             atomic_write_json(state_path, state)
+            if full_state is not None and full_state_path is not None:
+                mark_stage_outcome(
+                    full_state, full_state_path, stage_id=full_sid, status="SKIPPED_VALIDATED",
+                    valid_records=len(tb_ids) * len(TRACK_B_SWAP_CONDITIONS),
+                    output_path=str(out_d / "predictions.jsonl"),
+                    validation_receipt=plan["validation"],
+                )
             continue
 
         if tstate["status"] == "FAILED" and int(tstate.get("retries", 0)) > max_retries:
@@ -845,10 +904,7 @@ def run_e1_formal_queue(
 
         tstate["output_dir"] = str(out_d)
         tstate["log_path"] = str(log_p)
-        tstate["started_utc"] = tstate.get("started_utc") or utcnow()
         state["current_task_id"] = tid
-        state["current_task_started_utc"] = tstate["started_utc"]
-        state["current_task_output_dir"] = str(out_d)
         state["current_task_log_path"] = str(log_p)
 
         while tstate["retries"] <= max_retries:
@@ -859,11 +915,33 @@ def run_e1_formal_queue(
                     validate_fn=_val_e1,
                 )
             attempt_dir = Path(plan["attempt_dir"])
+            attempt_pred = attempt_dir / "predictions.jsonl"
+            now_attempt = utcnow()
+            tstate["started_utc"] = now_attempt
             tstate["attempt_dir"] = str(attempt_dir)
             tstate["preserved_dir"] = plan["preserved_dir"]
             tstate["status"] = "RUNNING"
-            tstate["updated_utc"] = utcnow()
+            tstate["updated_utc"] = now_attempt
+            state["current_task_started_utc"] = now_attempt
+            state["current_task_output_dir"] = str(attempt_dir)
             atomic_write_json(state_path, state)
+
+            # Real-time sync of active model, isolated attempt path, fresh start timestamp, and retries into FULL state!
+            if full_state is not None and full_state_path is not None:
+                full_state["stages"][full_sid]["preserved_dir"] = plan["preserved_dir"]
+                set_active_stage(
+                    full_state,
+                    full_state_path,
+                    phase="E1_FORMAL",
+                    stage_id=full_sid,
+                    model=m,
+                    expected_records=len(tb_ids) * len(TRACK_B_SWAP_CONDITIONS),
+                    output_path=str(attempt_pred),
+                    attempt_dir=str(attempt_dir),
+                    retries=int(tstate["retries"]),
+                    reset_attempt=True,
+                )
+
             try:
                 cmd = build_ext_track_b_command(
                     model_key=m,
@@ -873,8 +951,18 @@ def run_e1_formal_queue(
                     out_dir=attempt_dir,
                     resolved_git_sha=git_sha,
                 )
-                _run_tracked_subprocess(cmd, cwd=runtime_root, log_path=log_p, state_path=state_path, state=state, task_id=tid)
-                val = _val_e1(attempt_dir / "predictions.jsonl")
+                run_sub(
+                    cmd,
+                    cwd=runtime_root,
+                    log_path=log_p,
+                    state_path=state_path,
+                    state=state,
+                    task_id=tid,
+                    full_state_path=full_state_path,
+                    full_state=full_state,
+                    full_stage_id=full_sid,
+                )
+                val = _val_e1(attempt_pred)
                 if not val["passed"]:
                     raise RuntimeError(f"E1_VALIDATION_FAILED:{tid}:{val['errors']}")
                 promote_validated_attempt(
@@ -889,17 +977,37 @@ def run_e1_formal_queue(
                 tstate["validation"] = val
                 tstate["last_error"] = None
                 atomic_write_json(state_path, state)
+                if full_state is not None and full_state_path is not None:
+                    full_state["stages"][full_sid]["attempt_dir"] = None
+                    mark_stage_outcome(
+                        full_state, full_state_path, stage_id=full_sid, status="COMPLETED",
+                        valid_records=len(tb_ids) * len(TRACK_B_SWAP_CONDITIONS),
+                        output_path=str(out_d / "predictions.jsonl"),
+                        validation_receipt=val,
+                    )
                 break
             except Exception as exc:
                 tstate["retries"] += 1
                 tstate["last_error"] = str(exc)
                 tstate["updated_utc"] = utcnow()
+                if full_state is not None and full_state_path is not None:
+                    full_state["stages"][full_sid]["retries"] = int(tstate["retries"])
+                    full_state["stages"][full_sid]["failure_reason"] = str(exc)
+                    full_state["retries"] = int(tstate["retries"])
+                    full_state["updated_utc"] = utcnow()
+                    atomic_write_json(full_state_path, full_state)
                 if tstate["retries"] > max_retries:
                     tstate["status"] = "FAILED"
                     atomic_write_json(state_path, state)
+                    if full_state is not None and full_state_path is not None:
+                        mark_stage_outcome(
+                            full_state, full_state_path, stage_id=full_sid, status="FAILED",
+                            failure_reason=str(exc),
+                        )
                     break
                 atomic_write_json(state_path, state)
-                time.sleep(15)
+                if retry_sleep_sec > 0:
+                    time.sleep(retry_sleep_sec)
 
     statuses = [state["tasks"][t]["status"] for t in E1_FORMAL_TASKS]
     state["current_task_id"] = None

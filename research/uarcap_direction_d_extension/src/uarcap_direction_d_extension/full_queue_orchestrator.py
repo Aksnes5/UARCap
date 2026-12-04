@@ -54,6 +54,13 @@ TERMINAL_PHASES: frozenset[str] = frozenset({
     "BLOCKED_BY_GATE",
 })
 
+TERMINAL_RECEIPT_FILENAMES: tuple[str, ...] = (
+    "FINAL_COMPLETION_RECEIPT.json",
+    "PARTIAL_FAILURE_RECEIPT.json",
+    "BLOCKED_BY_GATE_RECEIPT.json",
+    "BLOCKED_EXTERNAL_RECEIPT.json",
+)
+
 CPU_PHASES: frozenset[str] = frozenset({
     "E1_PREFLIGHT",
     "E1_ANALYSIS",
@@ -384,6 +391,51 @@ def check_original_direction_d_scientific_completion(
     }
 
 
+def check_required_historical_artifacts(*, bn_paths: dict[str, Any]) -> dict[str, Any]:
+    """Verify frozen historical Track A (A1, T7V1) and Package 2 5-model E-Real artifacts exist and are valid non-mock."""
+    ta_hist: dict[str, Any] = {}
+    for key, cfg_k in (("A1_T1V1", "frozen_A1_pred"), ("A2_T7V1_REAL", "frozen_T7V1_pred")):
+        p = Path(bn_paths.get(cfg_k, ""))
+        cnt = count_valid_track_a_records(p, reject_mock=True) if p.exists() else 0
+        ta_hist[key] = {"path": str(p), "exists": p.exists(), "valid_records": cnt, "ready": cnt == 2990}
+
+    ereal_map = bn_paths.get("frozen_ereal_preds", {})
+    tb_hist: dict[str, Any] = {}
+    for m in E2_TRACK_B_ORDER:
+        p = Path(ereal_map.get(m, ""))
+        cnt = count_valid_track_b_records(p, reject_mock=True) if p.exists() else 0
+        tb_hist[m] = {"path": str(p), "exists": p.exists(), "valid_records": cnt, "ready": cnt == 3600}
+
+    all_ready = all(v["ready"] for v in ta_hist.values()) and all(v["ready"] for v in tb_hist.values())
+    return {
+        "checked_utc": utcnow(),
+        "all_ready": all_ready,
+        "track_a_historical": ta_hist,
+        "track_b_historical": tb_hist,
+    }
+
+
+def archive_prior_terminal_receipts(runtime_root: Path) -> list[str]:
+    """Move any existing top-level terminal receipts into `receipt_history/` so only one authoritative
+    terminal receipt can ever exist at `<runtime_root>/` after a recovery run."""
+    runtime_root = Path(runtime_root)
+    hist_dir = runtime_root / "receipt_history"
+    archived: list[str] = []
+    ts = _utc_compact()
+    for name in TERMINAL_RECEIPT_FILENAMES:
+        src = runtime_root / name
+        if src.exists():
+            hist_dir.mkdir(parents=True, exist_ok=True)
+            dst = hist_dir / f"{ts}_{name}"
+            idx = 1
+            while dst.exists():
+                dst = hist_dir / f"{ts}_{idx}_{name}"
+                idx += 1
+            shutil.move(str(src), str(dst))
+            archived.append(str(dst))
+    return archived
+
+
 def _default_stage_entry(
     *,
     stage_id: str,
@@ -521,7 +573,10 @@ def set_active_stage(
     model: str | None = None,
     expected_records: int | None = None,
     output_path: str | None = None,
+    attempt_dir: str | None = None,
     child_pid: int | None = None,
+    retries: int | None = None,
+    reset_attempt: bool = False,
 ) -> None:
     if phase not in FULL_QUEUE_PHASES:
         raise ValueError(f"Invalid full queue phase: {phase}")
@@ -530,24 +585,53 @@ def set_active_stage(
         stage_id,
         _default_stage_entry(stage_id=stage_id, phase=phase, model=model, expected_records=expected_records or 0),
     )
+
+    prev_status = str(st_entry.get("status", "PENDING"))
+    prev_out = st_entry.get("output_path")
+    prev_attempt = st_entry.get("attempt_dir")
+    prev_model = st_entry.get("model")
+
+    # Reset stage start time & progress baseline whenever re-entering a stage, switching model, or starting a new attempt!
+    should_reset = (
+        reset_attempt
+        or prev_status in ("PENDING", "FAILED", "BLOCKED_BY_GATE", "BLOCKED_EXTERNAL")
+        or (attempt_dir is not None and attempt_dir != prev_attempt)
+        or (output_path is not None and output_path != prev_out)
+        or (model is not None and model != prev_model)
+    )
+
     st_entry["status"] = "RUNNING"
-    st_entry["started_utc"] = st_entry.get("started_utc") or now
+    st_entry["phase"] = phase
+    if should_reset or not st_entry.get("started_utc"):
+        st_entry["started_utc"] = now
+        st_entry["valid_records"] = 0
+        st_entry["last_valid_progress_utc"] = now
+        st_entry["finished_utc"] = None
+        st_entry["failure_reason"] = None
     st_entry["pid"] = child_pid or os.getpid()
+    if model is not None:
+        st_entry["model"] = model
+    if attempt_dir is not None:
+        st_entry["attempt_dir"] = attempt_dir
     if output_path is not None:
         st_entry["output_path"] = output_path
     if expected_records is not None:
         st_entry["expected_records"] = expected_records
+    if retries is not None:
+        st_entry["retries"] = int(retries)
 
+    active_out = st_entry.get("output_path") or st_entry.get("attempt_dir")
     state["phase"] = phase
     state["current_stage"] = stage_id
     state["current_task_id"] = stage_id
     state["current_model"] = model if model is not None else st_entry.get("model")
     state["child_pid"] = child_pid
-    state["current_output_path"] = st_entry.get("output_path")
+    state["current_attempt_dir"] = st_entry.get("attempt_dir")
+    state["current_output_path"] = active_out
     state["current_valid_records"] = int(st_entry.get("valid_records", 0))
     state["current_expected_records"] = int(st_entry.get("expected_records", 0))
     state["stage_started_utc"] = st_entry["started_utc"]
-    state["last_valid_progress_utc"] = now
+    state["last_valid_progress_utc"] = st_entry.get("last_valid_progress_utc") or now
     state["retries"] = int(st_entry.get("retries", 0))
     state["updated_utc"] = now
     atomic_write_json(state_path, state)
@@ -666,12 +750,16 @@ def run_full_extension_orchestrator(
         return rec, EXIT_LOCK_CONFLICT
 
     try:
+        archived_at_start = archive_prior_terminal_receipts(runtime_root)
         state = load_or_init_full_queue_state(state_path, runtime_root=runtime_root, git_sha=git_sha)
+        if archived_at_start:
+            state.setdefault("archived_terminal_receipts", []).extend(archived_at_start)
+            atomic_write_json(state_path, state)
 
         # ------------------------------------------------------------------
         # STEP 0: WAIT FOR ORIGINAL DIRECTION D & SHARED GPU LOCK
         # ------------------------------------------------------------------
-        set_active_stage(state, state_path, phase="WAITING_ORIGINAL_D", stage_id="wait_original_d")
+        set_active_stage(state, state_path, phase="WAITING_ORIGINAL_D", stage_id="wait_original_d", reset_attempt=True)
         try:
             wait_fn = hooks.get("wait_original_d")
             if wait_fn is not None:
@@ -690,6 +778,7 @@ def run_full_extension_orchestrator(
         except Exception as exc:
             reason = str(exc)
             mark_stage_outcome(state, state_path, stage_id="wait_original_d", status="BLOCKED_EXTERNAL", failure_reason=reason)
+            archived_now = archived_at_start + archive_prior_terminal_receipts(runtime_root)
             state["phase"] = "BLOCKED_EXTERNAL"
             state["failure_reason"] = reason
             state["updated_utc"] = utcnow()
@@ -701,22 +790,32 @@ def run_full_extension_orchestrator(
                 "status": "BLOCKED_EXTERNAL",
                 "phase": "BLOCKED_EXTERNAL",
                 "failure_reason": reason,
+                "archived_prior_receipts": archived_now,
                 "state_path": str(state_path),
             }
             atomic_write_json(runtime_root / "BLOCKED_EXTERNAL_RECEIPT.json", receipt)
             return receipt, EXIT_EXTERNAL_BLOCKED
 
         # Record scientific completion audit of original Direction D (process exit != scientific completion!)
-        orig_check_fn = hooks.get("check_original_d_scientific")
-        orig_d_sci = (
-            orig_check_fn()
-            if orig_check_fn is not None
-            else check_original_direction_d_scientific_completion(
+        def _run_orig_d_check() -> dict[str, Any]:
+            fn_c = hooks.get("check_original_d_scientific")
+            if fn_c is not None:
+                return fn_c()
+            return check_original_direction_d_scientific_completion(
                 original_runtime_root=Path(bn["original_direction_d_runtime"]),
                 bn_paths=bn,
             )
-        )
+
+        def _run_hist_check() -> dict[str, Any]:
+            fn_h = hooks.get("check_historical_artifacts")
+            if fn_h is not None:
+                return fn_h()
+            return check_required_historical_artifacts(bn_paths=bn)
+
+        orig_d_sci = _run_orig_d_check()
+        hist_check = _run_hist_check()
         state["original_d_dependency_check"] = orig_d_sci
+        state["historical_artifacts_check"] = hist_check
         atomic_write_json(state_path, state)
 
         # ------------------------------------------------------------------
@@ -755,7 +854,12 @@ def run_full_extension_orchestrator(
 
         # 1B. E1 Replay Smoke Gate
         if e1_gate_ok:
-            set_active_stage(state, state_path, phase="E1_REPLAY_SMOKE", stage_id="e1_replay_smoke")
+            set_active_stage(
+                state, state_path, phase="E1_REPLAY_SMOKE", stage_id="e1_replay_smoke",
+                model="qwen35_27b", expected_records=40,
+                output_path=str(e1_rt / "gates" / "e1_replay_smoke" / "qwen35_27b" / "predictions.jsonl"),
+                reset_attempt=True,
+            )
             try:
                 fn = hooks.get("e1_replay_smoke")
                 res = (
@@ -766,6 +870,8 @@ def run_full_extension_orchestrator(
                         direction_d_root=direction_d_root,
                         config_path=e1_config_path,
                         runtime_root=e1_rt,
+                        full_state=state,
+                        full_state_path=state_path,
                     )
                 )
                 if not res.get("overall_passed"):
@@ -783,7 +889,12 @@ def run_full_extension_orchestrator(
 
         # 1C. E1 Swap Smoke Gate
         if e1_gate_ok:
-            set_active_stage(state, state_path, phase="E1_SWAP_SMOKE", stage_id="e1_swap_smoke")
+            set_active_stage(
+                state, state_path, phase="E1_SWAP_SMOKE", stage_id="e1_swap_smoke",
+                model="qwen35_27b", expected_records=240,
+                output_path=str(e1_rt / "gates" / "e1_swap_smoke" / "qwen35_27b" / "predictions.jsonl"),
+                reset_attempt=True,
+            )
             try:
                 fn = hooks.get("e1_swap_smoke")
                 res = (
@@ -794,6 +905,8 @@ def run_full_extension_orchestrator(
                         direction_d_root=direction_d_root,
                         config_path=e1_config_path,
                         runtime_root=e1_rt,
+                        full_state=state,
+                        full_state_path=state_path,
                     )
                 )
                 if not res.get("overall_passed"):
@@ -809,9 +922,9 @@ def run_full_extension_orchestrator(
                     reason=f"BLOCKED_BY_E1_SWAP_SMOKE:{reason}",
                 )
 
-        # 1D. E1 Formal Queue (qwen35_27b + qwen38)
+        # 1D. E1 Formal Queue (qwen35_27b -> qwen38 with real-time per-model & per-attempt sync!)
         if e1_gate_ok:
-            set_active_stage(state, state_path, phase="E1_FORMAL", stage_id="e1_formal_qwen35_27b", model="qwen35_27b")
+            set_active_stage(state, state_path, phase="E1_FORMAL", stage_id="e1_formal_qwen35_27b", model="qwen35_27b", reset_attempt=True)
             try:
                 fn = hooks.get("e1_formal_queue")
                 qres = (
@@ -822,6 +935,8 @@ def run_full_extension_orchestrator(
                         direction_d_root=direction_d_root,
                         config_path=e1_config_path,
                         runtime_root=e1_rt,
+                        full_state=state,
+                        full_state_path=state_path,
                     )
                 )
                 tasks = qres.get("tasks", {})
@@ -1029,14 +1144,29 @@ def run_full_extension_orchestrator(
 
         # ------------------------------------------------------------------
         # AUTHORITATIVE TERMINAL PHASE & RECEIPT COMPUTATION (ZERO PSEUDO-COMPLETION)
+        # Explicitly enforces BOTH stage outcomes AND original_d_dependency_check + required historical artifacts!
         # ------------------------------------------------------------------
+        orig_d_sci = _run_orig_d_check()
+        hist_check = _run_hist_check()
+        state["original_d_dependency_check"] = orig_d_sci
+        state["historical_artifacts_check"] = hist_check
+
         all_stage_entries = state["stages"]
         completed_ids = [sid for sid, e in all_stage_entries.items() if e["status"] in ("COMPLETED", "SKIPPED_VALIDATED")]
         failed_ids = [sid for sid, e in all_stage_entries.items() if e["status"] == "FAILED"]
         blocked_ids = [sid for sid, e in all_stage_entries.items() if e["status"] in ("BLOCKED_BY_GATE", "BLOCKED_EXTERNAL")]
         pending_ids = [sid for sid, e in all_stage_entries.items() if e["status"] not in ("COMPLETED", "SKIPPED_VALIDATED", "FAILED", "BLOCKED_BY_GATE", "BLOCKED_EXTERNAL")]
 
-        all_ok = (len(failed_ids) == 0 and len(blocked_ids) == 0 and len(pending_ids) == 0)
+        orig_d_ok = bool(orig_d_sci.get("fully_scientifically_complete"))
+        hist_ok = bool(hist_check.get("all_ready"))
+        external_dep_failures: list[str] = []
+        if not orig_d_ok:
+            external_dep_failures.append("ORIGINAL_D_SCIENTIFIC_ARTIFACTS_INCOMPLETE")
+        if not hist_ok:
+            external_dep_failures.append("REQUIRED_HISTORICAL_ARTIFACTS_INCOMPLETE")
+
+        stages_all_ok = (len(failed_ids) == 0 and len(blocked_ids) == 0 and len(pending_ids) == 0)
+        all_ok = stages_all_ok and orig_d_ok and hist_ok
         any_formal_done = any(
             all_stage_entries[sid]["status"] in ("COMPLETED", "SKIPPED_VALIDATED")
             for sid in ("e1_formal_qwen35_27b", "e1_formal_qwen38", "e2_track_a_formal")
@@ -1056,12 +1186,24 @@ def run_full_extension_orchestrator(
             exit_code = EXIT_PARTIAL_OR_TASK_FAILURE
             receipt_name = "PARTIAL_FAILURE_RECEIPT.json"
 
+        archived_prior = archived_at_start + archive_prior_terminal_receipts(runtime_root)
+        if archived_prior:
+            state.setdefault("archived_terminal_receipts", [])
+            for ap in archived_prior:
+                if ap not in state["archived_terminal_receipts"]:
+                    state["archived_terminal_receipts"].append(ap)
+
         state["phase"] = final_phase
         state["current_stage"] = None
         state["current_task_id"] = None
         state["current_model"] = None
+        state["current_attempt_dir"] = None
         state["child_pid"] = None
-        state["failure_reason"] = None if all_ok else f"failed={failed_ids};blocked={blocked_ids}"
+        state["failure_reason"] = (
+            None
+            if all_ok
+            else f"failed={failed_ids};blocked={blocked_ids};external_deps={external_dep_failures}"
+        )
         state["updated_utc"] = utcnow()
         atomic_write_json(state_path, state)
 
@@ -1078,7 +1220,7 @@ def run_full_extension_orchestrator(
         }
 
         recoverable_entrypoints: list[str] = []
-        if failed_ids or blocked_ids:
+        if failed_ids or blocked_ids or external_dep_failures:
             recoverable_entrypoints.append(
                 f"Resume full queue (auto-skips validated tasks): python -m uarcap_direction_d_extension.cli full-extension-queue --ext-root {ext_root} --direction-d-root {direction_d_root} --e1-config {e1_config_path} --full-config {full_config_path} --runtime-root {runtime_root}"
             )
@@ -1101,9 +1243,12 @@ def run_full_extension_orchestrator(
             "completed_tasks": completed_ids,
             "failed_tasks": {sid: all_stage_entries[sid]["failure_reason"] for sid in failed_ids},
             "blocked_tasks": {sid: all_stage_entries[sid]["failure_reason"] for sid in blocked_ids},
+            "external_dependency_failures": external_dep_failures,
             "available_scoped_analyses": available_scoped_analyses,
             "recoverable_entrypoints": recoverable_entrypoints,
             "original_d_dependency_check": orig_d_sci,
+            "historical_artifacts_check": hist_check,
+            "archived_prior_receipts": archived_prior,
             "state_path": str(state_path),
         }
         atomic_write_json(runtime_root / receipt_name, terminal_receipt)

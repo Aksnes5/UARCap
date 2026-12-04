@@ -435,12 +435,6 @@ def run_e2_track_a_server(
     smoke_ids_file = man_dir / "TRACK_A_REAL_DISP_SMOKE8_VIDEO_IDS.txt"
 
     # 1. Smoke-8 Visual Tensor Parity Gate (T7V1_SMOKE8 vs A7_REAL_DISP_SMOKE8)
-    if full_state is not None and full_state_path is not None:
-        set_active_stage(
-            full_state, full_state_path, phase="E2_TRACK_A_SMOKE", stage_id="e2_track_a_smoke",
-            model="evcap_vicuna7b", expected_records=16,
-            output_path=str(gates_dir / "track_a_real_disp_smoke8"),
-        )
     t7_smoke_dir = gates_dir / "track_a_t7v1_smoke8"
     rd_smoke_dir = gates_dir / "track_a_real_disp_smoke8"
     t7_trace = t7_smoke_dir / "visual_trace.jsonl"
@@ -448,6 +442,12 @@ def run_e2_track_a_server(
 
     git_sha = resolve_git_sha(ext_root)
     if not t7_trace.exists():
+        if full_state is not None and full_state_path is not None:
+            set_active_stage(
+                full_state, full_state_path, phase="E2_TRACK_A_SMOKE", stage_id="e2_track_a_smoke",
+                model="evcap_vicuna7b_t7v1_smoke", expected_records=8,
+                output_path=str(t7_smoke_dir), attempt_dir=str(t7_smoke_dir), reset_attempt=True,
+            )
         cmd_t7 = build_ext_track_a_real_disp_command(
             bn_paths=bn,
             ext_cap_path=bn["external_test_d7_cap"],
@@ -466,6 +466,12 @@ def run_e2_track_a_server(
         )
 
     if not rd_trace.exists():
+        if full_state is not None and full_state_path is not None:
+            set_active_stage(
+                full_state, full_state_path, phase="E2_TRACK_A_SMOKE", stage_id="e2_track_a_smoke",
+                model="evcap_vicuna7b_real_disp_smoke", expected_records=8,
+                output_path=str(rd_smoke_dir), attempt_dir=str(rd_smoke_dir), reset_attempt=True,
+            )
         cmd_rd_s = build_ext_track_a_real_disp_command(
             bn_paths=bn,
             ext_cap_path=man_dir / "TRACK_A_REAL_DISP_2990_CAP.json",
@@ -520,11 +526,11 @@ def run_e2_track_a_server(
 
     attempt_dir = Path(plan["attempt_dir"])
     if full_state is not None and full_state_path is not None:
-        full_state["stages"]["e2_track_a_formal"]["attempt_dir"] = str(attempt_dir)
         full_state["stages"]["e2_track_a_formal"]["preserved_dir"] = plan["preserved_dir"]
         set_active_stage(
             full_state, full_state_path, phase="E2_TRACK_A_FORMAL", stage_id="e2_track_a_formal",
-            model="evcap_vicuna7b", expected_records=2990, output_path=str(attempt_dir),
+            model="evcap_vicuna7b", expected_records=2990,
+            output_path=str(attempt_dir), attempt_dir=str(attempt_dir), reset_attempt=True,
         )
 
     cmd_formal = build_ext_track_a_real_disp_command(
@@ -623,7 +629,9 @@ def run_e2_track_b_server(
             if full_state is not None and full_state_path is not None:
                 set_active_stage(
                     full_state, full_state_path, phase="E2_TRACK_B_SMOKE", stage_id=s_sid,
-                    model=mkey, expected_records=120, output_path=str(m_smoke_dir / "predictions.jsonl"),
+                    model=mkey, expected_records=120,
+                    output_path=str(m_smoke_dir / "predictions.jsonl"),
+                    attempt_dir=str(m_smoke_dir), reset_attempt=True,
                 )
             smoke_pred = m_smoke_dir / "predictions.jsonl"
             smoke_val_p = m_smoke_dir / "VALIDATION_RECEIPT.json"
@@ -670,11 +678,12 @@ def run_e2_track_b_server(
             # Step 2: Formal 600 x 4 = 2,400 rows in isolated attempt directory
             attempt_dir = Path(plan["attempt_dir"])
             if full_state is not None and full_state_path is not None:
-                full_state["stages"][f_sid]["attempt_dir"] = str(attempt_dir)
                 full_state["stages"][f_sid]["preserved_dir"] = plan["preserved_dir"]
                 set_active_stage(
                     full_state, full_state_path, phase="E2_TRACK_B_FORMAL", stage_id=f_sid,
-                    model=mkey, expected_records=2400, output_path=str(attempt_dir / "predictions.jsonl"),
+                    model=mkey, expected_records=2400,
+                    output_path=str(attempt_dir / "predictions.jsonl"),
+                    attempt_dir=str(attempt_dir), reset_attempt=True,
                 )
             cmd_f = build_ext_track_b_real_disp_command(
                 model_key=mkey,

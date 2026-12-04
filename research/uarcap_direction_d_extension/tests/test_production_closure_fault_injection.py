@@ -70,6 +70,11 @@ def _make_all_pass_hooks(called: list[str]) -> dict[str, Any]:
             "track_b_3model_scientifically_complete": True,
             "fully_scientifically_complete": True,
         },
+        "check_historical_artifacts": lambda: {
+            "all_ready": True,
+            "track_a_historical": {"A1_T1V1": {"ready": True}, "A2_T7V1_REAL": {"ready": True}},
+            "track_b_historical": {m: {"ready": True} for m in E2_TRACK_B_ORDER},
+        },
         "e1_preflight": lambda: (called.append("e1_preflight"), {"overall_passed": True, "status": "PREFLIGHT_PASS"})[1],
         "e1_replay_smoke": lambda: (called.append("e1_replay_smoke"), {"overall_passed": True})[1],
         "e1_swap_smoke": lambda: (called.append("e1_swap_smoke"), {"overall_passed": True})[1],

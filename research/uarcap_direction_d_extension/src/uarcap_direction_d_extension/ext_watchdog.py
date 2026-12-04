@@ -137,22 +137,35 @@ def _pid_tree(root_pid: int | None) -> set[int]:
     return pids
 
 
-def _count_stage_valid_records(phase: str, stage_entry: dict[str, Any]) -> int:
-    """Measure strictly valid scientific prediction records/artifacts for the active stage."""
-    out_p_raw = stage_entry.get("attempt_dir") or stage_entry.get("output_path")
-    state_reported = int(stage_entry.get("valid_records", 0))
+def _resolve_active_output_path(stage_entry: dict[str, Any], qstate: dict[str, Any]) -> str | None:
+    """Resolve the active output/attempt path currently being written, prioritizing live attempt_dir."""
+    return (
+        stage_entry.get("attempt_dir")
+        or qstate.get("current_attempt_dir")
+        or qstate.get("current_output_path")
+        or stage_entry.get("output_path")
+    )
+
+
+def _count_stage_valid_records(
+    phase: str,
+    stage_entry: dict[str, Any],
+    qstate: dict[str, Any],
+) -> tuple[int, str | None]:
+    """Measure strictly valid scientific prediction records/artifacts directly from the active attempt/output path."""
+    out_p_raw = _resolve_active_output_path(stage_entry, qstate)
     if not out_p_raw:
-        return state_reported
+        return int(stage_entry.get("valid_records", 0)), None
     p = Path(out_p_raw)
     if phase in ("E1_FORMAL", "E1_REPLAY_SMOKE", "E1_SWAP_SMOKE", "E2_TRACK_B_SMOKE", "E2_TRACK_B_FORMAL"):
-        target = p / "predictions.jsonl" if p.is_dir() else p
-        return max(state_reported, count_valid_track_b_records(target, reject_mock=True))
+        target = p / "predictions.jsonl" if (p.is_dir() or p.suffix != ".jsonl") else p
+        return count_valid_track_b_records(target, reject_mock=True), str(target)
     if phase in ("E2_TRACK_A_SMOKE", "E2_TRACK_A_FORMAL"):
-        return max(state_reported, count_valid_track_a_records(p, reject_mock=True))
+        return count_valid_track_a_records(p, reject_mock=True), str(p)
     # Preflight / Analysis CPU phases: check whether receipt artifact exists
     if p.exists() and p.is_file():
-        return max(state_reported, 1)
-    return state_reported
+        return 1, str(p)
+    return 0, str(p)
 
 
 def _append_jsonl(path: Path, obj: dict[str, Any]) -> None:
@@ -267,14 +280,18 @@ def run_full_extension_watchdog_patrol(
             return rec
         # Runner died while waiting! Fall through to dead-process recovery.
 
-    # 3. Compute strict valid scientific records (NEVER log_bytes or heartbeat!)
-    valid_records = _count_stage_valid_records(phase, stage_entry)
+    # 3. Compute strict valid scientific records from the LIVE attempt/output path (NEVER log_bytes or heartbeat!)
+    valid_records, monitored_path = _count_stage_valid_records(phase, stage_entry, qstate)
     expected_records = int(stage_entry.get("expected_records") or qstate.get("current_expected_records") or 0)
-    stage_key = f"{phase}:{cur_stage}:{cur_model}"
-    stage_elapsed = _elapsed_sec(stage_entry.get("started_utc") or qstate.get("stage_started_utc"), now_dt)
+    # Include monitored_path AND stage_started_utc so switching models, starting a new retry attempt,
+    # or re-entering a stage ALWAYS resets the progress baseline cleanly!
+    stage_started_iso = stage_entry.get("started_utc") or qstate.get("stage_started_utc")
+    stage_key = f"{phase}:{cur_stage}:{cur_model}:{monitored_path}:{stage_started_iso}"
+    stage_elapsed = _elapsed_sec(stage_started_iso, now_dt)
 
     stage_advanced = (stage_key != prev.get("last_stage_key"))
-    records_increased = (valid_records > int(prev.get("last_valid_records", 0)))
+    # Only compare against prev["last_valid_records"] within the EXACT same stage+model+attempt!
+    records_increased = (not stage_advanced) and (valid_records > int(prev.get("last_valid_records", 0)))
     progressed = stage_advanced or records_increased
 
     action = "NOOP_PROGRESS_VERIFIED"
@@ -331,6 +348,8 @@ def run_full_extension_watchdog_patrol(
         "phase": phase,
         "current_stage": cur_stage,
         "current_model": cur_model,
+        "monitored_output_path": monitored_path,
+        "stage_started_utc": stage_started_iso,
         "runner_pid": runner_pid,
         "child_pid": child_pid,
         "runner_alive": runner_alive,
@@ -399,14 +418,21 @@ def run_ext_watchdog_patrol(
         return rec
 
     valid_rows = 0
+    monitored_pred = None
     if cur_tid:
         tinfo = qstate.get("tasks", {}).get(cur_tid, {})
-        out_dir = Path(tinfo["output_dir"]) if tinfo.get("output_dir") else None
-        if out_dir and (out_dir / "predictions.jsonl").exists():
-            valid_rows = count_valid_track_b_records(out_dir / "predictions.jsonl", reject_mock=True)
+        active_dir_raw = tinfo.get("attempt_dir") or qstate.get("current_task_output_dir") or tinfo.get("output_dir")
+        active_dir = Path(active_dir_raw) if active_dir_raw else None
+        if active_dir:
+            monitored_pred = str(active_dir / "predictions.jsonl")
+            if (active_dir / "predictions.jsonl").exists():
+                valid_rows = count_valid_track_b_records(active_dir / "predictions.jsonl", reject_mock=True)
 
     # STRICT: ordinary log byte growth and heartbeat are IGNORED!
-    progressed = (cur_tid != prev.get("last_task_id")) or (valid_rows > int(prev.get("last_pred_rows", 0)))
+    # Track both task_id and monitored_pred so retry into a new attempt_dir resets baseline cleanly.
+    task_attempt_key = f"{cur_tid}:{monitored_pred}"
+    prev_key = prev.get("last_task_key") or (f"{prev.get('last_task_id')}:{monitored_pred}" if prev.get("last_task_id") == cur_tid else prev.get("last_task_id"))
+    progressed = (task_attempt_key != prev_key) or (valid_rows > int(prev.get("last_pred_rows", 0)))
 
     action = "NOOP_PROGRESS_VERIFIED"
     if progressed:
@@ -424,6 +450,7 @@ def run_ext_watchdog_patrol(
                 action = "MAX_RESTARTS_EXHAUSTED_MANUAL_CHECK_REQUIRED"
 
     prev["last_task_id"] = cur_tid
+    prev["last_task_key"] = task_attempt_key
     prev["last_pred_rows"] = valid_rows
     prev["updated_utc"] = utcnow()
     atomic_write_json(wd_state_p, prev)
@@ -432,6 +459,7 @@ def run_ext_watchdog_patrol(
         "utc": utcnow(),
         "phase": phase,
         "current_task_id": cur_tid,
+        "monitored_output_path": monitored_pred,
         "valid_pred_rows": valid_rows,
         "progressed": progressed,
         "stall_count": prev["stall_count"],
