@@ -227,6 +227,7 @@ def run_ext_track_a_evcap_task(
 
     git_sha = source_git_sha or resolve_git_sha(Path(__file__).resolve().parents[2])
     ext_sha = sha256_file(ext_path) if Path(ext_path).exists() else None
+    sim_scores_sha = sha256_file(sim_scores_path) if Path(sim_scores_path).exists() else None
     expected_rows = smoke_limit if smoke_limit > 0 else 2990
 
     progress_writer = TrackAProgressWriter(
@@ -392,6 +393,7 @@ def run_ext_track_a_evcap_task(
         "ext_path": str(ext_path),
         "ext_path_sha256": ext_sha,
         "sim_scores_path": str(sim_scores_path),
+        "sim_scores_path_sha256": sim_scores_sha,
         "prediction_file": str(pred_path),
         "prediction_copy": str(top_copy),
         "prediction_sha256": sha256_file(pred_path),

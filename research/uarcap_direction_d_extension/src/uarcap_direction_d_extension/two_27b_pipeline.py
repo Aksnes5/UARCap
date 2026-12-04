@@ -198,7 +198,10 @@ def validate_ext_track_b_predictions(
             # any non-empty out-of-domain letter (e.g. "Z", "E", "1") is strictly invalid!
             if pred != "":
                 invalid_letter += 1
-        if r.get("ok") is False:
+        ok_flag = r.get("ok")
+        err_val = r.get("error")
+        has_err = (err_val is not None) and (str(err_val).strip() != "")
+        if ok_flag is False or (require_real_backend and ok_flag is not True) or has_err:
             not_ok += 1
         if not isinstance(r.get("is_correct"), bool):
             bad_is_correct += 1

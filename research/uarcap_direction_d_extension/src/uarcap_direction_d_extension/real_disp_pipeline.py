@@ -49,6 +49,9 @@ from uarcap_direction_d.tokenizer_audit import (
 from uarcap_direction_d.validator import validate_track_a_predictions
 
 from .full_queue_orchestrator import (
+    REQUIRED_HISTORICAL_SHA_KEYS,
+    _is_hex40,
+    _is_hex64,
     prepare_safe_resume_or_attempt,
     promote_validated_attempt,
     set_active_stage,
@@ -120,6 +123,150 @@ def verify_extension_manifest_checksums(ext_root: Path) -> dict[str, Any]:
         "n_checked": len(checked),
         "checked": checked,
         "mismatches": mismatches,
+    }
+
+
+def _verify_direction_d_manifest_checksums(d_man_dir: Path) -> dict[str, Any]:
+    """Verify LF-normalized SHA-256 checksums of frozen original Direction D manifests.
+
+    Note: entries inside `manifests/DIRECTION_D_MANIFEST_SHA256SUMS.txt` are relative to
+    `direction_d_readonly_root` (`d_man_dir.parent`), e.g. `DIRECTION_D_FROZEN_PROTOCOL.json`
+    and `manifests/EREAL_DIRECTION_D_600_MANIFEST.jsonl`.
+    """
+    d_man_dir = Path(d_man_dir)
+    base_dir = d_man_dir.parent
+    sums_p = d_man_dir / "DIRECTION_D_MANIFEST_SHA256SUMS.txt"
+    if not sums_p.exists():
+        return {"passed": False, "n_checked": 0, "mismatches": ["MISSING_DIRECTION_D_MANIFEST_SHA256SUMS"]}
+    mismatches: list[str] = []
+    checked: dict[str, str] = {}
+    for line in sums_p.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        parts = line.split("  ", 1)
+        if len(parts) != 2:
+            mismatches.append(f"MALFORMED_LINE:{line[:40]}")
+            continue
+        exp, name = parts[0].strip(), parts[1].strip()
+        p = base_dir / name
+        if not p.exists():
+            mismatches.append(f"MISSING:{name}")
+            continue
+        obs = sha256_lf_file(p)
+        checked[name] = obs
+        if obs.lower() != exp.lower():
+            mismatches.append(f"MISMATCH:{name}")
+    return {
+        "passed": len(mismatches) == 0 and len(checked) > 0,
+        "n_checked": len(checked),
+        "checked": checked,
+        "mismatches": mismatches,
+    }
+
+
+def _file_sha256_variants(path: Path) -> set[str]:
+    """Return both raw and LF-normalized SHA-256 hex digests for cross-platform frozen JSON checks."""
+    return {sha256_file(path).lower(), sha256_lf_file(path).lower()}
+
+
+def validate_ext_track_a_formal_predictions(
+    pred_path: Path | str,
+    *,
+    expected_keys: set[str],
+    receipt_path: Path | str,
+    expected_arm: str = "A7_REAL_DISP",
+    expected_git_sha: str,
+    expected_ext_cap_path: Path | str | None = None,
+    expected_ext_sims_path: Path | str | None = None,
+    require_sims_sha256: bool = True,
+    expected_text_topn: int = 7,
+    expected_visual_topn: int = 1,
+    expected_smoke_limit: int = 0,
+) -> dict[str, Any]:
+    """Strict formal Track A validator binding prediction file contents directly to run_receipt.json (P0-1).
+
+    Wraps original `validate_track_a_predictions` without modifying `research/uarcap_direction_d/validator.py`,
+    enforcing exact prediction_sha256, arm, text_topn=7, visual_topn=1, smoke_limit=0, n_rows_written=2990,
+    source_git_sha, ext_path_sha256 (CAP), and sim_scores_path_sha256 (SIMS).
+    """
+    pred_p = Path(pred_path)
+    rec_p = Path(receipt_path)
+    base = validate_track_a_predictions(
+        pred_p,
+        expected_keys=expected_keys,
+        require_real_backend=True,
+        receipt_path=rec_p,
+        expected_git_sha=expected_git_sha,
+    )
+    errors: list[str] = list(base.get("errors", []))
+    if not _is_hex40(expected_git_sha):
+        errors.append(f"INVALID_EXPECTED_GIT_SHA:{expected_git_sha}")
+
+    if not rec_p.exists():
+        if not any(e.startswith("MISSING_RECEIPT:") for e in errors):
+            errors.append(f"MISSING_RECEIPT:{rec_p}")
+        return {**base, "passed": False, "errors": errors, "receipt_binding_checked": False}
+
+    try:
+        rc = read_json(rec_p)
+    except Exception as exc:
+        errors.append(f"UNREADABLE_RECEIPT:{exc}")
+        return {**base, "passed": False, "errors": errors, "receipt_binding_checked": False}
+
+    # 1. Exact prediction file SHA-256 == receipt prediction_sha256 (prevents content drift under old receipt!)
+    rec_pred_sha = rc.get("prediction_sha256")
+    if not _is_hex64(rec_pred_sha):
+        errors.append(f"MISSING_OR_INVALID_RECEIPT_PREDICTION_SHA256:{rec_pred_sha}")
+    elif pred_p.exists():
+        obs_pred_sha = sha256_file(pred_p).lower()
+        if obs_pred_sha != str(rec_pred_sha).lower():
+            errors.append(f"PREDICTION_SHA256_MISMATCH_VS_RECEIPT:{obs_pred_sha}!={rec_pred_sha}")
+
+    # 2. Strict receipt metadata contract
+    if str(rc.get("arm", "")) != expected_arm:
+        errors.append(f"RECEIPT_ARM_MISMATCH:{rc.get('arm')}!={expected_arm}")
+    if int(rc.get("text_topn", -1)) != int(expected_text_topn):
+        errors.append(f"RECEIPT_TEXT_TOPN_MISMATCH:{rc.get('text_topn')}!={expected_text_topn}")
+    if int(rc.get("visual_topn", -1)) != int(expected_visual_topn):
+        errors.append(f"RECEIPT_VISUAL_TOPN_MISMATCH:{rc.get('visual_topn')}!={expected_visual_topn}")
+    if int(rc.get("smoke_limit", -1)) != int(expected_smoke_limit):
+        errors.append(f"RECEIPT_SMOKE_LIMIT_MISMATCH:{rc.get('smoke_limit')}!={expected_smoke_limit}")
+    if int(rc.get("n_rows_written", -1)) != len(expected_keys):
+        errors.append(f"RECEIPT_N_ROWS_WRITTEN_MISMATCH:{rc.get('n_rows_written')}!={len(expected_keys)}")
+    rec_git = str(rc.get("source_git_sha", ""))
+    if not _is_hex40(rec_git) or (_is_hex40(expected_git_sha) and rec_git.lower() != expected_git_sha.lower()):
+        if not any("GIT_SHA" in e for e in errors):
+            errors.append(f"RECEIPT_GIT_SHA_MISMATCH:{rec_git}!={expected_git_sha}")
+
+    # 3. Frozen CAP & SIMS input file SHA-256 bindings
+    if expected_ext_cap_path is not None:
+        cap_p = Path(expected_ext_cap_path)
+        rec_cap_sha = rc.get("ext_path_sha256")
+        if not _is_hex64(rec_cap_sha):
+            errors.append(f"MISSING_OR_INVALID_RECEIPT_EXT_PATH_SHA256:{rec_cap_sha}")
+        elif not cap_p.exists():
+            errors.append(f"MISSING_FROZEN_CAP_FILE:{cap_p}")
+        elif str(rec_cap_sha).lower() not in _file_sha256_variants(cap_p):
+            errors.append(f"RECEIPT_EXT_PATH_SHA256_MISMATCH:{rec_cap_sha}")
+
+    if require_sims_sha256:
+        rec_sims_sha = rc.get("sim_scores_path_sha256")
+        if not _is_hex64(rec_sims_sha):
+            errors.append(f"MISSING_OR_INVALID_RECEIPT_SIMS_SHA256:{rec_sims_sha}")
+        elif expected_ext_sims_path is not None:
+            sims_p = Path(expected_ext_sims_path)
+            if not sims_p.exists():
+                errors.append(f"MISSING_FROZEN_SIMS_FILE:{sims_p}")
+            elif str(rec_sims_sha).lower() not in _file_sha256_variants(sims_p):
+                errors.append(f"RECEIPT_SIMS_SHA256_MISMATCH:{rec_sims_sha}")
+
+    return {
+        **base,
+        "passed": len(errors) == 0,
+        "errors": errors,
+        "receipt_binding_checked": True,
+        "expected_arm": expected_arm,
+        "expected_git_sha": expected_git_sha,
     }
 
 
@@ -738,19 +885,27 @@ def run_e2_track_a_server(
     if not parity["passed"]:
         raise RuntimeError(f"E2_TRACK_A_VISUAL_PARITY_FAILED: {parity}")
 
-    # 2. Formal Track A A7_REAL_DISP (2,990 rows, visual_topn=1) with safe resume & attempt isolation
+    # 2. Formal Track A A7_REAL_DISP (2,990 rows, visual_topn=1) with safe resume & strict receipt binding
     pred_name = f"{Path(bn['evcap_checkpoint']).stem}_generated_captions.json".replace("train_", "eval_", 1)
     pred_rel = f"eval_out/{pred_name}"
-    expected_keys = set(read_json(man_dir / "TRACK_A_REAL_DISP_2990_CAP.json").keys())
+    rd_cap_path = man_dir / "TRACK_A_REAL_DISP_2990_CAP.json"
+    rd_sims_path = man_dir / "TRACK_A_REAL_DISP_2990_SIMS.json"
+    expected_keys = set(read_json(rd_cap_path).keys())
 
     def _val_ta(pred_p: Path, receipt_dir: Path | None = None) -> dict[str, Any]:
         rdir = receipt_dir or pred_p.parent.parent
-        return validate_track_a_predictions(
+        return validate_ext_track_a_formal_predictions(
             pred_p,
             expected_keys=expected_keys,
-            require_real_backend=True,
             receipt_path=rdir / "run_receipt.json",
+            expected_arm="A7_REAL_DISP",
             expected_git_sha=git_sha,
+            expected_ext_cap_path=rd_cap_path,
+            expected_ext_sims_path=rd_sims_path,
+            require_sims_sha256=True,
+            expected_text_topn=7,
+            expected_visual_topn=1,
+            expected_smoke_limit=0,
         )
 
     plan = prepare_safe_resume_or_attempt(
@@ -986,29 +1141,81 @@ def run_e2_unified_analysis(
     e1_runtime_root: Path,
     e2_runtime_root: Path,
     orig_d_runtime_root: Path | None = None,
+    expected_orig_d_git_sha: str | None = None,
+    expected_ext_git_sha: str | None = None,
     allow_mock_fallback: bool = False,
     allow_cider_mock_fallback: bool | None = None,
     n_boot: int = 2000,
 ) -> dict[str, Any]:
-    """Run Track A & Track B 4-condition extension analyses ONLY after strict prediction & SHA validation (P0-3)."""
+    """Run Track A & Track B 4-condition extension analyses ONLY after fail-closed manifest, historical SHA,
+    provenance-specific git SHA, and receipt-bound prediction validation.
+    """
     cfg = read_json(config_path)
     bn = cfg["bn_paths"]
     man_dir = ext_root / "manifests"
     d_man_dir = Path(bn["direction_d_readonly_root"]) / "manifests"
     analysis_dir = e2_runtime_root / "analysis"
     analysis_dir.mkdir(parents=True, exist_ok=True)
-    expected_hist_shas = cfg.get("expected_historical_sha256_lf", {})
+    expected_hist_shas = cfg.get("expected_historical_sha256_lf")
+    if not isinstance(expected_hist_shas, dict):
+        expected_hist_shas = {}
     min_parse_rate = float(cfg.get("guards", {}).get("smoke_min_parse_rate", 0.98))
+
+    # Provenance-specific exact git SHAs (NEVER arbitrary 40-hex; NEVER guessed for Package 2 history!)
+    orig_d_git_sha = expected_orig_d_git_sha or cfg.get("parent_commits", {}).get("direction_d_frozen_code")
+    ext_git_sha = expected_ext_git_sha or resolve_git_sha(ext_root)
+
+    # Optional cross-check with original Direction D delivery manifest when orig_d_runtime_root is provided
+    orig_d_delivery_git_err: str | None = None
+    if (not allow_mock_fallback) and orig_d_runtime_root is not None:
+        dm_p = Path(orig_d_runtime_root) / "delivery" / "DELIVERY_MANIFEST.json"
+        if dm_p.exists():
+            try:
+                dm = read_json(dm_p)
+                dm_sha = str(dm.get("git_sha", ""))
+                if _is_hex40(dm_sha) and _is_hex40(orig_d_git_sha) and dm_sha.lower() != str(orig_d_git_sha).lower():
+                    orig_d_delivery_git_err = f"ORIG_D_DELIVERY_GIT_SHA_MISMATCH:{dm_sha}!={orig_d_git_sha}"
+            except Exception as exc:
+                orig_d_delivery_git_err = f"ORIG_D_DELIVERY_MANIFEST_UNREADABLE:{exc}"
+
+    # Fail-closed frozen manifest & 7-historical-SHA configuration checks (formal mode only)
+    global_gate_errors: list[str] = []
+    manifest_checks: dict[str, Any] = {}
+    missing_hist_shas: list[str] = []
+    if not allow_mock_fallback:
+        ext_man_chk = verify_extension_manifest_checksums(ext_root)
+        d_man_chk = _verify_direction_d_manifest_checksums(d_man_dir)
+        manifest_checks = {"extension_manifests": ext_man_chk, "direction_d_manifests": d_man_chk}
+        if not ext_man_chk["passed"]:
+            global_gate_errors.append(f"FROZEN_EXT_MANIFEST_MISMATCH:{ext_man_chk['mismatches']}")
+        if not d_man_chk["passed"]:
+            global_gate_errors.append(f"FROZEN_DIRECTION_D_MANIFEST_MISMATCH:{d_man_chk['mismatches']}")
+        missing_hist_shas = [k for k in REQUIRED_HISTORICAL_SHA_KEYS if not _is_hex64(expected_hist_shas.get(k))]
+        if missing_hist_shas:
+            global_gate_errors.append(f"MISSING_OR_INVALID_EXPECTED_HISTORICAL_SHAS:{','.join(missing_hist_shas)}")
+        if not _is_hex40(orig_d_git_sha):
+            global_gate_errors.append(f"INVALID_EXPECTED_ORIG_D_GIT_SHA:{orig_d_git_sha}")
+        if not _is_hex40(ext_git_sha):
+            global_gate_errors.append(f"INVALID_EXPECTED_EXT_GIT_SHA:{ext_git_sha}")
+        if orig_d_delivery_git_err:
+            global_gate_errors.append(orig_d_delivery_git_err)
 
     summary: dict[str, Any] = {
         "generated_at_utc": utcnow(),
+        "provenance_git_shas": {
+            "original_direction_d": orig_d_git_sha,
+            "extension_e1_e2": ext_git_sha,
+        },
+        "manifest_checks": manifest_checks,
+        "missing_or_invalid_expected_historical_shas": missing_hist_shas,
+        "global_gate_errors": global_gate_errors,
         "track_a": None,
         "track_b": None,
         "overall_complete": False,
         "complete_5model_claim_permitted": False,
     }
 
-    # 1. Track A 4-condition extension analysis (STRICT validation + pinned historical SHA + dev300/test2690 integrity)
+    # 1. Track A 4-condition extension analysis (STRICT receipt-bound validation + fail-closed historical SHA + split integrity)
     pred_name = f"{Path(bn['evcap_checkpoint']).stem}_generated_captions.json".replace("train_", "eval_", 1)
     ta_paths = {
         "A1_T1V1": Path(bn["frozen_A1_pred"]),
@@ -1021,16 +1228,24 @@ def run_e2_unified_analysis(
         "A1_T1V1": "frozen_A1_pred",
         "A2_T7V1_REAL": "frozen_T7V1_pred",
     }
-    ext_rd_cap = read_json(man_dir / "TRACK_A_REAL_DISP_2990_CAP.json")
+    rd_cap_path = man_dir / "TRACK_A_REAL_DISP_2990_CAP.json"
+    rd_sims_path = man_dir / "TRACK_A_REAL_DISP_2990_SIMS.json"
+    ext_rd_cap = read_json(rd_cap_path)
     expected_ta_keys = set(ext_rd_cap.keys())
     dev300 = {x.strip() for x in (d_man_dir / "dev300_queries.txt").read_text(encoding="utf-8").splitlines() if x.strip()}
     dev300_overlap = sum(1 for k in expected_ta_keys if Path(k).stem in dev300)
     heldout_count = len(expected_ta_keys) - dev300_overlap
 
-    ta_missing: list[str] = []
+    ta_missing: list[str] = list(global_gate_errors)
     ta_validation_details: dict[str, Any] = {}
     if len(expected_ta_keys) != 2990 or dev300_overlap != 300 or heldout_count != 2690:
         ta_missing.append(f"SPLIT_INTEGRITY_ERROR:total={len(expected_ta_keys)},dev300={dev300_overlap},heldout={heldout_count}")
+
+    ta_formal_cap_paths = {
+        "A3_SWAP_COH": d_man_dir / "TRACK_A_SWAP_COH_2990_CAP.json",
+        "A4_SWAP_DISP": d_man_dir / "TRACK_A_SWAP_DISP_2990_CAP.json",
+        "A7_REAL_DISP": rd_cap_path,
+    }
 
     for arm, p in ta_paths.items():
         if not p.exists():
@@ -1045,7 +1260,9 @@ def run_e2_unified_analysis(
         if is_hist:
             sha_k = ta_hist_sha_keys[arm]
             exp_sha = expected_hist_shas.get(sha_k)
-            if exp_sha:
+            if not _is_hex64(exp_sha):
+                arm_errors.append(f"MISSING_OR_INVALID_EXPECTED_HISTORICAL_SHA256:{sha_k}")
+            else:
                 obs_sha = sha256_lf_file(p)
                 if obs_sha.lower() != str(exp_sha).lower():
                     arm_errors.append(f"HISTORICAL_SHA256_MISMATCH:{obs_sha}!={exp_sha}")
@@ -1058,11 +1275,19 @@ def run_e2_unified_analysis(
             receipt_p = p.parent.parent / "run_receipt.json"
             if not receipt_p.exists() and (p.parent / "run_receipt.json").exists():
                 receipt_p = p.parent / "run_receipt.json"
-            val = validate_track_a_predictions(
+            exp_arm_git = str(ext_git_sha or "") if arm == "A7_REAL_DISP" else str(orig_d_git_sha or "")
+            val = validate_ext_track_a_formal_predictions(
                 p,
                 expected_keys=expected_ta_keys,
-                require_real_backend=True,
                 receipt_path=receipt_p,
+                expected_arm=arm,
+                expected_git_sha=exp_arm_git,
+                expected_ext_cap_path=ta_formal_cap_paths[arm],
+                expected_ext_sims_path=(rd_sims_path if arm == "A7_REAL_DISP" else None),
+                require_sims_sha256=(arm == "A7_REAL_DISP"),
+                expected_text_topn=7,
+                expected_visual_topn=1,
+                expected_smoke_limit=0,
             )
             if not val["passed"]:
                 arm_errors.extend(val.get("errors", []))
@@ -1098,7 +1323,7 @@ def run_e2_unified_analysis(
             "validation": ta_validation_details,
         }
 
-    # 2. Track B 4-condition extension analysis (STRICT validation + pinned historical SHA + zero-duplicate merge)
+    # 2. Track B 4-condition extension analysis (fail-closed manifests + historical SHA + provenance git SHA + zero-dup merge)
     tb_items = read_jsonl(man_dir / "EREAL_REAL_DISP_600_MANIFEST.jsonl")
     expected_tb_ids = {str(it["item_id"]) for it in tb_items}
     tb_gt_map = {str(it["item_id"]): str(it["correct_presented_letter"]).strip().upper() for it in tb_items}
@@ -1115,16 +1340,19 @@ def run_e2_unified_analysis(
         hist_p = Path(bn["frozen_ereal_preds"][mkey])
         if mkey in ("videollama", "mistral", "qwen35_9b"):
             swap_p = Path(bn["original_d_track_b_preds"][mkey])
+            swap_exp_git = str(orig_d_git_sha or "")
         else:
             swap_p = e1_runtime_root / "formal" / f"e1_track_b_{mkey}" / "predictions.jsonl"
+            swap_exp_git = str(ext_git_sha or "")
         rd_p = e2_runtime_root / "formal" / f"track_b_real_disp_{mkey}" / "predictions.jsonl"
+        rd_exp_git = str(ext_git_sha or "")
 
-        miss: list[str] = []
+        miss: list[str] = list(global_gate_errors)
         m_vals: dict[str, Any] = {}
-        for lbl, p, exp_conds, is_hist in (
-            ("historical_ereal", hist_p, TRACK_B_HISTORICAL_CONDITIONS, True),
-            ("swap_coh_disp", swap_p, TRACK_B_SWAP_CONDITIONS, False),
-            ("real_disp", rd_p, REAL_DISP_TRACK_B_CONDITIONS, False),
+        for lbl, p, exp_conds, is_hist, exp_git in (
+            ("historical_ereal", hist_p, TRACK_B_HISTORICAL_CONDITIONS, True, None),
+            ("swap_coh_disp", swap_p, TRACK_B_SWAP_CONDITIONS, False, swap_exp_git),
+            ("real_disp", rd_p, REAL_DISP_TRACK_B_CONDITIONS, False, rd_exp_git),
         ):
             if not p.exists():
                 miss.append(f"MISSING:{lbl}")
@@ -1135,8 +1363,11 @@ def run_e2_unified_analysis(
                 continue
             errs: list[str] = []
             if is_hist:
-                exp_sha = expected_hist_shas.get(f"frozen_ereal_{mkey}")
-                if exp_sha:
+                sha_k = f"frozen_ereal_{mkey}"
+                exp_sha = expected_hist_shas.get(sha_k)
+                if not _is_hex64(exp_sha):
+                    errs.append(f"MISSING_OR_INVALID_EXPECTED_HISTORICAL_SHA256:{sha_k}")
+                else:
                     obs_sha = sha256_lf_file(p)
                     if obs_sha.lower() != str(exp_sha).lower():
                         errs.append(f"HISTORICAL_SHA256_MISMATCH:{obs_sha}!={exp_sha}")
@@ -1147,6 +1378,7 @@ def run_e2_unified_analysis(
                 expected_conditions=exp_conds,
                 correct_letter_by_item=tb_gt_map,
                 require_real_backend=True,
+                expected_git_sha=exp_git,
                 min_parse_rate=min_parse_rate,
                 reject_mock=True,
             )

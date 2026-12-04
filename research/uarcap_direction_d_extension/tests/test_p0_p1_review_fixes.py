@@ -82,7 +82,18 @@ def _write_valid_track_a_json(path: Path, keys: list[str], *, cap_text: str = "a
     atomic_write_json(path, rows)
 
 
-def _write_valid_track_a_receipt(path: Path, *, arm: str, git_sha: str = VALID_GIT_SHA, pred_path: Path | None = None, ext_sha: str | None = None, smoke_limit: int = 0, n_rows: int = 2990, trace_rows: int = 0) -> None:
+def _write_valid_track_a_receipt(
+    path: Path,
+    *,
+    arm: str,
+    git_sha: str = VALID_GIT_SHA,
+    pred_path: Path | None = None,
+    ext_sha: str | None = None,
+    sims_sha: str | None = None,
+    smoke_limit: int = 0,
+    n_rows: int = 2990,
+    trace_rows: int = 0,
+) -> None:
     payload: dict[str, Any] = {
         "schema": "uarcap_direction_d_extension.track_a_receipt.v1",
         "arm": arm,
@@ -93,6 +104,7 @@ def _write_valid_track_a_receipt(path: Path, *, arm: str, git_sha: str = VALID_G
         "is_synthetic_mock": False,
         "source_git_sha": git_sha,
         "ext_path_sha256": ext_sha,
+        "sim_scores_path_sha256": sims_sha,
         "n_rows_written": n_rows,
         "visual_trace_rows": trace_rows,
         "generated_utc": utcnow(),
@@ -565,37 +577,59 @@ def _build_p0_3_analysis_fixture(tmp_path: Path) -> dict[str, Any]:
     bn["frozen_A1_pred"] = str(a1_p)
     bn["frozen_T7V1_pred"] = str(t7_p)
 
-    # Formal Track A files (A3, A4, A7) with valid run_receipt.json
+    # Formal Track A files (A3, A4, A7) with authentic provenance git SHAs & CAP/SIMS bindings
+    orig_d_git_sha = str(cfg["parent_commits"]["direction_d_frozen_code"])
+    ext_git_sha = resolve_git_sha(EXT_ROOT)
     pred_name = f"{Path(bn['evcap_checkpoint']).stem}_generated_captions.json".replace("train_", "eval_", 1)
     a3_p = orig_dir / "formal" / "track_a_swap_coh" / "eval_out" / pred_name
     a4_p = orig_dir / "formal" / "track_a_swap_disp" / "eval_out" / pred_name
     a7_p = e2_rt / "formal" / "track_a_real_disp" / "eval_out" / pred_name
+    ta_cap_map = {
+        "A3_SWAP_COH": DIR_D_ROOT / "manifests" / "TRACK_A_SWAP_COH_2990_CAP.json",
+        "A4_SWAP_DISP": DIR_D_ROOT / "manifests" / "TRACK_A_SWAP_DISP_2990_CAP.json",
+        "A7_REAL_DISP": EXT_ROOT / "manifests" / "TRACK_A_REAL_DISP_2990_CAP.json",
+    }
+    rd_sims_p = EXT_ROOT / "manifests" / "TRACK_A_REAL_DISP_2990_SIMS.json"
     for arm, p in (("A3_SWAP_COH", a3_p), ("A4_SWAP_DISP", a4_p), ("A7_REAL_DISP", a7_p)):
         _write_valid_track_a_json(p, ta_keys, cap_text=f"generated caption for {arm}")
-        _write_valid_track_a_receipt(p.parent.parent / "run_receipt.json", arm=arm, pred_path=p, n_rows=2990)
+        _write_valid_track_a_receipt(
+            p.parent.parent / "run_receipt.json",
+            arm=arm,
+            git_sha=(ext_git_sha if arm == "A7_REAL_DISP" else orig_d_git_sha),
+            pred_path=p,
+            ext_sha=sha256_file(ta_cap_map[arm]),
+            sims_sha=(sha256_file(rd_sims_p) if arm == "A7_REAL_DISP" else None),
+            n_rows=2990,
+        )
     bn["original_d_track_a_preds"] = {"A3_SWAP_COH": str(a3_p), "A4_SWAP_DISP": str(a4_p)}
 
-    # Historical E-Real for all 5 models + complete formal predictions for qwen35_27b (and valid files for others)
+    # Historical E-Real for all 5 models + complete formal predictions with exact provenance git SHAs
     exp_hist_shas: dict[str, str] = {
         "frozen_A1_pred": sha256_lf_file(a1_p),
         "frozen_T7V1_pred": sha256_lf_file(t7_p),
     }
     bn["frozen_ereal_preds"] = {}
     bn["original_d_track_b_preds"] = {}
+    pkg2_hist_sha = str(cfg["parent_commits"]["pkg2_frozen_code"])
     for m in ("videollama", "mistral", "qwen35_9b", "qwen35_27b", "qwen38"):
         hp = hist_dir / f"ereal_{m}.jsonl"
-        atomic_write_jsonl(hp, _make_track_b_rows(tb_items, model_key=m, conditions=TRACK_B_HISTORICAL_CONDITIONS, include_real_meta=True))
+        atomic_write_jsonl(
+            hp,
+            _make_track_b_rows(tb_items, model_key=m, conditions=TRACK_B_HISTORICAL_CONDITIONS, git_sha=pkg2_hist_sha, include_real_meta=True),
+        )
         bn["frozen_ereal_preds"][m] = str(hp)
         exp_hist_shas[f"frozen_ereal_{m}"] = sha256_lf_file(hp)
 
         if m in ("videollama", "mistral", "qwen35_9b"):
             sp = orig_dir / "formal" / f"track_b_{m}" / "predictions.jsonl"
             bn["original_d_track_b_preds"][m] = str(sp)
+            swap_sha = orig_d_git_sha
         else:
             sp = e1_rt / "formal" / f"e1_track_b_{m}" / "predictions.jsonl"
-        atomic_write_jsonl(sp, _make_track_b_rows(tb_items, model_key=m, conditions=TRACK_B_SWAP_CONDITIONS))
+            swap_sha = ext_git_sha
+        atomic_write_jsonl(sp, _make_track_b_rows(tb_items, model_key=m, conditions=TRACK_B_SWAP_CONDITIONS, git_sha=swap_sha))
         rp = e2_rt / "formal" / f"track_b_real_disp_{m}" / "predictions.jsonl"
-        atomic_write_jsonl(rp, _make_track_b_rows(tb_items, model_key=m, conditions=REAL_DISP_TRACK_B_CONDITIONS))
+        atomic_write_jsonl(rp, _make_track_b_rows(tb_items, model_key=m, conditions=REAL_DISP_TRACK_B_CONDITIONS, git_sha=ext_git_sha))
 
     cfg["expected_historical_sha256_lf"] = exp_hist_shas
     cfg_p = tmp_path / "full_cfg_test.json"
@@ -826,6 +860,8 @@ def test_p1_1_track_a_smoke_corrupt_trace_archived_recovered_and_then_reused(tmp
                 trace_rows=8,
             )
         else:
+            sims_p = Path(cmd[cmd.index("--sim-scores-path") + 1])
+            sims_sha = sha256_file(sims_p) if sims_p.exists() else None
             pred_p = out_dir / "eval_out" / pred_name
             _write_valid_track_a_json(pred_p, ta_keys, cap_text="formal real disp caption")
             _write_valid_track_a_receipt(
@@ -834,6 +870,7 @@ def test_p1_1_track_a_smoke_corrupt_trace_archived_recovered_and_then_reused(tmp
                 git_sha=git_sha,
                 pred_path=pred_p,
                 ext_sha=ext_sha,
+                sims_sha=sims_sha,
                 smoke_limit=0,
                 n_rows=2990,
                 trace_rows=0,

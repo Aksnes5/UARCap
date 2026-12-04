@@ -346,47 +346,130 @@ def promote_validated_attempt(
     return dst_pred
 
 
+REQUIRED_HISTORICAL_SHA_KEYS: tuple[str, ...] = (
+    "frozen_A1_pred",
+    "frozen_T7V1_pred",
+    "frozen_ereal_videollama",
+    "frozen_ereal_mistral",
+    "frozen_ereal_qwen35_9b",
+    "frozen_ereal_qwen35_27b",
+    "frozen_ereal_qwen38",
+)
+
+
+def _is_hex64(val: Any) -> bool:
+    return isinstance(val, str) and len(val) == 64 and all(c in "0123456789abcdefABCDEF" for c in val)
+
+
+def _is_hex40(val: Any) -> bool:
+    return isinstance(val, str) and len(val) == 40 and all(c in "0123456789abcdefABCDEF" for c in val)
+
+
 def _sha256_lf(path: Path) -> str:
     data = Path(path).read_bytes().replace(b"\r\n", b"\n")
     return hashlib.sha256(data).hexdigest()
 
 
 def _verify_delivery_sha256sums(delivery_dir: Path) -> dict[str, Any]:
-    """Verify every file listed in original Direction D `delivery/DELIVERY_SHA256SUMS.txt` against disk."""
+    """Verify every file listed in original Direction D `delivery/DELIVERY_SHA256SUMS.txt` against disk.
+
+    P1 repeat-packaging diagnostic:
+      Original `packager.py::package_delivery_directory` excludes `DELIVERY_SHA256SUMS.txt` when
+      building the SHA-256 ledger, then writes `DELIVERY_MANIFEST.json`. On a clean first run,
+      `DELIVERY_MANIFEST.json` is absent during hashing and verification passes cleanly. On a
+      repeat packaging run into the same directory, the prior `DELIVERY_MANIFEST.json` gets hashed
+      into `DELIVERY_SHA256SUMS.txt` and then overwritten, producing a self-referential SHA drift
+      on `DELIVERY_MANIFEST.json` alone. We NEVER silently ignore ANY other file mismatch; we fail
+      closed and emit an explicit diagnostic + verifiable remediation handoff when repeat-packaging
+      self-reference drift is detected.
+    """
     sums_p = delivery_dir / "DELIVERY_SHA256SUMS.txt"
     man_p = delivery_dir / "DELIVERY_MANIFEST.json"
     if not sums_p.exists() or not man_p.exists():
-        return {"passed": False, "n_checked": 0, "mismatches": ["MISSING_DELIVERY_SHA256SUMS_OR_MANIFEST"], "sha_map": {}}
+        return {
+            "passed": False,
+            "n_checked": 0,
+            "mismatches": ["MISSING_DELIVERY_SHA256SUMS_OR_MANIFEST"],
+            "non_manifest_mismatches": ["MISSING_DELIVERY_SHA256SUMS_OR_MANIFEST"],
+            "repeat_packaging_self_reference_detected": False,
+            "remediation_handoff": None,
+            "sha_map": {},
+        }
     try:
         man = read_json(man_p)
     except Exception as exc:
-        return {"passed": False, "n_checked": 0, "mismatches": [f"UNREADABLE_DELIVERY_MANIFEST:{exc}"], "sha_map": {}}
+        return {
+            "passed": False,
+            "n_checked": 0,
+            "mismatches": [f"UNREADABLE_DELIVERY_MANIFEST:{exc}"],
+            "non_manifest_mismatches": [f"UNREADABLE_DELIVERY_MANIFEST:{exc}"],
+            "repeat_packaging_self_reference_detected": False,
+            "remediation_handoff": None,
+            "sha_map": {},
+        }
     mismatches: list[str] = []
+    non_manifest_mismatches: list[str] = []
+    manifest_self_ref_mismatch = False
     sha_map: dict[str, str] = {}
     for line in sums_p.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         parts = line.split("  ", 1)
         if len(parts) != 2:
-            mismatches.append(f"MALFORMED_LINE:{line[:40]}")
+            msg = f"MALFORMED_LINE:{line[:40]}"
+            mismatches.append(msg)
+            non_manifest_mismatches.append(msg)
             continue
         exp_sha, rel = parts[0].strip().lower(), parts[1].strip()
         target = delivery_dir / rel
         if not target.exists():
-            mismatches.append(f"MISSING:{rel}")
+            msg = f"MISSING:{rel}"
+            mismatches.append(msg)
+            non_manifest_mismatches.append(msg)
             continue
         raw_h = sha256_file(target).lower()
         lf_h = _sha256_lf(target).lower()
         sha_map[rel] = raw_h
         if exp_sha not in (raw_h, lf_h):
-            mismatches.append(f"SHA_MISMATCH:{rel}")
+            if rel == "DELIVERY_MANIFEST.json":
+                manifest_self_ref_mismatch = True
+                mismatches.append("REPEAT_PACKAGING_SELF_REFERENCE_DRIFT:DELIVERY_MANIFEST.json")
+            else:
+                msg = f"SHA_MISMATCH:{rel}"
+                mismatches.append(msg)
+                non_manifest_mismatches.append(msg)
     expected_n = int(man.get("n_files", -1))
     if expected_n != len(sha_map):
-        mismatches.append(f"MANIFEST_COUNT_MISMATCH:manifest={expected_n},ledger={len(sha_map)}")
+        msg = f"MANIFEST_COUNT_MISMATCH:manifest={expected_n},ledger={len(sha_map)}"
+        mismatches.append(msg)
+        non_manifest_mismatches.append(msg)
+
+    remediation_handoff: dict[str, Any] | None = None
+    if manifest_self_ref_mismatch:
+        remediation_handoff = {
+            "diagnosis": (
+                "Original Direction D packager.py::package_delivery_directory was invoked more than once "
+                "on the same delivery directory, hashing prior DELIVERY_MANIFEST.json into "
+                "DELIVERY_SHA256SUMS.txt before overwriting DELIVERY_MANIFEST.json."
+            ),
+            "all_other_delivery_files_verified": (len(non_manifest_mismatches) == 0),
+            "non_manifest_mismatches": non_manifest_mismatches,
+            "independent_verifiable_fix_steps": [
+                "1. Do NOT modify any raw_predictions/, analysis JSONs, or validation receipts.",
+                "2. Verify all non-manifest entries in DELIVERY_SHA256SUMS.txt match disk (0 mismatches).",
+                "3. Archive/remove ONLY the two self-referential ledger files: delivery/DELIVERY_MANIFEST.json and delivery/DELIVERY_SHA256SUMS.txt.",
+                "4. Re-run packager.py::package_delivery_directory(delivery_root) ONCE on the cleaned delivery directory so DELIVERY_MANIFEST.json is not hashed into DELIVERY_SHA256SUMS.txt.",
+                "5. Independently verify with `cd delivery && sha256sum -c DELIVERY_SHA256SUMS.txt` (all OK, 0 mismatches).",
+            ],
+        }
+
     return {
         "passed": (len(mismatches) == 0 and len(sha_map) > 0),
         "n_checked": len(sha_map),
         "mismatches": mismatches,
+        "non_manifest_mismatches": non_manifest_mismatches,
+        "repeat_packaging_self_reference_detected": manifest_self_ref_mismatch,
+        "remediation_handoff": remediation_handoff,
         "sha_map": sha_map,
     }
 
@@ -648,6 +731,13 @@ def check_original_direction_d_scientific_completion(
         "track_a_analysis_ok": ta_an_ok,
         "track_b_analysis_ok": tb_an_ok,
         "delivery_sha256_ledger_ok": ledger_check["passed"],
+        "delivery_sha256_ledger_detail": {
+            "n_checked": ledger_check["n_checked"],
+            "mismatches": ledger_check["mismatches"],
+            "non_manifest_mismatches": ledger_check.get("non_manifest_mismatches", []),
+            "repeat_packaging_self_reference_detected": ledger_check.get("repeat_packaging_self_reference_detected", False),
+            "remediation_handoff": ledger_check.get("remediation_handoff"),
+        },
         "delivery_vs_live_prediction_sha_sync_ok": (len(sha_sync_mismatches) == 0),
         "delivery_manifest_bundle_match_ok": man_match_ok,
         "track_a_scientifically_complete": bool(ta_preds_ready and ta_an_ok and fds_ok and ledger_check["passed"] and len(sha_sync_mismatches) == 0),
@@ -666,14 +756,21 @@ def check_required_historical_artifacts(
     expected_historical_sha256_lf: dict[str, str] | None = None,
     direction_d_root: Path | None = None,
 ) -> dict[str, Any]:
-    """Strictly verify frozen historical Track A (A1, T7V1) and Package 2 5-model E-Real artifacts
-    using pinned SHA-256 digests + strict schema/ID/condition validators (never loose counters!)."""
+    """Fail-closed verification of all 7 frozen historical artifacts (Track A A1/T7V1 + 5-model Package 2 E-Real).
+
+    All 7 required historical SHA-256 entries MUST be present, valid 64-char hex, and match actual
+    on-disk LF-normalized SHA-256 digests. Missing or malformed expected SHAs fail closed explicitly.
+    """
     from .protocol_ext import TRACK_B_HISTORICAL_CONDITIONS
     from .two_27b_pipeline import validate_ext_track_b_predictions
 
-    exp_shas = expected_historical_sha256_lf or {}
+    exp_shas = expected_historical_sha256_lf if isinstance(expected_historical_sha256_lf, dict) else {}
     d_root = Path(direction_d_root) if direction_d_root is not None else Path(bn_paths.get("direction_d_readonly_root", ""))
     d_man_dir = d_root / "manifests"
+
+    missing_or_invalid_expected_shas: list[str] = [
+        k for k in REQUIRED_HISTORICAL_SHA_KEYS if not _is_hex64(exp_shas.get(k))
+    ]
 
     ta_all_keys: set[str] | None = None
     tb_ids: set[str] | None = None
@@ -689,15 +786,21 @@ def check_required_historical_artifacts(
     for key, cfg_k in (("A1_T1V1", "frozen_A1_pred"), ("A2_T7V1_REAL", "frozen_T7V1_pred")):
         p = Path(bn_paths.get(cfg_k, ""))
         exp_h = exp_shas.get(cfg_k)
-        sha_ok = True
+        exp_h_valid = _is_hex64(exp_h)
+        sha_ok = False
+        sha_error: str | None = None
         actual_h = None
-        if p.exists():
-            actual_h = _sha256_lf(p)
-            if exp_h:
-                sha_ok = (actual_h.lower() == exp_h.lower())
+        if not exp_h_valid:
+            sha_error = f"MISSING_OR_INVALID_EXPECTED_HISTORICAL_SHA256:{cfg_k}"
+        elif not p.exists():
+            sha_error = f"MISSING_FILE:{p}"
         else:
-            sha_ok = False
-        # Historical A1/T7V1 lack modern backend_mode fields -> authenticity proven by pinned SHA-256 + strict key/empty/mock check!
+            actual_h = _sha256_lf(p)
+            if actual_h.lower() == str(exp_h).lower():
+                sha_ok = True
+            else:
+                sha_error = f"HISTORICAL_SHA256_MISMATCH:{actual_h}!={exp_h}"
+        # Historical A1/T7V1 lack modern backend_mode fields -> authenticity proven by fail-closed pinned SHA-256 + strict key/empty/mock check!
         val_ok = False
         val_res: dict[str, Any] = {"passed": False, "errors": ["MISSING_FILE_OR_MANIFEST"]}
         if p.exists() and ta_all_keys is not None:
@@ -708,7 +811,9 @@ def check_required_historical_artifacts(
             "exists": p.exists(),
             "sha256_lf": actual_h,
             "expected_sha256_lf": exp_h,
+            "expected_sha_valid": exp_h_valid,
             "sha_verified": sha_ok,
+            "sha_error": sha_error,
             "validator_passed": val_ok,
             "ready": bool(sha_ok and val_ok),
             "validation": val_res,
@@ -717,16 +822,23 @@ def check_required_historical_artifacts(
     ereal_map = bn_paths.get("frozen_ereal_preds", {})
     tb_hist: dict[str, Any] = {}
     for m in E2_TRACK_B_ORDER:
+        cfg_k = f"frozen_ereal_{m}"
         p = Path(ereal_map.get(m, ""))
-        exp_h = exp_shas.get(f"frozen_ereal_{m}")
-        sha_ok = True
+        exp_h = exp_shas.get(cfg_k)
+        exp_h_valid = _is_hex64(exp_h)
+        sha_ok = False
+        sha_error = None
         actual_h = None
-        if p.exists():
-            actual_h = _sha256_lf(p)
-            if exp_h:
-                sha_ok = (actual_h.lower() == exp_h.lower())
+        if not exp_h_valid:
+            sha_error = f"MISSING_OR_INVALID_EXPECTED_HISTORICAL_SHA256:{cfg_k}"
+        elif not p.exists():
+            sha_error = f"MISSING_FILE:{p}"
         else:
-            sha_ok = False
+            actual_h = _sha256_lf(p)
+            if actual_h.lower() == str(exp_h).lower():
+                sha_ok = True
+            else:
+                sha_error = f"HISTORICAL_SHA256_MISMATCH:{actual_h}!={exp_h}"
         val_ok = False
         val_res = {"passed": False, "errors": ["MISSING_FILE_OR_MANIFEST"]}
         if p.exists() and tb_ids is not None and tb_gt is not None:
@@ -746,16 +858,23 @@ def check_required_historical_artifacts(
             "exists": p.exists(),
             "sha256_lf": actual_h,
             "expected_sha256_lf": exp_h,
+            "expected_sha_valid": exp_h_valid,
             "sha_verified": sha_ok,
+            "sha_error": sha_error,
             "validator_passed": val_ok,
             "ready": bool(sha_ok and val_ok),
             "validation": val_res,
         }
 
-    all_ready = all(v["ready"] for v in ta_hist.values()) and all(v["ready"] for v in tb_hist.values())
+    all_ready = (
+        len(missing_or_invalid_expected_shas) == 0
+        and all(v["ready"] for v in ta_hist.values())
+        and all(v["ready"] for v in tb_hist.values())
+    )
     return {
         "checked_utc": utcnow(),
         "all_ready": all_ready,
+        "missing_or_invalid_expected_historical_shas": missing_or_invalid_expected_shas,
         "track_a_historical": ta_hist,
         "track_b_historical": tb_hist,
     }
