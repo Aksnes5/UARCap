@@ -67,13 +67,66 @@ def verify_track_a_visual_trace_parity(
     *,
     baseline_trace_path: Path | str,
     swap_trace_paths: dict[str, Path | str],
+    expected_baseline_ids: list[str] | None = None,
+    expected_swap_ids: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Verify bit-for-bit visual tensor parity (clip ID, slot-1 sim, fused_external SHA-256) on GPU smoke."""
-    base_rows = {str(r["image_name"]): r for r in read_jsonl(baseline_trace_path)}
+    """Verify complete, duplicate-free, bit-for-bit visual tensor parity on GPU smoke."""
+    base_p = Path(baseline_trace_path)
+    if not base_p.exists():
+        return {
+            "passed": False,
+            "error": f"MISSING_BASELINE_VISUAL_TRACE:{base_p}",
+            "per_arm": {},
+        }
+
+    base_list = read_jsonl(base_p)
+    base_rows: dict[str, dict[str, Any]] = {}
+    base_dups: list[str] = []
+    for r in base_list:
+        k = str(r["image_name"])
+        if k in base_rows:
+            base_dups.append(k)
+        base_rows[k] = r
+
+    base_missing: list[str] = []
+    base_unexpected: list[str] = []
+    if expected_baseline_ids is not None:
+        exp_base_set = set(expected_baseline_ids)
+        base_missing = sorted(exp_base_set - set(base_rows.keys()))
+        base_unexpected = sorted(set(base_rows.keys()) - exp_base_set)
+
+    base_ok = (
+        len(base_list) > 0
+        and len(base_dups) == 0
+        and len(base_missing) == 0
+        and len(base_unexpected) == 0
+        and (expected_baseline_ids is None or len(base_list) == len(expected_baseline_ids))
+    )
+
     per_arm: dict[str, Any] = {}
-    all_ok = len(base_rows) > 0
+    all_ok = base_ok and len(swap_trace_paths) > 0
     for arm, p in swap_trace_paths.items():
-        rows = {str(r["image_name"]): r for r in read_jsonl(p)}
+        sp = Path(p)
+        if not sp.exists():
+            all_ok = False
+            per_arm[arm] = {"passed": False, "error": f"MISSING_SWAP_VISUAL_TRACE:{sp}"}
+            continue
+        s_list = read_jsonl(sp)
+        rows: dict[str, dict[str, Any]] = {}
+        dups: list[str] = []
+        for r in s_list:
+            k = str(r["image_name"])
+            if k in rows:
+                dups.append(k)
+            rows[k] = r
+
+        missing_ids: list[str] = []
+        unexpected_ids: list[str] = []
+        if expected_swap_ids is not None:
+            exp_swap_set = set(expected_swap_ids)
+            missing_ids = sorted(exp_swap_set - set(rows.keys()))
+            unexpected_ids = sorted(set(rows.keys()) - exp_swap_set)
+
         mismatches = []
         for k, sr in rows.items():
             if k not in base_rows:
@@ -83,13 +136,46 @@ def verify_track_a_visual_trace_parity(
             if (
                 sr.get("selected_clip_id") != br.get("selected_clip_id")
                 or sr.get("fused_external_sha256") != br.get("fused_external_sha256")
-                or abs(float(sr.get("slot1_sim_score") or 0.0) - float(br.get("slot1_sim_score") or 0.0)) > 1e-6
+                or sr.get("slot1_sim_score") is None
+                or br.get("slot1_sim_score") is None
+                or abs(float(sr["slot1_sim_score"]) - float(br["slot1_sim_score"])) > 1e-6
             ):
                 mismatches.append({"image_name": k, "baseline": br, "swap": sr})
-        ok = (len(rows) > 0) and (len(mismatches) == 0)
+
+        count_ok = (len(s_list) > 0) and (expected_swap_ids is None or len(s_list) == len(expected_swap_ids))
+        ok = (
+            count_ok
+            and len(dups) == 0
+            and len(missing_ids) == 0
+            and len(unexpected_ids) == 0
+            and len(mismatches) == 0
+        )
         all_ok = all_ok and ok
-        per_arm[arm] = {"passed": ok, "n_checked": len(rows), "n_mismatches": len(mismatches), "mismatch_sample": mismatches[:3]}
-    return {"passed": all_ok, "per_arm": per_arm}
+        per_arm[arm] = {
+            "passed": ok,
+            "n_rows": len(s_list),
+            "n_unique": len(rows),
+            "n_expected": len(expected_swap_ids) if expected_swap_ids is not None else None,
+            "n_duplicates": len(dups),
+            "duplicate_sample": dups[:5],
+            "n_missing": len(missing_ids),
+            "missing_ids": missing_ids[:10],
+            "n_unexpected": len(unexpected_ids),
+            "unexpected_ids": unexpected_ids[:10],
+            "n_checked": len(rows),
+            "n_mismatches": len(mismatches),
+            "mismatch_sample": mismatches[:3],
+        }
+    return {
+        "passed": all_ok,
+        "baseline_ok": base_ok,
+        "baseline_n_rows": len(base_list),
+        "baseline_n_expected": len(expected_baseline_ids) if expected_baseline_ids is not None else None,
+        "baseline_n_duplicates": len(base_dups),
+        "baseline_missing_ids": base_missing[:10],
+        "baseline_unexpected_ids": base_unexpected[:10],
+        "per_arm": per_arm,
+    }
 
 
 def verify_track_b_replay_equivalence(

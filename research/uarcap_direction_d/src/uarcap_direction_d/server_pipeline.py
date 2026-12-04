@@ -31,6 +31,7 @@ from .historical_loader import (
     load_historical_ereal_predictions,
     load_msrvtt_youtube_cluster_map,
     verify_file_sha256,
+    verify_track_a_t1v1_t7v1_nesting,
 )
 from .io_utils import (
     atomic_write_json,
@@ -111,6 +112,29 @@ def _check_track_a_youtube_isolation(
     }
 
 
+def _task_externally_marked_failed(state_path: Path | None, task_id: str | None) -> bool:
+    """Return True if watchdog already terminated/marked this task FAILED on disk."""
+    if not state_path or not task_id or not state_path.exists():
+        return False
+    try:
+        disk_state = read_json(state_path)
+        return str((disk_state.get("tasks") or {}).get(task_id, {}).get("status", "")) == "FAILED"
+    except Exception:
+        return False
+
+
+def _mark_queue_state_blocked(runtime_root: Path, reason: str) -> None:
+    """Persist terminal BLOCKED_BY_GATE phase so neither systemd nor watchdog restarts a failed gate."""
+    state_path = runtime_root / "QUEUE_STATE_FORMAL.json"
+    state = load_or_init_queue_state(state_path, mode="FORMAL_GPU")
+    state["phase"] = "BLOCKED_BY_GATE"
+    state["block_reason"] = str(reason)
+    state["current_task_id"] = None
+    state["child_pid"] = None
+    state["updated_utc"] = utcnow()
+    atomic_write_json(state_path, state)
+
+
 def _run_subprocess_tracked(
     cmd: list[str],
     *,
@@ -129,24 +153,28 @@ def _run_subprocess_tracked(
         lf.write(f"\n[{utcnow()}] EXEC: {' '.join(cmd)}\n")
         lf.flush()
         proc = subprocess.Popen(cmd, cwd=str(cwd), stdout=lf, stderr=subprocess.STDOUT, text=True, env=env)
-        if state_path and state is not None and task_id:
+        if state_path and state is not None and task_id and not _task_externally_marked_failed(state_path, task_id):
             state["runner_pid"] = os.getpid()
             state["child_pid"] = proc.pid
             state["tasks"][task_id]["child_pid"] = proc.pid
-            state["heartbeat_utc"] = utcnow()
+            state["runner_heartbeat_utc"] = utcnow()
             state["updated_utc"] = utcnow()
             atomic_write_json(state_path, state)
         while proc.poll() is None:
             time.sleep(30)
             if state_path and state is not None:
-                state["heartbeat_utc"] = utcnow()
+                if _task_externally_marked_failed(state_path, task_id):
+                    # Watchdog already stopped/failed this task; do NOT overwrite state!
+                    break
+                # Runner liveness timestamp ONLY (never treated as inference progress by watchdog).
+                state["runner_heartbeat_utc"] = utcnow()
                 state["updated_utc"] = utcnow()
                 atomic_write_json(state_path, state)
-        rc = proc.returncode
-    if state_path and state is not None and task_id:
+        rc = proc.wait()
+    if state_path and state is not None and task_id and not _task_externally_marked_failed(state_path, task_id):
         state["child_pid"] = None
         state["tasks"][task_id]["child_pid"] = None
-        state["heartbeat_utc"] = utcnow()
+        state["runner_heartbeat_utc"] = utcnow()
         atomic_write_json(state_path, state)
     if rc != 0:
         raise RuntimeError(f"Subprocess exited {rc}; inspect {log_path}")
@@ -180,7 +208,7 @@ def run_server_preflight(
         "msrvtt_test_yaml": (bn["msrvtt_test_yaml"], exp_sha["msrvtt_test_yaml"]),
         "msrvtt_frame_tsv": (bn["msrvtt_frame_tsv"], exp_sha["msrvtt_frame_tsv"]),
         "external_test_d7_cap": (bn["external_test_d7_cap"], exp_sha["external_test_d7_cap"]),
-        "external_test_d7_sims": (bn["external_test_d7_sims"], exp_sha.get("external_test_d7_sims")),
+        "external_test_d7_sims": (bn["external_test_d7_sims"], exp_sha["external_test_d7_sims"]),
         "frozen_A1_predictions": (bn["frozen_A1_pred"], exp_sha["frozen_A1_predictions"]),
         "frozen_T7V1_predictions": (bn["frozen_T7V1_pred"], exp_sha["frozen_T7V1_predictions"]),
         "frozen_ereal_videollama": (bn["frozen_ereal_preds"]["videollama"], exp_sha["frozen_ereal_videollama"]),
@@ -192,9 +220,11 @@ def run_server_preflight(
     # 2. Verify frozen manifest SHA-256SUMS before any rebuild check
     man_sha_check = _verify_manifest_checksums(package_root)
 
-    # 3. Check Track A YouTube source isolation (direct collisions + cross-block shared YT edges — P1 #8!)
+    # 3. Check Track A slot-1 cap/sim alignment + YouTube source isolation (direct collisions + cross-block shared YT edges)
     ext_real = read_json(bn["external_test_d7_cap"])
+    ext_sims = read_json(bn["external_test_d7_sims"])
     dev300 = {x.strip() for x in (man_dir / "dev300_queries.txt").read_text(encoding="utf-8").splitlines() if x.strip()}
+    d7_cap_sims_alignment = verify_track_a_t1v1_t7v1_nesting(ext_real, ext_sims, dev300)
     heldout_keys = [k for k in sorted(ext_real.keys()) if Path(k).stem not in dev300]
     yt_map = load_msrvtt_youtube_cluster_map(bn["msrvtt_videodatainfo"])
     ta_meta = read_json(man_dir / "TRACK_A_EXCHANGE_META_2990.json")
@@ -282,6 +312,7 @@ def run_server_preflight(
     passed = (
         disk_ok
         and reuse_receipt["overall_passed"]
+        and d7_cap_sims_alignment["strict_nesting_verified"]
         and man_sha_check["passed"]
         and yt_audit_final["strict_youtube_isolation_passed"]
         and tb_tok["preflight_token_gate_pass"]
@@ -298,6 +329,7 @@ def run_server_preflight(
         "asset_sha_ok": reuse_receipt["overall_passed"],
         "asset_blockers": reuse_receipt["blockers"],
         "asset_sha_checks": reuse_receipt["asset_sha_checks"],
+        "d7_cap_sims_alignment": d7_cap_sims_alignment,
         "manifest_checksum_audit": man_sha_check,
         "track_a_youtube_isolation": yt_audit_final,
         "track_a_youtube_rebuild_receipt": rebuild_receipt,
@@ -308,6 +340,7 @@ def run_server_preflight(
     }
     atomic_write_json(gates_dir / "PREFLIGHT_RECEIPT.json", receipt)
     if not passed:
+        _mark_queue_state_blocked(runtime_root, f"PREFLIGHT_FAILED:{gates_dir / 'PREFLIGHT_RECEIPT.json'}")
         raise RuntimeError(f"PREFLIGHT_FAILED: see {gates_dir / 'PREFLIGHT_RECEIPT.json'}")
     return receipt
 
@@ -394,6 +427,7 @@ def run_server_replay_smoke_gate(package_root: Path, config_path: Path, runtime_
         out_path=runtime_root / "gates" / "REPLAY_SMOKE_GATE_RECEIPT.json",
     )
     if not receipt["overall_passed"]:
+        _mark_queue_state_blocked(runtime_root, f"HISTORICAL_REPLAY_GATE_FAILED:{receipt['blockers']}")
         raise RuntimeError(f"HISTORICAL_REPLAY_GATE_FAILED: {receipt['blockers']}")
     return receipt
 
@@ -410,7 +444,10 @@ def run_server_swap_smoke_gate(package_root: Path, config_path: Path, runtime_ro
     py_env = {"PYTHONPATH": f"{package_root / 'src'}:{os.environ.get('PYTHONPATH', '')}"}
 
     smoke8_file = man_dir / "TRACK_A_SMOKE8_VIDEO_IDS.txt"
-    exp_smoke8 = set(x.strip() for x in smoke8_file.read_text(encoding="utf-8").splitlines() if x.strip())
+    exp_smoke8_list = [x.strip() for x in smoke8_file.read_text(encoding="utf-8").splitlines() if x.strip()]
+    exp_smoke8 = set(exp_smoke8_list)
+    replay16_file = man_dir / "TRACK_A_REPLAY16_VIDEO_IDS.txt"
+    exp_replay16_list = [x.strip() for x in replay16_file.read_text(encoding="utf-8").splitlines() if x.strip()]
 
     checks: dict[str, dict[str, Any]] = {}
     swap_traces: dict[str, Path] = {}
@@ -451,13 +488,14 @@ def run_server_swap_smoke_gate(package_root: Path, config_path: Path, runtime_ro
         )
         swap_traces[arm] = out_d / "visual_trace.jsonl"
 
-    # Hard GPU visual tensor parity check vs replay T7V1 trace!
+    # Hard GPU visual tensor parity check vs replay T7V1 trace (fail-closed if trace missing or incomplete)!
     base_trace = runtime_root / "replay_smoke" / "track_a_t7v1_replay16" / "visual_trace.jsonl"
-    if base_trace.exists():
-        checks["track_a_visual_tensor_parity"] = verify_track_a_visual_trace_parity(
-            baseline_trace_path=base_trace,
-            swap_trace_paths=swap_traces,
-        )
+    checks["track_a_visual_tensor_parity"] = verify_track_a_visual_trace_parity(
+        baseline_trace_path=base_trace,
+        swap_trace_paths=swap_traces,
+        expected_baseline_ids=exp_replay16_list,
+        expected_swap_ids=exp_smoke8_list,
+    )
 
     smk30_path = man_dir / "EREAL_DIRECTION_D_SMOKE30_MANIFEST.jsonl"
     smk30_items = read_jsonl(smk30_path)
@@ -491,6 +529,7 @@ def run_server_swap_smoke_gate(package_root: Path, config_path: Path, runtime_ro
     receipt["manifest_bundle_sha256"] = bundle_sha
     atomic_write_json(runtime_root / "gates" / "SWAP_SMOKE_GATE_RECEIPT.json", receipt)
     if not receipt["overall_passed"]:
+        _mark_queue_state_blocked(runtime_root, "SWAP_SMOKE_GATE_FAILED")
         raise RuntimeError(f"SWAP_SMOKE_GATE_FAILED: {receipt}")
     return receipt
 
@@ -552,9 +591,12 @@ def run_server_formal_queue(package_root: Path, config_path: Path, runtime_root:
         state["current_task_log_path"] = str(log_p)
 
         while tstate["retries"] <= max_retries:
+            if _task_externally_marked_failed(state_path, tid):
+                state = read_json(state_path)
+                break
             tstate["status"] = "RUNNING"
             tstate["updated_utc"] = utcnow()
-            state["heartbeat_utc"] = utcnow()
+            state["runner_heartbeat_utc"] = utcnow()
             atomic_write_json(state_path, state)
             try:
                 if tid.startswith("track_b_"):
@@ -613,6 +655,9 @@ def run_server_formal_queue(package_root: Path, config_path: Path, runtime_root:
                     if not val["passed"]:
                         raise RuntimeError(f"Validation failed for {tid}: {val['errors']}")
 
+                if _task_externally_marked_failed(state_path, tid):
+                    state = read_json(state_path)
+                    break
                 tstate["status"] = "COMPLETED"
                 tstate["finished_utc"] = utcnow()
                 tstate["last_error"] = None
@@ -620,6 +665,10 @@ def run_server_formal_queue(package_root: Path, config_path: Path, runtime_root:
                 atomic_write_json(state_path, state)
                 break
             except Exception as exc:
+                if _task_externally_marked_failed(state_path, tid):
+                    # Watchdog already stopped/failed this task; preserve FAILED without overwriting!
+                    state = read_json(state_path)
+                    break
                 tstate["retries"] += 1
                 tstate["last_error"] = str(exc)
                 tstate["status"] = "FAILED" if tstate["retries"] > max_retries else "RETRYING"
@@ -639,8 +688,34 @@ def run_server_formal_queue(package_root: Path, config_path: Path, runtime_root:
     return state
 
 
+def copy_self_verifiable_manifest_bundle(package_root: Path, delivery_dir: Path) -> dict[str, Any]:
+    """Copy ALL files listed in DIRECTION_D_MANIFEST_SHA256SUMS.txt + the checksum file itself into delivery_dir."""
+    sums_src = package_root / "manifests" / "DIRECTION_D_MANIFEST_SHA256SUMS.txt"
+    if not sums_src.exists():
+        raise FileNotFoundError(f"Missing manifest checksum file: {sums_src}")
+    sums_dst = delivery_dir / "manifests" / "DIRECTION_D_MANIFEST_SHA256SUMS.txt"
+    sums_dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(sums_src, sums_dst)
+    copied: list[str] = []
+    for line in sums_src.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        _exp, rel = line.split("  ", 1)
+        src_p = package_root / rel
+        if not src_p.exists():
+            raise FileNotFoundError(f"Manifest bundle missing source file: {src_p}")
+        dst_p = delivery_dir / rel
+        dst_p.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src_p, dst_p)
+        copied.append(rel)
+    verify = _verify_manifest_checksums(delivery_dir)
+    if not verify["passed"]:
+        raise RuntimeError(f"DELIVERY_MANIFEST_BUNDLE_SELF_VERIFY_FAILED: {verify}")
+    return {"copied_files": copied, "n_copied": len(copied), "self_verification": verify}
+
+
 def run_server_analyze_and_package(package_root: Path, config_path: Path, runtime_root: Path) -> dict[str, Any]:
-    """Bundle ALL raw outputs, receipts, manifests, audits, analyses, and COMPLETE_VERIFIED vs PARTIAL_WITH_FAILURES."""
+    """Bundle ALL raw outputs, receipts, complete self-verifiable manifests, audits, analyses, and status."""
     cfg = read_json(config_path)
     bn = cfg["bn_paths"]
     man_dir = package_root / "manifests"
@@ -648,7 +723,7 @@ def run_server_analyze_and_package(package_root: Path, config_path: Path, runtim
     formal_dir = runtime_root / "formal"
     analysis_dir = runtime_root / "analysis"
     delivery_dir = runtime_root / "delivery"
-    for d in (analysis_dir, delivery_dir, delivery_dir / "raw_predictions", delivery_dir / "receipts", delivery_dir / "gates", delivery_dir / "manifests", delivery_dir / "audits"):
+    for d in (analysis_dir, delivery_dir, delivery_dir / "raw_predictions", delivery_dir / "receipts", delivery_dir / "gates", delivery_dir / "manifests"):
         d.mkdir(parents=True, exist_ok=True)
 
     git_sha = resolve_git_sha(package_root)
@@ -708,18 +783,7 @@ def run_server_analyze_and_package(package_root: Path, config_path: Path, runtim
 
     for gf in sorted(gates_dir.glob("*.json")):
         shutil.copy2(gf, delivery_dir / "gates" / gf.name)
-    for mf in (
-        "DIRECTION_D_MANIFEST_SHA256SUMS.txt",
-        "EREAL_DIRECTION_D_600_MANIFEST.jsonl",
-        "TRACK_A_SWAP_COH_2990_CAP.json",
-        "TRACK_A_SWAP_DISP_2990_CAP.json",
-        "TRACK_A_EXCHANGE_META_2990.json",
-    ):
-        if (man_dir / mf).exists():
-            shutil.copy2(man_dir / mf, delivery_dir / "manifests" / mf)
-    for af in ("DATA_MATCHING_AUDIT.json", "DONOR_DEPENDENCY_AND_POWER_AUDIT.json"):
-        if (man_dir / "audits" / af).exists():
-            shutil.copy2(man_dir / "audits" / af, delivery_dir / "audits" / af)
+    manifest_bundle_audit = copy_self_verifiable_manifest_bundle(package_root, delivery_dir)
 
     # Run Track A analysis if both Track A arms passed
     ta_analysis = None
@@ -791,6 +855,7 @@ def run_server_analyze_and_package(package_root: Path, config_path: Path, runtim
         "passed_tasks": [k for k, v in checks.items() if v["passed"]],
         "track_a_analysis_written": ta_analysis is not None,
         "track_b_models_analyzed": passed_tb_models,
+        "manifest_bundle_self_verification": manifest_bundle_audit["self_verification"],
     }
     atomic_write_json(delivery_dir / "FORMAL_VALIDATION_RECEIPT.json", val_receipt)
     atomic_write_json(delivery_dir / "LOG_INDEX.json", log_index)

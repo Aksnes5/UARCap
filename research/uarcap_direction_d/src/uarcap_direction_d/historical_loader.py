@@ -125,9 +125,36 @@ def load_historical_ereal_predictions(
 
 
 def verify_file_sha256(path: Path | str, expected_sha: str | None) -> dict[str, Any]:
+    """Cryptographically verify file SHA-256 against a pinned expected digest; never fake a match when unpinned."""
     p = Path(path)
     if not p.exists():
-        return {"path": str(p), "exists": False, "actual_sha256": None, "expected_sha256": expected_sha, "match": False}
+        return {
+            "path": str(p),
+            "exists": False,
+            "actual_sha256": None,
+            "expected_sha256": expected_sha,
+            "sha256_verified": False,
+            "verification_mode": "MISSING_FILE",
+            "match": False,
+        }
     actual = sha256_file(p)
-    match = True if not expected_sha else (actual.lower() == expected_sha.lower())
-    return {"path": str(p), "exists": True, "actual_sha256": actual, "expected_sha256": expected_sha, "match": match}
+    if not expected_sha or not str(expected_sha).strip():
+        return {
+            "path": str(p),
+            "exists": True,
+            "actual_sha256": actual,
+            "expected_sha256": None,
+            "sha256_verified": False,
+            "verification_mode": "UNPINNED_SHA_FAIL_CLOSED",
+            "match": False,
+        }
+    matched = actual.lower() == str(expected_sha).strip().lower()
+    return {
+        "path": str(p),
+        "exists": True,
+        "actual_sha256": actual,
+        "expected_sha256": str(expected_sha).strip(),
+        "sha256_verified": matched,
+        "verification_mode": "PINNED_SHA256_EXACT",
+        "match": matched,
+    }

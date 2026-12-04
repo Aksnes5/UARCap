@@ -116,7 +116,7 @@ def load_or_init_queue_state(state_path: Path, mode: str) -> dict[str, Any]:
         "mode": mode,
         "started_utc": utcnow(),
         "updated_utc": utcnow(),
-        "heartbeat_utc": utcnow(),
+        "runner_heartbeat_utc": utcnow(),
         "runner_pid": os.getpid(),
         "child_pid": None,
         "current_task_id": None,

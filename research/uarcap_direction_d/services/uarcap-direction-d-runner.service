@@ -6,8 +6,10 @@ After=network.target
 Type=simple
 WorkingDirectory=/home/bn/uarcap_direction_d_deploy
 ExecStart=/bin/bash /home/bn/uarcap_direction_d_deploy/research/uarcap_direction_d/scripts/run_formal_queue.sh
-Restart=on-failure
-RestartSec=30
+# Bounded recovery is strictly enforced by queue retries (max_retries_per_task=3) and the
+# 30-minute watchdog timer (max_restarts=3, max_stall_restarts_per_task=1).
+# Restart=no prevents systemd from bypassing budgets or looping on gate/asset failures or terminal states.
+Restart=no
 
 [Install]
 WantedBy=default.target

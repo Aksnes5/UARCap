@@ -322,8 +322,8 @@ def run_track_a_evcap_task(
                             "slot1_sim_score": sim_val,
                             "fused_external_sha256": digest,
                         })
-                except Exception:
-                    pass
+                except Exception as exc:
+                    raise RuntimeError(f"VISUAL_TRACE_CAPTURE_FAILED: {exc}") from exc
                 return out_tensor
 
             evcap_cls.fusion_train = _traced_fusion
@@ -356,7 +356,18 @@ def run_track_a_evcap_task(
                 f"expected first 3={exp_ids[:3]} (n={len(exp_ids)}), got first 3={got_ids[:3]} (n={len(got_ids)})"
             )
 
-    if record_visual_trace and visual_trace_rows:
+    if record_visual_trace:
+        if len(visual_trace_rows) != expected_rows:
+            raise RuntimeError(
+                f"VISUAL_TRACE_INCOMPLETE for {arm_name}: got {len(visual_trace_rows)} rows, expected {expected_rows}"
+            )
+        if expected_video_ids_file is not None:
+            trace_ids = [str(r["image_name"]) for r in visual_trace_rows]
+            if trace_ids != exp_ids:
+                raise RuntimeError(
+                    f"VISUAL_TRACE_ID_MISMATCH for {arm_name}: "
+                    f"expected first 3={exp_ids[:3]} (n={len(exp_ids)}), got first 3={trace_ids[:3]} (n={len(trace_ids)})"
+                )
         atomic_write_jsonl(Path(task_out_dir) / "visual_trace.jsonl", visual_trace_rows)
 
     top_copy = Path(task_out_dir) / "generated_captions.json"

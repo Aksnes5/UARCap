@@ -1,20 +1,23 @@
-"""Production progress-aware 30-minute watchdog (reuses Package 2 proven architecture — fixes P0 #5).
+"""Production progress-aware 30-minute watchdog (strictly separates runner liveness vs inference progress).
 
 Key protections:
-  - Tracks real `runner_pid`, `child_pid`, `current_task_id`, `current_task_started_utc`,
-    `heartbeat_utc`, `log_bytes`, `log_mtime`, `pred_rows`, `pred_bytes`, `receipt_rows`,
-    `completed_tasks_n`, and auxiliary `gpu_util_pct`.
+  - Strictly separates:
+      * `runner_liveness`: `runner_pid` alive, `child_pid` alive, and `runner_heartbeat_utc`
+        (proves the outer runner process is alive; NEVER resets the inference stall counter!).
+      * `inference_progress`: actual sample count (`pred_rows`), output file growth (`pred_bytes`),
+        receipt row growth (`receipt_rows`), task/stage transitions (`current_task_id`, `completed_tasks_n`),
+        and meaningful child log growth (`log_bytes`, `log_mtime`).
   - Never kills a normal long-running task (e.g., 150-min Track A EVCap run) as long as
-    log bytes, log mtime, sample rows, prediction bytes, or task heartbeat advances!
+    real inference progress advances.
   - Respects `model_load_grace_sec` (default 900 s = 15 min) during initial model loading.
-  - Does NOT treat GPU utilization alone as proof of health; requires actual progress or grace window.
+  - Does NOT treat GPU utilization or runner heartbeat alone as proof of inference progress.
   - Requires `stall_patrols_required` (default 2 consecutive quiet 30-min patrols = 60 min)
     before restarting a live stalled process; restarts immediately (within bounds) if runner PID died.
   - Enforces bounded recovery: `max_restarts` (global=3) and `max_stall_restarts_per_task` (1).
-    When a task exceeds its per-task stall budget, marks ONLY that task FAILED so independent
-    tasks can proceed.
-  - Never restarts completed tasks or terminal phases (`FORMAL_DELIVERED`, `PARTIAL_WITH_FAILURES`,
-    `BLOCKED_BY_GATE`, `MOCK_E2E_COMPLETED`).
+    When marking a stalled task FAILED, stops the owned runner service and child PID FIRST and waits
+    for process exit BEFORE writing `FAILED` to `QUEUE_STATE_FORMAL.json`, eliminating overwrite races.
+  - Never restarts completed tasks or terminal phases (`FORMAL_DELIVERED`, `COMPLETE_VERIFIED`,
+    `PARTIAL_WITH_FAILURES`, `BLOCKED_BY_GATE`, `MOCK_E2E_COMPLETED`).
 """
 from __future__ import annotations
 
@@ -154,6 +157,8 @@ def collect_progress_snapshot(
                 receipt_rows = 0
 
     completed_n = sum(1 for v in state.get("tasks", {}).values() if v.get("status") == "COMPLETED")
+    runner_hb = state.get("runner_heartbeat_utc") or state.get("heartbeat_utc") or tinfo.get("runner_heartbeat_utc")
+    runner_hb_age = _parse_iso_age_sec(runner_hb, now_utc=now_utc)
     return {
         "phase": str(state.get("phase", "UNKNOWN")),
         "current_task_id": cur_tid,
@@ -161,7 +166,20 @@ def collect_progress_snapshot(
         "total_tasks_n": len(state.get("tasks", {})),
         "runner_pid": state.get("runner_pid"),
         "child_pid": state.get("child_pid") or tinfo.get("child_pid"),
-        "heartbeat_utc": state.get("heartbeat_utc") or tinfo.get("heartbeat_utc"),
+        "runner_liveness": {
+            "runner_heartbeat_utc": runner_hb,
+            "runner_heartbeat_age_sec": round(runner_hb_age, 1) if runner_hb_age is not None else None,
+        },
+        "inference_progress": {
+            "current_task_id": cur_tid,
+            "completed_tasks_n": completed_n,
+            "log_bytes": log_bytes,
+            "log_mtime": log_mtime,
+            "pred_rows": pred_rows,
+            "pred_bytes": pred_bytes,
+            "receipt_rows": receipt_rows,
+        },
+        "runner_heartbeat_utc": runner_hb,
         "task_elapsed_sec": round(elapsed_sec, 1) if elapsed_sec is not None else None,
         "log_bytes": log_bytes,
         "log_mtime": log_mtime,
@@ -174,7 +192,7 @@ def collect_progress_snapshot(
 
 
 def has_made_real_progress(prev_snap: dict[str, Any] | None, cur_snap: dict[str, Any]) -> bool:
-    """Return True if any concrete non-GPU progress indicator advanced since previous patrol."""
+    """Return True ONLY if concrete inference progress advanced (runner heartbeat NEVER counts as progress)."""
     if not prev_snap:
         return True
     if prev_snap.get("current_task_id") != cur_snap.get("current_task_id"):
@@ -191,24 +209,65 @@ def has_made_real_progress(prev_snap: dict[str, Any] | None, cur_snap: dict[str,
         return True
     if int(cur_snap.get("receipt_rows", 0)) > int(prev_snap.get("receipt_rows", 0)):
         return True
-    if cur_snap.get("heartbeat_utc") and cur_snap.get("heartbeat_utc") != prev_snap.get("heartbeat_utc"):
-        return True
     return False
 
 
-def _terminate_pid(pid: int | None, dry_run: bool) -> dict[str, Any]:
+def _terminate_pid_and_wait(
+    pid: int | None,
+    *,
+    dry_run: bool,
+    pid_alive_fn: Callable[[int | None], bool] = pid_is_alive,
+    wait_timeout_sec: float = 10.0,
+) -> dict[str, Any]:
     if not pid or pid <= 0:
-        return {"method": "none", "ok": True}
+        return {"method": "none", "pid": pid, "exited": True, "ok": True}
     if dry_run:
-        return {"method": "dry_run_terminate", "pid": int(pid), "ok": True}
+        return {"method": "dry_run_terminate_wait", "pid": int(pid), "exited": True, "ok": True}
     try:
-        os.kill(int(pid), signal.SIGTERM)
-        time.sleep(2.0)
-        if pid_is_alive(pid):
+        if pid_alive_fn(pid):
+            os.kill(int(pid), signal.SIGTERM)
+            deadline = time.monotonic() + max(0.5, float(wait_timeout_sec))
+            while time.monotonic() < deadline and pid_alive_fn(pid):
+                time.sleep(0.25)
+        if pid_alive_fn(pid) and hasattr(signal, "SIGKILL"):
             os.kill(int(pid), signal.SIGKILL)
-        return {"method": "sigterm_sigkill", "pid": int(pid), "ok": True}
+            deadline = time.monotonic() + 3.0
+            while time.monotonic() < deadline and pid_alive_fn(pid):
+                time.sleep(0.2)
+        exited = not pid_alive_fn(pid)
+        return {"method": "sigterm_wait_sigkill", "pid": int(pid), "exited": exited, "ok": exited}
+    except ProcessLookupError:
+        return {"method": "already_exited", "pid": int(pid), "exited": True, "ok": True}
     except Exception as exc:
-        return {"method": "sigterm_sigkill", "pid": int(pid), "ok": False, "error": str(exc)}
+        return {"method": "sigterm_wait_sigkill", "pid": int(pid), "exited": not pid_alive_fn(pid), "ok": False, "error": str(exc)}
+
+
+def _stop_owned_runner_and_child_before_state_mutation(
+    *,
+    service_name: str,
+    runner_pid: int | None,
+    child_pid: int | None,
+    dry_run: bool,
+    pid_alive_fn: Callable[[int | None], bool] = pid_is_alive,
+    stop_service_fn: Callable[[str, int | None, int | None], None] | None = None,
+    wait_timeout_sec: float = 10.0,
+) -> dict[str, Any]:
+    """Stop systemd runner unit and owned runner/child PIDs and wait for exit BEFORE mutating queue state."""
+    if stop_service_fn is not None:
+        stop_service_fn(service_name, runner_pid, child_pid)
+        return {"method": "custom_stop_hook", "service_stopped": True, "runner_exited": True, "child_exited": True}
+    if not dry_run:
+        subprocess.run(["systemctl", "--user", "stop", service_name], check=False)
+    child_res = _terminate_pid_and_wait(child_pid, dry_run=dry_run, pid_alive_fn=pid_alive_fn, wait_timeout_sec=wait_timeout_sec)
+    runner_res = _terminate_pid_and_wait(runner_pid, dry_run=dry_run, pid_alive_fn=pid_alive_fn, wait_timeout_sec=wait_timeout_sec)
+    return {
+        "method": "dry_run_stop_wait" if dry_run else "systemctl_stop_and_pid_wait",
+        "service_stopped": True,
+        "child": child_res,
+        "runner": runner_res,
+        "child_exited": bool(child_res.get("exited")),
+        "runner_exited": bool(runner_res.get("exited")),
+    }
 
 
 def patrol_once(
@@ -224,6 +283,8 @@ def patrol_once(
     dry_run: bool = False,
     pid_alive_fn: Callable[[int | None], bool] = pid_is_alive,
     gpu_probe_fn: Callable[[], dict[str, Any]] | None = None,
+    stop_service_fn: Callable[[str, int | None, int | None], None] | None = None,
+    start_service_fn: Callable[[str], None] | None = None,
     now_utc: datetime.datetime | None = None,
 ) -> dict[str, Any]:
     """Execute one independent progress-aware watchdog patrol."""
@@ -252,6 +313,12 @@ def patrol_once(
     action = "NOOP_HEALTHY"
     reason: str | None = None
 
+    def _start_runner_unit() -> None:
+        if start_service_fn is not None:
+            start_service_fn(service_name)
+        elif not dry_run:
+            subprocess.run(["systemctl", "--user", "start", service_name], check=False)
+
     if phase in TERMINAL_PHASES:
         stall_count = 0
         action = f"TERMINAL_{phase}"
@@ -268,13 +335,12 @@ def patrol_once(
             stall_count = 0
             action = "RESTART_DEAD_RUNNER_DRY_RUN" if dry_run else "RESTART_DEAD_RUNNER"
             reason = f"Runner PID {runner_pid} dead during non-terminal phase {phase}"
-            if not dry_run:
-                subprocess.run(["systemctl", "--user", "restart", service_name], check=False)
+            _start_runner_unit()
         else:
             action = "MAX_RESTARTS_REACHED_HALT"
             reason = f"Runner dead and restarts {restarts} >= {max_restarts}"
     elif has_made_real_progress(prev_snap, cur_snap):
-        # Concrete progress detected (protects 150-min+ long Track A runs!)
+        # Concrete inference progress detected (protects 150-min+ long Track A runs!)
         stall_count = 0
         action = "NOOP_PROGRESS_VERIFIED"
     elif cur_snap["task_elapsed_sec"] is not None and cur_snap["task_elapsed_sec"] < model_load_grace_sec:
@@ -282,38 +348,61 @@ def patrol_once(
         stall_count = 0
         action = "NOOP_MODEL_LOAD_GRACE"
     else:
-        # Zero concrete progress (even if GPU util > 0, never assume healthy without progress!)
+        # Zero concrete inference progress (runner heartbeat & GPU util alone do NOT count!)
         stall_count += 1
         if stall_count < max_stall_patrols:
             action = f"STALL_OBSERVED_{stall_count}_OF_{max_stall_patrols}"
-            reason = "No log/row/heartbeat advancement; awaiting confirmation patrol"
+            reason = "No concrete inference progress (log/output/row/task); runner heartbeat alone does not reset stall counter"
         else:
             t_used = int(task_restarts.get(str(cur_tid), 0))
             if cur_tid and t_used >= max_stall_restarts_per_task:
-                # Per-task stall budget exhausted: mark ONLY this task FAILED so queue continues others!
-                _terminate_pid(child_pid or runner_pid, dry_run=dry_run)
-                if cur_tid in state.get("tasks", {}):
-                    state["tasks"][cur_tid]["status"] = "FAILED"
-                    state["tasks"][cur_tid]["last_error"] = "WATCHDOG_CONFIRMED_STALL_BUDGET_EXHAUSTED"
-                    state["tasks"][cur_tid]["updated_utc"] = utcnow()
-                    state["current_task_id"] = None
-                    state["updated_utc"] = utcnow()
-                    atomic_write_json(state_path, state)
+                # Per-task stall budget exhausted:
+                # 1. Stop owned runner service + child/runner PIDs FIRST and wait for exit!
+                _stop_owned_runner_and_child_before_state_mutation(
+                    service_name=service_name,
+                    runner_pid=runner_pid,
+                    child_pid=child_pid,
+                    dry_run=dry_run,
+                    pid_alive_fn=pid_alive_fn,
+                    stop_service_fn=stop_service_fn,
+                )
+                # 2. Re-read queue state after process exit, then mark ONLY this task FAILED!
+                fresh_state = read_json(state_path) if state_path.exists() else state
+                if cur_tid in fresh_state.get("tasks", {}):
+                    fresh_state["tasks"][cur_tid]["status"] = "FAILED"
+                    fresh_state["tasks"][cur_tid]["child_pid"] = None
+                    fresh_state["tasks"][cur_tid]["last_error"] = "WATCHDOG_CONFIRMED_STALL_BUDGET_EXHAUSTED"
+                    fresh_state["tasks"][cur_tid]["updated_utc"] = utcnow()
+                    fresh_state["current_task_id"] = None
+                    fresh_state["child_pid"] = None
+                    fresh_state["runner_pid"] = None
+                    fresh_state["updated_utc"] = utcnow()
+                    atomic_write_json(state_path, fresh_state)
                 stall_count = 0
-                action = "MARK_TASK_FAILED_AND_CONTINUE_DRY_RUN" if dry_run else "MARK_TASK_FAILED_AND_CONTINUE"
-                reason = f"Task {cur_tid} stalled beyond per-task budget ({max_stall_restarts_per_task})"
-                if not dry_run:
-                    subprocess.run(["systemctl", "--user", "restart", service_name], check=False)
+                if restarts < max_restarts:
+                    restarts += 1
+                    action = "MARK_TASK_FAILED_AND_CONTINUE_DRY_RUN" if dry_run else "MARK_TASK_FAILED_AND_CONTINUE"
+                    reason = f"Task {cur_tid} stalled beyond per-task budget ({max_stall_restarts_per_task}); stopped runner before marking FAILED"
+                    _start_runner_unit()
+                else:
+                    action = "MARK_TASK_FAILED_MAX_RESTARTS_HALT_DRY_RUN" if dry_run else "MARK_TASK_FAILED_MAX_RESTARTS_HALT"
+                    reason = f"Task {cur_tid} marked FAILED after stop, and global restarts {restarts} >= {max_restarts}"
             elif restarts < max_restarts:
-                _terminate_pid(child_pid or runner_pid, dry_run=dry_run)
+                _stop_owned_runner_and_child_before_state_mutation(
+                    service_name=service_name,
+                    runner_pid=runner_pid,
+                    child_pid=child_pid,
+                    dry_run=dry_run,
+                    pid_alive_fn=pid_alive_fn,
+                    stop_service_fn=stop_service_fn,
+                )
                 restarts += 1
                 if cur_tid:
                     task_restarts[str(cur_tid)] = t_used + 1
                 stall_count = 0
                 action = "RESTART_STALLED_TASK_DRY_RUN" if dry_run else "RESTART_STALLED_TASK"
-                reason = f"Confirmed stall ({max_stall_patrols} patrols) on {cur_tid}"
-                if not dry_run:
-                    subprocess.run(["systemctl", "--user", "restart", service_name], check=False)
+                reason = f"Confirmed stall ({max_stall_patrols} patrols without inference progress) on {cur_tid}"
+                _start_runner_unit()
             else:
                 action = "MAX_RESTARTS_REACHED_HALT"
                 reason = f"Confirmed stall and global restarts {restarts} >= {max_restarts}"

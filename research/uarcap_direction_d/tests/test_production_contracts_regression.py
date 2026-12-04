@@ -1,4 +1,4 @@
-"""12 Production-Contract Regression Tests (Prompt §10) verified against frozen Package 2 code & real JSONL fixtures."""
+"""16 Production-Contract Regression Tests verified against frozen Package 2 code & real JSONL fixtures."""
 from __future__ import annotations
 
 import argparse
@@ -13,6 +13,7 @@ import numpy as np
 PKG_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PKG_ROOT / "src"))
 
+from uarcap_direction_d.historical_loader import verify_file_sha256
 from uarcap_direction_d.io_utils import atomic_write_json, atomic_write_jsonl, read_json, read_jsonl
 from uarcap_direction_d.protocol import TRACK_B_HISTORICAL_CONDITIONS, TRACK_B_MODEL_IDS, TRACK_B_MODELS
 from uarcap_direction_d.replay_equivalence_gate import (
@@ -20,6 +21,11 @@ from uarcap_direction_d.replay_equivalence_gate import (
     verify_track_a_replay_equivalence,
     verify_track_a_visual_trace_parity,
     verify_track_b_replay_equivalence,
+)
+from uarcap_direction_d.server_pipeline import (
+    _task_externally_marked_failed,
+    _verify_manifest_checksums,
+    copy_self_verifiable_manifest_bundle,
 )
 from uarcap_direction_d.stats_track_a import _classify_track_a_pattern, analyze_track_a
 from uarcap_direction_d.tokenizer_audit import (
@@ -385,3 +391,234 @@ def test_12_real_track_a_replay16_fixture_and_delivery_contract() -> None:
     assert [r["image_name"] for r in real_t7_16] == exp_ids
     rep = verify_track_a_replay_equivalence(replay_records=real_t7_16, historical_records=real_t7_16, expected_video_ids=exp_ids)
     assert rep["passed"] is True and rep["id_order_verified"] is True
+
+
+# 13. Hung child for 120 min while outer runner updates runner_heartbeat_utc every 30 s -> MUST detect & recover!
+def test_13_watchdog_detects_120min_hung_child_despite_30s_runner_heartbeat(tmp_path: Path) -> None:
+    st_path = tmp_path / "QUEUE_STATE_FORMAL.json"
+    task_dir = tmp_path / "formal" / "track_a_swap_coh"
+    task_dir.mkdir(parents=True)
+    log_p = task_dir / "runner.log"
+    log_p.write_text("Model loaded; starting inference...\n", encoding="utf-8")
+    t0 = datetime.datetime(2026, 12, 4, 0, 0, 0, tzinfo=datetime.timezone.utc)
+    state = {
+        "phase": "FORMAL_RUNNING",
+        "runner_pid": 54321,
+        "child_pid": 54322,
+        "current_task_id": "track_a_swap_coh",
+        "current_task_started_utc": t0.isoformat(),
+        "current_task_log_path": str(log_p),
+        "current_task_output_dir": str(task_dir),
+        "runner_heartbeat_utc": t0.isoformat(),
+        "tasks": {"track_a_swap_coh": {"status": "RUNNING", "started_utc": t0.isoformat()}},
+    }
+    atomic_write_json(st_path, state)
+
+    def _bump_runner_heartbeat(at_utc: datetime.datetime) -> None:
+        s = read_json(st_path)
+        # Simulate _run_subprocess_tracked updating runner_heartbeat_utc every 30 s while child is frozen
+        s["runner_heartbeat_utc"] = (at_utc - datetime.timedelta(seconds=10)).isoformat()
+        s["updated_utc"] = s["runner_heartbeat_utc"]
+        atomic_write_json(st_path, s)
+
+    # T+20 min (baseline snapshot after model load grace; child hangs from here onward)
+    t_base = t0 + datetime.timedelta(minutes=20)
+    _bump_runner_heartbeat(t_base)
+    p0 = patrol_once(
+        runtime_root=tmp_path, state_path=st_path, min_free_gb=0.01, dry_run=True,
+        pid_alive_fn=lambda _: True, gpu_probe_fn=lambda: {"gpu_util_pct": 99.0}, now_utc=t_base,
+    )
+    assert p0["action"] == "NOOP_PROGRESS_VERIFIED"
+
+    # T+50 min (30 min hung, fresh runner heartbeat -> stall 1/2)
+    t1 = t_base + datetime.timedelta(minutes=30)
+    _bump_runner_heartbeat(t1)
+    p1 = patrol_once(
+        runtime_root=tmp_path, state_path=st_path, min_free_gb=0.01, dry_run=True,
+        pid_alive_fn=lambda _: True, gpu_probe_fn=lambda: {"gpu_util_pct": 99.0}, now_utc=t1,
+    )
+    assert p1["action"] == "STALL_OBSERVED_1_OF_2", f"Runner heartbeat falsely masked stall: {p1}"
+
+    # T+80 min (60 min hung, fresh runner heartbeat -> bounded stall restart 1/1)
+    t2 = t_base + datetime.timedelta(minutes=60)
+    _bump_runner_heartbeat(t2)
+    p2 = patrol_once(
+        runtime_root=tmp_path, state_path=st_path, min_free_gb=0.01, dry_run=True,
+        pid_alive_fn=lambda _: True, gpu_probe_fn=lambda: {"gpu_util_pct": 99.0}, now_utc=t2,
+    )
+    assert p2["action"] == "RESTART_STALLED_TASK_DRY_RUN" and p2["restarts_issued"] == 1
+
+    # T+110 min (90 min hung, fresh runner heartbeat -> stall 1/2 on retry)
+    t3 = t_base + datetime.timedelta(minutes=90)
+    _bump_runner_heartbeat(t3)
+    p3 = patrol_once(
+        runtime_root=tmp_path, state_path=st_path, min_free_gb=0.01, dry_run=True,
+        pid_alive_fn=lambda _: True, gpu_probe_fn=lambda: {"gpu_util_pct": 99.0}, now_utc=t3,
+    )
+    assert p3["action"] == "STALL_OBSERVED_1_OF_2"
+
+    # T+140 min (120 min hung, fresh runner heartbeat -> task marked FAILED & bounded continue)
+    t4 = t_base + datetime.timedelta(minutes=120)
+    _bump_runner_heartbeat(t4)
+    p4 = patrol_once(
+        runtime_root=tmp_path, state_path=st_path, min_free_gb=0.01, dry_run=True,
+        pid_alive_fn=lambda _: True, gpu_probe_fn=lambda: {"gpu_util_pct": 99.0}, now_utc=t4,
+    )
+    assert p4["action"] == "MARK_TASK_FAILED_AND_CONTINUE_DRY_RUN"
+    assert read_json(st_path)["tasks"]["track_a_swap_coh"]["status"] == "FAILED"
+
+
+# 14. Systemd Restart=no consistency, terminal phase no-restart, & stop-before-write FAILED ordering!
+def test_14_systemd_bounded_recovery_and_stop_before_failed_write(tmp_path: Path) -> None:
+    svc_text = (PKG_ROOT / "services" / "uarcap-direction-d-runner.service").read_text(encoding="utf-8")
+    assert "Restart=no" in svc_text
+    assert "Restart=on-failure" not in svc_text
+    assert "Restart=always" not in svc_text
+
+    # Terminal phases (including BLOCKED_BY_GATE) must NEVER restart even if runner PID is dead
+    for term_phase in ("BLOCKED_BY_GATE", "COMPLETE_VERIFIED", "PARTIAL_WITH_FAILURES"):
+        sp = tmp_path / f"state_{term_phase}.json"
+        atomic_write_json(sp, {"phase": term_phase, "runner_pid": 99999, "tasks": {}})
+        rec = patrol_once(
+            runtime_root=tmp_path / term_phase, state_path=sp, min_free_gb=0.01,
+            dry_run=True, pid_alive_fn=lambda _: False, gpu_probe_fn=lambda: {"gpu_util_pct": 0.0},
+        )
+        assert rec["action"] == f"TERMINAL_{term_phase}" and rec["restarts_issued"] == 0
+
+    # Verify stop-before-write chronological ordering when marking a stalled task FAILED
+    run_dir = tmp_path / "order_test"
+    task_dir = run_dir / "formal" / "track_a_swap_disp"
+    task_dir.mkdir(parents=True)
+    log_p = task_dir / "runner.log"
+    log_p.write_text("frozen\n", encoding="utf-8")
+    st_path = run_dir / "QUEUE_STATE_FORMAL.json"
+    t0 = datetime.datetime(2026, 12, 4, 0, 0, 0, tzinfo=datetime.timezone.utc)
+    atomic_write_json(st_path, {
+        "phase": "FORMAL_RUNNING",
+        "runner_pid": 77771,
+        "child_pid": 77772,
+        "current_task_id": "track_a_swap_disp",
+        "current_task_started_utc": t0.isoformat(),
+        "current_task_log_path": str(log_p),
+        "current_task_output_dir": str(task_dir),
+        "runner_heartbeat_utc": t0.isoformat(),
+        "tasks": {"track_a_swap_disp": {"status": "RUNNING", "started_utc": t0.isoformat()}},
+    })
+
+    events: list[tuple[str, str]] = []
+
+    def _stop_hook(svc: str, rpid: int | None, cpid: int | None) -> None:
+        # At stop time, QUEUE_STATE_FORMAL.json MUST NOT yet be marked FAILED!
+        cur_status = read_json(st_path)["tasks"]["track_a_swap_disp"]["status"]
+        events.append(("stop", cur_status))
+        assert cur_status == "RUNNING", f"State mutated BEFORE runner stop: {cur_status}"
+
+    def _start_hook(svc: str) -> None:
+        # At restart time (after stop + write), status MUST already be FAILED on disk!
+        cur_status = read_json(st_path)["tasks"]["track_a_swap_disp"]["status"]
+        events.append(("start", cur_status))
+
+    # Baseline + 2 stall patrols (restart 1/1) + 2 stall patrols (mark FAILED after stop)
+    for idx, mins in enumerate((20, 50, 80, 110, 140)):
+        patrol_once(
+            runtime_root=run_dir, state_path=st_path, min_free_gb=0.01, dry_run=True,
+            pid_alive_fn=lambda _: True, gpu_probe_fn=lambda: {"gpu_util_pct": 0.0},
+            stop_service_fn=_stop_hook, start_service_fn=_start_hook,
+            now_utc=t0 + datetime.timedelta(minutes=mins),
+        )
+    # Last two events are ("stop", "RUNNING") followed by ("start", "FAILED")!
+    assert events[-2:] == [("stop", "RUNNING"), ("start", "FAILED")], f"Unexpected stop/write order: {events}"
+    assert _task_externally_marked_failed(st_path, "track_a_swap_disp") is True
+
+
+# 15. Visual trace completeness rejects missing, duplicate, unexpected rows & has zero silent pass!
+def test_15_visual_trace_completeness_rejects_missing_duplicate_and_unexpected(tmp_path: Path) -> None:
+    adapter_src = (PKG_ROOT / "src" / "uarcap_direction_d" / "track_a_adapter.py").read_text(encoding="utf-8")
+    assert "VISUAL_TRACE_CAPTURE_FAILED" in adapter_src
+    assert "except Exception:\n                    pass" not in adapter_src
+
+    exp_base = ["v0.mp4", "v1.mp4", "v2.mp4", "v3.mp4"]
+    exp_swap = ["v0.mp4", "v1.mp4"]
+    base_rows = [
+        {"image_name": k, "selected_clip_id": f"c_{k}", "slot1_sim_score": 0.42, "fused_external_sha256": f"h_{k}"}
+        for k in exp_base
+    ]
+    swap_exact = base_rows[:2]
+    t_base = tmp_path / "base.jsonl"
+    t_exact = tmp_path / "swap_exact.jsonl"
+    t_missing = tmp_path / "swap_missing.jsonl"
+    t_dup = tmp_path / "swap_dup.jsonl"
+    t_extra = tmp_path / "swap_extra.jsonl"
+
+    atomic_write_jsonl(t_base, base_rows)
+    atomic_write_jsonl(t_exact, swap_exact)
+    atomic_write_jsonl(t_missing, swap_exact[:1])
+    atomic_write_jsonl(t_dup, [swap_exact[0], swap_exact[0]])
+    atomic_write_jsonl(t_extra, swap_exact + [base_rows[2]])
+
+    ok_res = verify_track_a_visual_trace_parity(
+        baseline_trace_path=t_base, swap_trace_paths={"A7_SWAP_COH": t_exact},
+        expected_baseline_ids=exp_base, expected_swap_ids=exp_swap,
+    )
+    assert ok_res["passed"] is True
+
+    miss_res = verify_track_a_visual_trace_parity(
+        baseline_trace_path=t_base, swap_trace_paths={"A7_SWAP_COH": t_missing},
+        expected_baseline_ids=exp_base, expected_swap_ids=exp_swap,
+    )
+    assert miss_res["passed"] is False and miss_res["per_arm"]["A7_SWAP_COH"]["missing_ids"] == ["v1.mp4"]
+
+    dup_res = verify_track_a_visual_trace_parity(
+        baseline_trace_path=t_base, swap_trace_paths={"A7_SWAP_COH": t_dup},
+        expected_baseline_ids=exp_base, expected_swap_ids=exp_swap,
+    )
+    assert dup_res["passed"] is False and dup_res["per_arm"]["A7_SWAP_COH"]["n_duplicates"] == 1
+
+    extra_res = verify_track_a_visual_trace_parity(
+        baseline_trace_path=t_base, swap_trace_paths={"A7_SWAP_COH": t_extra},
+        expected_baseline_ids=exp_base, expected_swap_ids=exp_swap,
+    )
+    assert extra_res["passed"] is False and extra_res["per_arm"]["A7_SWAP_COH"]["unexpected_ids"] == ["v2.mp4"]
+
+    missing_base_res = verify_track_a_visual_trace_parity(
+        baseline_trace_path=tmp_path / "nonexistent.jsonl", swap_trace_paths={"A7_SWAP_COH": t_exact},
+        expected_baseline_ids=exp_base, expected_swap_ids=exp_swap,
+    )
+    assert missing_base_res["passed"] is False
+
+
+# 16. Pinned d7_sims SHA-256, honest unpinned fail-closed SHA check, & 14/14 self-verifiable delivery manifest bundle!
+def test_16_honest_d7_sims_sha256_and_complete_delivery_manifest_bundle(tmp_path: Path) -> None:
+    cfg = read_json(PKG_ROOT / "configs" / "direction_d_config.json")
+    assert cfg["expected_sha256"]["external_test_d7_sims"] == "3a79cb5e90f2e213752679441defaba62e7d5e1dabc2842ca3a9b3dca2135021"
+
+    # verify_file_sha256 MUST NOT fake match=True when expected_sha is None!
+    sample_f = tmp_path / "sample.txt"
+    sample_f.write_text("hello", encoding="utf-8")
+    unpinned = verify_file_sha256(sample_f, None)
+    assert unpinned["exists"] is True and unpinned["match"] is False and unpinned["sha256_verified"] is False
+    assert unpinned["verification_mode"] == "UNPINNED_SHA_FAIL_CLOSED"
+
+    pinned_ok = verify_file_sha256(sample_f, unpinned["actual_sha256"])
+    assert pinned_ok["match"] is True and pinned_ok["sha256_verified"] is True
+
+    # Delivery manifest bundle copies ALL 14 files in DIRECTION_D_MANIFEST_SHA256SUMS.txt & self-verifies 14/14!
+    deliv_dir = tmp_path / "delivery"
+    res = copy_self_verifiable_manifest_bundle(PKG_ROOT, deliv_dir)
+    assert res["n_copied"] == 14
+    assert res["self_verification"]["passed"] is True and res["self_verification"]["n_checked"] == 14
+    assert _verify_manifest_checksums(deliv_dir)["passed"] is True
+    for req_rel in (
+        "DIRECTION_D_FROZEN_PROTOCOL.json",
+        "manifests/TRACK_A_SWAP_COH_2990_SIMS.json",
+        "manifests/TRACK_A_SWAP_DISP_2990_SIMS.json",
+        "manifests/TRACK_A_REPLAY16_VIDEO_IDS.txt",
+        "manifests/TRACK_A_SMOKE8_VIDEO_IDS.txt",
+        "manifests/EREAL_DIRECTION_D_SMOKE30_MANIFEST.jsonl",
+        "manifests/EREAL_DIRECTION_D_REPLAY20_MANIFEST.jsonl",
+        "manifests/dev300_queries.txt",
+        "manifests/audits/DATA_MATCHING_AUDIT.json",
+        "manifests/audits/DONOR_DEPENDENCY_AND_POWER_AUDIT.json",
+        "manifests/DIRECTION_D_MANIFEST_SHA256SUMS.txt",
+    ):
+        assert (deliv_dir / req_rel).exists(), f"Missing in self-verifiable delivery bundle: {req_rel}"
