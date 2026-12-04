@@ -1,0 +1,775 @@
+"""Production server pipeline & CPU E2E mock runner for Direction D Extension Task E2 (REAL-DISP).
+
+Critical BN Server Concurrency & CLI Contracts:
+  1. Track A (`eval_evcap` via `uarcap_direction_d.track_a_adapter`) does NOT acquire
+     `/home/bn/videoufo_research/gpu.lock` internally -> we wrap Track A GPU subprocesses
+     with `flock /home/bn/videoufo_research/gpu.lock ...`.
+  2. Track B (`run_vidhalluc_mcq_*_clean.py`) DOES acquire `/home/bn/videoufo_research/gpu.lock`
+     internally -> NEVER wrap Track B subprocesses in an outer `flock gpu.lock` (avoids
+     nested `GPULockBusyError`!).
+  3. Exact 5-model Track B CLI parity:
+     - `videollama`: `videollama2` python + `run_vidhalluc_mcq_videollama_clean.py`
+     - `mistral`: `python_modern` + `run_vidhalluc_mcq_mistral_clean.py --num-frames 16 --max-model-len 32768`
+     - `qwen35_9b`: `python_modern` + `run_vidhalluc_mcq_qwen_clean.py --num-frames 16 --max-model-len 32768 --quantization ""`
+     - `qwen35_27b` & `qwen38`: `python_modern` + `run_vidhalluc_mcq_qwen_clean.py --num-frames 16 --max-model-len 32768`
+       (MUST OMIT `--quantization ""` so vLLM auto-detects FP8!)
+  4. Per-task failure isolation: failure in any single Track B model logs a FAILED receipt
+     and continues remaining models without aborting prior or remaining work.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+from uarcap_direction_d.historical_loader import verify_track_a_swap_visual_input_contract
+from uarcap_direction_d.io_utils import (
+    atomic_write_json,
+    atomic_write_jsonl,
+    read_json,
+    read_jsonl,
+    resolve_git_sha,
+    utcnow,
+)
+from uarcap_direction_d.protocol import TOKEN_PREFLIGHT_MAX_P95_DIFF, TRACK_B_MODEL_IDS
+from uarcap_direction_d.replay_equivalence_gate import verify_track_a_visual_trace_parity
+from uarcap_direction_d.tokenizer_audit import (
+    TRACK_A_EVCAP_PROMPT_TEMPLATE,
+    _dist_summary,
+    build_server_tokenizers_or_local_proxy,
+    render_track_b_prompt_for_model,
+)
+from uarcap_direction_d.track_a_adapter import build_track_a_subprocess_cmd
+from uarcap_direction_d.validator import validate_track_a_predictions
+
+from .protocol_ext import (
+    EXT_MODEL_CONTEXT_LIMITS,
+    EXT_MODEL_VISUAL_EMBED_TOKENS_EST,
+    EXT_TRACK_B_MODEL_IDS,
+)
+from .stats_extension import (
+    TRACK_B_ALL5_MODELS,
+    analyze_track_a_real_disp_extension,
+    analyze_track_b_real_disp_extension,
+)
+from .two_27b_pipeline import (
+    build_ext_track_b_command,
+    sha256_lf_file,
+    validate_ext_track_b_predictions,
+)
+
+REAL_DISP_TRACK_B_CONDITIONS: tuple[str, ...] = (
+    "REAL_DISP_NEU_TOP1",
+    "REAL_DISP_NEG_TOP1",
+    "REAL_DISP_NEU_TOP7",
+    "REAL_DISP_NEG_TOP7",
+)
+
+ALL5_MODEL_CONTEXT_LIMITS: dict[str, int] = {
+    "videollama": 2048,
+    "mistral": 32768,
+    "qwen35_9b": 32768,
+    "qwen35_27b": EXT_MODEL_CONTEXT_LIMITS["qwen35_27b"],
+    "qwen38": EXT_MODEL_CONTEXT_LIMITS["qwen38"],
+}
+
+ALL5_VISUAL_TOKENS_EST: dict[str, int] = {
+    "videollama": 64,
+    "mistral": 4096,
+    "qwen35_9b": 4096,
+    "qwen35_27b": EXT_MODEL_VISUAL_EMBED_TOKENS_EST["qwen35_27b"],
+    "qwen38": EXT_MODEL_VISUAL_EMBED_TOKENS_EST["qwen38"],
+}
+
+
+def verify_extension_manifest_checksums(ext_root: Path) -> dict[str, Any]:
+    """Verify LF-normalized SHA-256 checksums of all 6 frozen REAL-DISP manifests."""
+    sums_p = ext_root / "manifests" / "EXTENSION_MANIFEST_SHA256SUMS.txt"
+    if not sums_p.exists():
+        return {"passed": False, "n_checked": 0, "mismatches": ["MISSING_EXTENSION_MANIFEST_SHA256SUMS"]}
+    mismatches: list[str] = []
+    checked: dict[str, str] = {}
+    for line in sums_p.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        exp, name = line.split("  ", 1)
+        p = ext_root / "manifests" / name.strip()
+        if not p.exists():
+            mismatches.append(f"MISSING:{name.strip()}")
+            continue
+        obs = sha256_lf_file(p)
+        checked[name.strip()] = obs
+        if obs.lower() != exp.lower():
+            mismatches.append(f"MISMATCH:{name.strip()}")
+    return {
+        "passed": len(mismatches) == 0 and len(checked) >= 6,
+        "n_checked": len(checked),
+        "checked": checked,
+        "mismatches": mismatches,
+    }
+
+
+def build_ext_track_b_real_disp_command(
+    *,
+    model_key: str,
+    bn_paths: dict[str, Any],
+    manifest_path: Path | str,
+    out_dir: Path | str,
+    resolved_git_sha: str,
+    conditions: tuple[str, ...] | list[str] = REAL_DISP_TRACK_B_CONDITIONS,
+) -> list[str]:
+    """Build exact Track B subprocess argv for any of the 5 models without outer gpu.lock."""
+    return build_ext_track_b_command(
+        model_key=model_key,
+        bn_paths=bn_paths,
+        manifest_path=manifest_path,
+        conditions=list(conditions),
+        out_dir=out_dir,
+        resolved_git_sha=resolved_git_sha,
+    )
+
+
+def build_ext_track_a_real_disp_command(
+    *,
+    bn_paths: dict[str, Any],
+    ext_cap_path: Path | str,
+    ext_sims_path: Path | str,
+    task_out_dir: Path | str,
+    arm_name: str = "A7_REAL_DISP",
+    expected_video_ids_file: Path | str | None = None,
+    smoke_limit: int = 0,
+    record_visual_trace: bool = False,
+    source_git_sha: str | None = None,
+    wrap_flock_gpu_lock: bool = True,
+) -> list[str]:
+    """Build exact EVCap Track A subprocess argv (`visual_topn=1`, `text_topn=7`), optionally wrapped in `flock gpu.lock`."""
+    inner = build_track_a_subprocess_cmd(
+        python_videollama=bn_paths["python_videollama"],
+        evcap_work_dir=bn_paths["evcap_work_dir"],
+        eval_script=bn_paths["evcap_eval_script"],
+        canonical_checkpoint=bn_paths["evcap_checkpoint"],
+        task_out_dir=task_out_dir,
+        arm_name=arm_name,
+        text_topn=7,
+        visual_topn=1,
+        test_yaml=bn_paths["msrvtt_test_yaml"],
+        ext_path=str(ext_cap_path),
+        sim_scores_path=str(ext_sims_path),
+        video_feature_dir=bn_paths["video_feature_dir"],
+        prompt_path=bn_paths["evcap_prompt_path"],
+        llm_model=bn_paths["vicuna_dir"],
+        torch_home=bn_paths["torch_home"],
+        hf_cache=bn_paths["hf_cache"],
+        smoke_limit=int(smoke_limit or 0),
+        expected_video_ids_file=expected_video_ids_file,
+        record_visual_trace=bool(record_visual_trace),
+        source_git_sha=source_git_sha,
+    )
+    if wrap_flock_gpu_lock and bn_paths.get("shared_gpu_lock"):
+        return ["flock", str(bn_paths["shared_gpu_lock"])] + inner
+    return inner
+
+
+def audit_e2_track_a_tokenization(
+    ext_real_cap: dict[str, Any],
+    ext_rd_cap: dict[str, Any],
+    heldout_keys: list[str],
+    vicuna_tok_fn,
+    vicuna_tok_label: str,
+    is_real_tokenizer: bool,
+) -> dict[str, Any]:
+    """Verify Track A REAL-DISP exact Vicuna full-prompt token length diff and zero truncation."""
+    diffs: list[int] = []
+    eff_totals: list[int] = []
+    truncated = 0
+    for k in heldout_keys:
+        p_real = TRACK_A_EVCAP_PROMPT_TEMPLATE.format(captions="\n".join(ext_real_cap[k][0]))
+        p_rd = TRACK_A_EVCAP_PROMPT_TEMPLATE.format(captions="\n".join(ext_rd_cap[k][0]))
+        t_real = int(vicuna_tok_fn(p_real))
+        t_rd = int(vicuna_tok_fn(p_rd))
+        diffs.append(abs(t_rd - t_real))
+        eff = t_rd + 64
+        eff_totals.append(eff)
+        if eff >= 2048:
+            truncated += 1
+    d_sum = _dist_summary(diffs)
+    passed = (truncated == 0) and (d_sum.get("p95", 999) <= TOKEN_PREFLIGHT_MAX_P95_DIFF)
+    return {
+        "tokenizer_label": vicuna_tok_label,
+        "is_real_tokenizer": is_real_tokenizer,
+        "n_heldout_videos": len(heldout_keys),
+        "truncated_rows": truncated,
+        "abs_delta_tokens_vs_real": d_sum,
+        "effective_total_tokens_incl_64vis": _dist_summary(eff_totals),
+        "preflight_token_gate_pass": passed,
+    }
+
+
+def audit_e2_track_b_tokenization(
+    items: list[dict[str, Any]],
+    tokenizers: dict[str, tuple[Any, str, bool]],
+) -> dict[str, Any]:
+    """Audit all 5 Track B models on REAL_DISP vs R6 exact prompts, cue positions, and zero truncation."""
+    per_model: dict[str, Any] = {}
+    all_ok = True
+    for mkey, (tok_fn, tok_label, is_real) in tokenizers.items():
+        ctx_limit = ALL5_MODEL_CONTEXT_LIMITS.get(mkey, 32768)
+        vis_toks = ALL5_VISUAL_TOKENS_EST.get(mkey, 4096)
+        truncated = 0
+        cue_failures = 0
+        ev_toks: dict[str, list[int]] = {}
+        full_toks: dict[str, list[int]] = {}
+        for cond in (
+            "R6_NEU_TOP1",
+            "R6_NEG_TOP1",
+            "R6_NEU_TOP7",
+            "R6_NEG_TOP7",
+            "REAL_DISP_NEU_TOP1",
+            "REAL_DISP_NEG_TOP1",
+            "REAL_DISP_NEU_TOP7",
+            "REAL_DISP_NEG_TOP7",
+        ):
+            el, fl = [], []
+            for it in items:
+                prompt, ev, cue_sent, conts = render_track_b_prompt_for_model(it, cond, mkey)
+                ft = int(tok_fn(prompt))
+                mc = max((int(tok_fn(c)) for c in conts), default=0)
+                if ft + vis_toks + mc >= ctx_limit:
+                    truncated += 1
+                if prompt.find(cue_sent) < 0:
+                    cue_failures += 1
+                el.append(int(tok_fn(ev)))
+                fl.append(ft)
+            ev_toks[cond] = el
+            full_toks[cond] = fl
+
+        paired: dict[str, Any] = {}
+        model_ok = (truncated == 0 and cue_failures == 0)
+        for pol in ("NEU", "NEG"):
+            for slot in ("TOP1", "TOP7"):
+                rc = f"R6_{pol}_{slot}"
+                dc = f"REAL_DISP_{pol}_{slot}"
+                ed = _dist_summary([abs(a - b) for a, b in zip(ev_toks[rc], ev_toks[dc])])
+                fd = _dist_summary([abs(a - b) for a, b in zip(full_toks[rc], full_toks[dc])])
+                if ed.get("p95", 999) > TOKEN_PREFLIGHT_MAX_P95_DIFF or fd.get("p95", 999) > TOKEN_PREFLIGHT_MAX_P95_DIFF:
+                    model_ok = False
+                paired[f"{rc}_vs_{dc}"] = {"evidence_abs_delta_tokens": ed, "full_prompt_abs_delta_tokens": fd}
+        if not model_ok:
+            all_ok = False
+        per_model[mkey] = {
+            "tokenizer_label": tok_label,
+            "is_real_tokenizer": is_real,
+            "context_window_limit": ctx_limit,
+            "truncated_rows": truncated,
+            "cue_lookup_failures": cue_failures,
+            "paired_real_vs_real_disp_diffs": paired,
+            "model_gate_pass": model_ok,
+        }
+    return {"preflight_token_gate_pass": all_ok, "per_model": per_model}
+
+
+def run_e2_preflight(
+    *,
+    ext_root: Path,
+    config_path: Path,
+    runtime_root: Path,
+    d7_cap_override: Path | None = None,
+    d7_sims_override: Path | None = None,
+    dev300_path_override: Path | None = None,
+    allow_proxy_tokenizer: bool = False,
+) -> dict[str, Any]:
+    """Complete pre-inference gate for Task E2 (Track A + Track B)."""
+    cfg = read_json(config_path)
+    bn = cfg["bn_paths"]
+    gates_dir = runtime_root / "gates"
+    gates_dir.mkdir(parents=True, exist_ok=True)
+
+    usage = shutil.disk_usage(str(runtime_root if runtime_root.exists() else Path.cwd()))
+    free_gb = round(usage.free / (1024 ** 3), 2)
+    disk_ok = free_gb >= float(cfg["guards"]["min_free_disk_gb"])
+
+    man_sha = verify_extension_manifest_checksums(ext_root)
+
+    # Load real tokenizers (or local proxy only in unit tests)
+    model_dirs = {
+        "videollama": bn["vicuna_dir"],
+        "mistral": bn["model_paths"]["mistral"],
+        "qwen35_9b": bn["model_paths"]["qwen35_9b"],
+        "qwen35_27b": bn["model_paths"]["qwen35_27b"],
+        "qwen38": bn["model_paths"]["qwen38"],
+    }
+    toks = build_server_tokenizers_or_local_proxy(model_dirs, require_real=not allow_proxy_tokenizer)
+
+    # Track A slot-1 visual contract & Vicuna tokenizer gate
+    d7_cap_p = d7_cap_override or Path(bn["external_test_d7_cap"])
+    d7_sims_p = d7_sims_override or Path(bn["external_test_d7_sims"])
+    ext_real_cap = read_json(d7_cap_p)
+    ext_real_sims = read_json(d7_sims_p)
+    ext_rd_cap = read_json(ext_root / "manifests" / "TRACK_A_REAL_DISP_2990_CAP.json")
+    ext_rd_sims = read_json(ext_root / "manifests" / "TRACK_A_REAL_DISP_2990_SIMS.json")
+
+    ta_visual_contract = verify_track_a_swap_visual_input_contract(
+        ext_real_cap, ext_real_sims, ext_rd_cap, ext_rd_sims, arm_name="A7_REAL_DISP"
+    )
+    dev300_p = dev300_path_override or (
+        Path(bn["direction_d_readonly_root"]) / "manifests" / "dev300_queries.txt"
+    )
+    dev300 = {x.strip() for x in dev300_p.read_text(encoding="utf-8").splitlines() if x.strip()}
+    heldout_keys = [k for k in sorted(ext_real_cap.keys()) if Path(k).stem not in dev300]
+
+    ta_tok = audit_e2_track_a_tokenization(
+        ext_real_cap, ext_rd_cap, heldout_keys, toks["videollama"][0], toks["videollama"][1], toks["videollama"][2]
+    )
+
+    # Track B 5-model tokenizer gate
+    tb_items = read_jsonl(ext_root / "manifests" / "EREAL_REAL_DISP_600_MANIFEST.jsonl")
+    tb_tok = audit_e2_track_b_tokenization(tb_items, toks)
+
+    passed = (
+        disk_ok
+        and man_sha["passed"]
+        and ta_visual_contract["passed"]
+        and ta_tok["preflight_token_gate_pass"]
+        and tb_tok["preflight_token_gate_pass"]
+    )
+    receipt = {
+        "schema": "uarcap_direction_d_extension.e2_preflight_receipt.v1",
+        "generated_at_utc": utcnow(),
+        "git_sha": resolve_git_sha(ext_root),
+        "free_disk_gb": free_gb,
+        "disk_ok": disk_ok,
+        "manifest_checksums": man_sha,
+        "track_a_visual_input_contract": ta_visual_contract,
+        "track_a_tokenization": ta_tok,
+        "track_b_tokenization": tb_tok,
+        "overall_passed": passed,
+    }
+    atomic_write_json(gates_dir / "E2_PREFLIGHT_RECEIPT.json", receipt)
+    return receipt
+
+
+def _run_cmd(cmd: list[str], cwd: Path, log_path: Path, env_extra: dict[str, str] | None = None) -> None:
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    if env_extra:
+        env.update(env_extra)
+    with log_path.open("a", encoding="utf-8") as lf:
+        lf.write(f"\n[{utcnow()}] EXEC: {' '.join(cmd)}\n")
+        lf.flush()
+        proc = subprocess.run(cmd, cwd=str(cwd), stdout=lf, stderr=subprocess.STDOUT, text=True, env=env)
+    if proc.returncode != 0:
+        raise RuntimeError(f"Subprocess failed with exit code {proc.returncode}; see {log_path}")
+
+
+def run_e2_track_a_server(
+    *,
+    ext_root: Path,
+    config_path: Path,
+    runtime_root: Path,
+) -> dict[str, Any]:
+    """Run Track A REAL-DISP smoke-8 visual parity gate, then formal 2,990 inference & validation."""
+    cfg = read_json(config_path)
+    bn = cfg["bn_paths"]
+    man_dir = ext_root / "manifests"
+    gates_dir = runtime_root / "gates"
+    formal_dir = runtime_root / "formal" / "track_a_real_disp"
+    logs_dir = runtime_root / "logs"
+    gates_dir.mkdir(parents=True, exist_ok=True)
+    logs_dir.mkdir(parents=True, exist_ok=True)
+
+    env_evcap = {
+        "PYTHONPATH": f"{bn['direction_d_readonly_root']}/src:{bn['ext_deploy_root']}/src:{os.environ.get('PYTHONPATH', '')}",
+        "TORCH_HOME": bn["torch_home"],
+        "HF_HOME": bn["hf_cache"],
+        "TRANSFORMERS_OFFLINE": "1",
+        "HF_HUB_OFFLINE": "1",
+    }
+    smoke_ids_file = man_dir / "TRACK_A_REAL_DISP_SMOKE8_VIDEO_IDS.txt"
+
+    # 1. Smoke-8 Visual Tensor Parity Gate (T7V1_SMOKE8 vs A7_REAL_DISP_SMOKE8)
+    t7_smoke_dir = gates_dir / "track_a_t7v1_smoke8"
+    rd_smoke_dir = gates_dir / "track_a_real_disp_smoke8"
+    t7_trace = t7_smoke_dir / "visual_trace.jsonl"
+    rd_trace = rd_smoke_dir / "visual_trace.jsonl"
+
+    git_sha = resolve_git_sha(ext_root)
+    if not t7_trace.exists():
+        cmd_t7 = build_ext_track_a_real_disp_command(
+            bn_paths=bn,
+            ext_cap_path=bn["external_test_d7_cap"],
+            ext_sims_path=bn["external_test_d7_sims"],
+            task_out_dir=t7_smoke_dir,
+            arm_name="T7V1_SMOKE8",
+            expected_video_ids_file=smoke_ids_file,
+            smoke_limit=8,
+            record_visual_trace=True,
+            source_git_sha=git_sha,
+            wrap_flock_gpu_lock=True,
+        )
+        _run_cmd(cmd_t7, Path(bn["evcap_work_dir"]), logs_dir / "e2_track_a_smoke8.log", env_extra=env_evcap)
+
+    if not rd_trace.exists():
+        cmd_rd_s = build_ext_track_a_real_disp_command(
+            bn_paths=bn,
+            ext_cap_path=man_dir / "TRACK_A_REAL_DISP_2990_CAP.json",
+            ext_sims_path=man_dir / "TRACK_A_REAL_DISP_2990_SIMS.json",
+            task_out_dir=rd_smoke_dir,
+            arm_name="A7_REAL_DISP_SMOKE8",
+            expected_video_ids_file=smoke_ids_file,
+            smoke_limit=8,
+            record_visual_trace=True,
+            source_git_sha=git_sha,
+            wrap_flock_gpu_lock=True,
+        )
+        _run_cmd(cmd_rd_s, Path(bn["evcap_work_dir"]), logs_dir / "e2_track_a_smoke8.log", env_extra=env_evcap)
+
+    parity = verify_track_a_visual_trace_parity(
+        t7_trace, rd_trace, arm_name="A7_REAL_DISP_SMOKE8", expected_n=8
+    )
+    atomic_write_json(gates_dir / "E2_TRACK_A_VISUAL_PARITY_RECEIPT.json", parity)
+    if not parity["passed"]:
+        raise RuntimeError(f"E2_TRACK_A_VISUAL_PARITY_FAILED: {parity}")
+
+    # 2. Formal Track A A7_REAL_DISP (2,990 rows, visual_topn=1)
+    pred_name = f"{Path(bn['evcap_checkpoint']).stem}_generated_captions.json".replace("train_", "eval_", 1)
+    pred_file = formal_dir / "eval_out" / pred_name
+    val_receipt_path = formal_dir / "VALIDATION_RECEIPT.json"
+
+    if not (pred_file.exists() and val_receipt_path.exists() and read_json(val_receipt_path).get("passed")):
+        cmd_formal = build_ext_track_a_real_disp_command(
+            bn_paths=bn,
+            ext_cap_path=man_dir / "TRACK_A_REAL_DISP_2990_CAP.json",
+            ext_sims_path=man_dir / "TRACK_A_REAL_DISP_2990_SIMS.json",
+            task_out_dir=formal_dir,
+            arm_name="A7_REAL_DISP",
+            source_git_sha=git_sha,
+            wrap_flock_gpu_lock=True,
+        )
+        _run_cmd(cmd_formal, Path(bn["evcap_work_dir"]), logs_dir / "e2_track_a_real_disp.log", env_extra=env_evcap)
+
+    expected_keys = set(read_json(man_dir / "TRACK_A_REAL_DISP_2990_CAP.json").keys())
+    val_res = validate_track_a_predictions(
+        pred_file,
+        expected_keys=expected_keys,
+        require_real_backend=True,
+        receipt_path=formal_dir / "run_receipt.json",
+        expected_git_sha=git_sha,
+    )
+    atomic_write_json(val_receipt_path, val_res)
+    if not val_res["passed"]:
+        raise RuntimeError(f"E2_TRACK_A_VALIDATION_FAILED: {val_res}")
+    return {"status": "COMPLETED", "pred_file": str(pred_file), "visual_parity": parity, "validation": val_res}
+
+
+def run_e2_track_b_server(
+    *,
+    ext_root: Path,
+    config_path: Path,
+    runtime_root: Path,
+    models: tuple[str, ...] | list[str] = ("qwen35_9b", "mistral", "videollama", "qwen35_27b", "qwen38"),
+) -> dict[str, Any]:
+    """Run Track B REAL-DISP smoke-30 + formal 2,400 rows per model with strict failure isolation."""
+    cfg = read_json(config_path)
+    bn = cfg["bn_paths"]
+    man_dir = ext_root / "manifests"
+    smoke_manifest = man_dir / "EREAL_REAL_DISP_SMOKE30_MANIFEST.jsonl"
+    full_manifest = man_dir / "EREAL_REAL_DISP_600_MANIFEST.jsonl"
+    smoke_items = read_jsonl(smoke_manifest)
+    full_items = read_jsonl(full_manifest)
+    smoke_ids = {it["item_id"] for it in smoke_items}
+    smoke_gt = {it["item_id"]: it["correct_presented_letter"] for it in smoke_items}
+    full_ids = {it["item_id"] for it in full_items}
+    full_gt = {it["item_id"]: it["correct_presented_letter"] for it in full_items}
+
+    git_sha = resolve_git_sha(ext_root)
+    logs_dir = runtime_root / "logs"
+    logs_dir.mkdir(parents=True, exist_ok=True)
+    smoke_min_parse = float(cfg["guards"].get("smoke_min_parse_rate", 0.98))
+
+    results: dict[str, Any] = {}
+    for mkey in models:
+        m_smoke_dir = runtime_root / "gates" / f"track_b_real_disp_smoke30_{mkey}"
+        m_formal_dir = runtime_root / "formal" / f"track_b_real_disp_{mkey}"
+        val_p = m_formal_dir / "VALIDATION_RECEIPT.json"
+        if val_p.exists() and read_json(val_p).get("passed"):
+            results[mkey] = {"status": "COMPLETED_SKIPPED_EXISTING", "validation": read_json(val_p)}
+            continue
+        try:
+            # Step 1: Smoke-30 (120 rows)
+            smoke_pred = m_smoke_dir / "predictions.jsonl"
+            smoke_val_p = m_smoke_dir / "VALIDATION_RECEIPT.json"
+            if not (smoke_pred.exists() and smoke_val_p.exists() and read_json(smoke_val_p).get("passed")):
+                cmd_s = build_ext_track_b_real_disp_command(
+                    model_key=mkey,
+                    bn_paths=bn,
+                    manifest_path=smoke_manifest,
+                    out_dir=m_smoke_dir,
+                    resolved_git_sha=git_sha,
+                )
+                _run_cmd(cmd_s, ext_root, logs_dir / f"e2_track_b_smoke30_{mkey}.log")
+            smoke_val = validate_ext_track_b_predictions(
+                smoke_pred,
+                model_key=mkey,
+                expected_item_ids=smoke_ids,
+                expected_conditions=REAL_DISP_TRACK_B_CONDITIONS,
+                correct_letter_by_item=smoke_gt,
+                require_real_backend=True,
+                expected_git_sha=git_sha,
+                min_parse_rate=smoke_min_parse,
+            )
+            atomic_write_json(smoke_val_p, smoke_val)
+            if not smoke_val["passed"]:
+                raise RuntimeError(f"SMOKE30_FAILED:{mkey}:{smoke_val}")
+
+            # Step 2: Formal 600 x 4 = 2,400 rows
+            formal_pred = m_formal_dir / "predictions.jsonl"
+            cmd_f = build_ext_track_b_real_disp_command(
+                model_key=mkey,
+                bn_paths=bn,
+                manifest_path=full_manifest,
+                out_dir=m_formal_dir,
+                resolved_git_sha=git_sha,
+            )
+            _run_cmd(cmd_f, ext_root, logs_dir / f"e2_track_b_formal_{mkey}.log")
+            formal_val = validate_ext_track_b_predictions(
+                formal_pred,
+                model_key=mkey,
+                expected_item_ids=full_ids,
+                expected_conditions=REAL_DISP_TRACK_B_CONDITIONS,
+                correct_letter_by_item=full_gt,
+                require_real_backend=True,
+                expected_git_sha=git_sha,
+                min_parse_rate=smoke_min_parse,
+            )
+            atomic_write_json(val_p, formal_val)
+            if not formal_val["passed"]:
+                raise RuntimeError(f"FORMAL_VALIDATION_FAILED:{mkey}:{formal_val}")
+            results[mkey] = {"status": "COMPLETED", "smoke": smoke_val, "validation": formal_val}
+        except Exception as exc:
+            err_rec = {"status": "FAILED", "model": mkey, "error": str(exc), "failed_at_utc": utcnow()}
+            atomic_write_json(m_formal_dir / "FAILURE_RECEIPT.json", err_rec)
+            results[mkey] = err_rec
+    atomic_write_json(runtime_root / "E2_TRACK_B_EXECUTION_SUMMARY.json", {"generated_at_utc": utcnow(), "models": results})
+    return results
+
+
+def run_e2_unified_analysis(
+    *,
+    ext_root: Path,
+    config_path: Path,
+    e1_runtime_root: Path,
+    e2_runtime_root: Path,
+    orig_d_runtime_root: Path | None = None,
+    allow_mock_fallback: bool = False,
+) -> dict[str, Any]:
+    """Run Track A & Track B 4-condition extension analyses from completed formal predictions."""
+    cfg = read_json(config_path)
+    bn = cfg["bn_paths"]
+    man_dir = ext_root / "manifests"
+    d_man_dir = Path(bn["direction_d_readonly_root"]) / "manifests"
+    analysis_dir = e2_runtime_root / "analysis"
+    analysis_dir.mkdir(parents=True, exist_ok=True)
+
+    summary: dict[str, Any] = {"generated_at_utc": utcnow(), "track_a": None, "track_b": None}
+
+    # 1. Track A 4-condition extension analysis (if all 5 arm prediction files exist)
+    pred_name = f"{Path(bn['evcap_checkpoint']).stem}_generated_captions.json".replace("train_", "eval_", 1)
+    ta_paths = {
+        "A1_T1V1": Path(bn["frozen_A1_pred"]),
+        "A2_T7V1_REAL": Path(bn["frozen_T7V1_pred"]),
+        "A3_SWAP_COH": Path(bn["original_d_track_a_preds"]["A3_SWAP_COH"]),
+        "A4_SWAP_DISP": Path(bn["original_d_track_a_preds"]["A4_SWAP_DISP"]),
+        "A7_REAL_DISP": e2_runtime_root / "formal" / "track_a_real_disp" / "eval_out" / pred_name,
+    }
+    if all(p.exists() for p in ta_paths.values()):
+        dev300 = {x.strip() for x in (d_man_dir / "dev300_queries.txt").read_text(encoding="utf-8").splitlines() if x.strip()}
+        ta_meta = read_json(d_man_dir / "TRACK_A_EXCHANGE_META_2990.json")
+        rd_meta = read_json(man_dir / "TRACK_A_REAL_DISP_META_2990.json")
+        ext_rd_cap = read_json(man_dir / "TRACK_A_REAL_DISP_2990_CAP.json")
+        arm_recs = {arm: read_json(p) for arm, p in ta_paths.items()}
+        yt_map = {k: v.get("query_youtube_source_id", v["video_id"]) for k, v in rd_meta.items()}
+        ta_res = analyze_track_a_real_disp_extension(
+            arm_records=arm_recs,
+            dev300_ids=dev300,
+            track_a_meta=ta_meta,
+            real_disp_meta=rd_meta,
+            shown_caps_by_arm={"A7_REAL_DISP": {k: v[0] for k, v in ext_rd_cap.items()}},
+            youtube_source_map=yt_map,
+            allow_mock_fallback=allow_mock_fallback,
+        )
+        atomic_write_json(analysis_dir / "E2_TRACK_A_REAL_DISP_ANALYSIS.json", ta_res)
+        summary["track_a"] = {"status": "ANALYZED", "path": str(analysis_dir / "E2_TRACK_A_REAL_DISP_ANALYSIS.json")}
+    else:
+        summary["track_a"] = {
+            "status": "PENDING_INPUTS",
+            "missing": [k for k, p in ta_paths.items() if not p.exists()],
+        }
+
+    # 2. Track B 4-condition extension analysis across all models that have complete predictions
+    tb_items = read_jsonl(man_dir / "EREAL_REAL_DISP_600_MANIFEST.jsonl")
+    preds_by_model: dict[str, dict[tuple[str, str], dict[str, Any]]] = {}
+    missing_by_model: dict[str, list[str]] = {}
+    for mkey in TRACK_B_ALL5_MODELS:
+        hist_p = Path(bn["frozen_ereal_preds"][mkey])
+        if mkey in ("videollama", "mistral", "qwen35_9b"):
+            swap_p = Path(bn["original_d_track_b_preds"][mkey])
+        else:
+            swap_p = e1_runtime_root / "formal" / f"track_b_{mkey}" / "predictions.jsonl"
+        rd_p = e2_runtime_root / "formal" / f"track_b_real_disp_{mkey}" / "predictions.jsonl"
+
+        miss = [lbl for lbl, p in (("historical_ereal", hist_p), ("swap_coh_disp", swap_p), ("real_disp", rd_p)) if not p.exists()]
+        if miss:
+            missing_by_model[mkey] = miss
+            continue
+        pmap: dict[tuple[str, str], dict[str, Any]] = {}
+        for p in (hist_p, swap_p, rd_p):
+            for r in read_jsonl(p):
+                pmap[(str(r["item_id"]), str(r["condition"]))] = r
+        preds_by_model[mkey] = pmap
+
+    if preds_by_model:
+        tb_res = analyze_track_b_real_disp_extension(
+            manifest_items=tb_items,
+            predictions_by_model=preds_by_model,
+            models_to_evaluate=list(preds_by_model.keys()),
+            is_mock=allow_mock_fallback,
+        )
+        atomic_write_json(analysis_dir / "E2_TRACK_B_REAL_DISP_ANALYSIS.json", tb_res)
+        summary["track_b"] = {
+            "status": "ANALYZED",
+            "models_analyzed": list(preds_by_model.keys()),
+            "models_pending": missing_by_model,
+            "path": str(analysis_dir / "E2_TRACK_B_REAL_DISP_ANALYSIS.json"),
+        }
+    else:
+        summary["track_b"] = {"status": "PENDING_INPUTS", "models_pending": missing_by_model}
+
+    atomic_write_json(analysis_dir / "E2_UNIFIED_ANALYSIS_SUMMARY.json", summary)
+    return summary
+
+
+def run_full_cpu_mock_e2e(
+    *,
+    repo_root: Path,
+    ext_root: Path,
+    tmp_runtime: Path,
+) -> dict[str, Any]:
+    """Deterministic full CPU end-to-end mock verification of E1 + E2 Track A + E2 Track B + Analysis."""
+    import random
+
+    rng = random.Random(20261205)
+    t0 = time.time()
+    man_dir = ext_root / "manifests"
+    d_man_dir = repo_root / "research/uarcap_direction_d/manifests"
+    d7_cap = read_json(repo_root / "external/external_test_d7_cap.json")
+    rd_cap = read_json(man_dir / "TRACK_A_REAL_DISP_2990_CAP.json")
+    ta_meta = read_json(d_man_dir / "TRACK_A_EXCHANGE_META_2990.json")
+    rd_meta = read_json(man_dir / "TRACK_A_REAL_DISP_META_2990.json")
+    dev300 = {x.strip() for x in (d_man_dir / "dev300_queries.txt").read_text(encoding="utf-8").splitlines() if x.strip()}
+    tb_items = read_jsonl(man_dir / "EREAL_REAL_DISP_600_MANIFEST.jsonl")
+
+    # 1. Manifest checksum verification
+    man_sha = verify_extension_manifest_checksums(ext_root)
+    assert man_sha["passed"], f"Manifest checksums failed: {man_sha}"
+
+    # 2. Mock Track A 5-arm predictions (2,990 videos each) & analyze
+    keys_2990 = sorted(d7_cap.keys())
+    arm_recs: dict[str, list[dict[str, Any]]] = {}
+    for arm in ("A1_T1V1", "A2_T7V1_REAL", "A3_SWAP_COH", "A4_SWAP_DISP", "A7_REAL_DISP"):
+        recs = []
+        for idx, k in enumerate(keys_2990):
+            base_cap = d7_cap[k][0][0]
+            pred = base_cap if (idx % 3 != 0 or arm in ("A1_T1V1", "A7_REAL_DISP")) else "a person doing something"
+            recs.append({"image_name": k, "captions": [base_cap, d7_cap[k][0][1]], "prediction": pred})
+        arm_recs[arm] = recs
+
+    ta_mock_out = tmp_runtime / "mock_track_a_real_disp.json"
+    atomic_write_json(ta_mock_out, arm_recs["A7_REAL_DISP"])
+    ta_val = validate_track_a_predictions(ta_mock_out, expected_keys=set(keys_2990), require_real_backend=False)
+    assert ta_val["passed"], f"Mock TA validation failed: {ta_val}"
+
+    ta_analysis = analyze_track_a_real_disp_extension(
+        arm_records=arm_recs,
+        dev300_ids=dev300,
+        track_a_meta=ta_meta,
+        real_disp_meta=rd_meta,
+        shown_caps_by_arm={"A7_REAL_DISP": {k: v[0] for k, v in rd_cap.items()}},
+        youtube_source_map={k: v["query_youtube_source_id"] for k, v in rd_meta.items()},
+        allow_mock_fallback=True,
+        n_boot=200,
+    )
+
+    # 3. Mock Track B 5-model predictions (S1 + R6 + SWAP_COH + SWAP_DISP + REAL_DISP) & analyze
+    all_conds = (
+        "S1_NEU", "S1_NEG",
+        "R6_NEU_TOP1", "R6_NEG_TOP1", "R6_NEU_TOP7", "R6_NEG_TOP7",
+        "SWAP_COH_NEU_TOP1", "SWAP_COH_NEG_TOP1", "SWAP_COH_NEU_TOP7", "SWAP_COH_NEG_TOP7",
+        "SWAP_DISP_NEU_TOP1", "SWAP_DISP_NEG_TOP1", "SWAP_DISP_NEU_TOP7", "SWAP_DISP_NEG_TOP7",
+        "REAL_DISP_NEU_TOP1", "REAL_DISP_NEG_TOP1", "REAL_DISP_NEU_TOP7", "REAL_DISP_NEG_TOP7",
+    )
+    expected_tb_ids = {it["item_id"] for it in tb_items}
+    tb_gt_map = {it["item_id"]: it["correct_presented_letter"] for it in tb_items}
+    preds_by_model: dict[str, dict[tuple[str, str], dict[str, Any]]] = {}
+    tb_val_by_model: dict[str, Any] = {}
+    for mkey in TRACK_B_ALL5_MODELS:
+        pmap: dict[tuple[str, str], dict[str, Any]] = {}
+        rd_rows: list[dict[str, Any]] = []
+        for it in tb_items:
+            iid = it["item_id"]
+            gt = it["correct_presented_letter"]
+            wrong_letters = [l for l in ("A", "B", "C", "D") if l != gt]
+            for c in all_conds:
+                p_corr = 0.80 if "NEU" in c else (0.55 if c == "S1_NEG" else 0.62)
+                is_c = rng.random() < p_corr
+                pred_l = gt if is_c else wrong_letters[0]
+                row = {
+                    "item_id": iid,
+                    "condition": c,
+                    "model_id": TRACK_B_MODEL_IDS.get(mkey, EXT_TRACK_B_MODEL_IDS.get(mkey, mkey)),
+                    "parsed_letter": pred_l,
+                    "is_correct": bool(is_c),
+                    "ok": True,
+                    "error": None,
+                }
+                pmap[(iid, c)] = row
+                if c.startswith("REAL_DISP_"):
+                    rd_rows.append(row)
+        preds_by_model[mkey] = pmap
+        rd_out_p = tmp_runtime / f"mock_real_disp_{mkey}.jsonl"
+        atomic_write_jsonl(rd_out_p, rd_rows)
+        val_m = validate_ext_track_b_predictions(
+            rd_out_p,
+            model_key=mkey,
+            expected_item_ids=expected_tb_ids,
+            expected_conditions=REAL_DISP_TRACK_B_CONDITIONS,
+            correct_letter_by_item=tb_gt_map,
+            require_real_backend=False,
+            min_parse_rate=0.98,
+        )
+        assert val_m["passed"], f"Mock TB validation failed for {mkey}: {val_m}"
+        tb_val_by_model[mkey] = {"n_rows": val_m["n_rows"], "passed": val_m["passed"]}
+
+    tb_analysis = analyze_track_b_real_disp_extension(
+        manifest_items=tb_items,
+        predictions_by_model=preds_by_model,
+        models_to_evaluate=TRACK_B_ALL5_MODELS,
+        is_mock=True,
+        n_boot=200,
+    )
+
+    return {
+        "status": "PASS",
+        "elapsed_sec": round(time.time() - t0, 2),
+        "manifest_checksums_passed": man_sha["passed"],
+        "track_a_mock_validation": {"n_rows": ta_val["n_rows"], "passed": ta_val["passed"]},
+        "track_a_mock_n_heldout": ta_analysis["n_videos_heldout_test2690"],
+        "track_a_mock_holm2_keys": sorted(ta_analysis["extension_holm2_family"].keys()),
+        "track_b_mock_validations": tb_val_by_model,
+        "track_b_mock_models_analyzed": tb_analysis["models_evaluated"],
+        "track_b_mock_holm_families": sorted(tb_analysis["holm_families"].keys()),
+    }

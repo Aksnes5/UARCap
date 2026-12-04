@@ -1,0 +1,14 @@
+[Unit]
+Description=UARCap Direction D Full Extension Runner (Priority 1 E1 Two-27B -> Priority 2 E2 Track A -> Priority 3 E2 Track B)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/bn/uarcap_direction_d_ext_deploy
+ExecStart=/usr/bin/env bash /home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d_extension/scripts/run_full_extension_queue.sh
+Restart=no
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

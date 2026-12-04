@@ -8,6 +8,13 @@ from pathlib import Path
 from uarcap_direction_d.io_utils import read_json
 
 from .ext_watchdog import run_ext_watchdog_patrol
+from .real_disp_pipeline import (
+    run_e2_preflight,
+    run_e2_track_a_server,
+    run_e2_track_b_server,
+    run_e2_unified_analysis,
+    run_full_cpu_mock_e2e,
+)
 from .two_27b_pipeline import (
     run_e1_analyze_and_package,
     run_e1_formal_queue,
@@ -55,6 +62,34 @@ def main() -> None:
     sp_wd.add_argument("--state-filename", default="QUEUE_STATE_E1_FORMAL.json")
     sp_wd.add_argument("--runner-service", default="uarcap-direction-d-e1-runner.service")
     sp_wd.add_argument("--dry-run", action="store_true")
+
+    sp_e2pre = sub.add_parser("e2-preflight")
+    sp_e2pre.add_argument("--ext-root", type=Path, required=True)
+    sp_e2pre.add_argument("--config", type=Path, required=True)
+    sp_e2pre.add_argument("--runtime-root", type=Path, required=True)
+    sp_e2pre.add_argument("--allow-proxy-tokenizer", action="store_true")
+
+    sp_e2ta = sub.add_parser("e2-run-track-a")
+    sp_e2ta.add_argument("--ext-root", type=Path, required=True)
+    sp_e2ta.add_argument("--config", type=Path, required=True)
+    sp_e2ta.add_argument("--runtime-root", type=Path, required=True)
+
+    sp_e2tb = sub.add_parser("e2-run-track-b")
+    sp_e2tb.add_argument("--ext-root", type=Path, required=True)
+    sp_e2tb.add_argument("--config", type=Path, required=True)
+    sp_e2tb.add_argument("--runtime-root", type=Path, required=True)
+    sp_e2tb.add_argument("--models", default="qwen35_9b,mistral,videollama,qwen35_27b,qwen38")
+
+    sp_e2an = sub.add_parser("e2-analyze")
+    sp_e2an.add_argument("--ext-root", type=Path, required=True)
+    sp_e2an.add_argument("--config", type=Path, required=True)
+    sp_e2an.add_argument("--e1-runtime-root", type=Path, required=True)
+    sp_e2an.add_argument("--e2-runtime-root", type=Path, required=True)
+
+    sp_mock = sub.add_parser("full-mock-e2e")
+    sp_mock.add_argument("--repo-root", type=Path, required=True)
+    sp_mock.add_argument("--ext-root", type=Path, required=True)
+    sp_mock.add_argument("--tmp-runtime", type=Path, required=True)
 
     args = p.parse_args()
     if args.cmd == "wait-for-original-d":
@@ -116,6 +151,47 @@ def main() -> None:
             state_filename=args.state_filename,
             runner_service=args.runner_service,
             dry_run=args.dry_run,
+        )
+        print(json.dumps(res, indent=2))
+    elif args.cmd == "e2-preflight":
+        res = run_e2_preflight(
+            ext_root=args.ext_root,
+            config_path=args.config,
+            runtime_root=args.runtime_root,
+            allow_proxy_tokenizer=args.allow_proxy_tokenizer,
+        )
+        print(json.dumps({"overall_passed": res["overall_passed"], "free_disk_gb": res["free_disk_gb"]}, indent=2))
+        if not res["overall_passed"]:
+            raise SystemExit(2)
+    elif args.cmd == "e2-run-track-a":
+        res = run_e2_track_a_server(
+            ext_root=args.ext_root,
+            config_path=args.config,
+            runtime_root=args.runtime_root,
+        )
+        print(json.dumps(res, indent=2))
+    elif args.cmd == "e2-run-track-b":
+        models = [m.strip() for m in args.models.split(",") if m.strip()]
+        res = run_e2_track_b_server(
+            ext_root=args.ext_root,
+            config_path=args.config,
+            runtime_root=args.runtime_root,
+            models=models,
+        )
+        print(json.dumps(res, indent=2))
+    elif args.cmd == "e2-analyze":
+        res = run_e2_unified_analysis(
+            ext_root=args.ext_root,
+            config_path=args.config,
+            e1_runtime_root=args.e1_runtime_root,
+            e2_runtime_root=args.e2_runtime_root,
+        )
+        print(json.dumps(res, indent=2))
+    elif args.cmd == "full-mock-e2e":
+        res = run_full_cpu_mock_e2e(
+            repo_root=args.repo_root,
+            ext_root=args.ext_root,
+            tmp_runtime=args.tmp_runtime,
         )
         print(json.dumps(res, indent=2))
 

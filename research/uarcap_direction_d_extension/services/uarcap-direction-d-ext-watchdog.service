@@ -1,0 +1,8 @@
+[Unit]
+Description=UARCap Direction D Full Extension Watchdog Patrol (30-min cadence)
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/bn/uarcap_direction_d_ext_deploy
+Environment=PYTHONPATH=/home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d/src:/home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d_extension/src
+ExecStart=/home/bn/frozen200_venv_20261108/bin/python -m uarcap_direction_d_extension.cli e1-watchdog --runtime-root /home/bn/uarcap_direction_d_ext_runtime/e1_two_27b --state-filename QUEUE_STATE_E1_FORMAL.json --runner-service uarcap-direction-d-ext-runner.service

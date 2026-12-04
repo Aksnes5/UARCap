@@ -1,0 +1,10 @@
+[Unit]
+Description=UARCap Direction D Full Extension Watchdog Timer (every 30 min)
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=30min
+Unit=uarcap-direction-d-ext-watchdog.service
+
+[Install]
+WantedBy=timers.target
