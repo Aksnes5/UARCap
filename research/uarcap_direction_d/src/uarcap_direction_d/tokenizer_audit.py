@@ -222,11 +222,12 @@ def audit_track_b_tokenization(
                         if dval > TOKEN_STRICT_TOLERANCE:
                             strict_pass_flags[items[idx_i]["item_id"]] = False
                     ev_sum = _dist_summary(ev_d)
-                    if ev_sum.get("p95", 0) > TOKEN_PREFLIGHT_MAX_P95_DIFF:
+                    full_sum = _dist_summary(full_d)
+                    if ev_sum.get("p95", 0) > TOKEN_PREFLIGHT_MAX_P95_DIFF or full_sum.get("p95", 0) > TOKEN_PREFLIGHT_MAX_P95_DIFF:
                         preflight_ok = False
                     paired_diffs[f"{rc}_vs_{sc}"] = {
                         "evidence_abs_delta_tokens": ev_sum,
-                        "full_prompt_text_abs_delta_tokens": _dist_summary(full_d),
+                        "full_prompt_text_abs_delta_tokens": full_sum,
                         "cue_to_answer_dist_abs_delta_tokens": _dist_summary(dist_d),
                     }
 
@@ -319,10 +320,14 @@ def audit_track_a_tokenization(
     ]
     s_coh = _dist_summary(d_coh_tail)
     s_disp = _dist_summary(d_disp_tail)
+    s_coh_full = _dist_summary(d_coh_full)
+    s_disp_full = _dist_summary(d_disp_full)
     gate_pass = (
         truncated_rows == 0
         and s_coh.get("p95", 0) <= TOKEN_PREFLIGHT_MAX_P95_DIFF
         and s_disp.get("p95", 0) <= TOKEN_PREFLIGHT_MAX_P95_DIFF
+        and s_coh_full.get("p95", 0) <= TOKEN_PREFLIGHT_MAX_P95_DIFF
+        and s_disp_full.get("p95", 0) <= TOKEN_PREFLIGHT_MAX_P95_DIFF
     )
     return {
         "preflight_token_gate_pass": gate_pass,
@@ -340,11 +345,11 @@ def audit_track_a_tokenization(
         "per_arm_tail6_tokens": {a: _dist_summary(v) for a, v in tail_by_arm.items() if a != "A1"},
         "paired_A7_REAL_vs_A7_SWAP_COH": {
             "tail6_abs_delta_tokens": s_coh,
-            "full_prompt_text_abs_delta_tokens": _dist_summary(d_coh_full),
+            "full_prompt_text_abs_delta_tokens": s_coh_full,
         },
         "paired_A7_REAL_vs_A7_SWAP_DISP": {
             "tail6_abs_delta_tokens": s_disp,
-            "full_prompt_text_abs_delta_tokens": _dist_summary(d_disp_full),
+            "full_prompt_text_abs_delta_tokens": s_disp_full,
         },
     }
 

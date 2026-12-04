@@ -1,28 +1,28 @@
 {
   "schema": "uarcap_direction_d.donor_dependency_and_power_audit.v2",
-  "generated_utc": "2026-12-04T05:40:17.912483+00:00",
+  "generated_utc": "2026-12-04T07:22:56.548828+00:00",
   "track_a": {
     "n_videos_test2690": 2690,
-    "n_exchange_blocks": 134,
-    "youtube_source_map_verified": false,
+    "n_exchange_blocks": 128,
+    "youtube_source_map_verified": true,
     "cross_block_design_edges": 0,
     "block_isolation_verified": true,
     "dependency_graphs": {
       "query_youtube_source_only": {
         "n_nodes": 2690,
-        "n_edges": 0,
-        "n_connected_components": 2690,
-        "max_component_size": 1,
-        "max_component_share_pct": 0.04,
+        "n_edges": 686,
+        "n_connected_components": 2004,
+        "max_component_size": 6,
+        "max_component_share_pct": 0.22,
         "top5_component_sizes": [
-          1,
-          1,
-          1,
-          1,
-          1
+          6,
+          5,
+          4,
+          4,
+          4
         ],
-        "effective_n_if_icc_0_10": 2690.0,
-        "effective_n_if_icc_0_20": 2690.0,
+        "effective_n_if_icc_0_10": 2537.0,
+        "effective_n_if_icc_0_20": 2400.5,
         "giant_component_flag": false
       },
       "slot1_retrieved_source_only": {
@@ -62,35 +62,35 @@
       "swap_disp_6slot_donor_only": {
         "n_nodes": 2690,
         "n_edges": 16140,
-        "n_connected_components": 134,
-        "max_component_size": 30,
-        "max_component_share_pct": 1.12,
+        "n_connected_components": 128,
+        "max_component_size": 24,
+        "max_component_share_pct": 0.89,
         "top5_component_sizes": [
-          30,
-          20,
-          20,
-          20,
-          20
+          24,
+          24,
+          24,
+          24,
+          24
         ],
-        "effective_n_if_icc_0_10": 924.0,
-        "effective_n_if_icc_0_20": 557.8,
+        "effective_n_if_icc_0_10": 894.1,
+        "effective_n_if_icc_0_20": 536.1,
         "giant_component_flag": false
       },
       "joint_design_Q_COH_DISP": {
         "n_nodes": 2690,
-        "n_edges": 18830,
-        "n_connected_components": 134,
-        "max_component_size": 30,
-        "max_component_share_pct": 1.12,
+        "n_edges": 19516,
+        "n_connected_components": 128,
+        "max_component_size": 24,
+        "max_component_share_pct": 0.89,
         "top5_component_sizes": [
-          30,
-          20,
-          20,
-          20,
-          20
+          24,
+          24,
+          24,
+          24,
+          24
         ],
-        "effective_n_if_icc_0_10": 924.0,
-        "effective_n_if_icc_0_20": 557.8,
+        "effective_n_if_icc_0_10": 894.1,
+        "effective_n_if_icc_0_20": 536.1,
         "giant_component_flag": false
       }
     },
@@ -200,48 +200,50 @@
         "n_nodes": 600,
         "n_edges": 3600,
         "n_connected_components": 29,
-        "max_component_size": 32,
-        "max_component_share_pct": 5.33,
+        "max_component_size": 28,
+        "max_component_share_pct": 4.67,
         "top5_component_sizes": [
-          32,
+          28,
           24,
-          22,
-          22,
+          24,
+          24,
           20
         ],
-        "effective_n_if_icc_0_10": 200.4,
-        "effective_n_if_icc_0_20": 120.3,
+        "effective_n_if_icc_0_10": 201.0,
+        "effective_n_if_icc_0_20": 120.7,
         "giant_component_flag": false
       },
       "joint_design_Q_NEG_COH_DISP": {
         "n_nodes": 600,
         "n_edges": 4292,
         "n_connected_components": 29,
-        "max_component_size": 32,
-        "max_component_share_pct": 5.33,
+        "max_component_size": 28,
+        "max_component_share_pct": 4.67,
         "top5_component_sizes": [
-          32,
+          28,
           24,
-          22,
-          22,
+          24,
+          24,
           20
         ],
-        "effective_n_if_icc_0_10": 200.4,
-        "effective_n_if_icc_0_20": 120.3,
+        "effective_n_if_icc_0_10": 201.0,
+        "effective_n_if_icc_0_20": 120.7,
         "giant_component_flag": false
       },
       "joint_design_plus_top1_real_clip": {
         "n_nodes": 600,
         "n_edges": 4385,
-        "n_connected_components": 2,
-        "max_component_size": 580,
-        "max_component_share_pct": 96.67,
+        "n_connected_components": 4,
+        "max_component_size": 540,
+        "max_component_share_pct": 90.0,
         "top5_component_sizes": [
-          580,
+          540,
+          20,
+          20,
           20
         ],
-        "effective_n_if_icc_0_10": 10.5,
-        "effective_n_if_icc_0_20": 5.3,
+        "effective_n_if_icc_0_10": 12.1,
+        "effective_n_if_icc_0_20": 6.1,
         "giant_component_flag": true
       }
     },

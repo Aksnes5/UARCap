@@ -224,10 +224,10 @@ def analyze_track_a(
     else:
         strict_idx = [
             i for i, k in enumerate(common_keys)
-            if track_a_meta[k].get("local_proxy_coh_abs_delta_toks", 0) <= TOKEN_STRICT_TOLERANCE
-            and track_a_meta[k].get("local_proxy_disp_abs_delta_toks", 0) <= TOKEN_STRICT_TOLERANCE
+            if track_a_meta[k].get("coh_abs_delta_toks", track_a_meta[k].get("local_proxy_coh_abs_delta_toks", 0)) <= TOKEN_STRICT_TOLERANCE
+            and track_a_meta[k].get("disp_abs_delta_toks", track_a_meta[k].get("local_proxy_disp_abs_delta_toks", 0)) <= TOKEN_STRICT_TOLERANCE
         ]
-        strict_source = "local_proxy_fallback"
+        strict_source = "manifest_meta_fallback"
 
     strict_sens = {
         "strict_id_source": strict_source,

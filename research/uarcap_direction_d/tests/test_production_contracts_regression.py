@@ -1,4 +1,4 @@
-"""16 Production-Contract Regression Tests verified against frozen Package 2 code & real JSONL fixtures."""
+"""19 Production-Contract Regression Tests verified against frozen Package 2 code, real tokenizers & real JSONL fixtures."""
 from __future__ import annotations
 
 import argparse
@@ -13,7 +13,11 @@ import numpy as np
 PKG_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PKG_ROOT / "src"))
 
-from uarcap_direction_d.historical_loader import verify_file_sha256
+from uarcap_direction_d.historical_loader import (
+    verify_file_sha256,
+    verify_track_a_swap_visual_input_contract,
+    verify_track_a_t1v1_t7v1_nesting,
+)
 from uarcap_direction_d.io_utils import atomic_write_json, atomic_write_jsonl, read_json, read_jsonl
 from uarcap_direction_d.protocol import TRACK_B_HISTORICAL_CONDITIONS, TRACK_B_MODEL_IDS, TRACK_B_MODELS
 from uarcap_direction_d.replay_equivalence_gate import (
@@ -622,3 +626,95 @@ def test_16_honest_d7_sims_sha256_and_complete_delivery_manifest_bundle(tmp_path
         "manifests/DIRECTION_D_MANIFEST_SHA256SUMS.txt",
     ):
         assert (deliv_dir / req_rel).exists(), f"Missing in self-verifiable delivery bundle: {req_rel}"
+
+
+# 17. Real frozen EVCap CAP/SIMS contract (unused cap[1] != sims[1]) & swap visual input invariance!
+def test_17_real_historical_cap_sims_contract_and_swap_visual_invariance() -> None:
+    # Construct synthetic 2990-row pair matching real historical contract where unused cap[k][1] != d7_sims[k][1]
+    dev_ids = {f"video{i:04d}" for i in range(300)}
+    ext_cap = {}
+    ext_sims = {}
+    swap_cap = {}
+    swap_sims_good = {}
+    swap_sims_bad_unused = {}
+    for i in range(2990):
+        k = f"datasets/MSRVTT-v2/videos/video{i:04d}.mp4"
+        caps = [f"cap {i} slot {s}" for s in range(7)]
+        unused_cap_sims = [0.425751] + [0.30] * 6
+        true_d7_sims = [0.271973] + [0.20] * 6
+        clips = [[f"clip_{i}_{s}.mp4"] for s in range(7)]
+        ext_cap[k] = [caps, unused_cap_sims, clips]
+        ext_sims[k] = [caps, true_d7_sims]
+        tail_caps = [f"donor {i} slot {s}" for s in range(1, 7)]
+        swap_cap[k] = [[caps[0]] + tail_caps, [unused_cap_sims[0]] + [0.0] * 6, [clips[0]] + [[] for _ in range(6)]]
+        swap_sims_good[k] = [[caps[0]] + tail_caps, [true_d7_sims[0]] + [0.0] * 6]
+        swap_sims_bad_unused[k] = [[caps[0]] + tail_caps, [unused_cap_sims[0]] + [0.0] * 6]
+
+    # True EVCap contract PASSES even when unused cap[k][1] differs from d7_sims[k][1]
+    res_ok = verify_track_a_t1v1_t7v1_nesting(ext_cap, ext_sims, dev_ids)
+    assert res_ok["strict_nesting_verified"] is True
+    assert res_ok["unused_cap_embedded_sims_diagnostic"]["read_by_frozen_evcap_model"] is False
+    assert res_ok["unused_cap_embedded_sims_diagnostic"]["n_rows_differing_from_d7_sims_gt_1e6"] == 2990
+
+    # Must FAIL if caption lists misalign between cap and sims
+    bad_sims = dict(ext_sims)
+    k0 = next(iter(ext_sims))
+    bad_sims[k0] = [["BROKEN CAPTION"] + ext_sims[k0][0][1:], ext_sims[k0][1]]
+    assert verify_track_a_t1v1_t7v1_nesting(ext_cap, bad_sims, dev_ids)["strict_nesting_verified"] is False
+
+    # Swap visual input contract PASSES when using true d7_sims lookup, FAILS if using unused cap[k][1]!
+    assert verify_track_a_swap_visual_input_contract(ext_cap, ext_sims, swap_cap, swap_sims_good, arm_name="COH")["passed"] is True
+    bad_vis = verify_track_a_swap_visual_input_contract(ext_cap, ext_sims, swap_cap, swap_sims_bad_unused, arm_name="COH")
+    assert bad_vis["passed"] is False and bad_vis["sims_score_mismatch"] == 2990
+
+    # Verify frozen Track A SWAP SIMS slot-1 scores are NOT blindly equal to unused CAP[k][1]
+    man = PKG_ROOT / "manifests"
+    f_cap_coh = read_json(man / "TRACK_A_SWAP_COH_2990_CAP.json")
+    f_sims_coh = read_json(man / "TRACK_A_SWAP_COH_2990_SIMS.json")
+    f_sims_disp = read_json(man / "TRACK_A_SWAP_DISP_2990_SIMS.json")
+    n_diff_from_unused = sum(1 for k in f_cap_coh if abs(float(f_cap_coh[k][1][0]) - float(f_sims_coh[k][1][0])) > 1e-6)
+    assert n_diff_from_unused == 2990, f"Expected all 2990 rows to use d7_sims lookup instead of unused cap[1]; got {n_diff_from_unused}"
+    assert all(abs(float(f_sims_coh[k][1][0]) - float(f_sims_disp[k][1][0])) <= 1e-12 for k in f_cap_coh)
+
+
+# 18. Frozen manifests pass ALL real-tokenizer p95 <= 10 gates (Track A + all 3 Track B models)!
+def test_18_frozen_manifests_real_tokenizer_audit_and_p95_gates_passed() -> None:
+    dma = read_json(PKG_ROOT / "manifests" / "audits" / "DATA_MATCHING_AUDIT.json")
+    assert dma["track_a_nesting_audit"]["strict_nesting_verified"] is True
+    assert dma["track_a_swap_visual_input_contracts"]["A7_SWAP_COH"]["passed"] is True
+    assert dma["track_a_swap_visual_input_contracts"]["A7_SWAP_DISP"]["passed"] is True
+    assert dma["track_a_exchange_audit"]["youtube_source_map_applied_locally"] is True
+    assert dma["track_a_exchange_audit"]["real_vicuna_tokenizer_verified_locally"] is True
+
+    ta_tok = dma["track_a_tokenization_audit"]
+    assert ta_tok["is_real_model_tokenizer"] is True
+    assert ta_tok["preflight_token_gate_pass"] is True
+    assert ta_tok["truncated_rows"] == 0
+    for pk in ("paired_A7_REAL_vs_A7_SWAP_COH", "paired_A7_REAL_vs_A7_SWAP_DISP"):
+        assert ta_tok[pk]["tail6_abs_delta_tokens"]["p95"] <= 10
+        assert ta_tok[pk]["full_prompt_text_abs_delta_tokens"]["p95"] <= 10
+
+    assert dma["track_b_exchange_audit"]["real_model_tokenizers_verified_locally"] is True
+    tb_tok = dma["track_b_tokenization_audit"]
+    assert tb_tok["all_real_tokenizers_verified"] is True
+    assert tb_tok["preflight_token_gate_pass"] is True
+    for m in TRACK_B_MODELS:
+        pm = tb_tok["per_model"][m]
+        assert pm["is_real_model_tokenizer"] is True
+        assert pm["truncation_zero_verified"] is True
+        assert pm["cue_lookup_zero_failures_verified"] is True
+        for pair_k, pv in pm["paired_real_vs_swap_diffs"].items():
+            assert pv["evidence_abs_delta_tokens"]["p95"] <= 10, f"{m} {pair_k} ev p95 > 10"
+            assert pv["full_prompt_text_abs_delta_tokens"]["p95"] <= 10, f"{m} {pair_k} full p95 > 10"
+
+
+# 19. Frozen Track A real YouTube isolation & Track A/B dependency + power planning audits!
+def test_19_frozen_track_a_youtube_isolation_and_dependency_audit() -> None:
+    dep = read_json(PKG_ROOT / "manifests" / "audits" / "DONOR_DEPENDENCY_AND_POWER_AUDIT.json")
+    assert dep["track_a"]["youtube_source_map_verified"] is True
+    assert dep["track_a"]["block_isolation_verified"] is True
+    assert dep["track_a"]["cross_block_design_edges"] == 0
+    assert dep["track_a"]["power_planning_benchmark"].get("planning_se_block_cider") is not None
+    assert dep["track_b"]["block_isolation_verified"] is True
+    assert dep["track_b"]["cross_block_design_edges"] == 0
+    assert set(dep["track_b"]["power_planning_benchmark"].keys()) == set(TRACK_B_MODELS)

@@ -31,6 +31,7 @@ from .historical_loader import (
     load_historical_ereal_predictions,
     load_msrvtt_youtube_cluster_map,
     verify_file_sha256,
+    verify_track_a_swap_visual_input_contract,
     verify_track_a_t1v1_t7v1_nesting,
 )
 from .io_utils import (
@@ -220,7 +221,15 @@ def run_server_preflight(
     # 2. Verify frozen manifest SHA-256SUMS before any rebuild check
     man_sha_check = _verify_manifest_checksums(package_root)
 
-    # 3. Check Track A slot-1 cap/sim alignment + YouTube source isolation (direct collisions + cross-block shared YT edges)
+    # 3. Load real 3-model tokenizers BEFORE any optional Track A rebuild
+    model_dirs = {
+        "videollama": bn["vicuna_dir"],
+        "mistral": bn["model_paths"]["mistral"],
+        "qwen35_9b": bn["model_paths"]["qwen35_9b"],
+    }
+    toks = build_server_tokenizers_or_local_proxy(model_dirs, require_real=not allow_proxy_tokenizer)
+
+    # 4. Check Track A true EVCap CAP/SIMS input contract + YouTube source isolation
     ext_real = read_json(bn["external_test_d7_cap"])
     ext_sims = read_json(bn["external_test_d7_sims"])
     dev300 = {x.strip() for x in (man_dir / "dev300_queries.txt").read_text(encoding="utf-8").splitlines() if x.strip()}
@@ -232,9 +241,16 @@ def run_server_preflight(
 
     rebuild_receipt = None
     if (not yt_audit_before["strict_youtube_isolation_passed"]) and rebuild_track_a_on_yt_collision:
-        # Deterministic pre-inference Track A ONLY rebuild (fixed seed=20261204; NEVER alters Track B or protocol!)
+        # Deterministic pre-inference Track A ONLY rebuild (fixed seed=20261204; real Vicuna tokenizer + real d7_sims!)
         cap_coh_new, sims_coh_new, cap_disp_new, sims_disp_new, ta_meta_new, ta_audit_new = build_track_a_direction_d_manifests(
-            ext_real, dev300, youtube_source_map=yt_map, seed=EXCHANGE_SEED
+            ext_real,
+            dev300,
+            ext_test_sims=ext_sims,
+            youtube_source_map=yt_map,
+            vicuna_tok_fn=toks["videollama"][0],
+            vicuna_tok_label=toks["videollama"][1],
+            is_real_tokenizer=toks["videollama"][2],
+            seed=EXCHANGE_SEED,
         )
         yt_audit_after = _check_track_a_youtube_isolation(ta_meta_new, heldout_keys, yt_map)
         dep_after = audit_track_a_dependency_and_power(ta_meta_new, ext_real, yt_map, None)
@@ -283,18 +299,21 @@ def run_server_preflight(
     else:
         yt_audit_final = yt_audit_before
 
-    # 4. Real 3-model tokenizer & exact prompt preflight check (P0 #4!)
-    model_dirs = {
-        "videollama": bn["vicuna_dir"],
-        "mistral": bn["model_paths"]["mistral"],
-        "qwen35_9b": bn["model_paths"]["qwen35_9b"],
+    # 5. Verify Track A swapped CAP/SIMS visual input invariance against historical d7_cap & d7_sims
+    cap_coh = read_json(man_dir / "TRACK_A_SWAP_COH_2990_CAP.json")
+    sims_coh = read_json(man_dir / "TRACK_A_SWAP_COH_2990_SIMS.json")
+    cap_disp = read_json(man_dir / "TRACK_A_SWAP_DISP_2990_CAP.json")
+    sims_disp = read_json(man_dir / "TRACK_A_SWAP_DISP_2990_SIMS.json")
+    swap_visual_contracts = {
+        "A7_SWAP_COH": verify_track_a_swap_visual_input_contract(ext_real, ext_sims, cap_coh, sims_coh, arm_name="A7_SWAP_COH"),
+        "A7_SWAP_DISP": verify_track_a_swap_visual_input_contract(ext_real, ext_sims, cap_disp, sims_disp, arm_name="A7_SWAP_DISP"),
     }
-    toks = build_server_tokenizers_or_local_proxy(model_dirs, require_real=not allow_proxy_tokenizer)
+    swap_visual_contracts_ok = all(v["passed"] for v in swap_visual_contracts.values())
+
+    # 6. Real 3-model tokenizer & exact prompt preflight check
     tb_items = read_jsonl(man_dir / "EREAL_DIRECTION_D_600_MANIFEST.jsonl")
     tb_tok = audit_track_b_tokenization(tb_items, toks)
 
-    cap_coh = read_json(man_dir / "TRACK_A_SWAP_COH_2990_CAP.json")
-    cap_disp = read_json(man_dir / "TRACK_A_SWAP_DISP_2990_CAP.json")
     prompt_file = Path(bn["evcap_work_dir"]) / bn["evcap_prompt_path"]
     prompt_tmpl = prompt_file.read_text(encoding="utf-8").strip() if prompt_file.exists() else None
     ta_tok = audit_track_a_tokenization(
@@ -313,6 +332,7 @@ def run_server_preflight(
         disk_ok
         and reuse_receipt["overall_passed"]
         and d7_cap_sims_alignment["strict_nesting_verified"]
+        and swap_visual_contracts_ok
         and man_sha_check["passed"]
         and yt_audit_final["strict_youtube_isolation_passed"]
         and tb_tok["preflight_token_gate_pass"]
@@ -330,6 +350,8 @@ def run_server_preflight(
         "asset_blockers": reuse_receipt["blockers"],
         "asset_sha_checks": reuse_receipt["asset_sha_checks"],
         "d7_cap_sims_alignment": d7_cap_sims_alignment,
+        "track_a_swap_visual_input_contracts": swap_visual_contracts,
+        "track_a_swap_visual_contracts_ok": swap_visual_contracts_ok,
         "manifest_checksum_audit": man_sha_check,
         "track_a_youtube_isolation": yt_audit_final,
         "track_a_youtube_rebuild_receipt": rebuild_receipt,

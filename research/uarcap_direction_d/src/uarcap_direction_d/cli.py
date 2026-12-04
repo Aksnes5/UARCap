@@ -16,6 +16,7 @@ from .dependency_and_power_audit import (
 from .historical_loader import (
     git_show_text,
     load_msrvtt_youtube_cluster_map,
+    verify_track_a_swap_visual_input_contract,
     verify_track_a_t1v1_t7v1_nesting,
 )
 from .io_utils import (
@@ -75,6 +76,13 @@ def cmd_build_manifests(args: argparse.Namespace) -> None:
             git_show_text(args.git_repo, PKG2_RESULTS_COMMIT, "external/external_test_d7_cap.json")
         )
 
+    if args.ext_test_sims_path:
+        ext_sims = read_json(args.ext_test_sims_path)
+    else:
+        ext_sims = json.loads(
+            git_show_text(args.git_repo, PKG2_RESULTS_COMMIT, "external/external_test_d7_sims.json")
+        )
+
     if args.dev300_path:
         dev300 = {x.strip() for x in Path(args.dev300_path).read_text(encoding="utf-8").splitlines() if x.strip()}
     else:
@@ -98,16 +106,48 @@ def cmd_build_manifests(args: argparse.Namespace) -> None:
             if l.strip()
         ]
 
-    yt_map = load_msrvtt_youtube_cluster_map(args.msrvtt_videodatainfo) if args.msrvtt_videodatainfo and Path(args.msrvtt_videodatainfo).exists() else None
+    if args.youtube_map_json and Path(args.youtube_map_json).exists():
+        raw_yt = read_json(args.youtube_map_json)
+        if isinstance(raw_yt, dict) and isinstance(raw_yt.get("mapping"), dict):
+            yt_map = {
+                str(v["video_id"]): str(v["youtube_source_id"])
+                for v in raw_yt["mapping"].values()
+            }
+        else:
+            yt_map = {str(k): str(v) for k, v in raw_yt.items()}
+        assert len(yt_map) >= 2990 and all(isinstance(v, str) and v for v in yt_map.values())
+    elif args.msrvtt_videodatainfo and Path(args.msrvtt_videodatainfo).exists():
+        yt_map = load_msrvtt_youtube_cluster_map(args.msrvtt_videodatainfo)
+    else:
+        yt_map = None
+
+    model_dirs = None
+    if args.vicuna_tokenizer_dir and args.mistral_tokenizer_dir and args.qwen_tokenizer_dir:
+        model_dirs = {
+            "videollama": args.vicuna_tokenizer_dir,
+            "mistral": args.mistral_tokenizer_dir,
+            "qwen35_9b": args.qwen_tokenizer_dir,
+        }
+    toks = build_server_tokenizers_or_local_proxy(model_dirs, require_real=bool(model_dirs))
 
     proto = build_frozen_protocol_dict()
     atomic_write_json(pkg_root / "DIRECTION_D_FROZEN_PROTOCOL.json", proto)
 
-    nesting = verify_track_a_t1v1_t7v1_nesting(ext_test, None, dev300)
+    nesting = verify_track_a_t1v1_t7v1_nesting(ext_test, ext_sims, dev300)
     assert nesting["strict_nesting_verified"], f"Track A nesting failed: {nesting}"
     cap_coh, sims_coh, cap_disp, sims_disp, ta_meta, ta_audit = build_track_a_direction_d_manifests(
-        ext_test, dev300, youtube_source_map=yt_map, seed=EXCHANGE_SEED
+        ext_test,
+        dev300,
+        ext_test_sims=ext_sims,
+        youtube_source_map=yt_map,
+        vicuna_tok_fn=toks["videollama"][0],
+        vicuna_tok_label=toks["videollama"][1],
+        is_real_tokenizer=toks["videollama"][2],
+        seed=EXCHANGE_SEED,
     )
+    swap_coh_vis = verify_track_a_swap_visual_input_contract(ext_test, ext_sims, cap_coh, sims_coh, arm_name="A7_SWAP_COH")
+    swap_disp_vis = verify_track_a_swap_visual_input_contract(ext_test, ext_sims, cap_disp, sims_disp, arm_name="A7_SWAP_DISP")
+    assert swap_coh_vis["passed"] and swap_disp_vis["passed"], f"Track A visual input contract failed: {swap_coh_vis} {swap_disp_vis}"
 
     atomic_write_json(man_dir / "TRACK_A_SWAP_COH_2990_CAP.json", cap_coh, indent=None)
     atomic_write_json(man_dir / "TRACK_A_SWAP_COH_2990_SIMS.json", sims_coh, indent=None)
@@ -120,22 +160,41 @@ def cmd_build_manifests(args: argparse.Namespace) -> None:
     atomic_write_text(man_dir / "TRACK_A_REPLAY16_VIDEO_IDS.txt", "\n".join(tsv_order[:16]) + "\n")
     atomic_write_text(man_dir / "TRACK_A_SMOKE8_VIDEO_IDS.txt", "\n".join(tsv_order[:8]) + "\n")
 
-    tb_items, tb_audit = build_track_b_direction_d_manifest(ereal_items, seed=EXCHANGE_SEED)
+    tb_items, tb_audit = build_track_b_direction_d_manifest(
+        ereal_items,
+        seed=EXCHANGE_SEED,
+        tokenizers=toks if model_dirs else None,
+    )
     atomic_write_jsonl(man_dir / "EREAL_DIRECTION_D_600_MANIFEST.jsonl", tb_items)
     atomic_write_jsonl(man_dir / "EREAL_DIRECTION_D_SMOKE30_MANIFEST.jsonl", tb_items[:30])
     atomic_write_jsonl(man_dir / "EREAL_DIRECTION_D_REPLAY20_MANIFEST.jsonl", tb_items[:20])
 
     heldout_keys = [k for k in sorted(ext_test.keys()) if Path(k).stem not in dev300]
-    toks = build_server_tokenizers_or_local_proxy(None, require_real=False)
+    prompt_tmpl = (
+        Path(args.evcap_prompt_path).read_text(encoding="utf-8").strip()
+        if args.evcap_prompt_path and Path(args.evcap_prompt_path).exists()
+        else None
+    )
     tb_tok_audit = audit_track_b_tokenization(tb_items, toks)
     ta_tok_audit = audit_track_a_tokenization(
-        ext_test, cap_coh, cap_disp, heldout_keys, toks["videollama"][0], toks["videollama"][1], toks["videollama"][2]
+        ext_test,
+        cap_coh,
+        cap_disp,
+        heldout_keys,
+        toks["videollama"][0],
+        toks["videollama"][1],
+        toks["videollama"][2],
+        prompt_template_text=prompt_tmpl,
     )
 
     data_matching_audit = {
-        "schema": "uarcap_direction_d.data_matching_audit.v2",
+        "schema": "uarcap_direction_d.data_matching_audit.v3",
         "generated_utc": utcnow(),
         "track_a_nesting_audit": nesting,
+        "track_a_swap_visual_input_contracts": {
+            "A7_SWAP_COH": swap_coh_vis,
+            "A7_SWAP_DISP": swap_disp_vis,
+        },
         "track_a_exchange_audit": ta_audit,
         "track_a_tokenization_audit": ta_tok_audit,
         "track_b_exchange_audit": tb_audit,
@@ -256,9 +315,15 @@ def main(argv: list[str] | None = None) -> None:
     p_bm.add_argument("--git-repo", default=r"D:\Antigravity\UARCap_V3_0_GitStage")
     p_bm.add_argument("--ereal-manifest-path", default=None)
     p_bm.add_argument("--ext-test-cap-path", default=None)
+    p_bm.add_argument("--ext-test-sims-path", default=None)
     p_bm.add_argument("--dev300-path", default=None)
     p_bm.add_argument("--test2990-tsv-path", default=None)
     p_bm.add_argument("--msrvtt-videodatainfo", default=None)
+    p_bm.add_argument("--youtube-map-json", default=None)
+    p_bm.add_argument("--vicuna-tokenizer-dir", default=None)
+    p_bm.add_argument("--mistral-tokenizer-dir", default=None)
+    p_bm.add_argument("--qwen-tokenizer-dir", default=None)
+    p_bm.add_argument("--evcap-prompt-path", default=None)
     p_bm.add_argument("--ereal-formal-json", default=None)
     p_bm.add_argument("--g1-formal-json", default=None)
     p_bm.set_defaults(func=cmd_build_manifests)

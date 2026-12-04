@@ -275,10 +275,10 @@ def analyze_track_b(
         else:
             strict_len_idx = [
                 i for i, it in enumerate(manifest_items)
-                if it["direction_d_meta"]["local_proxy_coh_abs_delta_toks"] <= TOKEN_STRICT_TOLERANCE
-                and it["direction_d_meta"]["local_proxy_disp_abs_delta_toks"] <= TOKEN_STRICT_TOLERANCE
+                if it["direction_d_meta"].get("coh_primary_abs_delta_toks", it["direction_d_meta"].get("local_proxy_coh_abs_delta_toks", 0)) <= TOKEN_STRICT_TOLERANCE
+                and it["direction_d_meta"].get("disp_primary_abs_delta_toks", it["direction_d_meta"].get("local_proxy_disp_abs_delta_toks", 0)) <= TOKEN_STRICT_TOLERANCE
             ]
-            strict_src = "local_proxy_fallback"
+            strict_src = "manifest_meta_fallback"
 
         no_acc_hit_idx = [
             i for i, it in enumerate(manifest_items)
