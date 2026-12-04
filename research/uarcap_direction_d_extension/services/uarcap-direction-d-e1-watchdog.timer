@@ -1,0 +1,10 @@
+[Unit]
+Description=Run UARCap Direction D Extension E1 Watchdog every 30 minutes
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=30min
+Unit=uarcap-direction-d-e1-watchdog.service
+
+[Install]
+WantedBy=timers.target

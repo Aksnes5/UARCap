@@ -1,0 +1,14 @@
+[Unit]
+Description=UARCap Direction D Extension E1 (Two 27B Models) Autonomous Runner
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/bn/uarcap_direction_d_ext_deploy
+ExecStart=/usr/bin/env bash /home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d_extension/scripts/run_e1_two_27b_queue.sh
+Restart=no
+StandardOutput=append:/home/bn/uarcap_direction_d_ext_runtime/e1_two_27b/service_stdout.log
+StandardError=append:/home/bn/uarcap_direction_d_ext_runtime/e1_two_27b/service_stderr.log
+
+[Install]
+WantedBy=default.target

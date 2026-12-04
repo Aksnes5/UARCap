@@ -1,0 +1,7 @@
+[Unit]
+Description=UARCap Direction D Extension E1 30-min Progress-Aware Watchdog
+
+[Service]
+Type=oneshot
+Environment=PYTHONPATH=/home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d_extension/src:/home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d/src
+ExecStart=/home/bn/frozen200_venv_20261108/bin/python -m uarcap_direction_d_extension.cli e1-watchdog --runtime-root /home/bn/uarcap_direction_d_ext_runtime/e1_two_27b

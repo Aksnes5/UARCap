@@ -1,0 +1,84 @@
+{
+  "schema": "uarcap_direction_d_extension.two_27b_config.v1",
+  "package_id": "UARCAP_DIRECTION_D_E1_TWO_27B_EXTENSION_V1",
+  "extension_decision_utc": "2026-12-04T13:46:22+00:00",
+  "development_branch": "antigravity/uarcap-direction-d-fourth-state-extension",
+  "parent_commits": {
+    "direction_d_frozen_code": "42e2b63103fc62fc94ae2effe2f5556eb184768e",
+    "direction_d_interim_status": "42aff46da3b11fe5cfa55d807cb10907a3594906",
+    "v3_0_2_fallback_paper": "f520d4e5f7ed30d5d07d1f6028bf51e442509cf5",
+    "pkg2_formal_results": "4037461fcad554574f040461f40577ec9a5b38b3",
+    "pkg2_frozen_code": "5abffdc85b48ced8c19c66408a5b3f8b20ccfc5a"
+  },
+  "independence_record": {
+    "zero_exposure_to_direction_d_formal_results": true,
+    "interim_status_only_inspected": "42aff46da3b11fe5cfa55d807cb10907a3594906 (execution progress only; zero statistical or performance outcomes)",
+    "no_new_human_annotation_or_arbitration": true,
+    "reuses_frozen_direction_d_3model_manifest_unmodified": true
+  },
+  "bn_paths": {
+    "ext_deploy_root": "/home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d_extension",
+    "direction_d_readonly_root": "/home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d",
+    "original_direction_d_runtime": "/home/bn/uarcap_direction_d_runtime",
+    "original_direction_d_service": "uarcap-direction-d-runner.service",
+    "runtime_root": "/home/bn/uarcap_direction_d_ext_runtime/e1_two_27b",
+    "ext_queue_lock": "/home/bn/uarcap_direction_d_ext_runtime/e1_two_27b/e1_queue.lock",
+    "shared_gpu_lock": "/home/bn/videoufo_research/gpu.lock",
+    "python_modern": "/home/bn/frozen200_venv_20261108/bin/python",
+    "vidhalluc_video_dir": "/home/bn/uarcap_q2_runtime/data/vidhalluc/videos/ACH",
+    "vidhalluc_ach_mcq_json": "/home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json",
+    "v3_qwen_script": "/home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/scripts/run_vidhalluc_mcq_qwen_clean.py",
+    "model_paths": {
+      "qwen35_27b": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Jnh_rag/models/Qwen3.5-27B-FP8",
+      "qwen38": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Jnh_rag/models/Qwen3.8-27B-FP8"
+    },
+    "frozen_ereal_preds": {
+      "qwen35_27b": "/home/bn/uarcap_pkg2_runtime/formal/ereal_qwen35_27b/predictions.jsonl",
+      "qwen38": "/home/bn/uarcap_pkg2_runtime/formal/ereal_qwen38/predictions.jsonl"
+    },
+    "optional_original_d_formal_preds": {
+      "videollama": "/home/bn/uarcap_direction_d_runtime/formal/track_b_videollama/predictions.jsonl",
+      "mistral": "/home/bn/uarcap_direction_d_runtime/formal/track_b_mistral/predictions.jsonl",
+      "qwen35_9b": "/home/bn/uarcap_direction_d_runtime/formal/track_b_qwen35_9b/predictions.jsonl"
+    },
+    "optional_original_ereal_preds": {
+      "videollama": "/home/bn/uarcap_pkg2_runtime/formal/ereal_videollama/predictions.jsonl",
+      "mistral": "/home/bn/uarcap_pkg2_runtime/formal/ereal_mistral/predictions.jsonl",
+      "qwen35_9b": "/home/bn/uarcap_pkg2_runtime/formal/ereal_qwen35_9b/predictions.jsonl"
+    }
+  },
+  "expected_sha256": {
+    "manifest_600": "f9bb0a7b0a97e512fbdbe7f6c328a4477a939aff25f93b060222ac943c3ea720",
+    "manifest_replay20": "d8398cf67df0318e999a1931ce674168ae322f7e1909a77d8c565bc1e0b6af9b",
+    "manifest_smoke30": "5d3d8ea4f9390b17b698d75d6e523fde6c41506da30a874a81bc5f6d12fa39ea",
+    "frozen_ereal_qwen35_27b": "f6624786581f9dd17d0756971c1b3a2d35b405d97bef8d24d6fa584846493b4e",
+    "frozen_ereal_qwen38": "656decc5b1789bfa52de9543cbcc8f27d23282c601bb5c7b99303ccbda8f03c0"
+  },
+  "guards": {
+    "min_free_disk_gb": 20.0,
+    "token_preflight_max_p95_diff": 10,
+    "token_strict_tolerance": 5,
+    "max_retries_per_task": 3,
+    "watchdog_interval_minutes": 30,
+    "watchdog_max_restarts": 3,
+    "watchdog_stall_patrols_required": 2,
+    "watchdog_model_load_grace_sec": 900,
+    "smoke_min_parse_rate": 0.98,
+    "replay_min_answer_match": 0.95,
+    "wait_poll_interval_sec": 60
+  },
+  "estimated_bn_a6000_resources": {
+    "hardware": "1x NVIDIA RTX A6000 (48 GB VRAM)",
+    "source_receipt": "Package 2 formal_20261204 (3600 rows: Qwen3.5-27B 2484.0s / 44262 MiB; Qwen3.8-27B 2463.4s / 44262 MiB)",
+    "tasks": [
+      {"task_id": "e1_replay_smoke_gate", "rows": 80, "peak_vram_gb_est": 43.2, "est_hours": 0.14},
+      {"task_id": "e1_swap_smoke_gate", "rows": 480, "peak_vram_gb_est": 43.2, "est_hours": 0.22},
+      {"task_id": "e1_track_b_qwen35_27b", "rows": 4800, "peak_vram_gb_est": 43.2, "est_hours": 1.00},
+      {"task_id": "e1_track_b_qwen38", "rows": 4800, "peak_vram_gb_est": 43.2, "est_hours": 0.98}
+    ],
+    "total_formal_inference_rows": 9600,
+    "total_gate_rows": 560,
+    "total_gpu_hours_estimate": 2.34,
+    "note": "Estimate only, not a hard cap. No nested flock on gpu.lock: Track B v3_clean script acquires and releases /home/bn/videoufo_research/gpu.lock directly."
+  }
+}

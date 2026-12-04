@@ -1,0 +1,139 @@
+{
+  "schema": "uarcap_direction_d_extension.two_27b_readiness.v1",
+  "verdict": "READY_FOR_SERVER_DEPLOYMENT",
+  "decision_utc": "2026-12-04T13:46:22+00:00",
+  "generated_utc": "2026-12-04T14:19:59.983864+00:00",
+  "independence_disclosure": {
+    "zero_exposure_to_direction_d_formal_results": true,
+    "interim_status_only_inspected": "42aff46da3b11fe5cfa55d807cb10907a3594906 (execution progress only; zero statistical or performance outcomes)",
+    "no_new_human_annotation_or_arbitration": true,
+    "reuses_frozen_direction_d_3model_manifest_unmodified": true
+  },
+  "reused_frozen_manifests_unmodified": {
+    "manifest_600_sha256_lf": "f9bb0a7b0a97e512fbdbe7f6c328a4477a939aff25f93b060222ac943c3ea720",
+    "manifest_replay20_sha256_lf": "d8398cf67df0318e999a1931ce674168ae322f7e1909a77d8c565bc1e0b6af9b",
+    "manifest_smoke30_sha256_lf": "5d3d8ea4f9390b17b698d75d6e523fde6c41506da30a874a81bc5f6d12fa39ea",
+    "all_match_original_direction_d": true
+  },
+  "historical_pkg2_27b_verification": {
+    "qwen35_27b": {
+      "model_id": "Qwen/Qwen3.5-27B-FP8",
+      "bn_model_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Jnh_rag/models/Qwen3.5-27B-FP8",
+      "historical_predictions_sha256_lf": "f6624786581f9dd17d0756971c1b3a2d35b405d97bef8d24d6fa584846493b4e",
+      "expected_sha256_matches": true,
+      "historical_n_rows": 3600,
+      "historical_parse_fail": 0,
+      "historical_errors": 0,
+      "historical_elapsed_sec_3600_rows": 2484.0,
+      "historical_peak_vram_mib": 44262,
+      "est_formal_elapsed_sec_4800_rows": 3312.0
+    },
+    "qwen38": {
+      "model_id": "Qwen/Qwen3.8-27B-FP8",
+      "bn_model_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Jnh_rag/models/Qwen3.8-27B-FP8",
+      "historical_predictions_sha256_lf": "656decc5b1789bfa52de9543cbcc8f27d23282c601bb5c7b99303ccbda8f03c0",
+      "expected_sha256_matches": true,
+      "historical_n_rows": 3600,
+      "historical_parse_fail": 0,
+      "historical_errors": 0,
+      "historical_elapsed_sec_3600_rows": 2463.4,
+      "historical_peak_vram_mib": 44262,
+      "est_formal_elapsed_sec_4800_rows": 3284.5
+    }
+  },
+  "local_tokenizer_readiness": {
+    "preflight_token_gate_pass": true,
+    "n_items_within_strict_5tok": 567,
+    "pct_items_within_strict_5tok": 94.5,
+    "server_exact_on_disk_tokenizer_check_required_before_gpu": true,
+    "summary_per_model": {
+      "qwen35_27b": {
+        "context_window_limit": 32768,
+        "truncated_rows": 0,
+        "cue_lookup_failures": 0,
+        "coh_top1_full_prompt_diff": {
+          "n": 600,
+          "min": 0,
+          "mean": 1.257,
+          "median": 1,
+          "p90": 3,
+          "p95": 4,
+          "p99": 6,
+          "max": 12,
+          "pct_le_2": 87.67,
+          "pct_le_5": 98.67,
+          "pct_le_10": 99.67
+        },
+        "disp_top1_full_prompt_diff": {
+          "n": 600,
+          "min": 0,
+          "mean": 2.183,
+          "median": 2,
+          "p90": 5,
+          "p95": 5,
+          "p99": 8,
+          "max": 11,
+          "pct_le_2": 64.33,
+          "pct_le_5": 95.17,
+          "pct_le_10": 99.67
+        }
+      },
+      "qwen38": {
+        "context_window_limit": 32768,
+        "truncated_rows": 0,
+        "cue_lookup_failures": 0,
+        "coh_top1_full_prompt_diff": {
+          "n": 600,
+          "min": 0,
+          "mean": 1.257,
+          "median": 1,
+          "p90": 3,
+          "p95": 4,
+          "p99": 6,
+          "max": 12,
+          "pct_le_2": 87.67,
+          "pct_le_5": 98.67,
+          "pct_le_10": 99.67
+        },
+        "disp_top1_full_prompt_diff": {
+          "n": 600,
+          "min": 0,
+          "mean": 2.183,
+          "median": 2,
+          "p90": 5,
+          "p95": 5,
+          "p99": 8,
+          "max": 11,
+          "pct_le_2": 64.33,
+          "pct_le_5": 95.17,
+          "pct_le_10": 99.67
+        }
+      }
+    }
+  },
+  "new_inference_plan": {
+    "models": [
+      "qwen35_27b",
+      "qwen38"
+    ],
+    "conditions_per_model": [
+      "SWAP_COH_NEU_TOP1",
+      "SWAP_COH_NEG_TOP1",
+      "SWAP_COH_NEU_TOP7",
+      "SWAP_COH_NEG_TOP7",
+      "SWAP_DISP_NEU_TOP1",
+      "SWAP_DISP_NEG_TOP1",
+      "SWAP_DISP_NEU_TOP7",
+      "SWAP_DISP_NEG_TOP7"
+    ],
+    "formal_rows_per_model": 4800,
+    "formal_rows_total": 9600,
+    "replay_smoke_rows_total": 80,
+    "swap_smoke_rows_total": 480,
+    "peak_vram_est_gb": 43.2,
+    "total_gpu_hours_est": 2.34,
+    "no_nested_gpu_lock_verified": true,
+    "waits_for_original_direction_d_completion": true
+  },
+  "pytest_verification": "6/6 PASS (test_e1_two_27b_extension.py)"
+}
