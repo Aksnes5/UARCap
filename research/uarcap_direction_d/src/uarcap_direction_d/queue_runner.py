@@ -1,30 +1,13 @@
-"""Autonomous task queue runner with preflight, replay smoke, swap smoke, resume, and bounded retry.
-
-Pipeline order (fully autonomous after server launch; hard-stops on any gate failure):
-  1. preflight (disk, GPU, SHA-256 assets, real tokenizers, Track A YouTube source verification)
-  2. replay_smoke_gate (same-condition historical replay on Track A 16 videos & Track B 20 items x 3 models)
-  3. swap_smoke_gate (8 videos Track A SWAP_COH/DISP + 30 items Track B SWAP_COH/DISP x 3 models)
-  4. formal_queue (serial RTX A6000 under shared gpu.lock; atomic resume + bounded max_retries=3):
-       - track_b_qwen35_9b   (4,800 rows: SWAP_COH + SWAP_DISP)
-       - track_b_mistral     (4,800 rows: SWAP_COH + SWAP_DISP)
-       - track_b_videollama  (4,800 rows: SWAP_COH + SWAP_DISP)
-       - track_a_swap_coh    (2,990 videos -> 2,690 held-out scored)
-       - track_a_swap_disp   (2,990 videos -> 2,690 held-out scored)
-  5. analyze + validate + package
-"""
+"""Queue state helper and CPU end-to-end mock dry-run runner (aligned with exact real production contract)."""
 from __future__ import annotations
 
 import hashlib
-import json
 import os
-import subprocess
-import time
 from pathlib import Path
 from typing import Any
 
 from .io_utils import atomic_write_json, atomic_write_jsonl, read_json, read_jsonl, resolve_git_sha, utcnow
 from .protocol import (
-    TRACK_B_ALL_CONDITIONS,
     TRACK_B_HISTORICAL_CONDITIONS,
     TRACK_B_MODELS,
     TRACK_B_NEW_CONDITIONS,
@@ -36,8 +19,6 @@ from .replay_equivalence_gate import (
 )
 from .stats_track_a import analyze_track_a
 from .stats_track_b import analyze_track_b
-from .track_a_adapter import launch_evcap_task
-from .track_b_adapter import build_track_b_command
 from .validator import validate_track_a_predictions, validate_track_b_predictions, write_validation_receipt
 
 FORMAL_TASKS: tuple[str, ...] = (
@@ -54,9 +35,8 @@ def _deterministic_mock_track_b_rows(
     conditions: tuple[str, ...] | list[str],
     model_key: str,
 ) -> list[dict[str, Any]]:
-    """Generate deterministic CPU synthetic rows strictly stamped CPU_MOCK_SYNTHETIC."""
+    """Generate deterministic CPU synthetic rows matching real JSONL field names, strictly stamped MOCK."""
     rows: list[dict[str, Any]] = []
-    # Model-specific synthetic accuracy profile (purely for CPU pipeline & identity testing)
     base_acc = {"videollama": 0.45, "mistral": 0.85, "qwen35_9b": 0.93}[model_key]
     for it in items:
         iid = it["item_id"]
@@ -77,16 +57,21 @@ def _deterministic_mock_track_b_rows(
                 pred = dist
             else:
                 pred = other
-            rows.append({
+            row: dict[str, Any] = {
                 "item_id": iid,
                 "condition": cond,
                 "model_id": f"CPU_MOCK/{model_key}",
-                "backend": "CPU_MOCK_SYNTHETIC_NOT_FORMAL",
-                "parsed_answer": pred,
-                "correct_answer": corr,
+                "backend_mode": "CPU_MOCK_SYNTHETIC_NOT_FORMAL",
+                "source_git_sha": "0" * 40,
+                "correct_presented_letter": corr,
+                "parsed_letter": pred,
                 "is_correct": (pred == corr),
-                "error": None,
-            })
+                "ok": True,
+            }
+            if model_key == "videollama":
+                row["tie_detected"] = False
+                row["option_text_scores_mean"] = {l: (-0.5 if l == pred else -1.2) for l in ("A", "B", "C", "D")}
+            rows.append(row)
     return rows
 
 
@@ -94,14 +79,12 @@ def _deterministic_mock_track_a_records(
     ext_cap: dict[str, Any],
     arm_name: str,
     *,
-    limit: int = 0,
+    keys: list[str] | None = None,
+    ref_caps_by_key: dict[str, list[str]] | None = None,
 ) -> list[dict[str, Any]]:
-    """Generate deterministic CPU synthetic caption records strictly stamped CPU_MOCK_SYNTHETIC."""
-    keys = sorted(ext_cap.keys())
-    if limit > 0:
-        keys = keys[:limit]
+    use_keys = keys if keys is not None else sorted(ext_cap.keys())
     out: list[dict[str, Any]] = []
-    for k in keys:
+    for k in use_keys:
         caps = ext_cap[k][0]
         s1 = caps[0]
         t2 = caps[1] if len(caps) > 1 else s1
@@ -118,9 +101,9 @@ def _deterministic_mock_track_a_records(
         out.append({
             "split": "valid",
             "image_name": k,
-            "captions": [s1, t2],
+            "captions": (ref_caps_by_key[k] if ref_caps_by_key else [s1, t2]),
             "prediction": pred,
-            "backend": "CPU_MOCK_SYNTHETIC_NOT_FORMAL",
+            "backend_mode": "CPU_MOCK_SYNTHETIC_NOT_FORMAL",
         })
     return out
 
@@ -129,16 +112,33 @@ def load_or_init_queue_state(state_path: Path, mode: str) -> dict[str, Any]:
     if state_path.exists():
         return read_json(state_path)
     state = {
-        "schema": "uarcap_direction_d.queue_state.v1",
+        "schema": "uarcap_direction_d.queue_state.v2",
         "mode": mode,
         "started_utc": utcnow(),
         "updated_utc": utcnow(),
+        "heartbeat_utc": utcnow(),
+        "runner_pid": os.getpid(),
+        "child_pid": None,
+        "current_task_id": None,
+        "current_task_started_utc": None,
+        "current_task_log_path": None,
+        "current_task_output_dir": None,
         "git_sha": resolve_git_sha(),
         "phase": "INITIALIZED",
         "replay_gate_passed": False,
         "swap_smoke_gate_passed": False,
         "tasks": {
-            tid: {"status": "PENDING", "retries": 0, "last_error": None, "updated_utc": utcnow()}
+            tid: {
+                "status": "PENDING",
+                "retries": 0,
+                "last_error": None,
+                "started_utc": None,
+                "finished_utc": None,
+                "updated_utc": utcnow(),
+                "child_pid": None,
+                "log_path": None,
+                "output_dir": None,
+            }
             for tid in FORMAL_TASKS
         },
     }
@@ -160,10 +160,7 @@ def run_full_queue_mock_e2e(
     max_mock_track_b_n: int = 120,
     inject_one_retry_task: str | None = "track_b_mistral",
 ) -> dict[str, Any]:
-    """Execute complete end-to-end CPU mock workflow (replay -> swap smoke -> resume/retry -> stats -> validate).
-
-    Strictly writes ONLY inside `dry_run_root` (NEVER touches formal evidence directories!).
-    """
+    """Execute full CPU mock workflow (replay -> swap smoke -> retry/resume -> stats -> anti-mock validation)."""
     dry_run_root = Path(dry_run_root)
     dry_run_root.mkdir(parents=True, exist_ok=True)
     state_path = dry_run_root / "QUEUE_STATE_MOCK.json"
@@ -171,10 +168,10 @@ def run_full_queue_mock_e2e(
         state_path.unlink()
     state = load_or_init_queue_state(state_path, mode="CPU_MOCK_E2E")
 
-    # Select balanced subset of blocks for fast CPU mock while testing full pipeline logic
     tb_blocks = sorted({it["direction_d_meta"]["exchange_block_id"] for it in track_b_items})
     tb_sub = [it for it in track_b_items if it["direction_d_meta"]["exchange_block_id"] in set(tb_blocks[: max(4, max_mock_track_b_n // 20)])]
     tb_ids = {it["item_id"] for it in tb_sub}
+    tb_gt = {it["item_id"]: it["correct_presented_letter"] for it in tb_sub}
 
     heldout_keys = [k for k in sorted(ext_test_cap.keys()) if Path(k).stem not in dev300_ids]
     ta_blocks = sorted({track_a_meta[k]["exchange_block_id"] for k in heldout_keys})
@@ -183,10 +180,15 @@ def run_full_queue_mock_e2e(
     coh_sub = {k: cap_coh[k] for k in ta_sub_keys}
     disp_sub = {k: cap_disp[k] for k in ta_sub_keys}
 
-    # 1. Historical baseline mock + Replay Smoke Gate
-    hist_a1 = _deterministic_mock_track_a_records(ext_sub, "A1")
-    hist_a7 = _deterministic_mock_track_a_records(ext_sub, "A7_REAL")
-    ta_replay_res = verify_track_a_replay_equivalence(replay_records=hist_a7[:16], historical_records=hist_a7)
+    # 1. Historical Replay Gate
+    fixed_refs = {k: list(ext_sub[k][0][:2]) for k in ta_sub_keys}
+    hist_a1 = _deterministic_mock_track_a_records(ext_sub, "A1", keys=ta_sub_keys, ref_caps_by_key=fixed_refs)
+    hist_a7 = _deterministic_mock_track_a_records(ext_sub, "A7_REAL", keys=ta_sub_keys, ref_caps_by_key=fixed_refs)
+    ta_replay_res = verify_track_a_replay_equivalence(
+        replay_records=hist_a7[:16],
+        historical_records=hist_a7,
+        expected_video_ids=ta_sub_keys[:16],
+    )
 
     hist_tb: dict[str, dict[tuple[str, str], dict[str, Any]]] = {}
     tb_replays: dict[str, dict[str, Any]] = {}
@@ -194,12 +196,19 @@ def run_full_queue_mock_e2e(
         hrows = _deterministic_mock_track_b_rows(tb_sub, TRACK_B_HISTORICAL_CONDITIONS, m)
         hist_tb[m] = {(r["item_id"], r["condition"]): r for r in hrows}
         replay_rows = [hist_tb[m][(it["item_id"], c)] for it in tb_sub[:20] for c in ("S1_NEG", "R6_NEG_TOP1")]
-        tb_replays[m] = verify_track_b_replay_equivalence(model_key=m, replay_rows=replay_rows, historical_indexed=hist_tb[m])
+        tb_replays[m] = verify_track_b_replay_equivalence(
+            model_key=m,
+            replay_rows=replay_rows,
+            historical_indexed=hist_tb[m],
+            require_real_backend=False,
+        )
 
     replay_gate = evaluate_full_historical_reuse_gate(
         asset_sha_checks={},
         track_a_replay=ta_replay_res,
         track_b_replays=tb_replays,
+        source_git_sha=resolve_git_sha(package_root),
+        manifest_bundle_sha256="MOCK_BUNDLE",
         out_path=dry_run_root / "MOCK_REPLAY_GATE_RECEIPT.json",
     )
     assert replay_gate["overall_passed"]
@@ -207,25 +216,32 @@ def run_full_queue_mock_e2e(
     state["phase"] = "REPLAY_GATE_PASSED"
     atomic_write_json(state_path, state)
 
-    # 2. Swap Smoke Gate (8 Track A + 30 Track B)
+    # 2. Swap Smoke Gate with PRE-DETERMINED expected keys!
     smoke_checks: dict[str, dict[str, Any]] = {}
+    smoke8_keys = ta_sub_keys[:8]
     for arm, cdict in (("A7_SWAP_COH", coh_sub), ("A7_SWAP_DISP", disp_sub)):
         p = dry_run_root / f"smoke_{arm}.json"
-        recs = _deterministic_mock_track_a_records(cdict, arm, limit=8)
+        recs = _deterministic_mock_track_a_records(cdict, arm, keys=smoke8_keys)
         atomic_write_json(p, recs)
-        smoke_checks[f"smoke_{arm}"] = validate_track_a_predictions(p, expected_keys={r["image_name"] for r in recs}, require_real_backend=False)
+        smoke_checks[f"smoke_{arm}"] = validate_track_a_predictions(p, expected_keys=set(smoke8_keys), require_real_backend=False)
     for m in TRACK_B_MODELS:
         p = dry_run_root / f"smoke_tb_{m}.jsonl"
         rows = _deterministic_mock_track_b_rows(tb_sub[:30], TRACK_B_NEW_CONDITIONS, m)
         atomic_write_jsonl(p, rows)
-        smoke_checks[f"smoke_tb_{m}"] = validate_track_b_predictions(p, expected_item_ids={it["item_id"] for it in tb_sub[:30]}, require_real_backend=False)
+        smoke_checks[f"smoke_tb_{m}"] = validate_track_b_predictions(
+            p,
+            model_key=m,
+            expected_item_ids={it["item_id"] for it in tb_sub[:30]},
+            correct_letter_by_item=tb_gt,
+            require_real_backend=False,
+        )
     smoke_receipt = write_validation_receipt(smoke_checks, dry_run_root / "MOCK_SWAP_SMOKE_RECEIPT.json", is_mock=True)
     assert smoke_receipt["overall_passed"]
     state["swap_smoke_gate_passed"] = True
     state["phase"] = "SWAP_SMOKE_PASSED"
     atomic_write_json(state_path, state)
 
-    # 3. Formal Mock Queue with Simulated Transient Failure + Bounded Retry + Resume!
+    # 3. Formal Mock Queue with Simulated Transient Failure + Retry
     injected_once = False
     new_tb_paths: dict[str, Path] = {}
     new_ta_paths: dict[str, Path] = {}
@@ -250,11 +266,11 @@ def run_full_queue_mock_e2e(
                 new_tb_paths[m] = out_p
             elif tid == "track_a_swap_coh":
                 out_p = dry_run_root / "mock_formal_track_a_swap_coh.json"
-                atomic_write_json(out_p, _deterministic_mock_track_a_records(coh_sub, "A7_SWAP_COH"))
+                atomic_write_json(out_p, _deterministic_mock_track_a_records(coh_sub, "A7_SWAP_COH", keys=ta_sub_keys, ref_caps_by_key=fixed_refs))
                 new_ta_paths["A7_SWAP_COH"] = out_p
             elif tid == "track_a_swap_disp":
                 out_p = dry_run_root / "mock_formal_track_a_swap_disp.json"
-                atomic_write_json(out_p, _deterministic_mock_track_a_records(disp_sub, "A7_SWAP_DISP"))
+                atomic_write_json(out_p, _deterministic_mock_track_a_records(disp_sub, "A7_SWAP_DISP", keys=ta_sub_keys, ref_caps_by_key=fixed_refs))
                 new_ta_paths["A7_SWAP_DISP"] = out_p
 
             tstate["status"] = "COMPLETED"
@@ -262,7 +278,7 @@ def run_full_queue_mock_e2e(
             tstate["updated_utc"] = utcnow()
             atomic_write_json(state_path, state)
 
-    # 4. Run full Track A & Track B statistical analyzers on mock outputs
+    # 4. Statistical Analysis on Mock Outputs
     arm_recs = {
         "A1": hist_a1,
         "A7_REAL": hist_a7,
@@ -279,6 +295,7 @@ def run_full_queue_mock_e2e(
         dev300_ids=dev300_ids,
         track_a_meta=track_a_meta,
         shown_caps_by_arm=shown_caps,
+        expected_heldout_keys=set(ta_sub_keys),
         allow_mock_fallback=True,
         n_boot=200,
     )
@@ -298,18 +315,22 @@ def run_full_queue_mock_e2e(
     )
     atomic_write_json(dry_run_root / "TRACK_B_MOCK_ANALYSIS.json", tb_analysis)
 
-    # 5. Formal validator check (confirming require_real_backend=True REJECTS mock files!)
+    # 5. Verify anti-mock rejection
     anti_mock_rejected = not validate_track_b_predictions(
-        new_tb_paths["qwen35_9b"], expected_item_ids=tb_ids, require_real_backend=True
+        new_tb_paths["qwen35_9b"],
+        model_key="qwen35_9b",
+        expected_item_ids=tb_ids,
+        correct_letter_by_item=tb_gt,
+        require_real_backend=True,
     )["passed"]
-    assert anti_mock_rejected, "Validator failed to reject mock contamination!"
+    assert anti_mock_rejected
 
     state["phase"] = "MOCK_E2E_COMPLETED"
     state["updated_utc"] = utcnow()
     atomic_write_json(state_path, state)
 
     receipt = {
-        "schema": "uarcap_direction_d.full_queue_mock_receipt.v1",
+        "schema": "uarcap_direction_d.full_queue_mock_receipt.v2",
         "data_authenticity_banner": "CPU_MOCK_SYNTHETIC_NOT_FORMAL",
         "generated_utc": utcnow(),
         "git_sha": resolve_git_sha(package_root),

@@ -27,17 +27,16 @@ def test_full_queue_mock_receipt_and_watchdog(tmp_path: Path) -> None:
 
     # Test watchdog stall escalation -> bounded restart in dry_run mode
     st_path = tmp_path / "QUEUE_STATE_FORMAL.json"
-    atomic_write_json(st_path, {"phase": "FORMAL_RUNNING", "updated_utc": "2026-12-04T00:00:00+00:00", "tasks": {"t1": {"status": "RUNNING"}}})
-    p_low = patrol_once(runtime_root=tmp_path, state_path=st_path, min_free_gb=999999.0, dry_run=True)
+    atomic_write_json(st_path, {"phase": "FORMAL_RUNNING", "runner_pid": 1234, "current_task_id": "t1", "heartbeat_utc": "2026-12-04T00:00:00+00:00", "updated_utc": "2026-12-04T00:00:00+00:00", "tasks": {"t1": {"status": "RUNNING", "started_utc": "2026-12-03T20:00:00+00:00"}}})
+    p_low = patrol_once(runtime_root=tmp_path, state_path=st_path, min_free_gb=999999.0, dry_run=True, pid_alive_fn=lambda _: True)
     assert p_low["action"].startswith("DISK_LOW_WARNING_")
-    # Reset patrol file before stall-escalation test
     (tmp_path / "watchdog" / "WATCHDOG_LAST_PATROL.json").unlink()
-    p1 = patrol_once(runtime_root=tmp_path, state_path=st_path, min_free_gb=0.01, max_stall_patrols=2, max_restarts=1, dry_run=True)
-    assert p1["action"] == "NOOP_HEALTHY"
-    p2 = patrol_once(runtime_root=tmp_path, state_path=st_path, min_free_gb=0.01, max_stall_patrols=2, max_restarts=1, dry_run=True)
+    p1 = patrol_once(runtime_root=tmp_path, state_path=st_path, min_free_gb=0.01, max_stall_patrols=2, max_restarts=1, dry_run=True, pid_alive_fn=lambda _: True)
+    assert p1["action"] == "NOOP_PROGRESS_VERIFIED"
+    p2 = patrol_once(runtime_root=tmp_path, state_path=st_path, min_free_gb=0.01, max_stall_patrols=2, max_restarts=1, dry_run=True, pid_alive_fn=lambda _: True)
     assert p2["action"] == "STALL_OBSERVED_1_OF_2"
-    p3 = patrol_once(runtime_root=tmp_path, state_path=st_path, min_free_gb=0.01, max_stall_patrols=2, max_restarts=1, dry_run=True)
-    assert p3["action"] == "RESTART_ISSUED_DRY_RUN" and p3["restarts_issued"] == 1
+    p3 = patrol_once(runtime_root=tmp_path, state_path=st_path, min_free_gb=0.01, max_stall_patrols=2, max_restarts=1, dry_run=True, pid_alive_fn=lambda _: True)
+    assert p3["action"] == "RESTART_STALLED_TASK_DRY_RUN" and p3["restarts_issued"] == 1
 
     # Verify config, protocol, and all shell scripts exist and parse cleanly
     cfg = read_json(PKG_ROOT / "configs" / "direction_d_config.json")

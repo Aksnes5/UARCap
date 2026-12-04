@@ -85,8 +85,10 @@ def test_track_b_identities_and_four_strata_sum() -> None:
                 pm[(iid, c)] = {
                     "item_id": iid,
                     "condition": c,
-                    "parsed_answer": corr if is_ok else dist,
+                    "correct_presented_letter": corr,
+                    "parsed_letter": corr if is_ok else dist,
                     "is_correct": is_ok,
+                    "ok": True,
                 }
         preds[m] = pm
 

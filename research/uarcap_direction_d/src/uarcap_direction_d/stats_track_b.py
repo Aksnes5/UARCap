@@ -1,23 +1,4 @@
-"""Formal statistical analyzer for Direction D Track B (VidHalluc ACH shared600, 3 models).
-
-Defines per item i (equal-weighted average across TOP1 and TOP7 insertion slots):
-  D_REAL(i)   = Acc(R6_NEG)        - Acc(R6_NEU)
-  D_COH(i)    = Acc(SWAP_COH_NEG)  - Acc(SWAP_COH_NEU)
-  D_DISP(i)   = Acc(SWAP_DISP_NEG) - Acc(SWAP_DISP_NEU)
-  D_SINGLE(i) = Acc(S1_NEG)        - Acc(S1_NEU)
-
-Primary contrasts (checked per-item and overall: J1 + J2 + J3 == H2_EREAL):
-  J1 = D_REAL - D_COH    (Family B1: Holm-3 across 3 models)
-  J2 = D_COH  - D_DISP   (Family B2: Holm-6 across 3 models x {J2, J3})
-  J3 = D_DISP - D_SINGLE (Family B2: Holm-6 across 3 models x {J2, J3})
-
-Every net contrast is jointly decomposed into:
-  - NEU accuracy diff, NEG accuracy diff,
-  - Designated distractor adoption rate diff (NEG arm & NEU arm),
-  - Non-designated other-wrong option rate diff,
-  - Per-item repair vs harm counts,
-  - Exact v3.0.2 four-stratum (S1_NEU, S1_NEG) baseline-state weighted contributions summing identically!
-"""
+"""Formal statistical analyzer for Direction D Track B using exact real production JSONL contract."""
 from __future__ import annotations
 
 from typing import Any
@@ -33,17 +14,25 @@ from .protocol import (
     TRACK_B_MODELS,
 )
 from .stats_common import block_and_cgm_paired_inference, holm_adjust
+from .validator import extract_parsed_letter
 
 
-def _extract_outcome(row: dict[str, Any], dist_letter: str | None) -> tuple[float, float, float]:
-    """Return (is_correct, adopted_designated_distractor, other_wrong) in {0.0, 1.0}."""
-    corr = 1.0 if row.get("is_correct") else 0.0
-    pred = str(row.get("parsed_answer") or row.get("predicted_letter") or "").strip().upper()
-    if corr == 1.0:
-        return 1.0, 0.0, 0.0
+def _extract_outcome(row: dict[str, Any], correct_letter: str, dist_letter: str | None) -> tuple[float, float, float, bool]:
+    """Return (is_correct, adopted_designated_distractor, other_wrong, parsed_ok)."""
+    pred = extract_parsed_letter(row)
+    parsed_ok = pred in ("A", "B", "C", "D")
+    gt = str(correct_letter).strip().upper()
+    corr_from_gt = (pred == gt)
+    if bool(row.get("is_correct")) != corr_from_gt:
+        raise ValueError(
+            f"TRACK_B_IS_CORRECT_MISMATCH for item={row.get('item_id')} cond={row.get('condition')}: "
+            f"row.is_correct={row.get('is_correct')}, parsed_letter={pred!r}, gt={gt!r}"
+        )
+    if corr_from_gt:
+        return 1.0, 0.0, 0.0, parsed_ok
     if dist_letter and pred == dist_letter.upper():
-        return 0.0, 1.0, 0.0
-    return 0.0, 0.0, 1.0
+        return 0.0, 1.0, 0.0, parsed_ok
+    return 0.0, 0.0, 1.0, parsed_ok
 
 
 def _four_stratum_decomposition(
@@ -52,7 +41,6 @@ def _four_stratum_decomposition(
     neu_diff_vec: list[float],
     neg_diff_vec: list[float],
 ) -> dict[str, Any]:
-    """Exact additive decomposition of a net contrast into the 4 (S1_NEU, S1_NEG) baseline states."""
     n = len(strata)
     out: dict[str, Any] = {}
     tot_contrib = 0.0
@@ -104,6 +92,7 @@ def _classify_track_b_model(
     j1: dict[str, Any],
     j2: dict[str, Any],
     j3: dict[str, Any],
+    real_vs_disp: dict[str, Any],
     neu_real_vs_coh: dict[str, Any],
     neg_real_vs_coh: dict[str, Any],
 ) -> dict[str, Any]:
@@ -111,7 +100,9 @@ def _classify_track_b_model(
 
     def tag(c: dict[str, Any]) -> str:
         hp = c.get("holm_p", c["p_float"])
-        lo, hi = c["ci95_block_t"]
+        lo_t, hi_t = c["ci95_block_t"]
+        lo_b, hi_b = c["ci95_cluster_bootstrap_envelope"]
+        lo, hi = min(lo_t, lo_b), max(hi_t, hi_b)
         if hp < 0.05 and c["estimate"] > 0:
             return "SIG_POS"
         if hp < 0.05 and c["estimate"] < 0:
@@ -120,7 +111,7 @@ def _classify_track_b_model(
             return "EQUIV"
         return "INCONCLUSIVE"
 
-    t1, t2, t3 = tag(j1), tag(j2), tag(j3)
+    t1, t2, t3, t_rd = tag(j1), tag(j2), tag(j3), tag(real_vs_disp)
     notes: list[str] = []
     if t1 == "SIG_POS":
         if neu_real_vs_coh["estimate"] < -0.5 and abs(neu_real_vs_coh["estimate"]) >= 0.35 * abs(j1["estimate"]):
@@ -131,14 +122,15 @@ def _classify_track_b_model(
         notes.append("Case 3 triggered: Dispersed cross-query background (SWAP-DISP) already buffers conflict vs single cue (query-specific retrieval is not strictly necessary; does not directly prove pure attention dilution).")
     if t2 == "SIG_NEG":
         notes.append("Case 2 triggered: SWAP-COH buffers less than SWAP-DISP (coherent alternative background may induce stronger interference).")
-    if t1 == "EQUIV" and t2 == "EQUIV":
-        notes.append("Case 4 triggered: REAL, SWAP-COH, and SWAP-DISP sit within ±2.00 pp practical equivalence.")
+    if t1 == "EQUIV" and t2 == "EQUIV" and t_rd == "EQUIV":
+        notes.append("Case 4 triggered: All three pairwise contrasts (REAL-COH, COH-DISP, REAL-DISP) sit within ±2.00 pp equivalence.")
     if not notes:
         notes.append("Case 5 / mixed precision: interpret jointly from Holm-adjusted CIs, NEU/NEG arm diffs, and 4-stratum decomposition.")
     return {
         "J1_status": t1,
         "J2_status": t2,
         "J3_status": t3,
+        "REAL_minus_DISP_direct_status": t_rd,
         "NEU_REAL_vs_COH_status": tag(neu_real_vs_coh),
         "NEG_REAL_vs_COH_status": tag(neg_real_vs_coh),
         "interpretation_notes": notes,
@@ -149,11 +141,12 @@ def analyze_track_b(
     *,
     manifest_items: list[dict[str, Any]],
     predictions_by_model: dict[str, dict[tuple[str, str], dict[str, Any]]],
+    models_to_evaluate: tuple[str, ...] | list[str] = TRACK_B_MODELS,
+    real_tokenizer_strict_item_ids: set[str] | None = None,
     is_mock: bool = False,
     n_boot: int = 2000,
     seed: int = 20261204,
 ) -> dict[str, Any]:
-    """Run full Direction D Track B formal analysis across the 3 representative models."""
     item_ids = [it["item_id"] for it in manifest_items]
     n = len(item_ids)
     block_ids = [str(it["direction_d_meta"]["exchange_block_id"]) for it in manifest_items]
@@ -166,15 +159,13 @@ def analyze_track_b(
     b2_refs: list[dict[str, Any]] = []
     b3_refs: list[dict[str, Any]] = []
 
-    for m_idx, mkey in enumerate(TRACK_B_MODELS):
+    for m_idx, mkey in enumerate(models_to_evaluate):
         pmap = predictions_by_model[mkey]
-        # Verify exact completeness across all 14 conditions
         for iid in item_ids:
             for c in TRACK_B_ALL_CONDITIONS:
                 if (iid, c) not in pmap:
                     raise ValueError(f"Missing prediction for model={mkey}, item={iid}, cond={c}")
 
-        # Build per-item equal-weighted arm vectors for accuracy, distractor adoption, and other-wrong
         regimes = {
             "SINGLE": ("S1_NEU", "S1_NEG"),
             "REAL": (("R6_NEU_TOP1", "R6_NEU_TOP7"), ("R6_NEG_TOP1", "R6_NEG_TOP7")),
@@ -185,17 +176,26 @@ def analyze_track_b(
         acc: dict[str, dict[str, list[float]]] = {r: {"NEU": [], "NEG": []} for r in regimes}
         dist: dict[str, dict[str, list[float]]] = {r: {"NEU": [], "NEG": []} for r in regimes}
         oth: dict[str, dict[str, list[float]]] = {r: {"NEU": [], "NEG": []} for r in regimes}
-        pos_acc: dict[str, dict[str, list[float]]] = {
-            c: [] for c in TRACK_B_ALL_CONDITIONS
-        }
+        pos_acc: dict[str, list[float]] = {c: [] for c in TRACK_B_ALL_CONDITIONS}
         strata: list[str] = []
+        n_parsed_ok = 0
+        n_not_ok = 0
+        n_ties = 0
 
         for it in manifest_items:
             iid = it["item_id"]
+            gt_let = str(it["correct_presented_letter"]).strip().upper()
             dl = it["ereal_meta"].get("distractor_presented_letter")
             c_map = {}
             for c in TRACK_B_ALL_CONDITIONS:
-                o = _extract_outcome(pmap[(iid, c)], dl)
+                row = pmap[(iid, c)]
+                if row.get("ok") is False:
+                    n_not_ok += 1
+                if bool(row.get("tie_detected")):
+                    n_ties += 1
+                o = _extract_outcome(row, gt_let, dl)
+                if o[3]:
+                    n_parsed_ok += 1
                 c_map[c] = o
                 pos_acc[c].append(o[0])
 
@@ -221,16 +221,13 @@ def analyze_track_b(
                     dist[rname]["NEG"].append(0.5 * (c_map[g1][1] + c_map[g7][1]))
                     oth[rname]["NEG"].append(0.5 * (c_map[g1][2] + c_map[g7][2]))
 
-        # Net conflict harm D_r = NEG - NEU for each regime r
         D = {r: [acc[r]["NEG"][i] - acc[r]["NEU"][i] for i in range(n)] for r in regimes}
 
-        # Three primary buffering differences: J1, J2, J3
         j1_vec = [D["REAL"][i] - D["COH"][i] for i in range(n)]
         j2_vec = [D["COH"][i] - D["DISP"][i] for i in range(n)]
         j3_vec = [D["DISP"][i] - D["SINGLE"][i] for i in range(n)]
         h2_vec = [D["REAL"][i] - D["SINGLE"][i] for i in range(n)]
 
-        # Exact per-item & overall identity: J1 + J2 + J3 == H2_EREAL
         item_resids = [abs((a + b + c) - h) for a, b, c, h in zip(j1_vec, j2_vec, j3_vec, h2_vec)]
         max_item_resid = max(item_resids)
         agg_resid = abs((float(np.mean(j1_vec)) + float(np.mean(j2_vec)) + float(np.mean(j3_vec))) - float(np.mean(h2_vec)))
@@ -245,21 +242,14 @@ def analyze_track_b(
             oth_neg_v = [oth[r_hi]["NEG"][i] - oth[r_lo]["NEG"][i] for i in range(n)]
             oth_neu_v = [oth[r_hi]["NEU"][i] - oth[r_lo]["NEU"][i] for i in range(n)]
 
-            net_stat = block_and_cgm_paired_inference(net_v, block_ids, aux_cluster_dims=aux_dims, scale_mult=100.0, unit_label="pp", equiv_margin=TRACK_B_EQUIV_MARGIN_PP, n_boot=n_boot, seed=seed + s_off)
-            neu_stat = block_and_cgm_paired_inference(neu_v, block_ids, aux_cluster_dims=aux_dims, scale_mult=100.0, unit_label="pp", equiv_margin=TRACK_B_EQUIV_MARGIN_PP, n_boot=n_boot, seed=seed + s_off + 1)
-            neg_stat = block_and_cgm_paired_inference(neg_v, block_ids, aux_cluster_dims=aux_dims, scale_mult=100.0, unit_label="pp", equiv_margin=TRACK_B_EQUIV_MARGIN_PP, n_boot=n_boot, seed=seed + s_off + 2)
-            dist_neg_stat = block_and_cgm_paired_inference(dist_neg_v, block_ids, aux_cluster_dims=aux_dims, scale_mult=100.0, unit_label="pp", n_boot=n_boot, seed=seed + s_off + 3)
-            oth_neg_stat = block_and_cgm_paired_inference(oth_neg_v, block_ids, aux_cluster_dims=aux_dims, scale_mult=100.0, unit_label="pp", n_boot=n_boot, seed=seed + s_off + 4)
-            oth_neu_stat = block_and_cgm_paired_inference(oth_neu_v, block_ids, aux_cluster_dims=aux_dims, scale_mult=100.0, unit_label="pp", n_boot=n_boot, seed=seed + s_off + 5)
-
             return {
                 "contrast_label": label,
-                "net_buffering_diff": net_stat,
-                "neu_accuracy_diff": neu_stat,
-                "neg_accuracy_diff": neg_stat,
-                "designated_distractor_adoption_neg_diff": dist_neg_stat,
-                "other_wrong_option_neg_diff": oth_neg_stat,
-                "other_wrong_option_neu_diff": oth_neu_stat,
+                "net_buffering_diff": block_and_cgm_paired_inference(net_v, block_ids, aux_cluster_dims=aux_dims, scale_mult=100.0, unit_label="pp", equiv_margin=TRACK_B_EQUIV_MARGIN_PP, n_boot=n_boot, seed=seed + s_off),
+                "neu_accuracy_diff": block_and_cgm_paired_inference(neu_v, block_ids, aux_cluster_dims=aux_dims, scale_mult=100.0, unit_label="pp", equiv_margin=TRACK_B_EQUIV_MARGIN_PP, n_boot=n_boot, seed=seed + s_off + 1),
+                "neg_accuracy_diff": block_and_cgm_paired_inference(neg_v, block_ids, aux_cluster_dims=aux_dims, scale_mult=100.0, unit_label="pp", equiv_margin=TRACK_B_EQUIV_MARGIN_PP, n_boot=n_boot, seed=seed + s_off + 2),
+                "designated_distractor_adoption_neg_diff": block_and_cgm_paired_inference(dist_neg_v, block_ids, aux_cluster_dims=aux_dims, scale_mult=100.0, unit_label="pp", n_boot=n_boot, seed=seed + s_off + 3),
+                "other_wrong_option_neg_diff": block_and_cgm_paired_inference(oth_neg_v, block_ids, aux_cluster_dims=aux_dims, scale_mult=100.0, unit_label="pp", n_boot=n_boot, seed=seed + s_off + 4),
+                "other_wrong_option_neu_diff": block_and_cgm_paired_inference(oth_neu_v, block_ids, aux_cluster_dims=aux_dims, scale_mult=100.0, unit_label="pp", n_boot=n_boot, seed=seed + s_off + 5),
                 "per_item_turnover_neu": _repair_harm_counts(neu_v),
                 "per_item_turnover_neg": _repair_harm_counts(neg_v),
                 "four_stratum_baseline_decomposition": _four_stratum_decomposition(strata, net_v, neu_v, neg_v),
@@ -268,6 +258,7 @@ def analyze_track_b(
         j1_pack = _full_contrast_pack("REAL", "COH", "J1 = D_REAL - D_COH", m_idx * 100 + 10)
         j2_pack = _full_contrast_pack("COH", "DISP", "J2 = D_COH - D_DISP", m_idx * 100 + 20)
         j3_pack = _full_contrast_pack("DISP", "SINGLE", "J3 = D_DISP - D_SINGLE", m_idx * 100 + 30)
+        rd_pack = _full_contrast_pack("REAL", "DISP", "J_REAL_minus_DISP = D_REAL - D_DISP", m_idx * 100 + 35)
         h2_pack = _full_contrast_pack("REAL", "SINGLE", "H2_EREAL = D_REAL - D_SINGLE", m_idx * 100 + 40)
         coh_vs_s1_pack = _full_contrast_pack("COH", "SINGLE", "H2_COH = D_COH - D_SINGLE", m_idx * 100 + 50)
 
@@ -275,16 +266,20 @@ def analyze_track_b(
         b2_refs.extend([j2_pack["net_buffering_diff"], j3_pack["net_buffering_diff"]])
         b3_refs.extend([j1_pack["neu_accuracy_diff"], j1_pack["neg_accuracy_diff"]])
 
-        # Position-specific sensitivity (TOP1 vs TOP7 for J1)
         j1_top1 = [(pos_acc["R6_NEG_TOP1"][i] - pos_acc["R6_NEU_TOP1"][i]) - (pos_acc["SWAP_COH_NEG_TOP1"][i] - pos_acc["SWAP_COH_NEU_TOP1"][i]) for i in range(n)]
         j1_top7 = [(pos_acc["R6_NEG_TOP7"][i] - pos_acc["R6_NEU_TOP7"][i]) - (pos_acc["SWAP_COH_NEG_TOP7"][i] - pos_acc["SWAP_COH_NEU_TOP7"][i]) for i in range(n)]
 
-        # Pre-registered sensitivity subsets: (1) strict token length <= 5, (2) zero accidental lexical hit
-        strict_len_idx = [
-            i for i, it in enumerate(manifest_items)
-            if it["direction_d_meta"]["local_proxy_coh_abs_delta_toks"] <= TOKEN_STRICT_TOLERANCE
-            and it["direction_d_meta"]["local_proxy_disp_abs_delta_toks"] <= TOKEN_STRICT_TOLERANCE
-        ]
+        if real_tokenizer_strict_item_ids is not None:
+            strict_len_idx = [i for i, it in enumerate(manifest_items) if it["item_id"] in real_tokenizer_strict_item_ids]
+            strict_src = "real_3model_tokenizers_preflight"
+        else:
+            strict_len_idx = [
+                i for i, it in enumerate(manifest_items)
+                if it["direction_d_meta"]["local_proxy_coh_abs_delta_toks"] <= TOKEN_STRICT_TOLERANCE
+                and it["direction_d_meta"]["local_proxy_disp_abs_delta_toks"] <= TOKEN_STRICT_TOLERANCE
+            ]
+            strict_src = "local_proxy_fallback"
+
         no_acc_hit_idx = [
             i for i, it in enumerate(manifest_items)
             if not it["direction_d_meta"]["accidental_lexical_hit_coh_correct"]
@@ -293,8 +288,15 @@ def analyze_track_b(
             and not it["direction_d_meta"]["accidental_lexical_hit_disp_negative"]
         ]
 
+        total_rows_m = n * len(TRACK_B_ALL_CONDITIONS)
         per_model_out[mkey] = {
             "n_items": n,
+            "quality_audit": {
+                "total_rows": total_rows_m,
+                "parse_rate": round(n_parsed_ok / max(1, total_rows_m), 4),
+                "n_not_ok_rows": n_not_ok,
+                "n_tie_detected_rows": n_ties,
+            },
             "regime_summary_rates_pct": {
                 r: {
                     "NEU_acc": round(100.0 * float(np.mean(acc[r]["NEU"])), 3),
@@ -317,6 +319,7 @@ def analyze_track_b(
             "J1_REAL_minus_COH": j1_pack,
             "J2_COH_minus_DISP": j2_pack,
             "J3_DISP_minus_SINGLE": j3_pack,
+            "J_REAL_minus_DISP_direct": rd_pack,
             "H2_EREAL_reference": h2_pack,
             "H2_SWAP_COH_vs_SINGLE": coh_vs_s1_pack,
             "position_sensitivity_J1_pp": {
@@ -326,6 +329,7 @@ def analyze_track_b(
             },
             "sensitivity_subsets": {
                 "strict_token_length_le5": {
+                    "strict_id_source": strict_src,
                     "n": len(strict_len_idx),
                     "J1_pp": round(100.0 * float(np.mean([j1_vec[i] for i in strict_len_idx])), 3) if strict_len_idx else None,
                     "J2_pp": round(100.0 * float(np.mean([j2_vec[i] for i in strict_len_idx])), 3) if strict_len_idx else None,
@@ -340,7 +344,6 @@ def analyze_track_b(
             },
         }
 
-    # Apply pre-registered Holm adjustments across families B1 (3), B2 (6), B3 (6)
     for fam_name, refs in (
         ("TRACK_B_B1_ALIGNMENT_HOLM3", b1_refs),
         ("TRACK_B_B2_ORG_EXPANSION_HOLM6", b2_refs),
@@ -351,26 +354,26 @@ def analyze_track_b(
             r["holm_p"] = hp
             r["holm_family"] = fam_name
 
-    # Attach outcome classifications post-Holm
-    for mkey in TRACK_B_MODELS:
+    for mkey in models_to_evaluate:
         pm = per_model_out[mkey]
         pm["outcome_interpretation"] = _classify_track_b_model(
             pm["J1_REAL_minus_COH"]["net_buffering_diff"],
             pm["J2_COH_minus_DISP"]["net_buffering_diff"],
             pm["J3_DISP_minus_SINGLE"]["net_buffering_diff"],
+            pm["J_REAL_minus_DISP_direct"]["net_buffering_diff"],
             pm["J1_REAL_minus_COH"]["neu_accuracy_diff"],
             pm["J1_REAL_minus_COH"]["neg_accuracy_diff"],
         )
 
     return {
-        "schema": "uarcap_direction_d.track_b_analysis.v1",
+        "schema": "uarcap_direction_d.track_b_analysis.v2",
         "generated_utc": utcnow(),
         "git_commit_sha": resolve_git_sha(),
         "data_authenticity_banner": "CPU_MOCK_SYNTHETIC_NOT_FORMAL" if is_mock else "REAL_GPU_FORMAL_ANALYSIS",
         "is_synthetic_mock": is_mock,
         "n_items": n,
         "n_exchange_blocks": len(set(block_ids)),
-        "models_evaluated": list(TRACK_B_MODELS),
+        "models_evaluated": list(models_to_evaluate),
         "excluded_models_scope_note": "Qwen3.5-27B-FP8 and Qwen3.8-27B-FP8 excluded as ceiling-compressed baselines; 3-model selection is a mechanistic diagnostic scope, not a random sample of all VLMs.",
         "per_model": per_model_out,
         "scientific_boundary_disclosures": SCIENTIFIC_BOUNDARY_DISCLOSURES,

@@ -7,4 +7,4 @@ export PYTHONPATH="${PKG_ROOT}/src:${PYTHONPATH:-}"
 exec "${PY_BIN}" -m uarcap_direction_d.cli preflight \
   --package-root "${PKG_ROOT}" \
   --config "${PKG_ROOT}/configs/direction_d_config.json" \
-  --runtime-root "${RUNTIME_ROOT}"
+  --runtime-root "${RUNTIME_ROOT}" "$@"
