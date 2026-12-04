@@ -153,6 +153,7 @@ def validate_ext_track_b_predictions(
     require_real_backend: bool = True,
     expected_git_sha: str | None = None,
     min_parse_rate: float = 0.98,
+    reject_mock: bool = True,
 ) -> dict[str, Any]:
     """Strict Track B JSONL validator supporting all 5 models (incl. 27B FP8)."""
     errors: list[str] = []
@@ -169,13 +170,19 @@ def validate_ext_track_b_predictions(
     dups = 0
     unexpected = 0
     parse_fail = 0
+    invalid_letter = 0
+    bad_is_correct = 0
     not_ok = 0
     gt_mismatch = 0
     bad_backend = 0
+    mock_rows = 0
     bad_mid = 0
     bad_sha = 0
 
     for r in rows:
+        if not isinstance(r, dict):
+            unexpected += 1
+            continue
         key = (str(r.get("item_id", "")), str(r.get("condition", "")))
         if key not in expected_pairs:
             unexpected += 1
@@ -187,9 +194,15 @@ def validate_ext_track_b_predictions(
         pred = extract_parsed_letter(r)
         if pred not in ("A", "B", "C", "D"):
             parse_fail += 1
+            # Real production parsers write "A"|"B"|"C"|"D" or None/"" on parse fail;
+            # any non-empty out-of-domain letter (e.g. "Z", "E", "1") is strictly invalid!
+            if pred != "":
+                invalid_letter += 1
         if r.get("ok") is False:
             not_ok += 1
-        if correct_letter_by_item is not None and key[0] in correct_letter_by_item:
+        if not isinstance(r.get("is_correct"), bool):
+            bad_is_correct += 1
+        elif correct_letter_by_item is not None and key[0] in correct_letter_by_item:
             gt = str(correct_letter_by_item[key[0]]).strip().upper()
             if bool(r.get("is_correct")) != (pred == gt):
                 gt_mismatch += 1
@@ -197,8 +210,10 @@ def validate_ext_track_b_predictions(
         if mid != exp_mid:
             bad_mid += 1
         bm = str(r.get("backend_mode", ""))
+        if "MOCK" in bm.upper() or "SYNTHETIC" in bm.upper() or r.get("is_synthetic_mock") is True:
+            mock_rows += 1
         if require_real_backend:
-            if bm != exp_backend or "MOCK" in bm.upper():
+            if bm != exp_backend or "MOCK" in bm.upper() or "SYNTHETIC" in bm.upper() or r.get("is_synthetic_mock") is True:
                 bad_backend += 1
             sha = str(r.get("source_git_sha", ""))
             if not _HEX40_RE.match(sha) or (expected_git_sha and sha.lower() != expected_git_sha.lower()):
@@ -214,12 +229,18 @@ def validate_ext_track_b_predictions(
         errors.append(f"UNEXPECTED_PAIRS:{unexpected}")
     if dups > 0:
         errors.append(f"DUPLICATE_PAIRS:{dups}")
+    if invalid_letter > 0:
+        errors.append(f"INVALID_PARSED_LETTER:{invalid_letter}")
+    if bad_is_correct > 0:
+        errors.append(f"NON_BOOL_IS_CORRECT:{bad_is_correct}")
     if not_ok > 0:
         errors.append(f"OK_FALSE_ROWS:{not_ok}")
     if gt_mismatch > 0:
         errors.append(f"IS_CORRECT_GT_MISMATCH:{gt_mismatch}")
     if bad_mid > 0:
         errors.append(f"MODEL_ID_MISMATCH:{bad_mid}")
+    if reject_mock and mock_rows > 0:
+        errors.append(f"MOCK_CONTAMINATION_ROWS:{mock_rows}")
     if require_real_backend and bad_backend > 0:
         errors.append(f"INVALID_BACKEND_MODE:{bad_backend}")
     if require_real_backend and bad_sha > 0:
@@ -238,10 +259,13 @@ def validate_ext_track_b_predictions(
         "n_unexpected": unexpected,
         "n_duplicates": dups,
         "n_parse_fail": parse_fail,
+        "n_invalid_letter": invalid_letter,
+        "n_bad_is_correct": bad_is_correct,
         "parse_rate": round(parse_rate, 6),
         "n_ok_false": not_ok,
         "n_gt_mismatch": gt_mismatch,
         "n_bad_model_id": bad_mid,
+        "n_mock_rows": mock_rows,
         "n_bad_backend": bad_backend,
         "n_bad_git_sha": bad_sha,
         "errors": errors,
@@ -1003,6 +1027,7 @@ def run_e1_formal_queue(
                         mark_stage_outcome(
                             full_state, full_state_path, stage_id=full_sid, status="FAILED",
                             failure_reason=str(exc),
+                            retries_override=int(tstate["retries"]),
                         )
                     break
                 atomic_write_json(state_path, state)

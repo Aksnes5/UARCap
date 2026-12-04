@@ -24,8 +24,9 @@ import shutil
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from uarcap_direction_d.historical_loader import verify_track_a_swap_visual_input_contract
 from uarcap_direction_d.io_utils import (
@@ -34,6 +35,7 @@ from uarcap_direction_d.io_utils import (
     read_json,
     read_jsonl,
     resolve_git_sha,
+    sha256_file,
     utcnow,
 )
 from uarcap_direction_d.protocol import TOKEN_PREFLIGHT_MAX_P95_DIFF, TRACK_B_MODEL_IDS
@@ -44,12 +46,9 @@ from uarcap_direction_d.tokenizer_audit import (
     build_server_tokenizers_or_local_proxy,
     render_track_b_prompt_for_model,
 )
-from uarcap_direction_d.track_a_adapter import build_track_a_subprocess_cmd
 from uarcap_direction_d.validator import validate_track_a_predictions
 
 from .full_queue_orchestrator import (
-    count_valid_track_a_records,
-    count_valid_track_b_records,
     prepare_safe_resume_or_attempt,
     promote_validated_attempt,
     set_active_stage,
@@ -58,12 +57,15 @@ from .protocol_ext import (
     EXT_MODEL_CONTEXT_LIMITS,
     EXT_MODEL_VISUAL_EMBED_TOKENS_EST,
     EXT_TRACK_B_MODEL_IDS,
+    TRACK_B_HISTORICAL_CONDITIONS,
+    TRACK_B_SWAP_CONDITIONS,
 )
 from .stats_extension import (
     TRACK_B_ALL5_MODELS,
     analyze_track_a_real_disp_extension,
     analyze_track_b_real_disp_extension,
 )
+from .track_a_ext_adapter import PROGRESS_FILENAME, build_ext_track_a_subprocess_cmd
 from .two_27b_pipeline import (
     build_ext_track_b_command,
     sha256_lf_file,
@@ -154,8 +156,11 @@ def build_ext_track_a_real_disp_command(
     source_git_sha: str | None = None,
     wrap_flock_gpu_lock: bool = True,
 ) -> list[str]:
-    """Build exact EVCap Track A subprocess argv (`visual_topn=1`, `text_topn=7`), optionally wrapped in `flock gpu.lock`."""
-    inner = build_track_a_subprocess_cmd(
+    """Build exact EVCap Track A subprocess argv (`visual_topn=1`, `text_topn=7`) using the isolated
+    extension launcher (`track_a_ext_adapter`) that emits atomic per-sample progress receipts, optionally
+    wrapped in `flock gpu.lock`.
+    """
+    inner = build_ext_track_a_subprocess_cmd(
         python_videollama=bn_paths["python_videollama"],
         evcap_work_dir=bn_paths["evcap_work_dir"],
         eval_script=bn_paths["evcap_eval_script"],
@@ -406,6 +411,253 @@ def _run_cmd(
         raise RuntimeError(f"Subprocess failed with exit code {rc}; see {log_path}")
 
 
+def _validate_track_a_smoke_dir(
+    smoke_dir: Path,
+    *,
+    expected_arm_name: str,
+    expected_video_ids: list[str],
+    expected_ext_path_sha256: str | None = None,
+    expected_git_sha: str | None = None,
+) -> dict[str, Any]:
+    """Strictly validate a Track A smoke-8 directory (P1-1: never rely on mere existence of visual_trace.jsonl)."""
+    smoke_dir = Path(smoke_dir)
+    reasons: list[str] = []
+    trace_p = smoke_dir / "visual_trace.jsonl"
+    receipt_p = smoke_dir / "run_receipt.json"
+    expected_n = len(expected_video_ids)
+    n_trace_rows = 0
+
+    # 1. visual_trace.jsonl strict validation
+    if not trace_p.exists():
+        reasons.append("MISSING_VISUAL_TRACE")
+    else:
+        try:
+            trows = read_jsonl(trace_p)
+            n_trace_rows = len(trows)
+            if n_trace_rows != expected_n:
+                reasons.append(f"VISUAL_TRACE_COUNT_MISMATCH:{n_trace_rows}!={expected_n}")
+            got_ids = [str(r.get("image_name", "")) for r in trows if isinstance(r, dict)]
+            if got_ids != expected_video_ids:
+                reasons.append("VISUAL_TRACE_VIDEO_IDS_MISMATCH")
+            for idx, r in enumerate(trows):
+                if not isinstance(r, dict):
+                    reasons.append(f"VISUAL_TRACE_NON_DICT_ROW:{idx}")
+                    break
+                if int(r.get("visual_topn", -1)) != 1:
+                    reasons.append(f"VISUAL_TRACE_BAD_VISUAL_TOPN:{idx}")
+                    break
+                digest = str(r.get("fused_external_sha256", ""))
+                if len(digest) != 64 or any(c not in "0123456789abcdefABCDEF" for c in digest):
+                    reasons.append(f"VISUAL_TRACE_INVALID_SHA256:{idx}")
+                    break
+                if not str(r.get("slot1_caption", "")).strip():
+                    reasons.append(f"VISUAL_TRACE_EMPTY_SLOT1_CAPTION:{idx}")
+                    break
+                if r.get("is_synthetic_mock") is True or "MOCK" in str(r.get("backend_mode", "")).upper():
+                    reasons.append(f"VISUAL_TRACE_MOCK_CONTAMINATION:{idx}")
+                    break
+        except Exception as exc:
+            reasons.append(f"VISUAL_TRACE_PARSE_ERROR:{exc}")
+
+    # 2. run_receipt.json strict validation
+    receipt_data: dict[str, Any] | None = None
+    if not receipt_p.exists():
+        reasons.append("MISSING_RUN_RECEIPT")
+    else:
+        try:
+            receipt_data = read_json(receipt_p)
+            if receipt_data.get("backend_mode") != "EVCAP_VIDEOLLAMA_GPU_REAL":
+                reasons.append(f"INVALID_RECEIPT_BACKEND:{receipt_data.get('backend_mode')}")
+            if receipt_data.get("is_synthetic_mock") is True:
+                reasons.append("RECEIPT_MARKED_SYNTHETIC_MOCK")
+            if str(receipt_data.get("arm", "")) != expected_arm_name:
+                reasons.append(f"RECEIPT_ARM_MISMATCH:{receipt_data.get('arm')}!={expected_arm_name}")
+            if int(receipt_data.get("visual_topn", -1)) != 1:
+                reasons.append(f"RECEIPT_VISUAL_TOPN_MISMATCH:{receipt_data.get('visual_topn')}")
+            if int(receipt_data.get("text_topn", -1)) != 7:
+                reasons.append(f"RECEIPT_TEXT_TOPN_MISMATCH:{receipt_data.get('text_topn')}")
+            if int(receipt_data.get("smoke_limit", -1)) != expected_n:
+                reasons.append(f"RECEIPT_SMOKE_LIMIT_MISMATCH:{receipt_data.get('smoke_limit')}!={expected_n}")
+            if int(receipt_data.get("n_rows_written", -1)) != expected_n:
+                reasons.append(f"RECEIPT_ROWS_WRITTEN_MISMATCH:{receipt_data.get('n_rows_written')}!={expected_n}")
+            if int(receipt_data.get("visual_trace_rows", -1)) != expected_n:
+                reasons.append(f"RECEIPT_TRACE_ROWS_MISMATCH:{receipt_data.get('visual_trace_rows')}!={expected_n}")
+            if expected_git_sha and str(receipt_data.get("source_git_sha", "")).lower() != expected_git_sha.lower():
+                reasons.append("RECEIPT_GIT_SHA_MISMATCH")
+            if expected_ext_path_sha256:
+                rec_ext_sha = str(receipt_data.get("ext_path_sha256", "")).lower()
+                if rec_ext_sha != expected_ext_path_sha256.lower():
+                    reasons.append("RECEIPT_EXT_PATH_SHA256_MISMATCH")
+        except Exception as exc:
+            reasons.append(f"RUN_RECEIPT_PARSE_ERROR:{exc}")
+
+    # 3. Generated captions JSON strict validation
+    pred_p: Path | None = None
+    top_pred = smoke_dir / "generated_captions.json"
+    if top_pred.exists():
+        pred_p = top_pred
+    else:
+        eval_cands = sorted((smoke_dir / "eval_out").glob("*generated_captions.json")) if (smoke_dir / "eval_out").exists() else []
+        if len(eval_cands) == 1:
+            pred_p = eval_cands[0]
+
+    pred_val: dict[str, Any] | None = None
+    if pred_p is None or not pred_p.exists():
+        reasons.append("MISSING_GENERATED_CAPTIONS_JSON")
+    else:
+        try:
+            pred_val = validate_track_a_predictions(
+                pred_p,
+                expected_keys=set(expected_video_ids),
+                require_real_backend=True,
+                receipt_path=receipt_p,
+                expected_git_sha=expected_git_sha,
+            )
+            if not pred_val["passed"]:
+                reasons.append(f"GENERATED_CAPTIONS_INVALID:{pred_val.get('errors')}")
+            if receipt_data and receipt_data.get("prediction_sha256"):
+                obs_sha = sha256_file(pred_p)
+                if obs_sha.lower() != str(receipt_data["prediction_sha256"]).lower():
+                    reasons.append("PREDICTION_SHA256_MISMATCH_VS_RECEIPT")
+        except Exception as exc:
+            reasons.append(f"GENERATED_CAPTIONS_PARSE_ERROR:{exc}")
+
+    return {
+        "passed": len(reasons) == 0,
+        "smoke_dir": str(smoke_dir),
+        "expected_arm_name": expected_arm_name,
+        "n_trace_rows": n_trace_rows,
+        "pred_file": str(pred_p) if pred_p else None,
+        "pred_validation": pred_val,
+        "reasons": reasons,
+    }
+
+
+def _archive_invalid_smoke_dir(smoke_dir: Path) -> str | None:
+    """Move invalid/incomplete smoke files (excluding attempts/) into attempts/preserved_invalid_<ts>/."""
+    smoke_dir = Path(smoke_dir)
+    if not smoke_dir.exists():
+        return None
+    stale_items = [child for child in smoke_dir.iterdir() if child.name != "attempts"]
+    if not stale_items:
+        return None
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
+    preserved_dir = smoke_dir / "attempts" / f"preserved_invalid_{ts}"
+    preserved_dir.mkdir(parents=True, exist_ok=True)
+    for child in stale_items:
+        shutil.move(str(child), str(preserved_dir / child.name))
+    return str(preserved_dir)
+
+
+def _promote_validated_track_a_smoke(attempt_dir: Path, canonical_dir: Path, validation_receipt: dict[str, Any]) -> None:
+    """Atomically promote validated Track A smoke-8 artifacts from isolated attempt dir into canonical smoke_dir."""
+    canonical_dir.mkdir(parents=True, exist_ok=True)
+    for fname in ("visual_trace.jsonl", "run_receipt.json", "generated_captions.json", PROGRESS_FILENAME):
+        src = attempt_dir / fname
+        if src.exists():
+            dst = canonical_dir / fname
+            tmp = canonical_dir / f".{fname}.tmp"
+            shutil.copy2(src, tmp)
+            os.replace(tmp, dst)
+    att_eval = attempt_dir / "eval_out"
+    if att_eval.exists() and att_eval.is_dir():
+        can_eval = canonical_dir / "eval_out"
+        can_eval.mkdir(parents=True, exist_ok=True)
+        for p in att_eval.iterdir():
+            if p.is_file():
+                dst = can_eval / p.name
+                tmp = can_eval / f".{p.name}.tmp"
+                shutil.copy2(p, tmp)
+                os.replace(tmp, dst)
+    atomic_write_json(canonical_dir / "VALIDATION_RECEIPT.json", validation_receipt)
+
+
+def _run_or_recover_track_a_smoke(
+    *,
+    smoke_dir: Path,
+    arm_name: str,
+    model_label: str,
+    ext_cap_path: Path | str,
+    ext_sims_path: Path | str,
+    smoke_ids_file: Path,
+    expected_video_ids: list[str],
+    bn: dict[str, Any],
+    env_evcap: dict[str, str],
+    logs_dir: Path,
+    git_sha: str,
+    full_state: dict[str, Any] | None = None,
+    full_state_path: Path | None = None,
+    subprocess_runner: Callable[..., None] | None = None,
+) -> dict[str, Any]:
+    """Validate existing Track A smoke-8 directory; if invalid/incomplete, archive & re-run in isolated attempt dir."""
+    ext_sha = sha256_file(ext_cap_path) if Path(ext_cap_path).exists() else None
+    existing_val = _validate_track_a_smoke_dir(
+        smoke_dir,
+        expected_arm_name=arm_name,
+        expected_video_ids=expected_video_ids,
+        expected_ext_path_sha256=ext_sha,
+        expected_git_sha=git_sha,
+    )
+    if existing_val["passed"]:
+        return {
+            "action": "REUSED_VALIDATED_SMOKE",
+            "smoke_dir": str(smoke_dir),
+            "preserved_dir": None,
+            "validation": existing_val,
+        }
+
+    preserved_dir = _archive_invalid_smoke_dir(smoke_dir)
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
+    attempt_dir = smoke_dir / "attempts" / f"attempt_{ts}"
+    attempt_dir.mkdir(parents=True, exist_ok=True)
+
+    if full_state is not None and full_state_path is not None:
+        set_active_stage(
+            full_state, full_state_path, phase="E2_TRACK_A_SMOKE", stage_id="e2_track_a_smoke",
+            model=model_label, expected_records=len(expected_video_ids),
+            output_path=str(attempt_dir), attempt_dir=str(attempt_dir), reset_attempt=True,
+        )
+
+    cmd = build_ext_track_a_real_disp_command(
+        bn_paths=bn,
+        ext_cap_path=ext_cap_path,
+        ext_sims_path=ext_sims_path,
+        task_out_dir=attempt_dir,
+        arm_name=arm_name,
+        expected_video_ids_file=smoke_ids_file,
+        smoke_limit=len(expected_video_ids),
+        record_visual_trace=True,
+        source_git_sha=git_sha,
+        wrap_flock_gpu_lock=True,
+    )
+    runner = subprocess_runner or _run_cmd
+    runner(
+        cmd, Path(bn["evcap_work_dir"]), logs_dir / "e2_track_a_smoke8.log", env_extra=env_evcap,
+        full_state=full_state, full_state_path=full_state_path, stage_id="e2_track_a_smoke",
+    )
+
+    att_val = _validate_track_a_smoke_dir(
+        attempt_dir,
+        expected_arm_name=arm_name,
+        expected_video_ids=expected_video_ids,
+        expected_ext_path_sha256=ext_sha,
+        expected_git_sha=git_sha,
+    )
+    if not att_val["passed"]:
+        atomic_write_json(attempt_dir / "VALIDATION_RECEIPT.json", att_val)
+        raise RuntimeError(f"E2_TRACK_A_SMOKE_VALIDATION_FAILED:{arm_name}:{att_val}")
+
+    _promote_validated_track_a_smoke(attempt_dir, smoke_dir, att_val)
+    return {
+        "action": "RECOVERED_AND_PROMOTED" if preserved_dir else "EXECUTED_AND_PROMOTED",
+        "smoke_dir": str(smoke_dir),
+        "attempt_dir": str(attempt_dir),
+        "preserved_dir": preserved_dir,
+        "previous_invalid_reasons": existing_val["reasons"],
+        "validation": att_val,
+    }
+
+
 def run_e2_track_a_server(
     *,
     ext_root: Path,
@@ -413,6 +665,7 @@ def run_e2_track_a_server(
     runtime_root: Path,
     full_state: dict[str, Any] | None = None,
     full_state_path: Path | None = None,
+    subprocess_runner: Callable[..., None] | None = None,
 ) -> dict[str, Any]:
     """Run Track A REAL-DISP smoke-8 visual parity gate, then formal 2,990 inference & validation."""
     _assert_e2_preflight_passed(runtime_root)
@@ -433,64 +686,53 @@ def run_e2_track_a_server(
         "HF_HUB_OFFLINE": "1",
     }
     smoke_ids_file = man_dir / "TRACK_A_REAL_DISP_SMOKE8_VIDEO_IDS.txt"
+    smoke_video_ids = [x.strip() for x in smoke_ids_file.read_text(encoding="utf-8").splitlines() if x.strip()]
 
-    # 1. Smoke-8 Visual Tensor Parity Gate (T7V1_SMOKE8 vs A7_REAL_DISP_SMOKE8)
+    # 1. Smoke-8 Visual Tensor Parity Gate (T7V1_SMOKE8 vs A7_REAL_DISP_SMOKE8) with strict recovery (P1-1)
     t7_smoke_dir = gates_dir / "track_a_t7v1_smoke8"
     rd_smoke_dir = gates_dir / "track_a_real_disp_smoke8"
     t7_trace = t7_smoke_dir / "visual_trace.jsonl"
     rd_trace = rd_smoke_dir / "visual_trace.jsonl"
 
     git_sha = resolve_git_sha(ext_root)
-    if not t7_trace.exists():
-        if full_state is not None and full_state_path is not None:
-            set_active_stage(
-                full_state, full_state_path, phase="E2_TRACK_A_SMOKE", stage_id="e2_track_a_smoke",
-                model="evcap_vicuna7b_t7v1_smoke", expected_records=8,
-                output_path=str(t7_smoke_dir), attempt_dir=str(t7_smoke_dir), reset_attempt=True,
-            )
-        cmd_t7 = build_ext_track_a_real_disp_command(
-            bn_paths=bn,
-            ext_cap_path=bn["external_test_d7_cap"],
-            ext_sims_path=bn["external_test_d7_sims"],
-            task_out_dir=t7_smoke_dir,
-            arm_name="T7V1_SMOKE8",
-            expected_video_ids_file=smoke_ids_file,
-            smoke_limit=8,
-            record_visual_trace=True,
-            source_git_sha=git_sha,
-            wrap_flock_gpu_lock=True,
-        )
-        _run_cmd(
-            cmd_t7, Path(bn["evcap_work_dir"]), logs_dir / "e2_track_a_smoke8.log", env_extra=env_evcap,
-            full_state=full_state, full_state_path=full_state_path, stage_id="e2_track_a_smoke",
-        )
-
-    if not rd_trace.exists():
-        if full_state is not None and full_state_path is not None:
-            set_active_stage(
-                full_state, full_state_path, phase="E2_TRACK_A_SMOKE", stage_id="e2_track_a_smoke",
-                model="evcap_vicuna7b_real_disp_smoke", expected_records=8,
-                output_path=str(rd_smoke_dir), attempt_dir=str(rd_smoke_dir), reset_attempt=True,
-            )
-        cmd_rd_s = build_ext_track_a_real_disp_command(
-            bn_paths=bn,
-            ext_cap_path=man_dir / "TRACK_A_REAL_DISP_2990_CAP.json",
-            ext_sims_path=man_dir / "TRACK_A_REAL_DISP_2990_SIMS.json",
-            task_out_dir=rd_smoke_dir,
-            arm_name="A7_REAL_DISP_SMOKE8",
-            expected_video_ids_file=smoke_ids_file,
-            smoke_limit=8,
-            record_visual_trace=True,
-            source_git_sha=git_sha,
-            wrap_flock_gpu_lock=True,
-        )
-        _run_cmd(
-            cmd_rd_s, Path(bn["evcap_work_dir"]), logs_dir / "e2_track_a_smoke8.log", env_extra=env_evcap,
-            full_state=full_state, full_state_path=full_state_path, stage_id="e2_track_a_smoke",
-        )
+    t7_smoke_res = _run_or_recover_track_a_smoke(
+        smoke_dir=t7_smoke_dir,
+        arm_name="T7V1_SMOKE8",
+        model_label="evcap_vicuna7b_t7v1_smoke",
+        ext_cap_path=bn["external_test_d7_cap"],
+        ext_sims_path=bn["external_test_d7_sims"],
+        smoke_ids_file=smoke_ids_file,
+        expected_video_ids=smoke_video_ids,
+        bn=bn,
+        env_evcap=env_evcap,
+        logs_dir=logs_dir,
+        git_sha=git_sha,
+        full_state=full_state,
+        full_state_path=full_state_path,
+        subprocess_runner=subprocess_runner,
+    )
+    rd_smoke_res = _run_or_recover_track_a_smoke(
+        smoke_dir=rd_smoke_dir,
+        arm_name="A7_REAL_DISP_SMOKE8",
+        model_label="evcap_vicuna7b_real_disp_smoke",
+        ext_cap_path=man_dir / "TRACK_A_REAL_DISP_2990_CAP.json",
+        ext_sims_path=man_dir / "TRACK_A_REAL_DISP_2990_SIMS.json",
+        smoke_ids_file=smoke_ids_file,
+        expected_video_ids=smoke_video_ids,
+        bn=bn,
+        env_evcap=env_evcap,
+        logs_dir=logs_dir,
+        git_sha=git_sha,
+        full_state=full_state,
+        full_state_path=full_state_path,
+        subprocess_runner=subprocess_runner,
+    )
 
     parity = verify_track_a_visual_trace_parity(
-        t7_trace, rd_trace, arm_name="A7_REAL_DISP_SMOKE8", expected_n=8
+        baseline_trace_path=t7_trace,
+        swap_trace_paths={"A7_REAL_DISP_SMOKE8": rd_trace},
+        expected_baseline_ids=smoke_video_ids,
+        expected_swap_ids=smoke_video_ids,
     )
     atomic_write_json(gates_dir / "E2_TRACK_A_VISUAL_PARITY_RECEIPT.json", parity)
     if not parity["passed"]:
@@ -520,6 +762,8 @@ def run_e2_track_a_server(
         return {
             "status": "COMPLETED_SKIPPED_EXISTING",
             "pred_file": plan["canonical_pred"],
+            "smoke_t7v1": t7_smoke_res,
+            "smoke_real_disp": rd_smoke_res,
             "visual_parity": parity,
             "validation": plan["validation"],
         }
@@ -542,7 +786,8 @@ def run_e2_track_a_server(
         source_git_sha=git_sha,
         wrap_flock_gpu_lock=True,
     )
-    _run_cmd(
+    runner = subprocess_runner or _run_cmd
+    runner(
         cmd_formal, Path(bn["evcap_work_dir"]), logs_dir / "e2_track_a_real_disp.log", env_extra=env_evcap,
         full_state=full_state, full_state_path=full_state_path, stage_id="e2_track_a_formal",
     )
@@ -563,6 +808,8 @@ def run_e2_track_a_server(
         "status": "COMPLETED",
         "pred_file": str(promoted),
         "preserved_dir": plan["preserved_dir"],
+        "smoke_t7v1": t7_smoke_res,
+        "smoke_real_disp": rd_smoke_res,
         "visual_parity": parity,
         "validation": val_res,
     }
@@ -740,14 +987,18 @@ def run_e2_unified_analysis(
     e2_runtime_root: Path,
     orig_d_runtime_root: Path | None = None,
     allow_mock_fallback: bool = False,
+    allow_cider_mock_fallback: bool | None = None,
+    n_boot: int = 2000,
 ) -> dict[str, Any]:
-    """Run Track A & Track B 4-condition extension analyses from validated formal predictions only."""
+    """Run Track A & Track B 4-condition extension analyses ONLY after strict prediction & SHA validation (P0-3)."""
     cfg = read_json(config_path)
     bn = cfg["bn_paths"]
     man_dir = ext_root / "manifests"
     d_man_dir = Path(bn["direction_d_readonly_root"]) / "manifests"
     analysis_dir = e2_runtime_root / "analysis"
     analysis_dir.mkdir(parents=True, exist_ok=True)
+    expected_hist_shas = cfg.get("expected_historical_sha256_lf", {})
+    min_parse_rate = float(cfg.get("guards", {}).get("smoke_min_parse_rate", 0.98))
 
     summary: dict[str, Any] = {
         "generated_at_utc": utcnow(),
@@ -757,7 +1008,7 @@ def run_e2_unified_analysis(
         "complete_5model_claim_permitted": False,
     }
 
-    # 1. Track A 4-condition extension analysis (all 5 arm prediction files must exist & be valid non-mock!)
+    # 1. Track A 4-condition extension analysis (STRICT validation + pinned historical SHA + dev300/test2690 integrity)
     pred_name = f"{Path(bn['evcap_checkpoint']).stem}_generated_captions.json".replace("train_", "eval_", 1)
     ta_paths = {
         "A1_T1V1": Path(bn["frozen_A1_pred"]),
@@ -766,15 +1017,62 @@ def run_e2_unified_analysis(
         "A4_SWAP_DISP": Path(bn["original_d_track_a_preds"]["A4_SWAP_DISP"]),
         "A7_REAL_DISP": e2_runtime_root / "formal" / "track_a_real_disp" / "eval_out" / pred_name,
     }
-    ta_missing = [
-        k for k, p in ta_paths.items()
-        if (not p.exists()) or ((not allow_mock_fallback) and count_valid_track_a_records(p, reject_mock=True) != 2990)
-    ]
+    ta_hist_sha_keys = {
+        "A1_T1V1": "frozen_A1_pred",
+        "A2_T7V1_REAL": "frozen_T7V1_pred",
+    }
+    ext_rd_cap = read_json(man_dir / "TRACK_A_REAL_DISP_2990_CAP.json")
+    expected_ta_keys = set(ext_rd_cap.keys())
+    dev300 = {x.strip() for x in (d_man_dir / "dev300_queries.txt").read_text(encoding="utf-8").splitlines() if x.strip()}
+    dev300_overlap = sum(1 for k in expected_ta_keys if Path(k).stem in dev300)
+    heldout_count = len(expected_ta_keys) - dev300_overlap
+
+    ta_missing: list[str] = []
+    ta_validation_details: dict[str, Any] = {}
+    if len(expected_ta_keys) != 2990 or dev300_overlap != 300 or heldout_count != 2690:
+        ta_missing.append(f"SPLIT_INTEGRITY_ERROR:total={len(expected_ta_keys)},dev300={dev300_overlap},heldout={heldout_count}")
+
+    for arm, p in ta_paths.items():
+        if not p.exists():
+            ta_missing.append(f"MISSING:{arm}")
+            ta_validation_details[arm] = {"passed": False, "errors": [f"MISSING_FILE:{p}"]}
+            continue
+        if allow_mock_fallback:
+            ta_validation_details[arm] = {"passed": True, "mode": "MOCK_FALLBACK_ALLOWED"}
+            continue
+        is_hist = arm in ta_hist_sha_keys
+        arm_errors: list[str] = []
+        if is_hist:
+            sha_k = ta_hist_sha_keys[arm]
+            exp_sha = expected_hist_shas.get(sha_k)
+            if exp_sha:
+                obs_sha = sha256_lf_file(p)
+                if obs_sha.lower() != str(exp_sha).lower():
+                    arm_errors.append(f"HISTORICAL_SHA256_MISMATCH:{obs_sha}!={exp_sha}")
+            val = validate_track_a_predictions(p, expected_keys=expected_ta_keys, require_real_backend=False)
+            if not val["passed"]:
+                arm_errors.extend(val.get("errors", []))
+            if int(val.get("n_mock_rows", 0)) > 0:
+                arm_errors.append(f"MOCK_CONTAMINATION_ROWS:{val['n_mock_rows']}")
+        else:
+            receipt_p = p.parent.parent / "run_receipt.json"
+            if not receipt_p.exists() and (p.parent / "run_receipt.json").exists():
+                receipt_p = p.parent / "run_receipt.json"
+            val = validate_track_a_predictions(
+                p,
+                expected_keys=expected_ta_keys,
+                require_real_backend=True,
+                receipt_path=receipt_p,
+            )
+            if not val["passed"]:
+                arm_errors.extend(val.get("errors", []))
+        ta_validation_details[arm] = {"passed": len(arm_errors) == 0, "errors": arm_errors, "validator": val}
+        if arm_errors:
+            ta_missing.append(f"INVALID:{arm}:{','.join(arm_errors)}")
+
     if not ta_missing:
-        dev300 = {x.strip() for x in (d_man_dir / "dev300_queries.txt").read_text(encoding="utf-8").splitlines() if x.strip()}
         ta_meta = read_json(d_man_dir / "TRACK_A_EXCHANGE_META_2990.json")
         rd_meta = read_json(man_dir / "TRACK_A_REAL_DISP_META_2990.json")
-        ext_rd_cap = read_json(man_dir / "TRACK_A_REAL_DISP_2990_CAP.json")
         arm_recs = {arm: read_json(p) for arm, p in ta_paths.items()}
         yt_map = {k: v.get("query_youtube_source_id", v["video_id"]) for k, v in rd_meta.items()}
         ta_res = analyze_track_a_real_disp_extension(
@@ -784,20 +1082,35 @@ def run_e2_unified_analysis(
             real_disp_meta=rd_meta,
             shown_caps_by_arm={"A7_REAL_DISP": {k: v[0] for k, v in ext_rd_cap.items()}},
             youtube_source_map=yt_map,
-            allow_mock_fallback=allow_mock_fallback,
+            allow_mock_fallback=(allow_mock_fallback if allow_cider_mock_fallback is None else allow_cider_mock_fallback),
+            n_boot=n_boot,
         )
         atomic_write_json(analysis_dir / "E2_TRACK_A_REAL_DISP_ANALYSIS.json", ta_res)
-        summary["track_a"] = {"status": "ANALYZED", "path": str(analysis_dir / "E2_TRACK_A_REAL_DISP_ANALYSIS.json")}
+        summary["track_a"] = {
+            "status": "ANALYZED",
+            "path": str(analysis_dir / "E2_TRACK_A_REAL_DISP_ANALYSIS.json"),
+            "validation": ta_validation_details,
+        }
     else:
         summary["track_a"] = {
             "status": "PENDING_OR_INVALID_INPUTS",
             "missing_or_invalid": ta_missing,
+            "validation": ta_validation_details,
         }
 
-    # 2. Track B 4-condition extension analysis across all models that have complete validated non-mock predictions
+    # 2. Track B 4-condition extension analysis (STRICT validation + pinned historical SHA + zero-duplicate merge)
     tb_items = read_jsonl(man_dir / "EREAL_REAL_DISP_600_MANIFEST.jsonl")
+    expected_tb_ids = {str(it["item_id"]) for it in tb_items}
+    tb_gt_map = {str(it["item_id"]): str(it["correct_presented_letter"]).strip().upper() for it in tb_items}
+    expected_all18_conds = (
+        tuple(TRACK_B_HISTORICAL_CONDITIONS) + tuple(TRACK_B_SWAP_CONDITIONS) + tuple(REAL_DISP_TRACK_B_CONDITIONS)
+    )
+    expected_all18_count = len(expected_tb_ids) * len(expected_all18_conds)
+
     preds_by_model: dict[str, dict[tuple[str, str], dict[str, Any]]] = {}
     missing_by_model: dict[str, list[str]] = {}
+    tb_validation_by_model: dict[str, Any] = {}
+
     for mkey in TRACK_B_ALL5_MODELS:
         hist_p = Path(bn["frozen_ereal_preds"][mkey])
         if mkey in ("videollama", "mistral", "qwen35_9b"):
@@ -807,22 +1120,69 @@ def run_e2_unified_analysis(
         rd_p = e2_runtime_root / "formal" / f"track_b_real_disp_{mkey}" / "predictions.jsonl"
 
         miss: list[str] = []
-        for lbl, p, req_n in (
-            ("historical_ereal", hist_p, 3600),
-            ("swap_coh_disp", swap_p, 4800),
-            ("real_disp", rd_p, 2400),
+        m_vals: dict[str, Any] = {}
+        for lbl, p, exp_conds, is_hist in (
+            ("historical_ereal", hist_p, TRACK_B_HISTORICAL_CONDITIONS, True),
+            ("swap_coh_disp", swap_p, TRACK_B_SWAP_CONDITIONS, False),
+            ("real_disp", rd_p, REAL_DISP_TRACK_B_CONDITIONS, False),
         ):
             if not p.exists():
                 miss.append(f"MISSING:{lbl}")
-            elif (not allow_mock_fallback) and count_valid_track_b_records(p, reject_mock=True) < req_n:
-                miss.append(f"INCOMPLETE_OR_MOCK:{lbl}")
+                m_vals[lbl] = {"passed": False, "errors": [f"MISSING_FILE:{p}"]}
+                continue
+            if allow_mock_fallback:
+                m_vals[lbl] = {"passed": True, "mode": "MOCK_FALLBACK_ALLOWED"}
+                continue
+            errs: list[str] = []
+            if is_hist:
+                exp_sha = expected_hist_shas.get(f"frozen_ereal_{mkey}")
+                if exp_sha:
+                    obs_sha = sha256_lf_file(p)
+                    if obs_sha.lower() != str(exp_sha).lower():
+                        errs.append(f"HISTORICAL_SHA256_MISMATCH:{obs_sha}!={exp_sha}")
+            val = validate_ext_track_b_predictions(
+                p,
+                model_key=mkey,
+                expected_item_ids=expected_tb_ids,
+                expected_conditions=exp_conds,
+                correct_letter_by_item=tb_gt_map,
+                require_real_backend=True,
+                min_parse_rate=min_parse_rate,
+                reject_mock=True,
+            )
+            if not val["passed"]:
+                errs.extend(val.get("errors", []))
+            m_vals[lbl] = {"passed": len(errs) == 0, "errors": errs, "validator": val}
+            if errs:
+                miss.append(f"INVALID:{lbl}:{','.join(errs)}")
+
         if miss:
             missing_by_model[mkey] = miss
+            tb_validation_by_model[mkey] = m_vals
             continue
+
+        # Merge strictly with ZERO silent overwrite on duplicate (item_id, condition) keys!
         pmap: dict[tuple[str, str], dict[str, Any]] = {}
-        for p in (hist_p, swap_p, rd_p):
+        dup_merge_keys: list[str] = []
+        for lbl, p in (("historical_ereal", hist_p), ("swap_coh_disp", swap_p), ("real_disp", rd_p)):
             for r in read_jsonl(p):
-                pmap[(str(r["item_id"]), str(r["condition"]))] = r
+                key = (str(r["item_id"]), str(r["condition"]))
+                if key in pmap:
+                    dup_merge_keys.append(f"{lbl}:{key[0]}:{key[1]}")
+                    continue
+                pmap[key] = r
+
+        if dup_merge_keys or len(pmap) != expected_all18_count:
+            err_msg = (
+                f"MERGE_INTEGRITY_FAILED:dups={len(dup_merge_keys)},keys={len(pmap)}!={expected_all18_count}"
+            )
+            missing_by_model[mkey] = [err_msg]
+            m_vals["merge"] = {"passed": False, "errors": [err_msg], "sample_dups": dup_merge_keys[:5]}
+            tb_validation_by_model[mkey] = m_vals
+            continue
+
+        m_vals["merge"] = {"passed": True, "n_unique_keys": len(pmap)}
+        tb_validation_by_model[mkey] = m_vals
         preds_by_model[mkey] = pmap
 
     all5_analyzed = (set(preds_by_model.keys()) == set(TRACK_B_ALL5_MODELS))
@@ -832,6 +1192,7 @@ def run_e2_unified_analysis(
             predictions_by_model=preds_by_model,
             models_to_evaluate=list(preds_by_model.keys()),
             is_mock=allow_mock_fallback,
+            n_boot=n_boot,
         )
         tb_res["scope"] = "COMPLETE_ALL5_MODELS" if all5_analyzed else "PARTIAL_SCOPED_SUBSET_ONLY"
         tb_res["complete_5model_claim_permitted"] = all5_analyzed
@@ -841,6 +1202,7 @@ def run_e2_unified_analysis(
             "complete_5model_claim_permitted": all5_analyzed,
             "models_analyzed": list(preds_by_model.keys()),
             "models_pending": missing_by_model,
+            "validation": tb_validation_by_model,
             "path": str(analysis_dir / "E2_TRACK_B_REAL_DISP_ANALYSIS.json"),
         }
     else:
@@ -849,6 +1211,7 @@ def run_e2_unified_analysis(
             "complete_5model_claim_permitted": False,
             "models_analyzed": [],
             "models_pending": missing_by_model,
+            "validation": tb_validation_by_model,
         }
 
     ta_ok = summary["track_a"]["status"] == "ANALYZED"

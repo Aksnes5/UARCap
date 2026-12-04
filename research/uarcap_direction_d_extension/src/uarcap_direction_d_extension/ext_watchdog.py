@@ -40,6 +40,14 @@ from .full_queue_orchestrator import (
     count_valid_track_a_records,
     count_valid_track_b_records,
 )
+from .track_a_ext_adapter import PROGRESS_FILENAME
+
+TRACK_A_PROGRESS_PHASES: tuple[str, ...] = (
+    "MODEL_LOADING",
+    "INFERENCING",
+    "WRITING_FINAL_JSON",
+    "COMPLETED",
+)
 
 
 def _parse_iso_utc(ts: str | None) -> datetime | None:
@@ -147,25 +155,66 @@ def _resolve_active_output_path(stage_entry: dict[str, Any], qstate: dict[str, A
     )
 
 
+def _read_track_a_progress_receipt(out_path: Path) -> dict[str, Any] | None:
+    """Read atomic per-sample Track A progress receipt emitted by track_a_ext_adapter (P0-2)."""
+    base_dir = out_path if out_path.is_dir() else out_path.parent
+    prog_p = base_dir / PROGRESS_FILENAME
+    if not prog_p.exists() or not prog_p.is_file():
+        return None
+    try:
+        data = read_json(prog_p)
+    except Exception:
+        return None
+    if not isinstance(data, dict):
+        return None
+    if data.get("is_synthetic_mock") is True:
+        return None
+    if "MOCK" in str(data.get("arm_name", "")).upper():
+        return None
+    ta_phase = str(data.get("phase", ""))
+    if ta_phase not in TRACK_A_PROGRESS_PHASES:
+        return None
+    try:
+        completed = int(data.get("completed_samples", -1))
+        expected = int(data.get("expected_samples", 0))
+    except Exception:
+        return None
+    if completed < 0:
+        return None
+    return {
+        "path": str(prog_p),
+        "phase": ta_phase,
+        "completed_samples": completed,
+        "expected_samples": expected,
+        "last_image_id": data.get("last_image_id"),
+        "last_sample_utc": data.get("last_sample_utc"),
+        "updated_utc": data.get("updated_utc"),
+        "pid": data.get("pid"),
+    }
+
+
 def _count_stage_valid_records(
     phase: str,
     stage_entry: dict[str, Any],
     qstate: dict[str, Any],
-) -> tuple[int, str | None]:
+) -> tuple[int, str | None, dict[str, Any] | None]:
     """Measure strictly valid scientific prediction records/artifacts directly from the active attempt/output path."""
     out_p_raw = _resolve_active_output_path(stage_entry, qstate)
     if not out_p_raw:
-        return int(stage_entry.get("valid_records", 0)), None
+        return int(stage_entry.get("valid_records", 0)), None, None
     p = Path(out_p_raw)
     if phase in ("E1_FORMAL", "E1_REPLAY_SMOKE", "E1_SWAP_SMOKE", "E2_TRACK_B_SMOKE", "E2_TRACK_B_FORMAL"):
         target = p / "predictions.jsonl" if (p.is_dir() or p.suffix != ".jsonl") else p
-        return count_valid_track_b_records(target, reject_mock=True), str(target)
+        return count_valid_track_b_records(target, reject_mock=True), str(target), None
     if phase in ("E2_TRACK_A_SMOKE", "E2_TRACK_A_FORMAL"):
-        return count_valid_track_a_records(p, reject_mock=True), str(p)
+        final_cnt = count_valid_track_a_records(p, reject_mock=True)
+        ta_prog = _read_track_a_progress_receipt(p)
+        prog_cnt = int(ta_prog["completed_samples"]) if ta_prog is not None else 0
+        return max(final_cnt, prog_cnt), str(p), ta_prog
     # Preflight / Analysis CPU phases: check whether receipt artifact exists
     if p.exists() and p.is_file():
-        return 1, str(p)
-    return 0, str(p)
+        return 1, str(p), None
+    return 0, str(p), None
 
 
 def _append_jsonl(path: Path, obj: dict[str, Any]) -> None:
@@ -184,6 +233,146 @@ def _assert_safe_runner_service(runner_service: str) -> None:
         raise ValueError(f"FORBIDDEN_WATCHDOG_TARGET_ORIGINAL_D_SERVICE:{runner_service}")
 
 
+def _execute_bounded_restart(
+    runner_service: str,
+    *,
+    restart_callback: Callable[[str], Any] | None = None,
+    subprocess_runner: Callable[..., Any] | None = None,
+    service_status_probe: Callable[[str], str] | None = None,
+    timeout_sec: int = 20,
+) -> dict[str, Any]:
+    """Execute bounded service restart with explicit returncode, timeout, exception & post-restart active verification (P1-2)."""
+    _assert_safe_runner_service(runner_service)
+    base_diag: dict[str, Any] = {
+        "target_service": runner_service,
+        "returncode": None,
+        "service_state": None,
+        "stderr": None,
+        "error": None,
+    }
+
+    if restart_callback is not None:
+        try:
+            cb_res = restart_callback(runner_service)
+        except Exception as exc:
+            return {**base_diag, "outcome": "RESTART_FAILED", "service_state": "CALLBACK_EXCEPTION", "error": str(exc)}
+        if isinstance(cb_res, dict) and cb_res.get("outcome") in ("RESTART_CONFIRMED", "RESTART_REQUESTED", "RESTART_FAILED"):
+            return {**base_diag, **cb_res}
+        if cb_res is False:
+            return {**base_diag, "outcome": "RESTART_FAILED", "service_state": "CALLBACK_RETURNED_FALSE", "error": "CALLBACK_RETURNED_FALSE"}
+        if service_status_probe is not None:
+            try:
+                state = str(service_status_probe(runner_service) or "").strip()
+            except Exception as exc:
+                return {**base_diag, "outcome": "RESTART_FAILED", "service_state": "STATUS_PROBE_ERROR", "error": str(exc)}
+            if state == "active":
+                return {**base_diag, "outcome": "RESTART_CONFIRMED", "returncode": 0, "service_state": state}
+            if state in ("activating", "reloading"):
+                return {**base_diag, "outcome": "RESTART_REQUESTED", "returncode": 0, "service_state": state}
+            return {
+                **base_diag,
+                "outcome": "RESTART_FAILED",
+                "returncode": 0,
+                "service_state": state,
+                "error": f"POST_RESTART_SERVICE_NOT_ACTIVE:{state}",
+            }
+        return {**base_diag, "outcome": "RESTART_CONFIRMED", "returncode": 0, "service_state": "active"}
+
+    if subprocess_runner is None and not (sys.platform.startswith("linux") and shutil.which("systemctl")):
+        return {
+            **base_diag,
+            "outcome": "RESTART_FAILED",
+            "service_state": "UNAVAILABLE",
+            "error": "SYSTEMCTL_UNAVAILABLE_ON_HOST",
+        }
+
+    runner = subprocess_runner or subprocess.run
+    try:
+        proc = runner(
+            ["systemctl", "--user", "restart", runner_service],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=timeout_sec,
+        )
+    except subprocess.TimeoutExpired as exc:
+        return {
+            **base_diag,
+            "outcome": "RESTART_FAILED",
+            "service_state": "TIMEOUT",
+            "error": f"RESTART_TIMEOUT_EXPIRED:{timeout_sec}s:{exc}",
+        }
+    except Exception as exc:
+        return {
+            **base_diag,
+            "outcome": "RESTART_FAILED",
+            "service_state": "EXCEPTION",
+            "error": str(exc),
+        }
+
+    rc = int(getattr(proc, "returncode", -1))
+    stderr_txt = str(getattr(proc, "stderr", "") or "").strip()
+    if rc != 0:
+        return {
+            **base_diag,
+            "outcome": "RESTART_FAILED",
+            "returncode": rc,
+            "service_state": "RESTART_CMD_NONZERO",
+            "stderr": stderr_txt,
+            "error": f"SYSTEMCTL_RESTART_EXIT_{rc}:{stderr_txt}",
+        }
+
+    # Post-restart verification via systemctl --user is-active (or injectable probe)
+    try:
+        if service_status_probe is not None:
+            state = str(service_status_probe(runner_service) or "").strip()
+        else:
+            st_proc = runner(
+                ["systemctl", "--user", "is-active", runner_service],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=10,
+            )
+            state = str(getattr(st_proc, "stdout", "") or "").strip()
+    except subprocess.TimeoutExpired as exc:
+        return {
+            **base_diag,
+            "outcome": "RESTART_REQUESTED",
+            "returncode": 0,
+            "service_state": "STATUS_CHECK_TIMEOUT",
+            "error": f"IS_ACTIVE_TIMEOUT:{exc}",
+        }
+    except Exception as exc:
+        return {
+            **base_diag,
+            "outcome": "RESTART_REQUESTED",
+            "returncode": 0,
+            "service_state": "STATUS_CHECK_EXCEPTION",
+            "error": str(exc),
+        }
+
+    if state == "active":
+        return {**base_diag, "outcome": "RESTART_CONFIRMED", "returncode": 0, "service_state": state}
+    if state in ("activating", "reloading"):
+        return {**base_diag, "outcome": "RESTART_REQUESTED", "returncode": 0, "service_state": state}
+    return {
+        **base_diag,
+        "outcome": "RESTART_FAILED",
+        "returncode": 0,
+        "service_state": state or "unknown",
+        "error": f"POST_RESTART_SERVICE_NOT_ACTIVE:{state or 'unknown'}",
+    }
+
+
+def _restart_outcome_to_action(outcome: str) -> str:
+    if outcome == "RESTART_CONFIRMED":
+        return "BOUNDED_RESTART_CONFIRMED"
+    if outcome == "RESTART_REQUESTED":
+        return "BOUNDED_RESTART_REQUESTED"
+    return "BOUNDED_RESTART_FAILED"
+
+
 def run_full_extension_watchdog_patrol(
     *,
     runtime_root: Path,
@@ -193,11 +382,14 @@ def run_full_extension_watchdog_patrol(
     stall_patrols_required: int = 2,
     model_load_grace_sec: int = 900,
     cpu_stage_grace_sec: int = 1800,
+    final_write_grace_sec: int = 300,
     dry_run: bool = False,
     now_utc: datetime | None = None,
     pid_alive_probe: Callable[[int | None], bool] | None = None,
     gpu_probe: Callable[[], dict[str, Any]] | None = None,
-    restart_callback: Callable[[str], None] | None = None,
+    restart_callback: Callable[[str], Any] | None = None,
+    subprocess_runner: Callable[..., Any] | None = None,
+    service_status_probe: Callable[[str], str] | None = None,
 ) -> dict[str, Any]:
     """Progress-aware 30-min watchdog monitoring FULL_EXTENSION_QUEUE_STATE.json across all 16 phases."""
     _assert_safe_runner_service(runner_service)
@@ -281,7 +473,7 @@ def run_full_extension_watchdog_patrol(
         # Runner died while waiting! Fall through to dead-process recovery.
 
     # 3. Compute strict valid scientific records from the LIVE attempt/output path (NEVER log_bytes or heartbeat!)
-    valid_records, monitored_path = _count_stage_valid_records(phase, stage_entry, qstate)
+    valid_records, monitored_path, ta_progress = _count_stage_valid_records(phase, stage_entry, qstate)
     expected_records = int(stage_entry.get("expected_records") or qstate.get("current_expected_records") or 0)
     # Include monitored_path AND stage_started_utc so switching models, starting a new retry attempt,
     # or re-entering a stage ALWAYS resets the progress baseline cleanly!
@@ -298,14 +490,32 @@ def run_full_extension_watchdog_patrol(
     diagnostic_reason = "VALID_PROGRESS"
     proc_alive = child_alive or runner_alive
 
-    if progressed:
+    # Track A explicit sub-phase awareness (P0-2: non-streaming EVCap progress receipt)
+    ta_phase = ta_progress.get("phase") if ta_progress else None
+    ta_write_elapsed = (
+        _elapsed_sec(ta_progress.get("updated_utc") or ta_progress.get("last_sample_utc"), now_dt)
+        if ta_progress
+        else None
+    )
+
+    if not proc_alive:
+        # Dead runner/child while in non-terminal phase -> immediate stall trigger (even on first patrol of stage)!
+        prev["stall_count"] = max(int(prev.get("stall_count", 0)) + 1, stall_patrols_required)
+        diagnostic_reason = "TASK_PROCESS_DEAD_IN_ACTIVE_PHASE"
+        action = "STALL_WARNING_OBSERVED"
+    elif progressed:
         prev["stall_count"] = 0
         prev["last_progress_utc"] = now_iso
         diagnostic_reason = "STAGE_ADVANCED" if stage_advanced else "VALID_RECORDS_INCREASED"
-    elif (not proc_alive):
-        # Dead runner/child while in non-terminal phase -> immediate stall trigger!
-        prev["stall_count"] = max(int(prev.get("stall_count", 0)) + 1, stall_patrols_required)
-        diagnostic_reason = "TASK_PROCESS_DEAD_IN_ACTIVE_PHASE"
+    elif (
+        phase in ("E2_TRACK_A_SMOKE", "E2_TRACK_A_FORMAL")
+        and ta_phase == "WRITING_FINAL_JSON"
+        and ta_write_elapsed is not None
+        and ta_write_elapsed < final_write_grace_sec
+    ):
+        # Legitimate final-JSON write window after all Track A samples have finished beam search
+        action = "NOOP_WRITING_FINAL_JSON_GRACE"
+        diagnostic_reason = f"TRACK_A_WRITING_FINAL_JSON_{int(ta_write_elapsed)}s_LT_{final_write_grace_sec}s"
     elif phase in GPU_PHASES and valid_records == 0 and stage_elapsed < model_load_grace_sec:
         # Legitimate model load grace window (e.g. 27B vLLM / Mistral / EVCap startup)
         action = "NOOP_MODEL_LOAD_GRACE"
@@ -324,17 +534,25 @@ def run_full_extension_watchdog_patrol(
         )
         action = "STALL_WARNING_OBSERVED"
 
-    # Bounded recovery trigger
+    # Bounded recovery trigger with explicit outcome verification (P1-2)
+    restart_outcome: str | None = None
+    restart_diagnostic: dict[str, Any] | None = None
     if int(prev.get("stall_count", 0)) >= stall_patrols_required:
         if int(prev.get("restarts", 0)) < max_restarts:
-            action = "BOUNDED_RESTART_DRY_RUN" if dry_run else "BOUNDED_RESTART_TRIGGERED"
             prev["restarts"] = int(prev.get("restarts", 0)) + 1
             prev["stall_count"] = 0
-            if not dry_run:
-                if restart_callback is not None:
-                    restart_callback(runner_service)
-                elif sys.platform.startswith("linux") and shutil.which("systemctl"):
-                    subprocess.run(["systemctl", "--user", "restart", runner_service], check=False, timeout=20)
+            if dry_run:
+                action = "BOUNDED_RESTART_DRY_RUN"
+                restart_outcome = "DRY_RUN"
+            else:
+                restart_diagnostic = _execute_bounded_restart(
+                    runner_service,
+                    restart_callback=restart_callback,
+                    subprocess_runner=subprocess_runner,
+                    service_status_probe=service_status_probe,
+                )
+                restart_outcome = str(restart_diagnostic["outcome"])
+                action = _restart_outcome_to_action(restart_outcome)
         else:
             action = "MAX_RESTARTS_EXHAUSTED_MANUAL_CHECK_REQUIRED"
 
@@ -359,12 +577,15 @@ def run_full_extension_watchdog_patrol(
         "other_gpu_apps_ignored": len(other_gpu_apps),
         "valid_records": valid_records,
         "expected_records": expected_records,
+        "track_a_progress_receipt": ta_progress,
         "stage_elapsed_sec": round(stage_elapsed, 1),
         "progressed": progressed,
         "diagnostic_reason": diagnostic_reason,
         "stall_count": prev["stall_count"],
         "restarts": prev["restarts"],
         "max_restarts": max_restarts,
+        "restart_outcome": restart_outcome,
+        "restart_diagnostic": restart_diagnostic,
         "action": action,
         "ignored_signals": ["ordinary_log_growth", "runner_heartbeat", "other_pid_gpu_utilization"],
     }
@@ -380,6 +601,9 @@ def run_ext_watchdog_patrol(
     max_restarts: int = 3,
     stall_patrols_required: int = 2,
     dry_run: bool = False,
+    restart_callback: Callable[[str], Any] | None = None,
+    subprocess_runner: Callable[..., Any] | None = None,
+    service_status_probe: Callable[[str], str] | None = None,
 ) -> dict[str, Any]:
     """E1-only watchdog patrol (hardened: NEVER counts log byte growth or heartbeat as progress)."""
     _assert_safe_runner_service(runner_service)
@@ -435,17 +659,28 @@ def run_ext_watchdog_patrol(
     progressed = (task_attempt_key != prev_key) or (valid_rows > int(prev.get("last_pred_rows", 0)))
 
     action = "NOOP_PROGRESS_VERIFIED"
+    restart_outcome: str | None = None
+    restart_diagnostic: dict[str, Any] | None = None
     if progressed:
         prev["stall_count"] = 0
     else:
         prev["stall_count"] = int(prev.get("stall_count", 0)) + 1
         if prev["stall_count"] >= stall_patrols_required:
             if int(prev.get("restarts", 0)) < max_restarts:
-                action = "BOUNDED_RESTART_DRY_RUN" if dry_run else "BOUNDED_RESTART_TRIGGERED"
                 prev["restarts"] = int(prev.get("restarts", 0)) + 1
                 prev["stall_count"] = 0
-                if (not dry_run) and sys.platform.startswith("linux") and shutil.which("systemctl"):
-                    subprocess.run(["systemctl", "--user", "restart", runner_service], check=False, timeout=20)
+                if dry_run:
+                    action = "BOUNDED_RESTART_DRY_RUN"
+                    restart_outcome = "DRY_RUN"
+                else:
+                    restart_diagnostic = _execute_bounded_restart(
+                        runner_service,
+                        restart_callback=restart_callback,
+                        subprocess_runner=subprocess_runner,
+                        service_status_probe=service_status_probe,
+                    )
+                    restart_outcome = str(restart_diagnostic["outcome"])
+                    action = _restart_outcome_to_action(restart_outcome)
             else:
                 action = "MAX_RESTARTS_EXHAUSTED_MANUAL_CHECK_REQUIRED"
 
@@ -464,6 +699,8 @@ def run_ext_watchdog_patrol(
         "progressed": progressed,
         "stall_count": prev["stall_count"],
         "restarts": prev["restarts"],
+        "restart_outcome": restart_outcome,
+        "restart_diagnostic": restart_diagnostic,
         "action": action,
         "gpu": gpu,
         "ignored_signals": ["ordinary_log_growth", "runner_heartbeat"],

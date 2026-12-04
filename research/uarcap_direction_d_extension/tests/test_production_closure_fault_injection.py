@@ -222,7 +222,8 @@ def test_fi1_watchdog_detects_e2_stall_after_e1_completed_and_ignores_fake_signa
         restart_callback=lambda svc: restarts_called.append(svc),
         dry_run=False,
     )
-    assert s2["action"] == "BOUNDED_RESTART_TRIGGERED"
+    assert s2["action"] == "BOUNDED_RESTART_CONFIRMED"
+    assert s2["restart_outcome"] == "RESTART_CONFIRMED"
     assert s2["restarts"] == 1
     assert restarts_called == ["uarcap-direction-d-ext-runner.service"]
 

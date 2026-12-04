@@ -253,7 +253,8 @@ def test_b_real_e1_formal_queue_qwen38_genuine_stall_detected_by_watchdog(tmp_pa
     assert "e1_track_b_qwen38" in str(qwen38_patrols[0]["monitored_output_path"])
     assert qwen38_patrols[1]["action"] == "STALL_WARNING_OBSERVED"
     assert qwen38_patrols[1]["stall_count"] == 1
-    assert qwen38_patrols[2]["action"] == "BOUNDED_RESTART_TRIGGERED"
+    assert qwen38_patrols[2]["action"] == "BOUNDED_RESTART_CONFIRMED"
+    assert qwen38_patrols[2]["restart_outcome"] == "RESTART_CONFIRMED"
     assert restarts == ["uarcap-direction-d-ext-runner.service"]
 
 

@@ -16,6 +16,7 @@ Guarantees:
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -26,7 +27,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from uarcap_direction_d.io_utils import atomic_write_json, read_json, resolve_git_sha, utcnow
+from uarcap_direction_d.io_utils import atomic_write_json, read_json, read_jsonl, resolve_git_sha, sha256_file, utcnow
+from uarcap_direction_d.validator import validate_track_a_predictions
 
 FULL_QUEUE_PHASES: tuple[str, ...] = (
     "WAITING_ORIGINAL_D",
@@ -344,67 +346,411 @@ def promote_validated_attempt(
     return dst_pred
 
 
+def _sha256_lf(path: Path) -> str:
+    data = Path(path).read_bytes().replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
+
+
+def _verify_delivery_sha256sums(delivery_dir: Path) -> dict[str, Any]:
+    """Verify every file listed in original Direction D `delivery/DELIVERY_SHA256SUMS.txt` against disk."""
+    sums_p = delivery_dir / "DELIVERY_SHA256SUMS.txt"
+    man_p = delivery_dir / "DELIVERY_MANIFEST.json"
+    if not sums_p.exists() or not man_p.exists():
+        return {"passed": False, "n_checked": 0, "mismatches": ["MISSING_DELIVERY_SHA256SUMS_OR_MANIFEST"], "sha_map": {}}
+    try:
+        man = read_json(man_p)
+    except Exception as exc:
+        return {"passed": False, "n_checked": 0, "mismatches": [f"UNREADABLE_DELIVERY_MANIFEST:{exc}"], "sha_map": {}}
+    mismatches: list[str] = []
+    sha_map: dict[str, str] = {}
+    for line in sums_p.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        parts = line.split("  ", 1)
+        if len(parts) != 2:
+            mismatches.append(f"MALFORMED_LINE:{line[:40]}")
+            continue
+        exp_sha, rel = parts[0].strip().lower(), parts[1].strip()
+        target = delivery_dir / rel
+        if not target.exists():
+            mismatches.append(f"MISSING:{rel}")
+            continue
+        raw_h = sha256_file(target).lower()
+        lf_h = _sha256_lf(target).lower()
+        sha_map[rel] = raw_h
+        if exp_sha not in (raw_h, lf_h):
+            mismatches.append(f"SHA_MISMATCH:{rel}")
+    expected_n = int(man.get("n_files", -1))
+    if expected_n != len(sha_map):
+        mismatches.append(f"MANIFEST_COUNT_MISMATCH:manifest={expected_n},ledger={len(sha_map)}")
+    return {
+        "passed": (len(mismatches) == 0 and len(sha_map) > 0),
+        "n_checked": len(sha_map),
+        "mismatches": mismatches,
+        "sha_map": sha_map,
+    }
+
+
 def check_original_direction_d_scientific_completion(
     *,
     original_runtime_root: Path,
     bn_paths: dict[str, Any],
+    direction_d_root: Path | None = None,
 ) -> dict[str, Any]:
-    """Distinguish 'original Direction D process exited' from 'original Direction D scientifically completed'.
+    """Verify original Direction D true scientific completion against the exact `server_pipeline.py` & `packager.py` contract.
 
-    Checks original QUEUE_STATE_FORMAL.json AND verifies existence + non-mock validity of original
-    Direction D Track A (A3_SWAP_COH, A4_SWAP_DISP) and Track B (videollama, mistral, qwen35_9b) outputs.
-    Never modifies original Direction D files.
+    Strictly separates three states:
+      1. `predictions_generation_complete`: all 5 formal predictions pass strict real-backend validators.
+      2. `statistics_complete`: FORMAL_VALIDATION_RECEIPT.json passed + TRACK_A_FORMAL_ANALYSIS.json and
+         TRACK_B_FORMAL_ANALYSIS.json exist, are non-mock, and contain all required primary contrasts & models.
+      3. `scientifically_complete` (`fully_scientifically_complete`): QUEUE_STATE_FORMAL.json phase is
+         `COMPLETE_VERIFIED`, `delivery/FINAL_DELIVERY_STATUS.json` is `COMPLETE_VERIFIED`,
+         `delivery/DELIVERY_SHA256SUMS.txt` matches disk, delivery raw predictions match live formal predictions
+         byte-for-byte (SHA-256), frozen manifests match, AND both predictions & statistics are complete!
     """
-    st_p = Path(original_runtime_root) / "QUEUE_STATE_FORMAL.json"
+    from .protocol_ext import TRACK_B_SWAP_CONDITIONS
+    from .two_27b_pipeline import validate_ext_track_b_predictions
+
+    orig_rt = Path(original_runtime_root)
+    delivery_dir = orig_rt / "delivery"
+    analysis_dir = orig_rt / "analysis"
+    formal_dir = orig_rt / "formal"
+    d_root = Path(direction_d_root) if direction_d_root is not None else Path(bn_paths.get("direction_d_readonly_root", ""))
+    d_man_dir = d_root / "manifests"
+
+    failures: list[str] = []
+
+    # 1. Original QUEUE_STATE_FORMAL.json phase MUST be COMPLETE_VERIFIED
+    st_p = orig_rt / "QUEUE_STATE_FORMAL.json"
     d_phase = "ABSENT"
     if st_p.exists():
         try:
             d_phase = str(read_json(st_p).get("phase", "UNKNOWN"))
         except Exception:
             d_phase = "UNREADABLE"
+    queue_phase_ok = (d_phase == "COMPLETE_VERIFIED")
+    if not queue_phase_ok:
+        failures.append(f"QUEUE_PHASE_NOT_COMPLETE_VERIFIED:{d_phase}")
 
+    # 2. Load frozen manifests for strict validator checks
+    ta_all_keys: set[str] | None = None
+    tb_ids: set[str] | None = None
+    tb_gt: dict[str, str] | None = None
+    if (d_man_dir / "TRACK_A_EXCHANGE_META_2990.json").exists():
+        ta_all_keys = set(read_json(d_man_dir / "TRACK_A_EXCHANGE_META_2990.json").keys())
+    if (d_man_dir / "EREAL_DIRECTION_D_600_MANIFEST.jsonl").exists():
+        tb_items = read_jsonl(d_man_dir / "EREAL_DIRECTION_D_600_MANIFEST.jsonl")
+        tb_ids = {str(r["item_id"]) for r in tb_items}
+        tb_gt = {str(r["item_id"]): str(r["correct_presented_letter"]) for r in tb_items}
+
+    # 3. Strict validation of all 5 formal prediction files (Track A 2 arms + Track B 3 models)
     ta_preds = bn_paths.get("original_d_track_a_preds", {})
     tb_preds = bn_paths.get("original_d_track_b_preds", {})
 
     ta_checks: dict[str, Any] = {}
-    for arm in ("A3_SWAP_COH", "A4_SWAP_DISP"):
+    for arm, tid in (("A3_SWAP_COH", "track_a_swap_coh"), ("A4_SWAP_DISP", "track_a_swap_disp")):
         p = Path(ta_preds.get(arm, ""))
-        cnt = count_valid_track_a_records(p, reject_mock=True) if p.exists() else 0
-        ta_checks[arm] = {"path": str(p), "exists": p.exists(), "valid_records": cnt, "ready": cnt == 2990}
+        if not p.exists():
+            alt = formal_dir / tid / "generated_captions.json"
+            if alt.exists():
+                p = alt
+        receipt_p = formal_dir / tid / "run_receipt.json"
+        if not receipt_p.exists() and p.exists():
+            cand_rr = p.parent.parent / "run_receipt.json"
+            if cand_rr.exists():
+                receipt_p = cand_rr
+        if ta_all_keys is not None and p.exists():
+            val = validate_track_a_predictions(
+                p,
+                expected_keys=ta_all_keys,
+                require_real_backend=True,
+                receipt_path=receipt_p,
+            )
+            ta_checks[arm] = {"path": str(p), "exists": True, "ready": bool(val["passed"]), "validation": val}
+        else:
+            ta_checks[arm] = {
+                "path": str(p),
+                "exists": p.exists(),
+                "ready": False,
+                "validation": {"passed": False, "errors": ["MISSING_PRED_OR_MANIFEST"]},
+            }
+        if not ta_checks[arm]["ready"]:
+            failures.append(f"PRED_VALIDATION_FAILED:{arm}")
 
     tb_checks: dict[str, Any] = {}
     for m in ("videollama", "mistral", "qwen35_9b"):
         p = Path(tb_preds.get(m, ""))
-        cnt = count_valid_track_b_records(p, reject_mock=True) if p.exists() else 0
-        tb_checks[m] = {"path": str(p), "exists": p.exists(), "valid_records": cnt, "ready": cnt == 4800}
+        if not p.exists():
+            alt = formal_dir / f"track_b_{m}" / "predictions.jsonl"
+            if alt.exists():
+                p = alt
+        if tb_ids is not None and tb_gt is not None and p.exists():
+            val = validate_ext_track_b_predictions(
+                p,
+                model_key=m,
+                expected_item_ids=tb_ids,
+                expected_conditions=TRACK_B_SWAP_CONDITIONS,
+                correct_letter_by_item=tb_gt,
+                require_real_backend=True,
+                min_parse_rate=0.98,
+            )
+            tb_checks[m] = {"path": str(p), "exists": True, "ready": bool(val["passed"]), "validation": val}
+        else:
+            tb_checks[m] = {
+                "path": str(p),
+                "exists": p.exists(),
+                "ready": False,
+                "validation": {"passed": False, "errors": ["MISSING_PRED_OR_MANIFEST"]},
+            }
+        if not tb_checks[m]["ready"]:
+            failures.append(f"PRED_VALIDATION_FAILED:track_b_{m}")
 
-    ta_all_ready = all(v["ready"] for v in ta_checks.values())
-    tb_all_ready = all(v["ready"] for v in tb_checks.values())
+    ta_preds_ready = all(v["ready"] for v in ta_checks.values())
+    tb_preds_ready = all(v["ready"] for v in tb_checks.values())
+    predictions_generation_complete = ta_preds_ready and tb_preds_ready
+
+    # 4. delivery/FINAL_DELIVERY_STATUS.json check
+    fds_p = delivery_dir / "FINAL_DELIVERY_STATUS.json"
+    fds_ok = False
+    fds_data: dict[str, Any] = {}
+    req_5_tasks = {"track_a_swap_coh", "track_a_swap_disp", "track_b_videollama", "track_b_mistral", "track_b_qwen35_9b"}
+    if fds_p.exists():
+        try:
+            fds_data = read_json(fds_p)
+            fds_ok = (
+                fds_data.get("delivery_status") == "COMPLETE_VERIFIED"
+                and len(fds_data.get("failed_tasks", ["x"])) == 0
+                and req_5_tasks.issubset(set(fds_data.get("passed_tasks", [])))
+                and fds_data.get("track_a_analysis_written") is True
+                and {"videollama", "mistral", "qwen35_9b"}.issubset(set(fds_data.get("track_b_models_analyzed", [])))
+                and bool((fds_data.get("manifest_bundle_self_verification") or {}).get("passed"))
+            )
+        except Exception:
+            fds_ok = False
+    if not fds_ok:
+        failures.append("FINAL_DELIVERY_STATUS_INVALID_OR_MISSING")
+
+    # 5. FORMAL_VALIDATION_RECEIPT.json check (delivery & analysis)
+    fvr_candidates = [delivery_dir / "FORMAL_VALIDATION_RECEIPT.json", analysis_dir / "FORMAL_VALIDATION_RECEIPT.json"]
+    fvr_p = next((c for c in fvr_candidates if c.exists()), None)
+    fvr_ok = False
+    if fvr_p is not None:
+        try:
+            fvr = read_json(fvr_p)
+            chk_map = fvr.get("checks", {})
+            fvr_ok = (
+                fvr.get("overall_passed") is True
+                and fvr.get("is_synthetic_mock") is not True
+                and fvr.get("is_mock") is not True
+                and all(bool((chk_map.get(t) or {}).get("passed")) for t in req_5_tasks)
+            )
+        except Exception:
+            fvr_ok = False
+    if not fvr_ok:
+        failures.append("FORMAL_VALIDATION_RECEIPT_FAILED_OR_MISSING")
+
+    # 6. TRACK_A_FORMAL_ANALYSIS.json & TRACK_B_FORMAL_ANALYSIS.json completeness & non-mock check
+    ta_an_p = delivery_dir / "TRACK_A_FORMAL_ANALYSIS.json"
+    if not ta_an_p.exists():
+        ta_an_p = analysis_dir / "TRACK_A_FORMAL_ANALYSIS.json"
+    ta_an_ok = False
+    if ta_an_p.exists():
+        try:
+            ta_an = read_json(ta_an_p)
+            pc = ta_an.get("primary_contrasts_holm3", {})
+            ta_an_ok = (
+                ta_an.get("is_mock") is not True
+                and ta_an.get("is_synthetic_mock") is not True
+                and isinstance(pc, dict)
+                and len(pc) >= 3
+                and bool(ta_an.get("additive_identity_check"))
+            )
+        except Exception:
+            ta_an_ok = False
+    if not ta_an_ok:
+        failures.append("TRACK_A_FORMAL_ANALYSIS_MISSING_OR_INVALID")
+
+    tb_an_p = delivery_dir / "TRACK_B_FORMAL_ANALYSIS.json"
+    if not tb_an_p.exists():
+        tb_an_p = analysis_dir / "TRACK_B_FORMAL_ANALYSIS.json"
+    tb_an_ok = False
+    if tb_an_p.exists():
+        try:
+            tb_an = read_json(tb_an_p)
+            pm = tb_an.get("per_model", {})
+            tb_an_ok = (
+                tb_an.get("is_mock") is not True
+                and tb_an.get("is_synthetic_mock") is not True
+                and all(
+                    m in pm
+                    and "J1_REAL_minus_COH" in pm[m]
+                    and "J2_COH_minus_DISP" in pm[m]
+                    and "J3_DISP_minus_SINGLE" in pm[m]
+                    for m in ("videollama", "mistral", "qwen35_9b")
+                )
+            )
+        except Exception:
+            tb_an_ok = False
+    if not tb_an_ok:
+        failures.append("TRACK_B_FORMAL_ANALYSIS_MISSING_OR_INVALID")
+
+    statistics_complete = bool(fvr_ok and ta_an_ok and tb_an_ok)
+
+    # 7. Delivery SHA-256 ledger integrity + cross-check delivery raw_predictions SHA == live formal predictions SHA
+    ledger_check = _verify_delivery_sha256sums(delivery_dir)
+    if not ledger_check["passed"]:
+        failures.append(f"DELIVERY_SHA256SUMS_FAILED:{ledger_check['mismatches'][:5]}")
+
+    sha_sync_mismatches: list[str] = []
+    if ledger_check["passed"]:
+        for arm, tid in (("A3_SWAP_COH", "track_a_swap_coh"), ("A4_SWAP_DISP", "track_a_swap_disp")):
+            live_p = Path(ta_checks[arm]["path"])
+            deliv_p = delivery_dir / "raw_predictions" / f"{tid}_generated_captions.json"
+            if (not deliv_p.exists()) or (not live_p.exists()) or (_sha256_lf(deliv_p) != _sha256_lf(live_p)):
+                sha_sync_mismatches.append(f"SHA_DRIFT:{tid}")
+        for m in ("videollama", "mistral", "qwen35_9b"):
+            live_p = Path(tb_checks[m]["path"])
+            deliv_p = delivery_dir / "raw_predictions" / f"track_b_{m}_predictions.jsonl"
+            if (not deliv_p.exists()) or (not live_p.exists()) or (_sha256_lf(deliv_p) != _sha256_lf(live_p)):
+                sha_sync_mismatches.append(f"SHA_DRIFT:track_b_{m}")
+    else:
+        sha_sync_mismatches.append("SKIPPED_DUE_TO_LEDGER_FAIL")
+    if sha_sync_mismatches:
+        failures.extend(sha_sync_mismatches)
+
+    # 8. Delivery frozen manifest bundle matches frozen Direction D manifest checksums
+    man_match_ok = True
+    frozen_sums_p = d_man_dir / "DIRECTION_D_MANIFEST_SHA256SUMS.txt"
+    deliv_sums_p = delivery_dir / "manifests" / "DIRECTION_D_MANIFEST_SHA256SUMS.txt"
+    if frozen_sums_p.exists():
+        if (not deliv_sums_p.exists()) or (_sha256_lf(deliv_sums_p) != _sha256_lf(frozen_sums_p)):
+            man_match_ok = False
+            failures.append("DELIVERY_MANIFEST_BUNDLE_SHA_MISMATCH")
+
+    scientifically_complete = bool(
+        queue_phase_ok
+        and predictions_generation_complete
+        and statistics_complete
+        and fds_ok
+        and ledger_check["passed"]
+        and len(sha_sync_mismatches) == 0
+        and man_match_ok
+    )
+
     return {
         "checked_utc": utcnow(),
         "original_d_queue_phase": d_phase,
-        "track_a_scientifically_complete": ta_all_ready,
-        "track_b_3model_scientifically_complete": tb_all_ready,
-        "fully_scientifically_complete": (ta_all_ready and tb_all_ready),
+        "queue_phase_complete_verified": queue_phase_ok,
+        "predictions_generation_complete": predictions_generation_complete,
+        "statistics_complete": statistics_complete,
+        "final_delivery_status_ok": fds_ok,
+        "formal_validation_receipt_ok": fvr_ok,
+        "track_a_analysis_ok": ta_an_ok,
+        "track_b_analysis_ok": tb_an_ok,
+        "delivery_sha256_ledger_ok": ledger_check["passed"],
+        "delivery_vs_live_prediction_sha_sync_ok": (len(sha_sync_mismatches) == 0),
+        "delivery_manifest_bundle_match_ok": man_match_ok,
+        "track_a_scientifically_complete": bool(ta_preds_ready and ta_an_ok and fds_ok and ledger_check["passed"] and len(sha_sync_mismatches) == 0),
+        "track_b_3model_scientifically_complete": bool(tb_preds_ready and tb_an_ok and fds_ok and ledger_check["passed"] and len(sha_sync_mismatches) == 0),
+        "scientifically_complete": scientifically_complete,
+        "fully_scientifically_complete": scientifically_complete,
+        "failure_reasons": failures,
         "track_a_artifacts": ta_checks,
         "track_b_artifacts": tb_checks,
     }
 
 
-def check_required_historical_artifacts(*, bn_paths: dict[str, Any]) -> dict[str, Any]:
-    """Verify frozen historical Track A (A1, T7V1) and Package 2 5-model E-Real artifacts exist and are valid non-mock."""
+def check_required_historical_artifacts(
+    *,
+    bn_paths: dict[str, Any],
+    expected_historical_sha256_lf: dict[str, str] | None = None,
+    direction_d_root: Path | None = None,
+) -> dict[str, Any]:
+    """Strictly verify frozen historical Track A (A1, T7V1) and Package 2 5-model E-Real artifacts
+    using pinned SHA-256 digests + strict schema/ID/condition validators (never loose counters!)."""
+    from .protocol_ext import TRACK_B_HISTORICAL_CONDITIONS
+    from .two_27b_pipeline import validate_ext_track_b_predictions
+
+    exp_shas = expected_historical_sha256_lf or {}
+    d_root = Path(direction_d_root) if direction_d_root is not None else Path(bn_paths.get("direction_d_readonly_root", ""))
+    d_man_dir = d_root / "manifests"
+
+    ta_all_keys: set[str] | None = None
+    tb_ids: set[str] | None = None
+    tb_gt: dict[str, str] | None = None
+    if (d_man_dir / "TRACK_A_EXCHANGE_META_2990.json").exists():
+        ta_all_keys = set(read_json(d_man_dir / "TRACK_A_EXCHANGE_META_2990.json").keys())
+    if (d_man_dir / "EREAL_DIRECTION_D_600_MANIFEST.jsonl").exists():
+        tb_items = read_jsonl(d_man_dir / "EREAL_DIRECTION_D_600_MANIFEST.jsonl")
+        tb_ids = {str(r["item_id"]) for r in tb_items}
+        tb_gt = {str(r["item_id"]): str(r["correct_presented_letter"]) for r in tb_items}
+
     ta_hist: dict[str, Any] = {}
     for key, cfg_k in (("A1_T1V1", "frozen_A1_pred"), ("A2_T7V1_REAL", "frozen_T7V1_pred")):
         p = Path(bn_paths.get(cfg_k, ""))
-        cnt = count_valid_track_a_records(p, reject_mock=True) if p.exists() else 0
-        ta_hist[key] = {"path": str(p), "exists": p.exists(), "valid_records": cnt, "ready": cnt == 2990}
+        exp_h = exp_shas.get(cfg_k)
+        sha_ok = True
+        actual_h = None
+        if p.exists():
+            actual_h = _sha256_lf(p)
+            if exp_h:
+                sha_ok = (actual_h.lower() == exp_h.lower())
+        else:
+            sha_ok = False
+        # Historical A1/T7V1 lack modern backend_mode fields -> authenticity proven by pinned SHA-256 + strict key/empty/mock check!
+        val_ok = False
+        val_res: dict[str, Any] = {"passed": False, "errors": ["MISSING_FILE_OR_MANIFEST"]}
+        if p.exists() and ta_all_keys is not None:
+            val_res = validate_track_a_predictions(p, expected_keys=ta_all_keys, require_real_backend=False)
+            val_ok = bool(val_res["passed"]) and int(val_res.get("n_mock_rows", 0)) == 0
+        ta_hist[key] = {
+            "path": str(p),
+            "exists": p.exists(),
+            "sha256_lf": actual_h,
+            "expected_sha256_lf": exp_h,
+            "sha_verified": sha_ok,
+            "validator_passed": val_ok,
+            "ready": bool(sha_ok and val_ok),
+            "validation": val_res,
+        }
 
     ereal_map = bn_paths.get("frozen_ereal_preds", {})
     tb_hist: dict[str, Any] = {}
     for m in E2_TRACK_B_ORDER:
         p = Path(ereal_map.get(m, ""))
-        cnt = count_valid_track_b_records(p, reject_mock=True) if p.exists() else 0
-        tb_hist[m] = {"path": str(p), "exists": p.exists(), "valid_records": cnt, "ready": cnt == 3600}
+        exp_h = exp_shas.get(f"frozen_ereal_{m}")
+        sha_ok = True
+        actual_h = None
+        if p.exists():
+            actual_h = _sha256_lf(p)
+            if exp_h:
+                sha_ok = (actual_h.lower() == exp_h.lower())
+        else:
+            sha_ok = False
+        val_ok = False
+        val_res = {"passed": False, "errors": ["MISSING_FILE_OR_MANIFEST"]}
+        if p.exists() and tb_ids is not None and tb_gt is not None:
+            val_res = validate_ext_track_b_predictions(
+                p,
+                model_key=m,
+                expected_item_ids=tb_ids,
+                expected_conditions=TRACK_B_HISTORICAL_CONDITIONS,
+                correct_letter_by_item=tb_gt,
+                require_real_backend=True,
+                expected_git_sha=None,
+                min_parse_rate=0.98,
+            )
+            val_ok = bool(val_res["passed"])
+        tb_hist[m] = {
+            "path": str(p),
+            "exists": p.exists(),
+            "sha256_lf": actual_h,
+            "expected_sha256_lf": exp_h,
+            "sha_verified": sha_ok,
+            "validator_passed": val_ok,
+            "ready": bool(sha_ok and val_ok),
+            "validation": val_res,
+        }
 
     all_ready = all(v["ready"] for v in ta_hist.values()) and all(v["ready"] for v in tb_hist.values())
     return {
@@ -608,6 +954,8 @@ def set_active_stage(
         st_entry["last_valid_progress_utc"] = now
         st_entry["finished_utc"] = None
         st_entry["failure_reason"] = None
+        if attempt_dir is None:
+            st_entry["attempt_dir"] = None
     st_entry["pid"] = child_pid or os.getpid()
     if model is not None:
         st_entry["model"] = model
@@ -617,6 +965,8 @@ def set_active_stage(
         st_entry["output_path"] = output_path
     if expected_records is not None:
         st_entry["expected_records"] = expected_records
+    elif should_reset and st_entry.get("expected_records") is None:
+        st_entry["expected_records"] = 0
     if retries is not None:
         st_entry["retries"] = int(retries)
 
@@ -648,6 +998,7 @@ def mark_stage_outcome(
     validation_receipt: dict[str, Any] | None = None,
     output_path: str | None = None,
     recovery_cmd: str | None = None,
+    retries_override: int | None = None,
 ) -> None:
     now = utcnow()
     st_entry = state["stages"][stage_id]
@@ -661,12 +1012,17 @@ def mark_stage_outcome(
         st_entry["finished_utc"] = now
         st_entry["last_valid_progress_utc"] = now
         st_entry["failure_reason"] = None
+        st_entry["attempt_dir"] = None
         state["last_valid_progress_utc"] = now
     elif status in ("FAILED", "BLOCKED_BY_GATE", "BLOCKED_EXTERNAL"):
         st_entry["finished_utc"] = now
         st_entry["failure_reason"] = failure_reason
-        if status == "FAILED":
+        if retries_override is not None:
+            st_entry["retries"] = int(retries_override)
+        elif status == "FAILED":
             st_entry["retries"] = int(st_entry.get("retries", 0)) + 1
+    if retries_override is not None and status not in ("FAILED", "BLOCKED_BY_GATE", "BLOCKED_EXTERNAL"):
+        st_entry["retries"] = int(retries_override)
     if validation_receipt is not None:
         st_entry["validation_receipt"] = validation_receipt
     if output_path is not None:
@@ -674,7 +1030,15 @@ def mark_stage_outcome(
     if recovery_cmd is not None:
         st_entry["recovery_cmd"] = recovery_cmd
     st_entry["pid"] = None
-    state["child_pid"] = None
+    if state.get("current_stage") == stage_id:
+        state["child_pid"] = None
+        state["current_attempt_dir"] = st_entry.get("attempt_dir")
+        state["current_output_path"] = st_entry.get("output_path")
+        state["current_valid_records"] = int(st_entry.get("valid_records", 0))
+        state["current_expected_records"] = int(st_entry.get("expected_records", 0))
+        state["retries"] = int(st_entry.get("retries", 0))
+    else:
+        state["child_pid"] = None
     state["updated_utc"] = now
     atomic_write_json(state_path, state)
 
@@ -804,13 +1168,18 @@ def run_full_extension_orchestrator(
             return check_original_direction_d_scientific_completion(
                 original_runtime_root=Path(bn["original_direction_d_runtime"]),
                 bn_paths=bn,
+                direction_d_root=direction_d_root,
             )
 
         def _run_hist_check() -> dict[str, Any]:
             fn_h = hooks.get("check_historical_artifacts")
             if fn_h is not None:
                 return fn_h()
-            return check_required_historical_artifacts(bn_paths=bn)
+            return check_required_historical_artifacts(
+                bn_paths=bn,
+                expected_historical_sha256_lf=full_cfg.get("expected_historical_sha256_lf"),
+                direction_d_root=direction_d_root,
+            )
 
         orig_d_sci = _run_orig_d_check()
         hist_check = _run_hist_check()
@@ -950,11 +1319,13 @@ def run_full_extension_orchestrator(
                         mark_stage_outcome(
                             state, state_path, stage_id=sid, status=tstat, valid_records=4800,
                             validation_receipt=tinfo.get("validation"),
+                            retries_override=int(tinfo.get("retries", state["stages"][sid].get("retries", 0))),
                         )
                     else:
                         mark_stage_outcome(
                             state, state_path, stage_id=sid, status="FAILED",
                             failure_reason=str(tinfo.get("last_error") or f"E1_TASK_STATUS:{tstat}"),
+                            retries_override=int(tinfo.get("retries", state["stages"][sid].get("retries", 0))),
                         )
                 e1_formal_ok = (qres.get("phase") == "COMPLETED")
                 if not e1_formal_ok:
