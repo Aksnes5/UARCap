@@ -1,0 +1,72 @@
+\documentclass[9.5pt]{extarticle}
+\usepackage[paperwidth=210mm,paperheight=280mm,left=15mm,right=15mm,top=16mm,bottom=16mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\renewcommand{\ttdefault}{pcr}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[font=footnotesize,labelfont=bf,labelsep=period,justification=justified]{caption}
+\definecolor{accentblue}{HTML}{005A8D}
+\usepackage[colorlinks=true,linkcolor=accentblue,urlcolor=accentblue]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\begin{document}
+{\fontsize{14}{17}\selectfont\bfseries Figure Design Overview --- UARCap v3.0.2 Final Submission Candidate\par}
+\vspace{2mm}
+{\footnotesize All four main figures and three supplementary figures are generated programmatically from frozen read-only JSON/CSV evidence via \texttt{scripts/generate\_v3\_0\_figures.py} (zero manual edits; full SHA-256 and value provenance logged in \texttt{audit/FIGURE\_DATA\_PROVENANCE.json}). Exact print width $7.16\text{ in}$ (182\,mm double-column Elsevier Displays geometry), Okabe--Ito colorblind-safe palette, Times/STIX serif $\ge 7.0\text{ pt}$, exported simultaneously to vector PDF, SVG, and 600\,DPI PNG.}
+\noindent\rule{\textwidth}{0.5pt}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_research_progression.pdf}
+  \caption{\textbf{Main Fig.~1 (Research Progression):} Visualizes the five-stage diagnostic funnel over the shared 1.09M VideoUFO index while explicitly marking the Track~A $\to$ Track~B boundary as an experimentally motivated progression rather than a proven cross-task causal bridge.}
+\end{figure}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_g1_factorial.pdf}
+  \caption{\textbf{Main Fig.~2 (G1 $2\times 2$ Factorial):} Pairs 4-arm means (a), Holm-5 contrast forest plot with $\pm 0.75$ practical equivalence band (b), and caption-string rewrite/CIDEr win-loss bars (c).}
+\end{figure}
+
+\clearpage
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_ereal_conflict.pdf}
+  \caption{\textbf{Main Fig.~3 (E-Real Multi-Caption Conflict):} Contrasts matched $S_1$ vs.\ $H_1$ pack conflict with 95\% CGM CIs (a), classifies $H_2$ regulation against the $\pm 3.0$ pp absolute equivalence band into Attenuated, Inconclusive, and Abs.-Equiv.-Bounded outcomes (b), and separates exploratory $n=510$ no-mention $H_2$ and retrospective $S_1 - P_0$ checks (c).}
+\end{figure}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_paired_turnover_errors.pdf}
+  \caption{\textbf{Main Fig.~4 (2$\times$2 Paired Item-Level Turnover, Error Shifts \& Countervailing $H_2$ Contributions):} Strictly separates Track~A PTB CIDEr wins/losses (a), Track~B binary QA repairs/harms (b), auxiliary Video-LLaMA error-category shifts on $n=600$ and $n=527$ (c), and post-hoc exploratory Video-LLaMA four-group weighted contributions summing identically to $H_2 = -0.083$ pp (d).}
+\end{figure}
+
+\clearpage
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/figS1_val497_scaling_and_msvd.pdf}
+  \caption{\textbf{Supplementary Fig.~S1 (val497 Scaling):} Documents 109-fold VideoUFO similarity gain vs.\ fixed-budget CIDEr null (0/72 BH-significant).}
+\end{figure}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/figS2_ereal_position_and_controls.pdf}
+  \caption{\textbf{Supplementary Fig.~S2 ($H_3$ Slot Check \& Full-2,783 Heterogeneity):} Shows 0/5 Holm-5 slot sensitivity inside short 7-caption packets (a) and full-cohort $n=2{,}783$ conflict heterogeneity $Q=621.61$ (b).}
+\end{figure}
+
+\clearpage
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/figS3_ereal_gneu_gneg_5model.pdf}
+  \caption{\textbf{Supplementary Fig.~S3 (5-Model Exploratory $G_{\mathrm{NEU}}$ vs.\ $G_{\mathrm{NEG}}$ \& 4-Group $H_2$ Shares):} Visualizes paired control vs.\ conflict shifts (a) and exact 4-group weighted $H_2$ shares across all five models (b).}
+\end{figure}
+
+\end{document}

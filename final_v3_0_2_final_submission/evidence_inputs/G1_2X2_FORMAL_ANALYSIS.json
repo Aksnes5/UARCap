@@ -1,0 +1,377 @@
+{
+  "schema": "uarcap_pkg2.g1_2x2_analysis.v1",
+  "generated_utc": "2026-12-04T01:27:49.056994+00:00",
+  "git_commit_sha": "5abffdc85b48ced8c19c66408a5b3f8b20ccfc5a",
+  "data_authenticity_banner": "REAL_GPU_EXPERIMENTAL_ANALYSIS",
+  "is_synthetic_mock": false,
+  "cohort_note": "MSR-VTT held-out test2690 (dev300 excluded). test2690 was previously used in historical A0/A1/A7/B3/B7 evaluations and is NOT claimed as an untouched independent test set.",
+  "n_videos": 2690,
+  "n_source_clusters": 2004,
+  "arm_means_cider": {
+    "T1V1": 71.2085,
+    "T7V1": 68.0479,
+    "T1V7": 71.0006,
+    "T7V7": 68.274
+  },
+  "historical_reproduction_check": {
+    "checked": true,
+    "tolerance_cider": 0.05,
+    "arms": {
+      "T1V1": {
+        "expected_historical_cider": 71.2085,
+        "observed_cider": 71.2085,
+        "abs_diff": 0.0,
+        "ok": true
+      },
+      "T7V7": {
+        "expected_historical_cider": 68.274,
+        "observed_cider": 68.274,
+        "abs_diff": 0.0,
+        "ok": true
+      }
+    },
+    "ok": true
+  },
+  "arm_input_sha256": {
+    "T1V1": "86d336b88601468f8804890320db12b6752d4ba816bd2172599b277086a11d6a",
+    "T7V1": "25e1767fceb6ee567b44d550cb12bef6ef9460ec037d0833345a478eb214f0f5",
+    "T1V7": "733e9e0f19a0d9a7a2b963f4802d3dc26e073020c049eeab529d4e91f48a7571",
+    "T7V7": "fa7d52053835377900038e8aa935ab5e32c6d5156e1f195a7951ab8fb41b4fd5"
+  },
+  "primary_family_holm5": [
+    "text_main_effect",
+    "visual_main_effect",
+    "interaction_text_x_visual",
+    "text_simple_at_V1_T7V1_minus_T1V1",
+    "text_simple_at_V7_T7V7_minus_T1V7"
+  ],
+  "contrasts": {
+    "text_main_effect": {
+      "n_items": 2690,
+      "unit": "PTB CIDEr (x100)",
+      "estimate_raw": -2.94361,
+      "estimate": -2.944,
+      "item_sd_raw": 28.416091,
+      "se_cgm_raw": 0.554628,
+      "se_cgm": 0.555,
+      "z": -5.307359,
+      "p_float": 1.1122489269704723e-07,
+      "log10_p": -6.9538,
+      "p_display": "1.11e-07",
+      "ci95_wald": [
+        -4.031,
+        -1.857
+      ],
+      "ci95_boot_envelope": [
+        -4.052,
+        -1.859
+      ],
+      "ci95_half_width": 1.097,
+      "nominal_cluster_dims": [
+        "youtube_source"
+      ],
+      "actual_distinct_partitions": 1,
+      "per_dim_n_clusters": {
+        "youtube_source": 2004
+      },
+      "effective_min_clusters": 2004,
+      "finite_cluster_warning": false,
+      "bootstrap_replicates": 2000,
+      "holm_p": 4.4489957078818893e-07,
+      "holm_family": "G1_PRIMARY_HOLM5"
+    },
+    "visual_main_effect": {
+      "n_items": 2690,
+      "unit": "PTB CIDEr (x100)",
+      "estimate_raw": 0.009125,
+      "estimate": 0.009,
+      "item_sd_raw": 7.490536,
+      "se_cgm_raw": 0.144626,
+      "se_cgm": 0.145,
+      "z": 0.063094,
+      "p_float": 0.9496919368717416,
+      "log10_p": -0.0224,
+      "p_display": "0.9497",
+      "ci95_wald": [
+        -0.274,
+        0.293
+      ],
+      "ci95_boot_envelope": [
+        -0.256,
+        0.305
+      ],
+      "ci95_half_width": 0.28,
+      "nominal_cluster_dims": [
+        "youtube_source"
+      ],
+      "actual_distinct_partitions": 1,
+      "per_dim_n_clusters": {
+        "youtube_source": 2004
+      },
+      "effective_min_clusters": 2004,
+      "finite_cluster_warning": false,
+      "bootstrap_replicates": 2000,
+      "holm_p": 0.9496919368717416,
+      "holm_family": "G1_PRIMARY_HOLM5"
+    },
+    "interaction_text_x_visual": {
+      "n_items": 2690,
+      "unit": "PTB CIDEr (x100)",
+      "estimate_raw": 0.434045,
+      "estimate": 0.434,
+      "item_sd_raw": 12.17623,
+      "se_cgm_raw": 0.234733,
+      "se_cgm": 0.235,
+      "z": 1.849098,
+      "p_float": 0.06444360135573322,
+      "log10_p": -1.1908,
+      "p_display": "0.0644",
+      "ci95_wald": [
+        -0.026,
+        0.894
+      ],
+      "ci95_boot_envelope": [
+        -0.018,
+        0.909
+      ],
+      "ci95_half_width": 0.464,
+      "nominal_cluster_dims": [
+        "youtube_source"
+      ],
+      "actual_distinct_partitions": 1,
+      "per_dim_n_clusters": {
+        "youtube_source": 2004
+      },
+      "effective_min_clusters": 2004,
+      "finite_cluster_warning": false,
+      "bootstrap_replicates": 2000,
+      "holm_p": 0.12888720271146645,
+      "holm_family": "G1_PRIMARY_HOLM5"
+    },
+    "text_simple_at_V1_T7V1_minus_T1V1": {
+      "n_items": 2690,
+      "unit": "PTB CIDEr (x100)",
+      "estimate_raw": -3.160633,
+      "estimate": -3.161,
+      "item_sd_raw": 28.96887,
+      "se_cgm_raw": 0.565752,
+      "se_cgm": 0.566,
+      "z": -5.5866,
+      "p_float": 2.3155818987466147e-08,
+      "log10_p": -7.6353,
+      "p_display": "2.32e-08",
+      "ci95_wald": [
+        -4.269,
+        -2.052
+      ],
+      "ci95_boot_envelope": [
+        -4.343,
+        -2.08
+      ],
+      "ci95_half_width": 1.132,
+      "nominal_cluster_dims": [
+        "youtube_source"
+      ],
+      "actual_distinct_partitions": 1,
+      "per_dim_n_clusters": {
+        "youtube_source": 2004
+      },
+      "effective_min_clusters": 2004,
+      "finite_cluster_warning": false,
+      "bootstrap_replicates": 2000,
+      "holm_p": 1.1577909493733073e-07,
+      "holm_family": "G1_PRIMARY_HOLM5"
+    },
+    "text_simple_at_V7_T7V7_minus_T1V7": {
+      "n_items": 2690,
+      "unit": "PTB CIDEr (x100)",
+      "estimate_raw": -2.726587,
+      "estimate": -2.727,
+      "item_sd_raw": 29.15276,
+      "se_cgm_raw": 0.568066,
+      "se_cgm": 0.568,
+      "z": -4.799776,
+      "p_float": 1.5884326078426196e-06,
+      "log10_p": -5.799,
+      "p_display": "1.59e-06",
+      "ci95_wald": [
+        -3.84,
+        -1.613
+      ],
+      "ci95_boot_envelope": [
+        -3.799,
+        -1.629
+      ],
+      "ci95_half_width": 1.085,
+      "nominal_cluster_dims": [
+        "youtube_source"
+      ],
+      "actual_distinct_partitions": 1,
+      "per_dim_n_clusters": {
+        "youtube_source": 2004
+      },
+      "effective_min_clusters": 2004,
+      "finite_cluster_warning": false,
+      "bootstrap_replicates": 2000,
+      "holm_p": 4.765297823527859e-06,
+      "holm_family": "G1_PRIMARY_HOLM5"
+    },
+    "visual_simple_at_T1_T1V7_minus_T1V1": {
+      "n_items": 2690,
+      "unit": "PTB CIDEr (x100)",
+      "estimate_raw": -0.207898,
+      "estimate": -0.208,
+      "item_sd_raw": 9.945511,
+      "se_cgm_raw": 0.191877,
+      "se_cgm": 0.192,
+      "z": -1.083495,
+      "p_float": 0.2785889905624556,
+      "log10_p": -0.555,
+      "p_display": "0.2786",
+      "ci95_wald": [
+        -0.584,
+        0.168
+      ],
+      "ci95_boot_envelope": [
+        -0.6,
+        0.145
+      ],
+      "ci95_half_width": 0.373,
+      "nominal_cluster_dims": [
+        "youtube_source"
+      ],
+      "actual_distinct_partitions": 1,
+      "per_dim_n_clusters": {
+        "youtube_source": 2004
+      },
+      "effective_min_clusters": 2004,
+      "finite_cluster_warning": false,
+      "bootstrap_replicates": 2000
+    },
+    "visual_simple_at_T7_T7V7_minus_T7V1": {
+      "n_items": 2690,
+      "unit": "PTB CIDEr (x100)",
+      "estimate_raw": 0.226147,
+      "estimate": 0.226,
+      "item_sd_raw": 9.350581,
+      "se_cgm_raw": 0.180462,
+      "se_cgm": 0.18,
+      "z": 1.253161,
+      "p_float": 0.21014697807528704,
+      "log10_p": -0.6775,
+      "p_display": "0.2101",
+      "ci95_wald": [
+        -0.128,
+        0.58
+      ],
+      "ci95_boot_envelope": [
+        -0.115,
+        0.598
+      ],
+      "ci95_half_width": 0.356,
+      "nominal_cluster_dims": [
+        "youtube_source"
+      ],
+      "actual_distinct_partitions": 1,
+      "per_dim_n_clusters": {
+        "youtube_source": 2004
+      },
+      "effective_min_clusters": 2004,
+      "finite_cluster_warning": false,
+      "bootstrap_replicates": 2000
+    },
+    "diagonal_T7V7_minus_T1V1": {
+      "n_items": 2690,
+      "unit": "PTB CIDEr (x100)",
+      "estimate_raw": -2.934485,
+      "estimate": -2.934,
+      "item_sd_raw": 28.992376,
+      "se_cgm_raw": 0.565586,
+      "se_cgm": 0.566,
+      "z": -5.188394,
+      "p_float": 2.1211504348205411e-07,
+      "log10_p": -6.6734,
+      "p_display": "2.12e-07",
+      "ci95_wald": [
+        -4.043,
+        -1.826
+      ],
+      "ci95_boot_envelope": [
+        -4.078,
+        -1.8
+      ],
+      "ci95_half_width": 1.139,
+      "nominal_cluster_dims": [
+        "youtube_source"
+      ],
+      "actual_distinct_partitions": 1,
+      "per_dim_n_clusters": {
+        "youtube_source": 2004
+      },
+      "effective_min_clusters": 2004,
+      "finite_cluster_warning": false,
+      "bootstrap_replicates": 2000
+    }
+  },
+  "paired_string_vs_cider_breakdowns": {
+    "T7V1_vs_T1V1": {
+      "n_videos": 2690,
+      "mean_diff_cider": -3.1606,
+      "caption_str_changed_n": 1317,
+      "caption_str_changed_pct": 48.96,
+      "cider_changed_n": 1317,
+      "cider_improved_n": 591,
+      "cider_degraded_n": 726,
+      "cider_tied_n": 1373,
+      "caption_str_changed_with_cider_tie_n": 0
+    },
+    "T7V7_vs_T1V7": {
+      "n_videos": 2690,
+      "mean_diff_cider": -2.7266,
+      "caption_str_changed_n": 1304,
+      "caption_str_changed_pct": 48.48,
+      "cider_changed_n": 1304,
+      "cider_improved_n": 595,
+      "cider_degraded_n": 709,
+      "cider_tied_n": 1386,
+      "caption_str_changed_with_cider_tie_n": 0
+    },
+    "T1V7_vs_T1V1": {
+      "n_videos": 2690,
+      "mean_diff_cider": -0.2079,
+      "caption_str_changed_n": 148,
+      "caption_str_changed_pct": 5.5,
+      "cider_changed_n": 148,
+      "cider_improved_n": 65,
+      "cider_degraded_n": 83,
+      "cider_tied_n": 2542,
+      "caption_str_changed_with_cider_tie_n": 0
+    },
+    "T7V7_vs_T7V1": {
+      "n_videos": 2690,
+      "mean_diff_cider": 0.2261,
+      "caption_str_changed_n": 162,
+      "caption_str_changed_pct": 6.02,
+      "cider_changed_n": 160,
+      "cider_improved_n": 87,
+      "cider_degraded_n": 73,
+      "cider_tied_n": 2530,
+      "caption_str_changed_with_cider_tie_n": 2
+    },
+    "T7V7_vs_T1V1": {
+      "n_videos": 2690,
+      "mean_diff_cider": -2.9345,
+      "caption_str_changed_n": 1318,
+      "caption_str_changed_pct": 49.0,
+      "cider_changed_n": 1318,
+      "cider_improved_n": 594,
+      "cider_degraded_n": 724,
+      "cider_tied_n": 1372,
+      "caption_str_changed_with_cider_tie_n": 0
+    }
+  },
+  "outcome_interpretation": {
+    "classification": "TEXT_CHANNEL_DOMINANT_VISUAL_BOUNDED_NULL",
+    "note": "Text main effect is Holm-significant (-2.94 CIDEr), while visual main effect (+0.01) is bounded within +/-0.75 CIDEr with no Holm-significant interaction."
+  }
+}

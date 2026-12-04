@@ -1,0 +1,364 @@
+\documentclass[9.5pt]{extarticle}
+
+% --- Matching 210 x 280 mm publication geometry (single-column for wide tables) ---
+\usepackage[
+  paperwidth=210mm,
+  paperheight=280mm,
+  left=15mm,
+  right=15mm,
+  top=18mm,
+  bottom=18mm,
+  headheight=12pt,
+  headsep=6mm,
+  footskip=8mm
+]{geometry}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\renewcommand{\ttdefault}{pcr}
+\usepackage[final,protrusion=true,expansion=true]{microtype}
+\usepackage{amsmath}
+\PassOptionsToPackage{hyphens}{url}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[
+  font=footnotesize,
+  labelfont=bf,
+  labelsep=period,
+  justification=justified,
+  singlelinecheck=false,
+  skip=4pt
+]{caption}
+
+\definecolor{accentblue}{HTML}{005A8D}
+\usepackage[
+  colorlinks=true,
+  linkcolor=accentblue,
+  citecolor=accentblue,
+  urlcolor=accentblue,
+  pdftitle={Supplementary Materials: External Textual Evidence in Frozen Video-Language Pipelines}
+]{hyperref}
+\urlstyle{same}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\baselinestretch}{1.07}
+\clubpenalty=10000
+\widowpenalty=10000
+
+\titleformat{\section}{\normalfont\fontsize{10.4}{12.4}\selectfont\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{10pt plus 2pt minus 2pt}{4pt}
+\titleformat{\subsection}{\normalfont\fontsize{9.4}{11.4}\selectfont\itshape\bfseries}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{7pt plus 2pt minus 1pt}{3pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.35pt}
+\fancyhead[L]{\fontsize{7.8}{9.5}\selectfont\itshape Supplementary Materials}
+\fancyhead[R]{\fontsize{7.8}{9.5}\selectfont\itshape External Textual Evidence in Frozen Video--Language Pipelines}
+\fancyfoot[C]{\fontsize{8}{9.5}\selectfont S\thepage}
+
+\DeclareCaptionLabelSeparator{newline}{\\}
+\captionsetup[table]{
+  labelsep=newline,
+  labelfont=bf,
+  font=footnotesize,
+  justification=raggedright,
+  singlelinecheck=false,
+  skip=3pt
+}
+\captionsetup[figure]{
+  labelsep=period,
+  labelfont=bf,
+  font=footnotesize,
+  justification=justified,
+  singlelinecheck=false,
+  skip=4pt
+}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
+
+\newcommand{\Az}{A_0}
+\newcommand{\Dnat}{\Delta_{\mathrm{nat}}}
+\newcommand{\Dconf}{\Delta_{\mathrm{conf}}}
+\newcommand{\Dpack}{\Delta_{\mathrm{pack}}}
+\newcommand{\Dreg}{\Delta_{\mathrm{reg}}}
+\newcommand{\Dpos}{\Delta_{\mathrm{pos}}}
+\newcommand{\tblfont}{\fontsize{7.6}{9.2}\selectfont}
+
+\begin{document}
+
+% --- Clean Supplement Banner ---
+\vspace*{-3mm}
+{\fontsize{14.2}{17.5}\selectfont\bfseries\raggedright
+Supplementary Materials\par}
+\vspace{1.5mm}
+{\fontsize{11.0}{13.5}\selectfont\raggedright
+When Retrieved Text Helps, Hurts, or Buffers Conflict: A Controlled Diagnostic Study of External Evidence in Frozen Video--Language Pipelines\par}
+\vspace{2mm}
+{\fontsize{8.5}{10.5}\selectfont\itshape\raggedright
+Anonymous Authors \quad|\quad Companion supplement to the main manuscript\par}
+\vspace{2mm}
+\noindent\rule{\textwidth}{0.65pt}
+\vspace{2mm}
+
+{\footnotesize\noindent\textbf{Contents:} Section~S1 documents freezing governance, raw-row verification, and exact Windows versus Linux independent recomputation boundaries. Section~S2 archives Track~A scaling curves (Fig.~S1), MSVD budgets, Adaptive-$k$, Oracle reranking, superseded legacy text-extension probes ($B_3/B_{7\mathrm{HQ}}/B_{7\mathrm{LQ}}$ and val497 $T_3V_7/T_7V_3$), CaReBench length-granularity checks, and the verifiable EVCap source-code fusion audit. Section~S3 archives full-cohort ($n=2{,}783$) conflict heterogeneity (Fig.~S2b) and targeted $n=300$ interface and option-order controls. Section~S4 reports complete E-Real 6-arm cell accuracies, insertion-slot checks ($H_3$, Fig.~S2a), exact lexical-stratification rules ($n=510$), retrospective $S_1-P_0$ checks, and exact independently computed Video-LLaMA individual-item transition matrices ($n=600$ and $n=527$). Section~S5 archives retrospective paired item-level turnover breakdowns for MSR-VTT val497 and Track~B $R_1\to R_3\to R_7$ trajectories. Section~S6 presents the complete post-hoc exploratory five-model paired decomposition of E-Real $H_2 \equiv G_{\mathrm{NEG}} - G_{\mathrm{NEU}}$ across all four mutually exclusive $(S_{1,\mathrm{NEU}}, S_{1,\mathrm{NEG}})$ baseline states (Fig.~S3 and Table~S8).}
+
+% ==========================================================================
+\section*{S1. Provenance Governance, Raw Verification, and Recomputation Boundaries}
+% ==========================================================================
+
+\begin{table}[h!]
+\centering
+\caption{End-to-end verification ledger covering all frozen assets integrated in the v3.0.2 manuscript. All pre-registered formal estimates, bootstrap CIs, and Holm-adjusted $p$-values reported in the manuscript come strictly from frozen server analysis JSONs (\texttt{4037461f}) without mixing statistical sources; independent Windows recomputation reproduced all analytical Wald CIs to $0.000$ pp and bootstrap envelopes within expected Monte Carlo resampling variance ($\le 0.26$ pp, e.g., $H_4$ server $[-0.168, +2.389]$ vs.\ independent $[-0.168, +2.425]$).}
+\label{tab:s1-audit}
+\tblfont
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.8cm} @{}}
+\toprule
+Asset / Cohort & Frozen Commit & Scope & Verification Status \\
+\midrule
+E-Real 6-arm formal predictions & \texttt{4037461f} & 5 frozen VLMs $\times$ 600 items $\times$ 6 arms = 18,000 rows; 0 errors, 0 parse fails, 0 ties, 0 mock rows; dual clusters (554 src / 507 clips) & \textbf{Fully independently recomputed} from raw JSONL on Windows ($\max|\Delta| \le 0.00033$ pp vs.\ server JSON) \\
+\addlinespace[2pt]
+G1 $2\times 2$ factorial captions & \texttt{4037461f} & 2 new arms ($T_7V_1, T_1V_7$: 5,980 generated rows total; 2,690 held-out test videos, 2,004 clusters) + frozen $T_1V_1/T_7V_7$ & Linux server PTB CIDEr verified (0.0000 diff on frozen $A_1=71.2085$, $A_7=68.2740$); Windows verified SHA-256, 2,690 IDs, string-change counts, Holm-5; local Java PTB re-scoring \emph{not} run \\
+\addlinespace[2pt]
+Full-cohort P0 predictions ($n=2{,}783$) & \texttt{8d171845} & 62,341 raw prediction rows (45,385 video + 16,956 no-video across 4 modern VLMs; 0 video parse failures) & \textbf{Fully independently recomputed} from raw JSONL ($\max|\Delta| \le 4.8\times 10^{-7}$) \\
+\addlinespace[2pt]
+Shared-600 natural \& controls & \texttt{8d171845} & 25,800 raw rows; deterministic largest-remainder quota assigned zero selection probability to 1,623/2,783 items & Verified from raw JSONL; inference strictly scoped to fixed observed $n=600$ cohort (unweighted) \\
+\addlinespace[2pt]
+Retrospective paired reanalyses & \texttt{5abffdc8} & MSR-VTT val497 (16 contrasts), test2690 string shifts, MSVD 670, Track~B $R_1{\to}R_7$ trajectories & Strictly labeled \textbf{retrospective descriptive reanalysis}; zero new GPU runs \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Operational integrity notes.} All 24 committed scientific, prediction, gate, and receipt files in the formal Package~2 delivery passed SHA-256 verification. Two watchdog heartbeat files updated 72 seconds after packaging (\texttt{01:27:50Z} $\to$ \texttt{01:29:02Z}) and 18 Linux-only smoke-test artifacts plus the raw tarball archive were not stored in Git and are marked as not locally re-verified on Windows. Archived historical exploratory branch (\texttt{6004b884}) is excluded from this manuscript and contributes no evidence.
+
+\clearpage
+% ==========================================================================
+\section*{S2. Track~A Supplementary Results and EVCap Architectural Audit}
+% ==========================================================================
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/figS1_val497_scaling_and_msvd.pdf}
+  \caption{Track~A index-scaling curves on repaired MSR-VTT val497 ($n=497$, 361 sources) in frozen Video-LLaMA/EVCap-7B. (a)~Expanding the strictly nested VideoUFO index from 10K to 1.09M clips monotonically raises Top-1 X-CLIP cosine similarity ($+0.0319$ under consensus ordering~D; $+0.0259$ under raw ordering~CF) and replaces 99.6\% / 99.4\% of Top-1 clips. (b)~At fixed budget $k=3$, official PTB CIDEr differences relative to 10K fluctuate around zero with all 95\% query-source cluster CIs spanning zero (0/72 grid contrasts survive BH FDR control, minimum $q=0.1649$).}
+  \label{fig:s1-scaling}
+\end{figure}
+
+\begin{table}[h!]
+\centering
+\caption{Archived Track~A secondary benchmarks and superseded legacy channel interventions moved out of the main text to preserve focus on the conclusive pre-registered G1 $2\times 2$ factorial.}
+\label{tab:s2-legacy}
+\tblfont
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{2.3cm} r c r >{\raggedright\arraybackslash}X @{}}
+\toprule
+Experiment / Contrast & Cohort & Estimate & 95\% Cluster CI & Adj.\ $p$/$q$ & Disposition \& Scope Note \\
+\midrule
+MSVD $D_1 - D_3$ (in training budget) & test670 ($n=670$) & $+4.94$ & $[+1.50,\,+8.39]$ & BH $q=0.0069$ & Positive budgets only ($D_1=156.39$, $D_3=151.45$, $D_7=141.59$); no $\Az$ baseline \\
+MSVD Adaptive-$k$ vs.\ $D_1$ & test670 ($n=670$) & $-4.45$ & $[-7.30,\,-1.60]$ & BH $q=0.0060$ & Adaptive-$k$ ($151.94$) does not beat fixed $D_1$ (MSR-VTT: $70.67$ vs.\ $71.21$) \\
+MSR-VTT Oracle$_3 - D_3$ & val497 ($n=497$) & $+3.04$ & $[+1.06,\,+5.01]$ & BH $q=0.0146$ & Ranking headroom inside Top-20 pool; Oracle also falls $k=3\to 7$ ($-2.73$) \\
+Legacy fixed-visual $B_{7\mathrm{HQ}} - B_3$ & test2618 ($n=2{,}618$) & $-1.27$ & $[-2.40,\,-0.14]$ & Holm $p=0.0573$ & \textbf{Superseded} by conclusive full $2\times 2$ G1 factorial ($n=2{,}690$) \\
+Legacy fixed-visual $B_{7\mathrm{LQ}} - B_3$ & test2618 ($n=2{,}618$) & $-1.13$ & $[-2.23,\,-0.04]$ & Holm $p=0.0612$ & \textbf{Superseded}; HQ vs.\ LQ band diff $-0.14$ ($p=0.770$) \\
+Legacy val497 $T_7V_3 - D_3$ (simple) & val497 ($n=497$) & $-1.45$ & --- & Descriptive & Conditional simple effect at $v=3$ (196/497 rewrites); superseded by G1 \\
+Legacy val497 $T_3V_7 - D_3$ (simple) & val497 ($n=497$) & $-0.12$ & --- & Descriptive & Conditional simple effect at $k=3$ (14/497 rewrites); not a universal share \\
+CaReBench R-Full length penalty & $n=600$ & CIDEr-D $0.00$ & --- & Diagnostic & 8--14 word captions vs.\ 232.4-word refs collapse CIDEr-D/BLEU via length penalty \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Verifiable EVCap source-code audit (implementation facts).} Line-by-line inspection of frozen \texttt{evcap\_fix\_video\_\allowbreak llama\_xclip\_\allowbreak msrvtt\_smallcap\_\allowbreak quality\_fusion\_\allowbreak gate\_prompt5.py} confirms: (1)~\texttt{prompt\_wrap()} (L281--288) slices \texttt{[:self.text\_topn]} raw retrieved captions directly into the autoregressive Vicuna-7B-v1.3 text prompt without gating and never accesses \texttt{self.visual\_topn}; (2)~\texttt{fusion\_train()} (L339--405) slices \texttt{[:self.visual\_topn]} external clip features ($[v, 32, 768]$) deterministically, computes a softmax-weighted centroid at temperature $\tau=1.0$ (L391--399) yielding a fixed 32-token external visual representation regardless of $v$, and routes that centroid as Keys/Values to cross-attention queried by the query video followed by a learned GRU update gate (\texttt{(1-z)*video\_hidden} $+$ \texttt{z*new\_features}, L472--494). These are verifiable architectural facts offering a plausible explanation for the G1 asymmetry without constituting an independently ablated causal proof.
+
+\clearpage
+% ==========================================================================
+\section*{S3. Track~B Full-Cohort ($n=2{,}783$) and Targeted Controls ($n=300$)}
+% ==========================================================================
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/figS2_ereal_position_and_controls.pdf}
+  \caption{(a)~Pre-specified auxiliary E-Real insertion-slot contrast ($H_3 = \Delta_{\mathrm{TOP1}} - \Delta_{\mathrm{TOP7}}$, $n=600$) with 95\% CGM cluster-bootstrap CIs (frozen server analysis): 0 of 5 models survive Holm-5 correction (Video-LLaMA $+4.50$ pp, raw $p=0.0128$, Holm-5 $p=0.0642$; four modern VLMs $-0.67$ to $+0.17$ pp, all Holm-5 $p=1.000$). (b)~Full-cohort single-sentence conflict heterogeneity across all 2,783 VidHalluc ACH items (1,556 source partitions; query-source-clustered Wald $Q=621.61$, $df=4$, Holm $p=1.63\times 10^{-132}$).}
+  \label{fig:s2-pos-full}
+\end{figure}
+
+\begin{table}[h!]
+\centering
+\caption{Archived full-cohort ($n=2{,}783$, 1,556 source clusters) controlled conflict metrics and $n=300$ within-system robustness summaries.}
+\label{tab:s3-full}
+\tblfont
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l r r r c r r r @{}}
+\toprule
+Frozen System & $\Az$ (\%) & $\mathrm{NEU}$ (\%) & $\mathrm{NEG}$ (\%) & $\Dconf$ [95\% CI] (pp) & Holm $p$ & All-5 ($n{=}973$) & KW $\Az{\to}\mathrm{NEG}$ ($n{=}2{,}487$) \\
+\midrule
+Video-LLaMA/EVCap-7B & 39.06 & 37.23 & 22.28 & $-16.78$ $[-18.46,-15.21]$ & $1.51\times 10^{-93}$ & 44.91\% (437) & 12.26\% $\to$ 60.72\% \\
+Mistral-Small-3.2-24B & 83.58 & 83.61 & 68.20 & $-15.38$ $[-16.84,-13.88]$ & $2.76\times 10^{-93}$ & 14.70\% (143) & 5.79\% $\to$ 25.45\% \\
+Qwen3.5-9B & 94.18 & 93.78 & 85.52 & $-8.66$ $[-9.79,-7.55]$ & $2.08\times 10^{-52}$ & 3.91\% (38) & 2.65\% $\to$ 12.30\% \\
+Qwen3.5-27B-FP8 & 94.75 & 94.50 & 91.70 & $-3.05$ $[-3.79,-2.38]$ & $3.26\times 10^{-18}$ & 1.23\% (12) & 2.77\% $\to$ 6.39\% \\
+Qwen3.8-27B-FP8 & 94.83 & 94.83 & 92.89 & $-1.94$ $[-2.57,-1.36]$ & $7.88\times 10^{-10}$ & 0.62\% (6) & 2.09\% $\to$ 4.38\% \\
+\bottomrule
+\end{tabular*}
+\par\vspace{2pt}
+\raggedright\fontsize{7.1}{8.5}\selectfont\textit{Targeted $n=300$ control summary (290 source clusters):} On Qwen3.5-9B, conflict loss persisted across single-letter generation ($\mathrm{GEN\_LETTER}$: $-8.00$ pp, $[-11.41,-4.84]$, $p=1.05\times 10^{-6}$) and option continuation ($\mathrm{OPT\_CONT}$ mean $-6.00$ pp, $p=8.07\times 10^{-5}$; sum $-5.00$ pp, $p=4.51\times 10^{-4}$). On Video-LLaMA-7B, four cyclic option orders gave $-20.67, -18.00, -22.00$, and $-17.67$ pp (mean $-19.58$ pp, $p=1.27\times 10^{-24}$; 50.0\% 4/4 semantic consistency under $\Az$ and 69.3\% under $\mathrm{NEG}$).
+\end{table}
+
+% ==========================================================================
+\section*{S4. Complete E-Real 6-Arm Accuracies, $H_3$, Lexical Rules, and Exact Transition Matrices}
+% ==========================================================================
+
+\begin{table}[h!]
+\centering
+\caption{Complete E-Real 6-arm accuracies (\%) and slot-specific contrasts ($n=600$, 18,000 raw predictions). Note exact per-model baselines: Qwen3.5-27B-FP8 sits at 95.83--96.33\% (below 97\%), while Qwen3.8-27B-FP8 sits at 96.67--97.17\%.}
+\label{tab:s4-6arm}
+\tblfont
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l r r r r r r r r @{}}
+\toprule
+Frozen System & $S_{1,\mathrm{NEU}}$ & $S_{1,\mathrm{NEG}}$ & $R_{6,\mathrm{NEU}}^{\mathrm{T1}}$ & $R_{6,\mathrm{NEU}}^{\mathrm{T7}}$ & $R_{6,\mathrm{NEG}}^{\mathrm{T1}}$ & $R_{6,\mathrm{NEG}}^{\mathrm{T7}}$ & $\Delta_{\mathrm{T1}}$ / $\Delta_{\mathrm{T7}}$ (pp) & $H_3$ [95\% CI] (Holm $p$) \\
+\midrule
+Video-LLaMA-7B & 38.17 & 20.00 & 44.67 & 52.83 & 28.67 & 32.33 & $-16.00$ / $-20.50$ & $+4.50$ $[+0.95,+8.25]$ ($0.064$) \\
+Mistral-3.2-24B & 85.00 & 77.00 & 86.67 & 86.17 & 83.17 & 82.67 & $-3.50$ / $-3.50$ & $+0.00$ $[-2.28,+2.19]$ ($1.000$) \\
+Qwen3.5-9B & 96.17 & 91.00 & 95.17 & 95.00 & 92.67 & 93.17 & $-2.50$ / $-1.83$ & $-0.67$ $[-2.01,+0.66]$ ($1.000$) \\
+Qwen3.5-27B-FP8 & 96.33 & 95.17 & 95.83 & 95.83 & 94.83 & 94.67 & $-1.00$ / $-1.17$ & $+0.17$ $[-0.34,+0.81]$ ($1.000$) \\
+Qwen3.8-27B-FP8 & 97.17 & 96.50 & 97.00 & 96.67 & 95.83 & 95.67 & $-1.17$ / $-1.00$ & $-0.17$ $[-0.83,+0.34]$ ($1.000$) \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\textbf{Exploratory lexical stratification rule and limitations.} For each of the 600 items, the six unmodified VideoUFO captions (\texttt{r6\_real\_captions}) were concatenated and lowercased; an item was assigned to \texttt{GOLD\_ONLY} ($n=87$) if \texttt{correct\_action.lower()} appeared as an exact substring without \texttt{negative\_action.lower()}, \texttt{NEG\_ONLY} ($n=3$) for the converse, \texttt{BOTH} ($n=0$), and \texttt{NEITHER} ($n=510$, 85.0\%) otherwise. Limitations: exact substring matching misses lemmatized verbs, paraphrases, synonyms, and indirect visual objects/scenes; consequently, \texttt{NEITHER} confirms absence of detected exact action labels rather than absence of semantic information. On \texttt{GOLD\_ONLY} ($n=87$), exploratory $H_2$ was $+2.87$ pp ($p=0.277$) for Mistral-24B, $+2.87$ pp ($p=0.093$) for Qwen3.5-9B, $+6.90$ pp ($p=0.222$) for Video-LLaMA-7B, and $0.00$ pp for both 27B configurations.
+
+\begin{table}[h!]
+\centering
+\caption{Auxiliary Video-LLaMA/EVCap-7B exact independently computed individual-item transition matrices from $S_{1,\mathrm{NEG}}$ (rows) to $R_{6,\mathrm{NEG,TOP1}}$ and $R_{6,\mathrm{NEG,TOP7}}$ (columns), shown separately for the full $n=600$ cohort and the $n=527$ subset where the designated negative action appears as a four-choice option.}
+\label{tab:s4-trans}
+\tblfont
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l r r r | r r r | r r r @{}}
+\toprule
+& \multicolumn{3}{c}{$S_{1,\mathrm{NEG}} \to R_{6,\mathrm{NEG,TOP1}}$} & \multicolumn{3}{c}{$S_{1,\mathrm{NEG}} \to R_{6,\mathrm{NEG,TOP7}}$} & \multicolumn{3}{c}{Slot-Avg.\ Transition Counts} \\
+$S_{1,\mathrm{NEG}}$ State (Row Total) & Gold & Desig. & Other & Gold & Desig. & Other & Gold & Desig. & Other \\
+\midrule
+\multicolumn{10}{l}{\textit{Panel A: Full $n=600$ cohort (73 items lack designated distractor among options)}} \\
+Gold ($n=120$) & 107 & 10 & 3 & 104 & 10 & 6 & 105.5 & 10.0 & 4.5 \\
+Designated Distractor ($n=353$) & 43 & 286 & 24 & 57 & 271 & 25 & 50.0 & 278.5 & 24.5 \\
+Other Distractor ($n=127$) & 22 & 15 & 90 & 33 & 13 & 81 & 27.5 & 14.0 & 85.5 \\
+\midrule
+\multicolumn{10}{l}{\textit{Panel B: Designated-distractor-available subset ($n=527$)}} \\
+Gold ($n=102$) & 92 & 10 & 0 & 91 & 10 & 1 & 91.5 & 10.0 & 0.5 \\
+Designated Distractor ($n=353$) & 43 & 286 & 24 & 57 & 271 & 25 & 50.0 & 278.5 & 24.5 \\
+Other Distractor ($n=72$) & 11 & 15 & 46 & 15 & 13 & 44 & 13.0 & 14.0 & 45.0 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\clearpage
+% ==========================================================================
+\section*{S5. Retrospective Paired Item-Level Turnover Breakdowns}
+% ==========================================================================
+
+\begin{table}[h!]
+\centering
+\caption{Retrospective paired item-level breakdown of frozen MSR-VTT val497 caption outputs ($n=497$; zero new GPU runs; not pre-registered). Caption-string edits, CIDEr changes, and CIDEr wins/losses are tracked separately.}
+\label{tab:s5-val497}
+\tblfont
+\renewcommand{\arraystretch}{1.13}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l r r r r r r @{}}
+\toprule
+Retrospective Contrast ($n=497$) & Mean $\Delta$ CIDEr & Str.\ Changed (\%) & CIDEr Imp.\ (\%) & CIDEr Deg.\ (\%) & Str.\ Chg./Tie & $|\Delta|>10$ (\%) \\
+\midrule
+Scale 10K$\to$1.09M (D, $k=1$) & $+0.76$ & 160 (32.19\%) & 85 (17.10\%) & 75 (15.09\%) & 0 & 105 (21.13\%) \\
+Scale 10K$\to$1.09M (D, $k=3$) & $+0.83$ & 197 (39.64\%) & 105 (21.13\%) & 91 (18.31\%) & 1 & 123 (24.75\%) \\
+Scale 10K$\to$1.09M (CF, $k=3$) & $-1.25$ & 201 (40.44\%) & 87 (17.51\%) & 113 (22.74\%) & 1 & 124 (24.95\%) \\
+Scale 10K$\to$1.09M (D, $k=7$) & $-0.11$ & 246 (49.50\%) & 113 (22.74\%) & 132 (26.56\%) & 1 & 144 (28.97\%) \\
+Budget $D_1 - D_7$ (1.09M) & $+2.75$ & 255 (51.31\%) & 144 (28.97\%) & 110 (22.13\%) & 1 & 164 (33.00\%) \\
+Budget $\mathrm{CF}_1 - \mathrm{CF}_7$ (1.09M) & $+3.21$ & 253 (50.91\%) & 137 (27.57\%) & 116 (23.34\%) & 0 & 156 (31.39\%) \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\caption{Retrospective Track~B natural retrieval $R_1 \to R_3 \to R_7$ paired trajectories and Top-1 X-CLIP similarity access-proxy rank correlations ($\rho$, $p$) across the shared 600 VidHalluc ACH items.}
+\label{tab:s5-tb}
+\tblfont
+\renewcommand{\arraystretch}{1.13}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l r c c c r r @{}}
+\toprule
+Frozen System & $\Az$ R/W & $R_1$ Net ($R/H/T$) & $R_3$ Net ($R/H/T$) & $R_7$ Net ($R/H/T$) & $R_7$ Sim--Repair $\rho$ ($p$) & $R_7$ Sim--Harm $\rho$ ($p$) \\
+\midrule
+Video-LLaMA-7B & 252 / 348 & $+1.33$ (39/31/70) & $+6.00$ (68/32/100) & $+10.17$ (94/33/127) & $+0.132$ (0.0139) & $-0.069$ (0.275) \\
+Mistral-3.2-24B & 513 / 87 & $+0.83$ (22/17/39) & $+1.17$ (31/24/55) & $+0.17$ (28/27/55) & $+0.147$ (0.176) & $-0.073$ (0.098) \\
+Qwen3.5-9B & 578 / 22 & $-0.33$ (5/7/12) & $-0.33$ (5/7/12) & $-0.83$ (4/9/13) & $+0.019$ (0.935) & $+0.004$ (0.924) \\
+Qwen3.5-27B-FP8 & 578 / 22 & $-0.67$ (1/5/6) & $-0.67$ (2/6/8) & $-0.33$ (2/4/6) & $-0.199$ (0.374) & $-0.058$ (0.164) \\
+Qwen3.8-27B-FP8 & 586 / 14 & $-0.17$ (2/3/5) & $-0.50$ (2/5/7) & $-1.17$ (2/9/11) & $-0.253$ (0.383) & $-0.078$ (0.060) \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\clearpage
+% ==========================================================================
+\section*{S6. Post-Hoc Exploratory Paired Decomposition of E-Real $H_2 \equiv G_{\mathrm{NEG}} - G_{\mathrm{NEU}}$ (All Five Models)}
+% ==========================================================================
+
+\textbf{Exploratory governance notice.} All statistics in Section~S6 represent a \textit{post-hoc exploratory algebraic decomposition} of the frozen 18,000 raw E-Real predictions (\texttt{4037461f}), not a new pre-registered primary endpoint and not new independent evidence. Because $H_2 \equiv G_{\mathrm{NEG}} - G_{\mathrm{NEU}}$, $H_2$ and $G_{\mathrm{NEU}}$ are mathematically coupled (paired correlation $r = 0.24\text{--}0.39$ across models), baseline-defined $(S_{1,\mathrm{NEU}}, S_{1,\mathrm{NEG}})$ groups impose structural directional constraints, baseline accuracy ceilings vary widely ($38.17\%$ to $97.17\%$), and $\mathrm{NEU}$ is not an error-free reference. Because $R_6$ averages $\mathrm{TOP1}$ and $\mathrm{TOP7}$ equally, slot-averaged correct counts may end in \texttt{.5}, denoting items answered correctly at exactly one of the two slots (never integer item counts). All five models---including small-effect configurations---are reported in full.
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/figS3_ereal_gneu_gneg_5model.pdf}
+  \caption{Post-hoc exploratory five-model paired decomposition of E-Real ($n=600$, 18,000 raw predictions). (a)~Paired real-context shifts relative to $S_1$ under neutral insertion ($G_{\mathrm{NEU}}$, hollow blue circles) versus conflict insertion ($G_{\mathrm{NEG}}$, filled teal diamonds) with unadjusted 95\% two-way CGM cluster-bootstrap CIs ($B=2{,}000$): Video-LLaMA-7B rises strongly in both arms ($+10.58$ vs.\ $+10.50$ pp), Mistral-24B shows selective conflict-arm lift ($+1.42$ vs.\ $+5.92$ pp), Qwen3.5-9B shows opposite-signed point estimates ($-1.08$ vs.\ $+1.92$ pp), and both 27B configurations shift slightly negatively in both arms. (b)~Exact weighted contributions of the four mutually exclusive $(S_{1,\mathrm{NEU}}, S_{1,\mathrm{NEG}})$ baseline states summing identically to formal $H_2$ (black diamonds; max identity residual $1.2\times 10^{-15}$ pp).}
+  \label{fig:s3-decomp}
+\end{figure}
+
+\begin{table}[h!]
+\centering
+\caption{Complete post-hoc exploratory five-model decomposition of $G_{\mathrm{NEU}}$, $G_{\mathrm{NEG}}$, and $H_2 \equiv G_{\mathrm{NEG}} - G_{\mathrm{NEU}}$ across all four mutually exclusive $(S_{1,\mathrm{NEU}}, S_{1,\mathrm{NEG}})$ baseline groups ($n=600$ per model). Top summary row per model gives overall $G_{\mathrm{NEU}}$ [95\% CGM boot.\ CI], $G_{\mathrm{NEG}}$ [95\% CI], formal server $H_2$ (exact identity residual $< 10^{-14}$ pp), and paired item/CGM correlation $r$. Group rows distinguish conditional within-group rates (Cond.) from 600-item weighted contributions (Contrib.).}
+\label{tab:s6-decomp}
+\fontsize{7.1}{8.5}\selectfont
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l r r r r r r r @{}}
+\toprule
+Model / $S_1$ Baseline Group & $n$ (\% of 600) & $R_{6,\mathrm{NEU}}$ (cnt) & $R_{6,\mathrm{NEG}}$ (cnt) & Cond.\ $G_{\mathrm{NEU}}$ & Cond.\ $G_{\mathrm{NEG}}$ & Contrib.\ $H_2$ (pp) & Exact Residual \\
+\midrule
+\multicolumn{8}{l}{\textbf{Video-LLaMA/EVCap-7B} --- $G_{\mathrm{NEU}}{=}+10.583$ $[+7.48,+13.81]$; $G_{\mathrm{NEG}}{=}+10.500$ $[+7.75,+13.28]$; $H_2{=}-0.083$ (Inconcl.); $r{=}0.31/0.33$} \\
+\quad $1\to 1$ (Both right) & 110 (18.33\%) & 94.55\% (104.0) & 88.18\% (97.0) & $-5.45$ & $-11.82$ & $-1.167$ & \\
+\quad $1\to 0$ ($S_1$ victim) & 119 (19.83\%) & 85.71\% (102.0) & 34.03\% (40.5) & $-14.29$ & $+34.03$ & $+9.583$ & \\
+\quad $0\to 1$ (NEG-only) & 10 (1.67\%) & 75.00\% (7.5) & 85.00\% (8.5) & $+75.00$ & $-15.00$ & $-1.500$ & \\
+\quad $0\to 0$ (Both wrong) & 361 (60.17\%) & 21.88\% (79.0) & 10.25\% (37.0) & $+21.88$ & $+10.25$ & $-7.000$ & $1.2\times 10^{-15}$ \\
+\midrule
+\multicolumn{8}{l}{\textbf{Mistral-Small-3.2-24B-FP8} --- $G_{\mathrm{NEU}}{=}+1.417$ $[-0.76,+3.58]$; $G_{\mathrm{NEG}}{=}+5.917$ $[+3.54,+8.37]$; $H_2{=}+4.500$ (Atten.); $r{=}0.37/0.39$} \\
+\quad $1\to 1$ (Both right) & 455 (75.83\%) & 97.69\% (444.5) & 97.25\% (442.5) & $-2.31$ & $-2.75$ & $-0.333$ & \\
+\quad $1\to 0$ ($S_1$ victim) & 55 (9.17\%) & 82.73\% (45.5) & 59.09\% (32.5) & $-17.27$ & $+59.09$ & $+7.000$ & \\
+\quad $0\to 1$ (NEG-only) & 7 (1.17\%) & 71.43\% (5.0) & 85.71\% (6.0) & $+71.43$ & $-14.29$ & $-1.000$ & \\
+\quad $0\to 0$ (Both wrong) & 83 (13.83\%) & 28.31\% (23.5) & 19.88\% (16.5) & $+28.31$ & $+19.88$ & $-1.167$ & $0.0$ \\
+\midrule
+\multicolumn{8}{l}{\textbf{Qwen3.5-9B} --- $G_{\mathrm{NEU}}{=}-1.083$ $[-2.18,-0.08]$; $G_{\mathrm{NEG}}{=}+1.917$ $[+0.34,+3.50]$; $H_2{=}+3.000$ (Atten.: 63.9\% NEG / 36.1\% $-$NEU); $r{=}0.33/0.36$} \\
+\quad $1\to 1$ (Both right) & 543 (90.50\%) & 99.26\% (539.0) & 99.08\% (538.0) & $-0.74$ & $-0.92$ & $-0.167$ & \\
+\quad $1\to 0$ ($S_1$ victim) & 34 (5.67\%) & 85.29\% (29.0) & 45.59\% (15.5) & $-14.71$ & $+45.59$ & $+3.417$ & \\
+\quad $0\to 1$ (NEG-only) & 3 (0.50\%) & 0.00\% (0.0) & 50.00\% (1.5) & $+0.00$ & $-50.00$ & $-0.250$ & \\
+\quad $0\to 0$ (Both wrong) & 20 (3.33\%) & 12.50\% (2.5) & 12.50\% (2.5) & $+12.50$ & $+12.50$ & $+0.000$ & $0.0$ \\
+\midrule
+\multicolumn{8}{l}{\textbf{Qwen3.5-27B-FP8} --- $G_{\mathrm{NEU}}{=}-0.500$ $[-1.37,+0.33]$; $G_{\mathrm{NEG}}{=}-0.417$ $[-1.23,+0.35]$; $H_2{=}+0.083$ (Abs.\ eq.); $r{=}0.37/0.37$} \\
+\quad $1\to 1$ (Both right) & 570 (95.00\%) & 99.74\% (568.5) & 99.21\% (565.5) & $-0.26$ & $-0.79$ & $-0.500$ & \\
+\quad $1\to 0$ ($S_1$ victim) & 8 (1.33\%) & 56.25\% (4.5) & 12.50\% (1.0) & $-43.75$ & $+12.50$ & $+0.750$ & \\
+\quad $0\to 1$ (NEG-only) & 1 (0.17\%) & 0.00\% (0.0) & 100.00\% (1.0) & $+0.00$ & $+0.00$ & $+0.000$ & \\
+\quad $0\to 0$ (Both wrong) & 21 (3.50\%) & 9.52\% (2.0) & 4.76\% (1.0) & $+9.52$ & $+4.76$ & $-0.167$ & $1.4\times 10^{-17}$ \\
+\midrule
+\multicolumn{8}{l}{\textbf{Qwen3.8-27B-FP8} --- $G_{\mathrm{NEU}}{=}-0.333$ $[-1.19,+0.50]$; $G_{\mathrm{NEG}}{=}-0.750$ $[-1.71,+0.09]$; $H_2{=}-0.417$ (Abs.\ eq.); $r{=}0.25/0.24$} \\
+\quad $1\to 1$ (Both right) & 576 (96.00\%) & 99.57\% (573.5) & 99.13\% (571.0) & $-0.43$ & $-0.87$ & $-0.417$ & \\
+\quad $1\to 0$ ($S_1$ victim) & 7 (1.17\%) & 71.43\% (5.0) & 28.57\% (2.0) & $-28.57$ & $+28.57$ & $+0.667$ & \\
+\quad $0\to 1$ (NEG-only) & 3 (0.50\%) & 50.00\% (1.5) & 50.00\% (1.5) & $+50.00$ & $-50.00$ & $-0.500$ & \\
+\quad $0\to 0$ (Both wrong) & 14 (2.33\%) & 7.14\% (1.0) & 0.00\% (0.0) & $+7.14$ & $+0.00$ & $-0.167$ & $5.6\times 10^{-17}$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\end{document}
