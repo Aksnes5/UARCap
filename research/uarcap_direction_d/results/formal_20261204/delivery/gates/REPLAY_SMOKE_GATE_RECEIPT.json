@@ -1,0 +1,71 @@
+{
+  "schema": "uarcap_direction_d.historical_reuse_gate.v2",
+  "generated_utc": "2026-12-04T10:20:29.082026+00:00",
+  "source_git_sha": "42e2b63103fc62fc94ae2effe2f5556eb184768e",
+  "manifest_bundle_sha256": "a61716fdb287f2b7d9b95c17a77564866cba16a3750ec89134858318e99c1791",
+  "overall_passed": true,
+  "blockers": [],
+  "asset_sha_checks": {},
+  "track_a_replay": {
+    "gate": "TRACK_A_HISTORICAL_REPLAY_EQUIVALENCE",
+    "passed": true,
+    "id_order_verified": true,
+    "n_checked": 16,
+    "n_exact_string_match": 16,
+    "exact_match_rate": 1.0,
+    "threshold": 0.9375,
+    "n_mismatches": 0,
+    "mismatch_sample": [],
+    "blocker_reason": null
+  },
+  "track_b_replays": {
+    "videollama": {
+      "gate": "TRACK_B_HISTORICAL_REPLAY_EQUIVALENCE_VIDEOLLAMA",
+      "model": "videollama",
+      "passed": true,
+      "n_checked": 40,
+      "n_exact_answer_match": 40,
+      "exact_answer_match_rate": 1.0,
+      "correctness_agreement_rate": 1.0,
+      "parse_rate": 1.0,
+      "n_not_ok": 0,
+      "n_bad_backend": 0,
+      "threshold": 0.95,
+      "n_mismatches": 0,
+      "mismatch_sample": [],
+      "blocker_reason": null
+    },
+    "mistral": {
+      "gate": "TRACK_B_HISTORICAL_REPLAY_EQUIVALENCE_MISTRAL",
+      "model": "mistral",
+      "passed": true,
+      "n_checked": 40,
+      "n_exact_answer_match": 40,
+      "exact_answer_match_rate": 1.0,
+      "correctness_agreement_rate": 1.0,
+      "parse_rate": 1.0,
+      "n_not_ok": 0,
+      "n_bad_backend": 0,
+      "threshold": 0.95,
+      "n_mismatches": 0,
+      "mismatch_sample": [],
+      "blocker_reason": null
+    },
+    "qwen35_9b": {
+      "gate": "TRACK_B_HISTORICAL_REPLAY_EQUIVALENCE_QWEN35_9B",
+      "model": "qwen35_9b",
+      "passed": true,
+      "n_checked": 40,
+      "n_exact_answer_match": 40,
+      "exact_answer_match_rate": 1.0,
+      "correctness_agreement_rate": 1.0,
+      "parse_rate": 1.0,
+      "n_not_ok": 0,
+      "n_bad_backend": 0,
+      "threshold": 0.95,
+      "n_mismatches": 0,
+      "mismatch_sample": [],
+      "blocker_reason": null
+    }
+  }
+}

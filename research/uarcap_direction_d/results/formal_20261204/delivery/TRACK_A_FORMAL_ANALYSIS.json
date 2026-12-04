@@ -1,0 +1,329 @@
+{
+  "schema": "uarcap_direction_d.track_a_analysis.v2",
+  "generated_utc": "2026-12-04T16:44:23.391181+00:00",
+  "git_commit_sha": "42e2b63103fc62fc94ae2effe2f5556eb184768e",
+  "data_authenticity_banner": "REAL_GPU_FORMAL_ANALYSIS",
+  "is_synthetic_mock": false,
+  "n_videos": 2690,
+  "strict_exact_set_and_reference_parity_verified": true,
+  "n_exchange_blocks": 128,
+  "arm_means_cider": {
+    "A1": 71.2085,
+    "A7_REAL": 68.0479,
+    "A7_SWAP_COH": 69.6608,
+    "A7_SWAP_DISP": 70.3302
+  },
+  "additive_identity_check": {
+    "formula": "C1 + C2 + C3 == A7_REAL - A1",
+    "max_per_video_abs_residual": 2.842170943040401e-14,
+    "aggregate_abs_residual": 4.440892098500626e-16,
+    "verified": true
+  },
+  "primary_contrasts_holm3": {
+    "C1_A7_REAL_minus_A7_SWAP_COH": {
+      "n_items": 2690,
+      "unit": "PTB CIDEr (x100)",
+      "estimate_raw": -1.612933,
+      "estimate": -1.613,
+      "item_sd_raw": 26.15713,
+      "se_block_raw": 0.507391,
+      "se_cgm_raw": 0.507391,
+      "se_primary": 0.507,
+      "df_blocks": 127,
+      "t_stat": -3.1789,
+      "p_float": 0.0018573731160847662,
+      "p_display": "0.0019",
+      "ci95_block_t": [
+        -2.617,
+        -0.609
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        -2.633,
+        -0.629
+      ],
+      "ci95_half_width": 1.004,
+      "per_dim_n_clusters": {
+        "exchange_block": 128,
+        "youtube_source": 2004
+      },
+      "per_dim_se": {
+        "exchange_block": 0.5074,
+        "youtube_source": 0.5026
+      },
+      "equiv_margin": 1.5,
+      "status_preliminary": "SIGNIFICANT_NEGATIVE",
+      "bootstrap_replicates": 2000,
+      "holm_p": 0.005572119348254299,
+      "holm_family": "TRACK_A_PRIMARY_HOLM3"
+    },
+    "C2_A7_SWAP_COH_minus_A7_SWAP_DISP": {
+      "n_items": 2690,
+      "unit": "PTB CIDEr (x100)",
+      "estimate_raw": -0.669368,
+      "estimate": -0.669,
+      "item_sd_raw": 20.369423,
+      "se_block_raw": 0.39284,
+      "se_cgm_raw": 0.397036,
+      "se_primary": 0.397,
+      "df_blocks": 127,
+      "t_stat": -1.6859,
+      "p_float": 0.0942678291988755,
+      "p_display": "0.0943",
+      "ci95_block_t": [
+        -1.455,
+        0.116
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        -1.424,
+        0.131
+      ],
+      "ci95_half_width": 0.786,
+      "per_dim_n_clusters": {
+        "exchange_block": 128,
+        "youtube_source": 2004
+      },
+      "per_dim_se": {
+        "exchange_block": 0.3928,
+        "youtube_source": 0.397
+      },
+      "equiv_margin": 1.5,
+      "status_preliminary": "EQUIVALENT_WITHIN_MARGIN",
+      "bootstrap_replicates": 2000,
+      "holm_p": 0.09761612203924344,
+      "holm_family": "TRACK_A_PRIMARY_HOLM3"
+    },
+    "C3_A7_SWAP_DISP_minus_A1": {
+      "n_items": 2690,
+      "unit": "PTB CIDEr (x100)",
+      "estimate_raw": -0.878331,
+      "estimate": -0.878,
+      "item_sd_raw": 22.748849,
+      "se_block_raw": 0.44151,
+      "se_cgm_raw": 0.44151,
+      "se_primary": 0.442,
+      "df_blocks": 127,
+      "t_stat": -1.9894,
+      "p_float": 0.04880806101962172,
+      "p_display": "0.0488",
+      "ci95_block_t": [
+        -1.752,
+        -0.005
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        -1.744,
+        -0.024
+      ],
+      "ci95_half_width": 0.874,
+      "per_dim_n_clusters": {
+        "exchange_block": 128,
+        "youtube_source": 2004
+      },
+      "per_dim_se": {
+        "exchange_block": 0.4415,
+        "youtube_source": 0.4327
+      },
+      "equiv_margin": 1.5,
+      "status_preliminary": "SIGNIFICANT_NEGATIVE",
+      "bootstrap_replicates": 2000,
+      "holm_p": 0.09761612203924344,
+      "holm_family": "TRACK_A_PRIMARY_HOLM3"
+    }
+  },
+  "auxiliary_contrasts": {
+    "total_A7_REAL_minus_A1": {
+      "n_items": 2690,
+      "unit": "PTB CIDEr (x100)",
+      "estimate_raw": -3.160633,
+      "estimate": -3.161,
+      "item_sd_raw": 28.96887,
+      "se_block_raw": 0.527762,
+      "se_cgm_raw": 0.565752,
+      "se_primary": 0.566,
+      "df_blocks": 127,
+      "t_stat": -5.5866,
+      "p_float": 1.346002324112642e-07,
+      "p_display": "1.35e-07",
+      "ci95_block_t": [
+        -4.28,
+        -2.041
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        -4.27,
+        -2.054
+      ],
+      "ci95_half_width": 1.12,
+      "per_dim_n_clusters": {
+        "exchange_block": 128,
+        "youtube_source": 2004
+      },
+      "per_dim_se": {
+        "exchange_block": 0.5278,
+        "youtube_source": 0.5658
+      },
+      "equiv_margin": 1.5,
+      "status_preliminary": "SIGNIFICANT_NEGATIVE",
+      "bootstrap_replicates": 2000
+    },
+    "A7_REAL_minus_A7_SWAP_DISP": {
+      "n_items": 2690,
+      "unit": "PTB CIDEr (x100)",
+      "estimate_raw": -2.282301,
+      "estimate": -2.282,
+      "item_sd_raw": 25.918768,
+      "se_block_raw": 0.466745,
+      "se_cgm_raw": 0.503494,
+      "se_primary": 0.503,
+      "df_blocks": 127,
+      "t_stat": -4.5329,
+      "p_float": 1.326960090696734e-05,
+      "p_display": "1.33e-05",
+      "ci95_block_t": [
+        -3.279,
+        -1.286
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        -3.236,
+        -1.314
+      ],
+      "ci95_half_width": 0.996,
+      "per_dim_n_clusters": {
+        "exchange_block": 128,
+        "youtube_source": 2004
+      },
+      "per_dim_se": {
+        "exchange_block": 0.4667,
+        "youtube_source": 0.5035
+      },
+      "equiv_margin": 1.5,
+      "status_preliminary": "SIGNIFICANT_NEGATIVE",
+      "bootstrap_replicates": 2000
+    }
+  },
+  "paired_turnover_and_string_changes": {
+    "C1_REAL_vs_COH": {
+      "n_videos": 2690,
+      "caption_string_changed_n": 1097,
+      "caption_string_changed_pct": 40.78,
+      "cider_wins_n": 505,
+      "cider_losses_n": 592,
+      "cider_ties_n": 1593,
+      "cider_wins_pct": 18.77,
+      "cider_losses_pct": 22.01
+    },
+    "C2_COH_vs_DISP": {
+      "n_videos": 2690,
+      "caption_string_changed_n": 729,
+      "caption_string_changed_pct": 27.1,
+      "cider_wins_n": 338,
+      "cider_losses_n": 390,
+      "cider_ties_n": 1962,
+      "cider_wins_pct": 12.57,
+      "cider_losses_pct": 14.5
+    },
+    "C3_DISP_vs_A1": {
+      "n_videos": 2690,
+      "caption_string_changed_n": 1051,
+      "caption_string_changed_pct": 39.07,
+      "cider_wins_n": 514,
+      "cider_losses_n": 537,
+      "cider_ties_n": 1639,
+      "cider_wins_pct": 19.11,
+      "cider_losses_pct": 19.96
+    },
+    "Total_REAL_vs_A1": {
+      "n_videos": 2690,
+      "caption_string_changed_n": 1317,
+      "caption_string_changed_pct": 48.96,
+      "cider_wins_n": 591,
+      "cider_losses_n": 726,
+      "cider_ties_n": 1373,
+      "cider_wins_pct": 21.97,
+      "cider_losses_pct": 26.99
+    }
+  },
+  "lexical_adoption_auxiliary_diagnostic": {
+    "governance_note": "Auxiliary lexical behavioral diagnostic ONLY. Does NOT measure semantic/factual accuracy or directly prove internal attention mechanisms.",
+    "n_videos": 2690,
+    "a1_mean_word_len": 7.911,
+    "per_arm": {
+      "A7_REAL": {
+        "mean_word_len": 8.725,
+        "mean_len_delta_vs_A1": 0.814,
+        "string_changed_vs_A1_n": 1317,
+        "string_changed_vs_A1_pct": 48.96,
+        "mean_retained_A1_content_word_share_pct": 74.89,
+        "mean_novel_content_words_vs_A1": 1.141,
+        "n_videos_with_novel_words": 1143,
+        "mean_shown_tail_only_vocab_size": 13.44,
+        "mean_chance_null_vocab_size": 14.05,
+        "novel_words_in_shown_tail_only_pct": 27.13,
+        "novel_words_in_size_matched_null_pct": 2.41,
+        "excess_novel_word_adoption_over_null_pp": 24.72,
+        "novel_bigrams_in_shown_tail_only_pct": 22.9,
+        "novel_bigrams_in_size_matched_null_pct": 2.08,
+        "excess_novel_bigram_adoption_over_null_pp": 20.82
+      },
+      "A7_SWAP_COH": {
+        "mean_word_len": 8.154,
+        "mean_len_delta_vs_A1": 0.243,
+        "string_changed_vs_A1_n": 1021,
+        "string_changed_vs_A1_pct": 37.96,
+        "mean_retained_A1_content_word_share_pct": 82.24,
+        "mean_novel_content_words_vs_A1": 0.689,
+        "n_videos_with_novel_words": 826,
+        "mean_shown_tail_only_vocab_size": 17.88,
+        "mean_chance_null_vocab_size": 17.78,
+        "novel_words_in_shown_tail_only_pct": 9.4,
+        "novel_words_in_size_matched_null_pct": 4.23,
+        "excess_novel_word_adoption_over_null_pp": 5.17,
+        "novel_bigrams_in_shown_tail_only_pct": 7.61,
+        "novel_bigrams_in_size_matched_null_pct": 2.62,
+        "excess_novel_bigram_adoption_over_null_pp": 4.99
+      },
+      "A7_SWAP_DISP": {
+        "mean_word_len": 8.174,
+        "mean_len_delta_vs_A1": 0.262,
+        "string_changed_vs_A1_n": 1051,
+        "string_changed_vs_A1_pct": 39.07,
+        "mean_retained_A1_content_word_share_pct": 82.04,
+        "mean_novel_content_words_vs_A1": 0.679,
+        "n_videos_with_novel_words": 851,
+        "mean_shown_tail_only_vocab_size": 32.91,
+        "mean_chance_null_vocab_size": 32.76,
+        "novel_words_in_shown_tail_only_pct": 13.22,
+        "novel_words_in_size_matched_null_pct": 9.04,
+        "excess_novel_word_adoption_over_null_pp": 4.18,
+        "novel_bigrams_in_shown_tail_only_pct": 9.29,
+        "novel_bigrams_in_size_matched_null_pct": 7.63,
+        "excess_novel_bigram_adoption_over_null_pp": 1.66
+      }
+    }
+  },
+  "strict_token_length_sensitivity": {
+    "strict_id_source": "real_vicuna_tokenizer_preflight",
+    "n_videos": 2617,
+    "C1_est": -1.492,
+    "C2_est": -0.598,
+    "C3_est": -0.959
+  },
+  "outcome_interpretation": {
+    "C1_status": "SIG_NEG",
+    "C2_status": "EQUIV",
+    "C3_status": "INCONCLUSIVE",
+    "REAL_minus_DISP_direct_status": "SIG_NEG",
+    "three_way_equivalence_verified": false,
+    "interpretation_notes": [
+      "Mixed or precision-limited pattern; interpret directly from Holm-adjusted CIs without over-claiming."
+    ]
+  },
+  "scientific_boundary_disclosures": [
+    "Controlled behavioral intervention on external retrieved text; NOT a direct causal ablation of internal model attention mechanisms.",
+    "C1/J1 (REAL - SWAP-COH) measures the incremental behavioral effect of query-aligned retrieval relative to matched whole-packet exchanged backgrounds; it does not prove a pure semantic mechanism.",
+    "C2/J2 (SWAP-COH - SWAP-DISP) measures the behavioral difference between coherent whole-packet and slot-dispersed exchanged backgrounds; residual content properties may vary alongside lexical coherence.",
+    "C3/J3 (SWAP-DISP - single-evidence baseline) measures the dispersed-exchange background expansion effect; it is NOT a pure token-length effect.",
+    "Additive algebraic identities (C1 + C2 + C3 = A7_REAL - A1; J1 + J2 + J3 = H2_EREAL) do NOT imply three statistically or mechanistically independent causal factors.",
+    "Track B evaluates three representative models selected from prior E-Real regimes (Video-LLaMA-7B, Mistral-24B, Qwen3.5-9B), excluding ceiling-compressed 27B models; findings are a mechanistic diagnostic on frozen cohorts, not a universal law across all VLMs.",
+    "Cross-task directional differences between Track A (captioning CIDEr) and Track B (action-conflict MCQ accuracy) reflect behavior across different tasks, datasets, interfaces, and metrics, not task type alone.",
+    "CIDEr is a reference-overlap caption metric, NOT factual correctness; lexical adoption metrics are auxiliary behavioral proxies, NOT semantic error or attention ground truth."
+  ]
+}
