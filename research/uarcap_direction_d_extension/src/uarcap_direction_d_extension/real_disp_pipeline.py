@@ -47,6 +47,13 @@ from uarcap_direction_d.tokenizer_audit import (
 from uarcap_direction_d.track_a_adapter import build_track_a_subprocess_cmd
 from uarcap_direction_d.validator import validate_track_a_predictions
 
+from .full_queue_orchestrator import (
+    count_valid_track_a_records,
+    count_valid_track_b_records,
+    prepare_safe_resume_or_attempt,
+    promote_validated_attempt,
+    set_active_stage,
+)
 from .protocol_ext import (
     EXT_MODEL_CONTEXT_LIMITS,
     EXT_MODEL_VISUAL_EMBED_TOKENS_EST,
@@ -353,7 +360,27 @@ def run_e2_preflight(
     return receipt
 
 
-def _run_cmd(cmd: list[str], cwd: Path, log_path: Path, env_extra: dict[str, str] | None = None) -> None:
+def _assert_e2_preflight_passed(runtime_root: Path) -> dict[str, Any]:
+    """Hard gate check: refuse to launch any E2 smoke or formal inference unless E2 preflight passed."""
+    pre_p = Path(runtime_root) / "gates" / "E2_PREFLIGHT_RECEIPT.json"
+    if not pre_p.exists():
+        raise RuntimeError(f"E2_GATE_BLOCKED_MISSING_PREFLIGHT_RECEIPT:{pre_p}")
+    rec = read_json(pre_p)
+    if not rec.get("overall_passed"):
+        raise RuntimeError(f"E2_GATE_BLOCKED_PREFLIGHT_NOT_PASSED:{rec}")
+    return rec
+
+
+def _run_cmd(
+    cmd: list[str],
+    cwd: Path,
+    log_path: Path,
+    env_extra: dict[str, str] | None = None,
+    *,
+    full_state: dict[str, Any] | None = None,
+    full_state_path: Path | None = None,
+    stage_id: str | None = None,
+) -> None:
     log_path.parent.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     if env_extra:
@@ -361,9 +388,22 @@ def _run_cmd(cmd: list[str], cwd: Path, log_path: Path, env_extra: dict[str, str
     with log_path.open("a", encoding="utf-8") as lf:
         lf.write(f"\n[{utcnow()}] EXEC: {' '.join(cmd)}\n")
         lf.flush()
-        proc = subprocess.run(cmd, cwd=str(cwd), stdout=lf, stderr=subprocess.STDOUT, text=True, env=env)
-    if proc.returncode != 0:
-        raise RuntimeError(f"Subprocess failed with exit code {proc.returncode}; see {log_path}")
+        proc = subprocess.Popen(cmd, cwd=str(cwd), stdout=lf, stderr=subprocess.STDOUT, text=True, env=env)
+        if full_state is not None and full_state_path is not None:
+            full_state["child_pid"] = proc.pid
+            if stage_id and stage_id in full_state.get("stages", {}):
+                full_state["stages"][stage_id]["pid"] = proc.pid
+            full_state["updated_utc"] = utcnow()
+            atomic_write_json(full_state_path, full_state)
+        rc = proc.wait()
+        if full_state is not None and full_state_path is not None:
+            full_state["child_pid"] = None
+            if stage_id and stage_id in full_state.get("stages", {}):
+                full_state["stages"][stage_id]["pid"] = None
+            full_state["updated_utc"] = utcnow()
+            atomic_write_json(full_state_path, full_state)
+    if rc != 0:
+        raise RuntimeError(f"Subprocess failed with exit code {rc}; see {log_path}")
 
 
 def run_e2_track_a_server(
@@ -371,8 +411,11 @@ def run_e2_track_a_server(
     ext_root: Path,
     config_path: Path,
     runtime_root: Path,
+    full_state: dict[str, Any] | None = None,
+    full_state_path: Path | None = None,
 ) -> dict[str, Any]:
     """Run Track A REAL-DISP smoke-8 visual parity gate, then formal 2,990 inference & validation."""
+    _assert_e2_preflight_passed(runtime_root)
     cfg = read_json(config_path)
     bn = cfg["bn_paths"]
     man_dir = ext_root / "manifests"
@@ -392,6 +435,12 @@ def run_e2_track_a_server(
     smoke_ids_file = man_dir / "TRACK_A_REAL_DISP_SMOKE8_VIDEO_IDS.txt"
 
     # 1. Smoke-8 Visual Tensor Parity Gate (T7V1_SMOKE8 vs A7_REAL_DISP_SMOKE8)
+    if full_state is not None and full_state_path is not None:
+        set_active_stage(
+            full_state, full_state_path, phase="E2_TRACK_A_SMOKE", stage_id="e2_track_a_smoke",
+            model="evcap_vicuna7b", expected_records=16,
+            output_path=str(gates_dir / "track_a_real_disp_smoke8"),
+        )
     t7_smoke_dir = gates_dir / "track_a_t7v1_smoke8"
     rd_smoke_dir = gates_dir / "track_a_real_disp_smoke8"
     t7_trace = t7_smoke_dir / "visual_trace.jsonl"
@@ -411,7 +460,10 @@ def run_e2_track_a_server(
             source_git_sha=git_sha,
             wrap_flock_gpu_lock=True,
         )
-        _run_cmd(cmd_t7, Path(bn["evcap_work_dir"]), logs_dir / "e2_track_a_smoke8.log", env_extra=env_evcap)
+        _run_cmd(
+            cmd_t7, Path(bn["evcap_work_dir"]), logs_dir / "e2_track_a_smoke8.log", env_extra=env_evcap,
+            full_state=full_state, full_state_path=full_state_path, stage_id="e2_track_a_smoke",
+        )
 
     if not rd_trace.exists():
         cmd_rd_s = build_ext_track_a_real_disp_command(
@@ -426,7 +478,10 @@ def run_e2_track_a_server(
             source_git_sha=git_sha,
             wrap_flock_gpu_lock=True,
         )
-        _run_cmd(cmd_rd_s, Path(bn["evcap_work_dir"]), logs_dir / "e2_track_a_smoke8.log", env_extra=env_evcap)
+        _run_cmd(
+            cmd_rd_s, Path(bn["evcap_work_dir"]), logs_dir / "e2_track_a_smoke8.log", env_extra=env_evcap,
+            full_state=full_state, full_state_path=full_state_path, stage_id="e2_track_a_smoke",
+        )
 
     parity = verify_track_a_visual_trace_parity(
         t7_trace, rd_trace, arm_name="A7_REAL_DISP_SMOKE8", expected_n=8
@@ -435,35 +490,76 @@ def run_e2_track_a_server(
     if not parity["passed"]:
         raise RuntimeError(f"E2_TRACK_A_VISUAL_PARITY_FAILED: {parity}")
 
-    # 2. Formal Track A A7_REAL_DISP (2,990 rows, visual_topn=1)
+    # 2. Formal Track A A7_REAL_DISP (2,990 rows, visual_topn=1) with safe resume & attempt isolation
     pred_name = f"{Path(bn['evcap_checkpoint']).stem}_generated_captions.json".replace("train_", "eval_", 1)
-    pred_file = formal_dir / "eval_out" / pred_name
-    val_receipt_path = formal_dir / "VALIDATION_RECEIPT.json"
-
-    if not (pred_file.exists() and val_receipt_path.exists() and read_json(val_receipt_path).get("passed")):
-        cmd_formal = build_ext_track_a_real_disp_command(
-            bn_paths=bn,
-            ext_cap_path=man_dir / "TRACK_A_REAL_DISP_2990_CAP.json",
-            ext_sims_path=man_dir / "TRACK_A_REAL_DISP_2990_SIMS.json",
-            task_out_dir=formal_dir,
-            arm_name="A7_REAL_DISP",
-            source_git_sha=git_sha,
-            wrap_flock_gpu_lock=True,
-        )
-        _run_cmd(cmd_formal, Path(bn["evcap_work_dir"]), logs_dir / "e2_track_a_real_disp.log", env_extra=env_evcap)
-
+    pred_rel = f"eval_out/{pred_name}"
     expected_keys = set(read_json(man_dir / "TRACK_A_REAL_DISP_2990_CAP.json").keys())
-    val_res = validate_track_a_predictions(
-        pred_file,
-        expected_keys=expected_keys,
-        require_real_backend=True,
-        receipt_path=formal_dir / "run_receipt.json",
-        expected_git_sha=git_sha,
+
+    def _val_ta(pred_p: Path, receipt_dir: Path | None = None) -> dict[str, Any]:
+        rdir = receipt_dir or pred_p.parent.parent
+        return validate_track_a_predictions(
+            pred_p,
+            expected_keys=expected_keys,
+            require_real_backend=True,
+            receipt_path=rdir / "run_receipt.json",
+            expected_git_sha=git_sha,
+        )
+
+    plan = prepare_safe_resume_or_attempt(
+        canonical_dir=formal_dir,
+        pred_relpath=pred_rel,
+        validate_fn=lambda p: _val_ta(p, formal_dir),
     )
-    atomic_write_json(val_receipt_path, val_res)
+    if plan["action"] == "SKIP_VALIDATED":
+        return {
+            "status": "COMPLETED_SKIPPED_EXISTING",
+            "pred_file": plan["canonical_pred"],
+            "visual_parity": parity,
+            "validation": plan["validation"],
+        }
+
+    attempt_dir = Path(plan["attempt_dir"])
+    if full_state is not None and full_state_path is not None:
+        full_state["stages"]["e2_track_a_formal"]["attempt_dir"] = str(attempt_dir)
+        full_state["stages"]["e2_track_a_formal"]["preserved_dir"] = plan["preserved_dir"]
+        set_active_stage(
+            full_state, full_state_path, phase="E2_TRACK_A_FORMAL", stage_id="e2_track_a_formal",
+            model="evcap_vicuna7b", expected_records=2990, output_path=str(attempt_dir),
+        )
+
+    cmd_formal = build_ext_track_a_real_disp_command(
+        bn_paths=bn,
+        ext_cap_path=man_dir / "TRACK_A_REAL_DISP_2990_CAP.json",
+        ext_sims_path=man_dir / "TRACK_A_REAL_DISP_2990_SIMS.json",
+        task_out_dir=attempt_dir,
+        arm_name="A7_REAL_DISP",
+        source_git_sha=git_sha,
+        wrap_flock_gpu_lock=True,
+    )
+    _run_cmd(
+        cmd_formal, Path(bn["evcap_work_dir"]), logs_dir / "e2_track_a_real_disp.log", env_extra=env_evcap,
+        full_state=full_state, full_state_path=full_state_path, stage_id="e2_track_a_formal",
+    )
+
+    attempt_pred = attempt_dir / pred_rel
+    val_res = _val_ta(attempt_pred, attempt_dir)
     if not val_res["passed"]:
+        atomic_write_json(attempt_dir / "VALIDATION_RECEIPT.json", val_res)
         raise RuntimeError(f"E2_TRACK_A_VALIDATION_FAILED: {val_res}")
-    return {"status": "COMPLETED", "pred_file": str(pred_file), "visual_parity": parity, "validation": val_res}
+
+    promoted = promote_validated_attempt(
+        attempt_dir=attempt_dir,
+        canonical_dir=formal_dir,
+        pred_relpath=pred_rel,
+        validation_receipt=val_res,
+    )
+    return {
+        "status": "COMPLETED",
+        "pred_file": str(promoted),
+        "preserved_dir": plan["preserved_dir"],
+        "visual_parity": parity,
+        "validation": val_res,
+    }
 
 
 def run_e2_track_b_server(
@@ -472,8 +568,11 @@ def run_e2_track_b_server(
     config_path: Path,
     runtime_root: Path,
     models: tuple[str, ...] | list[str] = ("qwen35_9b", "mistral", "videollama", "qwen35_27b", "qwen38"),
+    full_state: dict[str, Any] | None = None,
+    full_state_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Run Track B REAL-DISP smoke-30 + formal 2,400 rows per model with strict failure isolation."""
+    """Run Track B REAL-DISP smoke-30 + formal 2,400 rows per model with hard gate, safe resume & failure isolation."""
+    _assert_e2_preflight_passed(runtime_root)
     cfg = read_json(config_path)
     bn = cfg["bn_paths"]
     man_dir = ext_root / "manifests"
@@ -495,50 +594,13 @@ def run_e2_track_b_server(
     for mkey in models:
         m_smoke_dir = runtime_root / "gates" / f"track_b_real_disp_smoke30_{mkey}"
         m_formal_dir = runtime_root / "formal" / f"track_b_real_disp_{mkey}"
-        val_p = m_formal_dir / "VALIDATION_RECEIPT.json"
-        if val_p.exists() and read_json(val_p).get("passed"):
-            results[mkey] = {"status": "COMPLETED_SKIPPED_EXISTING", "validation": read_json(val_p)}
-            continue
-        try:
-            # Step 1: Smoke-30 (120 rows)
-            smoke_pred = m_smoke_dir / "predictions.jsonl"
-            smoke_val_p = m_smoke_dir / "VALIDATION_RECEIPT.json"
-            if not (smoke_pred.exists() and smoke_val_p.exists() and read_json(smoke_val_p).get("passed")):
-                cmd_s = build_ext_track_b_real_disp_command(
-                    model_key=mkey,
-                    bn_paths=bn,
-                    manifest_path=smoke_manifest,
-                    out_dir=m_smoke_dir,
-                    resolved_git_sha=git_sha,
-                )
-                _run_cmd(cmd_s, ext_root, logs_dir / f"e2_track_b_smoke30_{mkey}.log")
-            smoke_val = validate_ext_track_b_predictions(
-                smoke_pred,
-                model_key=mkey,
-                expected_item_ids=smoke_ids,
-                expected_conditions=REAL_DISP_TRACK_B_CONDITIONS,
-                correct_letter_by_item=smoke_gt,
-                require_real_backend=True,
-                expected_git_sha=git_sha,
-                min_parse_rate=smoke_min_parse,
-            )
-            atomic_write_json(smoke_val_p, smoke_val)
-            if not smoke_val["passed"]:
-                raise RuntimeError(f"SMOKE30_FAILED:{mkey}:{smoke_val}")
+        s_sid = f"e2_track_b_smoke_{mkey}"
+        f_sid = f"e2_track_b_formal_{mkey}"
 
-            # Step 2: Formal 600 x 4 = 2,400 rows
-            formal_pred = m_formal_dir / "predictions.jsonl"
-            cmd_f = build_ext_track_b_real_disp_command(
-                model_key=mkey,
-                bn_paths=bn,
-                manifest_path=full_manifest,
-                out_dir=m_formal_dir,
-                resolved_git_sha=git_sha,
-            )
-            _run_cmd(cmd_f, ext_root, logs_dir / f"e2_track_b_formal_{mkey}.log")
-            formal_val = validate_ext_track_b_predictions(
-                formal_pred,
-                model_key=mkey,
+        def _val_tb_formal(pred_p: Path, _m: str = mkey) -> dict[str, Any]:
+            return validate_ext_track_b_predictions(
+                pred_p,
+                model_key=_m,
                 expected_item_ids=full_ids,
                 expected_conditions=REAL_DISP_TRACK_B_CONDITIONS,
                 correct_letter_by_item=full_gt,
@@ -546,16 +608,119 @@ def run_e2_track_b_server(
                 expected_git_sha=git_sha,
                 min_parse_rate=smoke_min_parse,
             )
-            atomic_write_json(val_p, formal_val)
+
+        plan = prepare_safe_resume_or_attempt(
+            canonical_dir=m_formal_dir,
+            pred_relpath="predictions.jsonl",
+            validate_fn=_val_tb_formal,
+        )
+        if plan["action"] == "SKIP_VALIDATED":
+            results[mkey] = {"status": "COMPLETED_SKIPPED_EXISTING", "validation": plan["validation"]}
+            continue
+
+        try:
+            # Step 1: Smoke-30 (120 rows)
+            if full_state is not None and full_state_path is not None:
+                set_active_stage(
+                    full_state, full_state_path, phase="E2_TRACK_B_SMOKE", stage_id=s_sid,
+                    model=mkey, expected_records=120, output_path=str(m_smoke_dir / "predictions.jsonl"),
+                )
+            smoke_pred = m_smoke_dir / "predictions.jsonl"
+            smoke_val_p = m_smoke_dir / "VALIDATION_RECEIPT.json"
+            smoke_already_ok = False
+            if smoke_pred.exists() and smoke_val_p.exists():
+                sv_live = validate_ext_track_b_predictions(
+                    smoke_pred,
+                    model_key=mkey,
+                    expected_item_ids=smoke_ids,
+                    expected_conditions=REAL_DISP_TRACK_B_CONDITIONS,
+                    correct_letter_by_item=smoke_gt,
+                    require_real_backend=True,
+                    expected_git_sha=git_sha,
+                    min_parse_rate=smoke_min_parse,
+                )
+                smoke_already_ok = bool(sv_live["passed"])
+                smoke_val = sv_live
+            if not smoke_already_ok:
+                cmd_s = build_ext_track_b_real_disp_command(
+                    model_key=mkey,
+                    bn_paths=bn,
+                    manifest_path=smoke_manifest,
+                    out_dir=m_smoke_dir,
+                    resolved_git_sha=git_sha,
+                )
+                _run_cmd(
+                    cmd_s, ext_root, logs_dir / f"e2_track_b_smoke30_{mkey}.log",
+                    full_state=full_state, full_state_path=full_state_path, stage_id=s_sid,
+                )
+                smoke_val = validate_ext_track_b_predictions(
+                    smoke_pred,
+                    model_key=mkey,
+                    expected_item_ids=smoke_ids,
+                    expected_conditions=REAL_DISP_TRACK_B_CONDITIONS,
+                    correct_letter_by_item=smoke_gt,
+                    require_real_backend=True,
+                    expected_git_sha=git_sha,
+                    min_parse_rate=smoke_min_parse,
+                )
+            atomic_write_json(smoke_val_p, smoke_val)
+            if not smoke_val["passed"]:
+                raise RuntimeError(f"SMOKE30_FAILED:{mkey}:{smoke_val}")
+
+            # Step 2: Formal 600 x 4 = 2,400 rows in isolated attempt directory
+            attempt_dir = Path(plan["attempt_dir"])
+            if full_state is not None and full_state_path is not None:
+                full_state["stages"][f_sid]["attempt_dir"] = str(attempt_dir)
+                full_state["stages"][f_sid]["preserved_dir"] = plan["preserved_dir"]
+                set_active_stage(
+                    full_state, full_state_path, phase="E2_TRACK_B_FORMAL", stage_id=f_sid,
+                    model=mkey, expected_records=2400, output_path=str(attempt_dir / "predictions.jsonl"),
+                )
+            cmd_f = build_ext_track_b_real_disp_command(
+                model_key=mkey,
+                bn_paths=bn,
+                manifest_path=full_manifest,
+                out_dir=attempt_dir,
+                resolved_git_sha=git_sha,
+            )
+            _run_cmd(
+                cmd_f, ext_root, logs_dir / f"e2_track_b_formal_{mkey}.log",
+                full_state=full_state, full_state_path=full_state_path, stage_id=f_sid,
+            )
+            formal_val = _val_tb_formal(attempt_dir / "predictions.jsonl")
             if not formal_val["passed"]:
+                atomic_write_json(attempt_dir / "VALIDATION_RECEIPT.json", formal_val)
                 raise RuntimeError(f"FORMAL_VALIDATION_FAILED:{mkey}:{formal_val}")
-            results[mkey] = {"status": "COMPLETED", "smoke": smoke_val, "validation": formal_val}
+
+            promote_validated_attempt(
+                attempt_dir=attempt_dir,
+                canonical_dir=m_formal_dir,
+                pred_relpath="predictions.jsonl",
+                validation_receipt=formal_val,
+            )
+            results[mkey] = {
+                "status": "COMPLETED",
+                "preserved_dir": plan["preserved_dir"],
+                "smoke": smoke_val,
+                "validation": formal_val,
+            }
         except Exception as exc:
             err_rec = {"status": "FAILED", "model": mkey, "error": str(exc), "failed_at_utc": utcnow()}
             atomic_write_json(m_formal_dir / "FAILURE_RECEIPT.json", err_rec)
             results[mkey] = err_rec
-    atomic_write_json(runtime_root / "E2_TRACK_B_EXECUTION_SUMMARY.json", {"generated_at_utc": utcnow(), "models": results})
-    return results
+
+    completed_m = [m for m, r in results.items() if r.get("status") in ("COMPLETED", "COMPLETED_SKIPPED_EXISTING")]
+    failed_m = [m for m, r in results.items() if r.get("status") not in ("COMPLETED", "COMPLETED_SKIPPED_EXISTING")]
+    overall = "COMPLETED" if not failed_m else ("FAILED" if not completed_m else "PARTIAL_FAILURE")
+    summary_payload = {
+        "generated_at_utc": utcnow(),
+        "overall_status": overall,
+        "completed_models": completed_m,
+        "failed_models": failed_m,
+        "models": results,
+    }
+    atomic_write_json(runtime_root / "E2_TRACK_B_EXECUTION_SUMMARY.json", summary_payload)
+    return summary_payload
 
 
 def run_e2_unified_analysis(
@@ -567,7 +732,7 @@ def run_e2_unified_analysis(
     orig_d_runtime_root: Path | None = None,
     allow_mock_fallback: bool = False,
 ) -> dict[str, Any]:
-    """Run Track A & Track B 4-condition extension analyses from completed formal predictions."""
+    """Run Track A & Track B 4-condition extension analyses from validated formal predictions only."""
     cfg = read_json(config_path)
     bn = cfg["bn_paths"]
     man_dir = ext_root / "manifests"
@@ -575,9 +740,15 @@ def run_e2_unified_analysis(
     analysis_dir = e2_runtime_root / "analysis"
     analysis_dir.mkdir(parents=True, exist_ok=True)
 
-    summary: dict[str, Any] = {"generated_at_utc": utcnow(), "track_a": None, "track_b": None}
+    summary: dict[str, Any] = {
+        "generated_at_utc": utcnow(),
+        "track_a": None,
+        "track_b": None,
+        "overall_complete": False,
+        "complete_5model_claim_permitted": False,
+    }
 
-    # 1. Track A 4-condition extension analysis (if all 5 arm prediction files exist)
+    # 1. Track A 4-condition extension analysis (all 5 arm prediction files must exist & be valid non-mock!)
     pred_name = f"{Path(bn['evcap_checkpoint']).stem}_generated_captions.json".replace("train_", "eval_", 1)
     ta_paths = {
         "A1_T1V1": Path(bn["frozen_A1_pred"]),
@@ -586,7 +757,11 @@ def run_e2_unified_analysis(
         "A4_SWAP_DISP": Path(bn["original_d_track_a_preds"]["A4_SWAP_DISP"]),
         "A7_REAL_DISP": e2_runtime_root / "formal" / "track_a_real_disp" / "eval_out" / pred_name,
     }
-    if all(p.exists() for p in ta_paths.values()):
+    ta_missing = [
+        k for k, p in ta_paths.items()
+        if (not p.exists()) or ((not allow_mock_fallback) and count_valid_track_a_records(p, reject_mock=True) != 2990)
+    ]
+    if not ta_missing:
         dev300 = {x.strip() for x in (d_man_dir / "dev300_queries.txt").read_text(encoding="utf-8").splitlines() if x.strip()}
         ta_meta = read_json(d_man_dir / "TRACK_A_EXCHANGE_META_2990.json")
         rd_meta = read_json(man_dir / "TRACK_A_REAL_DISP_META_2990.json")
@@ -606,11 +781,11 @@ def run_e2_unified_analysis(
         summary["track_a"] = {"status": "ANALYZED", "path": str(analysis_dir / "E2_TRACK_A_REAL_DISP_ANALYSIS.json")}
     else:
         summary["track_a"] = {
-            "status": "PENDING_INPUTS",
-            "missing": [k for k, p in ta_paths.items() if not p.exists()],
+            "status": "PENDING_OR_INVALID_INPUTS",
+            "missing_or_invalid": ta_missing,
         }
 
-    # 2. Track B 4-condition extension analysis across all models that have complete predictions
+    # 2. Track B 4-condition extension analysis across all models that have complete validated non-mock predictions
     tb_items = read_jsonl(man_dir / "EREAL_REAL_DISP_600_MANIFEST.jsonl")
     preds_by_model: dict[str, dict[tuple[str, str], dict[str, Any]]] = {}
     missing_by_model: dict[str, list[str]] = {}
@@ -619,10 +794,19 @@ def run_e2_unified_analysis(
         if mkey in ("videollama", "mistral", "qwen35_9b"):
             swap_p = Path(bn["original_d_track_b_preds"][mkey])
         else:
-            swap_p = e1_runtime_root / "formal" / f"track_b_{mkey}" / "predictions.jsonl"
+            swap_p = e1_runtime_root / "formal" / f"e1_track_b_{mkey}" / "predictions.jsonl"
         rd_p = e2_runtime_root / "formal" / f"track_b_real_disp_{mkey}" / "predictions.jsonl"
 
-        miss = [lbl for lbl, p in (("historical_ereal", hist_p), ("swap_coh_disp", swap_p), ("real_disp", rd_p)) if not p.exists()]
+        miss: list[str] = []
+        for lbl, p, req_n in (
+            ("historical_ereal", hist_p, 3600),
+            ("swap_coh_disp", swap_p, 4800),
+            ("real_disp", rd_p, 2400),
+        ):
+            if not p.exists():
+                miss.append(f"MISSING:{lbl}")
+            elif (not allow_mock_fallback) and count_valid_track_b_records(p, reject_mock=True) < req_n:
+                miss.append(f"INCOMPLETE_OR_MOCK:{lbl}")
         if miss:
             missing_by_model[mkey] = miss
             continue
@@ -632,6 +816,7 @@ def run_e2_unified_analysis(
                 pmap[(str(r["item_id"]), str(r["condition"]))] = r
         preds_by_model[mkey] = pmap
 
+    all5_analyzed = (set(preds_by_model.keys()) == set(TRACK_B_ALL5_MODELS))
     if preds_by_model:
         tb_res = analyze_track_b_real_disp_extension(
             manifest_items=tb_items,
@@ -639,16 +824,27 @@ def run_e2_unified_analysis(
             models_to_evaluate=list(preds_by_model.keys()),
             is_mock=allow_mock_fallback,
         )
+        tb_res["scope"] = "COMPLETE_ALL5_MODELS" if all5_analyzed else "PARTIAL_SCOPED_SUBSET_ONLY"
+        tb_res["complete_5model_claim_permitted"] = all5_analyzed
         atomic_write_json(analysis_dir / "E2_TRACK_B_REAL_DISP_ANALYSIS.json", tb_res)
         summary["track_b"] = {
-            "status": "ANALYZED",
+            "status": "ANALYZED" if all5_analyzed else "ANALYZED_PARTIAL_SCOPED",
+            "complete_5model_claim_permitted": all5_analyzed,
             "models_analyzed": list(preds_by_model.keys()),
             "models_pending": missing_by_model,
             "path": str(analysis_dir / "E2_TRACK_B_REAL_DISP_ANALYSIS.json"),
         }
     else:
-        summary["track_b"] = {"status": "PENDING_INPUTS", "models_pending": missing_by_model}
+        summary["track_b"] = {
+            "status": "PENDING_OR_INVALID_INPUTS",
+            "complete_5model_claim_permitted": False,
+            "models_analyzed": [],
+            "models_pending": missing_by_model,
+        }
 
+    ta_ok = summary["track_a"]["status"] == "ANALYZED"
+    summary["overall_complete"] = bool(ta_ok and all5_analyzed)
+    summary["complete_5model_claim_permitted"] = bool(all5_analyzed)
     atomic_write_json(analysis_dir / "E2_UNIFIED_ANALYSIS_SUMMARY.json", summary)
     return summary
 

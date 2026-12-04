@@ -60,6 +60,11 @@ from uarcap_direction_d.tokenizer_audit import (
 )
 from uarcap_direction_d.validator import extract_parsed_letter, write_validation_receipt
 
+from .full_queue_orchestrator import (
+    count_valid_track_b_records,
+    prepare_safe_resume_or_attempt,
+    promote_validated_attempt,
+)
 from .protocol_ext import (
     ALL_FIVE_TRACK_B_MODELS,
     E1_FORMAL_TASKS,
@@ -803,12 +808,41 @@ def run_e1_formal_queue(
 
     for tid in E1_FORMAL_TASKS:
         tstate = state["tasks"][tid]
-        if tstate["status"] in ("COMPLETED", "FAILED"):
-            continue
         m = tid.replace("e1_track_b_", "")
         out_d = formal_dir / tid
         out_d.mkdir(parents=True, exist_ok=True)
         log_p = out_d / "runner.log"
+
+        def _val_e1(pred_p: Path, _m: str = m) -> dict[str, Any]:
+            return validate_ext_track_b_predictions(
+                pred_p,
+                model_key=_m,
+                expected_item_ids=tb_ids,
+                expected_conditions=TRACK_B_SWAP_CONDITIONS,
+                correct_letter_by_item=tb_gt,
+                require_real_backend=True,
+                expected_git_sha=git_sha,
+                min_parse_rate=float(cfg["guards"]["smoke_min_parse_rate"]),
+            )
+
+        plan = prepare_safe_resume_or_attempt(
+            canonical_dir=out_d,
+            pred_relpath="predictions.jsonl",
+            validate_fn=_val_e1,
+        )
+        if plan["action"] == "SKIP_VALIDATED":
+            tstate["status"] = "COMPLETED"
+            tstate["output_dir"] = str(out_d)
+            tstate["log_path"] = str(log_p)
+            tstate["validation"] = plan["validation"]
+            tstate["last_error"] = None
+            tstate["updated_utc"] = utcnow()
+            atomic_write_json(state_path, state)
+            continue
+
+        if tstate["status"] == "FAILED" and int(tstate.get("retries", 0)) > max_retries:
+            continue
+
         tstate["output_dir"] = str(out_d)
         tstate["log_path"] = str(log_p)
         tstate["started_utc"] = tstate.get("started_utc") or utcnow()
@@ -818,6 +852,15 @@ def run_e1_formal_queue(
         state["current_task_log_path"] = str(log_p)
 
         while tstate["retries"] <= max_retries:
+            if tstate["retries"] > 0:
+                plan = prepare_safe_resume_or_attempt(
+                    canonical_dir=out_d,
+                    pred_relpath="predictions.jsonl",
+                    validate_fn=_val_e1,
+                )
+            attempt_dir = Path(plan["attempt_dir"])
+            tstate["attempt_dir"] = str(attempt_dir)
+            tstate["preserved_dir"] = plan["preserved_dir"]
             tstate["status"] = "RUNNING"
             tstate["updated_utc"] = utcnow()
             atomic_write_json(state_path, state)
@@ -827,22 +870,19 @@ def run_e1_formal_queue(
                     bn_paths=bn,
                     manifest_path=tb_man,
                     conditions=TRACK_B_SWAP_CONDITIONS,
-                    out_dir=out_d,
+                    out_dir=attempt_dir,
                     resolved_git_sha=git_sha,
                 )
                 _run_tracked_subprocess(cmd, cwd=runtime_root, log_path=log_p, state_path=state_path, state=state, task_id=tid)
-                val = validate_ext_track_b_predictions(
-                    out_d / "predictions.jsonl",
-                    model_key=m,
-                    expected_item_ids=tb_ids,
-                    expected_conditions=TRACK_B_SWAP_CONDITIONS,
-                    correct_letter_by_item=tb_gt,
-                    require_real_backend=True,
-                    expected_git_sha=git_sha,
-                    min_parse_rate=float(cfg["guards"]["smoke_min_parse_rate"]),
-                )
+                val = _val_e1(attempt_dir / "predictions.jsonl")
                 if not val["passed"]:
                     raise RuntimeError(f"E1_VALIDATION_FAILED:{tid}:{val['errors']}")
+                promote_validated_attempt(
+                    attempt_dir=attempt_dir,
+                    canonical_dir=out_d,
+                    pred_relpath="predictions.jsonl",
+                    validation_receipt=val,
+                )
                 tstate["status"] = "COMPLETED"
                 tstate["finished_utc"] = utcnow()
                 tstate["updated_utc"] = utcnow()
@@ -1101,6 +1141,27 @@ def run_e1_analyze_and_package(
     analysis_dir.mkdir(parents=True, exist_ok=True)
 
     items = read_jsonl(d_man_dir / "EREAL_DIRECTION_D_600_MANIFEST.jsonl")
+    tb_ids = {r["item_id"] for r in items}
+    tb_gt = {r["item_id"]: r["correct_presented_letter"] for r in items}
+    min_parse = float(cfg["guards"]["smoke_min_parse_rate"])
+
+    # Strict pre-analysis validation: NEVER analyze missing, invalid, or mock-contaminated predictions!
+    val_27b: dict[str, Any] = {}
+    for m in E1_MODELS:
+        pred_p = formal_dir / f"e1_track_b_{m}" / "predictions.jsonl"
+        val_m = validate_ext_track_b_predictions(
+            pred_p,
+            model_key=m,
+            expected_item_ids=tb_ids,
+            expected_conditions=TRACK_B_SWAP_CONDITIONS,
+            correct_letter_by_item=tb_gt,
+            require_real_backend=True,
+            min_parse_rate=min_parse,
+        )
+        val_27b[m] = val_m
+        if not val_m["passed"]:
+            raise RuntimeError(f"E1_ANALYZE_VALIDATION_FAILED:{m}:{val_m['errors']}")
+
     hist_27b = {m: read_jsonl(bn["frozen_ereal_preds"][m]) for m in E1_MODELS}
     new_27b = {m: read_jsonl(formal_dir / f"e1_track_b_{m}" / "predictions.jsonl") for m in E1_MODELS}
 
@@ -1122,12 +1183,13 @@ def run_e1_analyze_and_package(
     )
     atomic_write_json(analysis_dir / "E1_TWO_27B_FORMAL_ANALYSIS.json", ext_2m)
 
-    # Optional unified 5-model sensitivity analysis if original Direction D 3-model formal outputs exist
+    # Optional unified 5-model sensitivity analysis ONLY if all 3 original D formal outputs are verified non-mock & complete!
     sens_5m = None
     orig_d = bn.get("optional_original_d_formal_preds", {})
     orig_er = bn.get("optional_original_ereal_preds", {})
     orig_3_ready = all(
-        Path(orig_d.get(m, "")).exists() and Path(orig_er.get(m, "")).exists()
+        count_valid_track_b_records(Path(orig_d.get(m, "")), reject_mock=True) == 4800
+        and count_valid_track_b_records(Path(orig_er.get(m, "")), reject_mock=True) == 3600
         for m in ("videollama", "mistral", "qwen35_9b")
     )
     if orig_3_ready:
@@ -1148,8 +1210,11 @@ def run_e1_analyze_and_package(
         "schema": "uarcap_direction_d_extension.e1_delivery_status.v1",
         "created_utc": utcnow(),
         "source_git_sha": resolve_git_sha(ext_root),
+        "status": "COMPLETED",
+        "scope": "E1_2MODEL_PLUS_5MODEL_SENSITIVITY" if sens_5m is not None else "E1_TWO_27B_ONLY_SCOPED",
         "e1_2model_analysis_written": True,
         "unified_5model_sensitivity_written": sens_5m is not None,
+        "e1_2model_validations": {m: {"passed": v["passed"], "n_rows": v["n_rows"]} for m, v in val_27b.items()},
         "original_3model_primary_families_modified": False,
     }
     atomic_write_json(analysis_dir / "E1_FINAL_DELIVERY_STATUS.json", status)

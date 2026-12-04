@@ -1,33 +1,83 @@
-"""Progress-aware 30-min watchdog for Direction D Extension queues (E1 & E2).
+"""Progress-aware 30-min watchdog for UARCap Direction D Extension (Full Extension Queue + E1-only).
 
-Strict invariants:
-  - Never treats runner heartbeat as inference progress; inspects predictions.jsonl line count,
-    output directory file sizes, log byte size, and GPU utilization/VRAM.
-  - Never touches original Direction D systemd units, network, SSH, or other projects.
-  - Bounded restarts (<= max_restarts); never bypasses failed scientific/smoke gates.
+Strict Production Invariants (P0 #1):
+  1. Full Extension Watchdog (`run_full_extension_watchdog_patrol`) monitors `FULL_EXTENSION_QUEUE_STATE.json`
+     across ALL 16 phases (`WAITING_ORIGINAL_D`, E1 stages, E2 Track A, E2 Track B, Analyses, and terminals)
+     rather than stale E1-only state.
+  2. NEVER treats ordinary log growth, runner heartbeat updates, or GPU usage belonging to OTHER PIDs as
+     valid scientific progress.
+  3. Measures genuine scientific progress exclusively via:
+     - Strictly parsed valid non-mock prediction records (`predictions.jsonl` / Track A captions / traces),
+     - Verified stage/phase advancement (`phase` / `current_stage` / `current_task_id` transition),
+     - Process liveness and per-PID GPU compute-app ownership (`nvidia-smi --query-compute-apps=pid,used_memory`).
+  4. Explicitly distinguishes legitimate non-inference states from true stalls:
+     - `WAITING_ORIGINAL_D`: legitimate wait while original Direction D is active / holds gpu.lock.
+     - GPU stages within `model_load_grace_sec` (default 900s) with alive `child_pid`: normal model loading.
+     - CPU stages (`E1_PREFLIGHT`, `E2_PREFLIGHT`, `E1_ANALYSIS`, `E2_ANALYSIS`) within `cpu_stage_grace_sec`
+       with alive PID: normal CPU verification/bootstrap.
+     - Terminal phases (`COMPLETED`, `PARTIAL_FAILURE`, `BLOCKED_EXTERNAL`, `BLOCKED_BY_GATE`): immediate NOOP.
+  5. Bounded recovery (`<= max_restarts`, default 3) after `stall_patrols_required` (default 2) consecutive
+     stalled patrols (or confirmed dead task process while `RUNNING`).
+  6. NEVER bypasses failed gates, NEVER infinite-restarts, NEVER touches original Direction D systemd units!
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from uarcap_direction_d.io_utils import atomic_write_json, read_json, utcnow
 
+from .full_queue_orchestrator import (
+    CPU_PHASES,
+    GPU_PHASES,
+    TERMINAL_PHASES,
+    count_valid_track_a_records,
+    count_valid_track_b_records,
+)
 
-def _count_lines(p: Path) -> int:
-    if not p.exists():
-        return 0
-    with p.open("rb") as f:
-        return sum(1 for _ in f)
+
+def _parse_iso_utc(ts: str | None) -> datetime | None:
+    if not ts:
+        return None
+    try:
+        return datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+    except Exception:
+        return None
 
 
-def _query_gpu_stats() -> dict[str, Any]:
+def _elapsed_sec(since_iso: str | None, now_dt: datetime) -> float:
+    dt = _parse_iso_utc(since_iso)
+    if dt is None:
+        return 0.0
+    return max(0.0, (now_dt - dt).total_seconds())
+
+
+def _is_pid_alive(pid: int | None) -> bool:
+    if pid is None or int(pid) <= 0:
+        return False
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+
+
+def _query_gpu_compute_apps() -> dict[str, Any]:
+    """Query per-PID GPU compute app ownership + aggregate VRAM/util via nvidia-smi."""
     if not shutil.which("nvidia-smi"):
-        return {"available": False, "gpu_util_pct": None, "gpu_mem_mib": None}
+        return {"available": False, "gpu_util_pct": None, "gpu_mem_mib": None, "compute_apps": []}
+    util_pct, mem_mib = None, None
+    apps: list[dict[str, Any]] = []
     try:
         out = subprocess.check_output(
             ["nvidia-smi", "--query-gpu=utilization.gpu,memory.used", "--format=csv,noheader,nounits"],
@@ -36,10 +86,271 @@ def _query_gpu_stats() -> dict[str, Any]:
         ).strip().splitlines()
         if out:
             u, m = [float(x.strip()) for x in out[0].split(",")[:2]]
-            return {"available": True, "gpu_util_pct": u, "gpu_mem_mib": m}
+            util_pct, mem_mib = u, m
     except Exception:
         pass
-    return {"available": False, "gpu_util_pct": None, "gpu_mem_mib": None}
+    try:
+        aout = subprocess.check_output(
+            ["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"],
+            text=True,
+            timeout=10,
+        ).strip().splitlines()
+        for line in aout:
+            parts = [x.strip() for x in line.split(",")]
+            if len(parts) >= 2 and parts[0].isdigit():
+                apps.append({"pid": int(parts[0]), "used_memory_mib": float(parts[1])})
+    except Exception:
+        pass
+    return {"available": True, "gpu_util_pct": util_pct, "gpu_mem_mib": mem_mib, "compute_apps": apps}
+
+
+def _pid_tree(root_pid: int | None) -> set[int]:
+    """Return {root_pid} plus direct/indirect child PIDs on Linux via /proc (safe cross-platform fallback)."""
+    if root_pid is None or int(root_pid) <= 0:
+        return set()
+    pids = {int(root_pid)}
+    proc_dir = Path("/proc")
+    if not proc_dir.exists():
+        return pids
+    children_map: dict[int, list[int]] = {}
+    for entry in proc_dir.iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            stat_txt = (entry / "stat").read_text(encoding="utf-8", errors="ignore")
+            rp = stat_txt.rfind(")")
+            if rp < 0:
+                continue
+            fields = stat_txt[rp + 2:].split()
+            if len(fields) >= 2 and fields[1].isdigit():
+                ppid = int(fields[1])
+                children_map.setdefault(ppid, []).append(int(entry.name))
+        except Exception:
+            continue
+    stack = [int(root_pid)]
+    while stack:
+        cur = stack.pop()
+        for ch in children_map.get(cur, []):
+            if ch not in pids:
+                pids.add(ch)
+                stack.append(ch)
+    return pids
+
+
+def _count_stage_valid_records(phase: str, stage_entry: dict[str, Any]) -> int:
+    """Measure strictly valid scientific prediction records/artifacts for the active stage."""
+    out_p_raw = stage_entry.get("attempt_dir") or stage_entry.get("output_path")
+    state_reported = int(stage_entry.get("valid_records", 0))
+    if not out_p_raw:
+        return state_reported
+    p = Path(out_p_raw)
+    if phase in ("E1_FORMAL", "E1_REPLAY_SMOKE", "E1_SWAP_SMOKE", "E2_TRACK_B_SMOKE", "E2_TRACK_B_FORMAL"):
+        target = p / "predictions.jsonl" if p.is_dir() else p
+        return max(state_reported, count_valid_track_b_records(target, reject_mock=True))
+    if phase in ("E2_TRACK_A_SMOKE", "E2_TRACK_A_FORMAL"):
+        return max(state_reported, count_valid_track_a_records(p, reject_mock=True))
+    # Preflight / Analysis CPU phases: check whether receipt artifact exists
+    if p.exists() and p.is_file():
+        return max(state_reported, 1)
+    return state_reported
+
+
+def _append_jsonl(path: Path, obj: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(obj, ensure_ascii=False) + "\n")
+
+
+def _assert_safe_runner_service(runner_service: str) -> None:
+    """Hard guardrail: watchdog may NEVER stop or restart original Direction D services."""
+    if runner_service.strip() in (
+        "uarcap-direction-d-runner.service",
+        "uarcap-direction-d-watchdog.service",
+        "uarcap-direction-d-watchdog.timer",
+    ):
+        raise ValueError(f"FORBIDDEN_WATCHDOG_TARGET_ORIGINAL_D_SERVICE:{runner_service}")
+
+
+def run_full_extension_watchdog_patrol(
+    *,
+    runtime_root: Path,
+    state_filename: str = "FULL_EXTENSION_QUEUE_STATE.json",
+    runner_service: str = "uarcap-direction-d-ext-runner.service",
+    max_restarts: int = 3,
+    stall_patrols_required: int = 2,
+    model_load_grace_sec: int = 900,
+    cpu_stage_grace_sec: int = 1800,
+    dry_run: bool = False,
+    now_utc: datetime | None = None,
+    pid_alive_probe: Callable[[int | None], bool] | None = None,
+    gpu_probe: Callable[[], dict[str, Any]] | None = None,
+    restart_callback: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    """Progress-aware 30-min watchdog monitoring FULL_EXTENSION_QUEUE_STATE.json across all 16 phases."""
+    _assert_safe_runner_service(runner_service)
+    runtime_root = Path(runtime_root)
+    wd_dir = runtime_root / "watchdog"
+    wd_dir.mkdir(parents=True, exist_ok=True)
+    wd_state_p = wd_dir / "FULL_WATCHDOG_STATE.json"
+    wd_log_p = wd_dir / "full_watchdog_patrol_log.jsonl"
+    q_state_p = runtime_root / state_filename
+
+    now_dt = now_utc or datetime.now(timezone.utc)
+    now_iso = now_dt.isoformat()
+    is_alive = pid_alive_probe or _is_pid_alive
+    gpu = (gpu_probe or _query_gpu_compute_apps)()
+
+    prev = read_json(wd_state_p) if wd_state_p.exists() else {
+        "restarts": 0,
+        "stall_count": 0,
+        "last_stage_key": None,
+        "last_valid_records": 0,
+        "last_progress_utc": None,
+    }
+
+    if not q_state_p.exists():
+        rec = {
+            "utc": now_iso,
+            "action": "NOOP_WAITING_FOR_FULL_QUEUE_STATE",
+            "state_file": str(q_state_p),
+            "gpu": gpu,
+        }
+        _append_jsonl(wd_log_p, rec)
+        return rec
+
+    qstate = read_json(q_state_p)
+    phase = str(qstate.get("phase", "UNKNOWN"))
+    cur_stage = qstate.get("current_stage") or qstate.get("current_task_id")
+    cur_model = qstate.get("current_model")
+    stages = qstate.get("stages", {})
+    stage_entry = stages.get(cur_stage, {}) if cur_stage else {}
+
+    # 1. Terminal phases: NEVER restart
+    if phase in TERMINAL_PHASES:
+        rec = {
+            "utc": now_iso,
+            "phase": phase,
+            "action": f"TERMINAL_{phase}_NOOP",
+            "restarts": int(prev.get("restarts", 0)),
+            "gpu": gpu,
+        }
+        _append_jsonl(wd_log_p, rec)
+        return rec
+
+    runner_pid = qstate.get("runner_pid")
+    child_pid = qstate.get("child_pid") or stage_entry.get("pid")
+    runner_alive = is_alive(runner_pid) if runner_pid else False
+    child_alive = is_alive(child_pid) if child_pid else False
+
+    # Check if GPU compute apps belong specifically to OUR runner/child PID tree (ignore unrelated processes!)
+    our_pids = _pid_tree(runner_pid) | _pid_tree(child_pid)
+    owned_gpu_apps = [a for a in gpu.get("compute_apps", []) if int(a.get("pid", -1)) in our_pids]
+    other_gpu_apps = [a for a in gpu.get("compute_apps", []) if int(a.get("pid", -1)) not in our_pids]
+    owned_gpu_active = len(owned_gpu_apps) > 0
+
+    # 2. Legitimate wait for original Direction D
+    if phase == "WAITING_ORIGINAL_D":
+        if runner_alive:
+            prev["stall_count"] = 0
+            prev["last_stage_key"] = f"{phase}:{cur_stage}"
+            prev["updated_utc"] = now_iso
+            atomic_write_json(wd_state_p, prev)
+            rec = {
+                "utc": now_iso,
+                "phase": phase,
+                "current_stage": cur_stage,
+                "runner_alive": runner_alive,
+                "action": "NOOP_LEGITIMATE_WAIT_ORIGINAL_D",
+                "other_gpu_apps_ignored": len(other_gpu_apps),
+            }
+            _append_jsonl(wd_log_p, rec)
+            return rec
+        # Runner died while waiting! Fall through to dead-process recovery.
+
+    # 3. Compute strict valid scientific records (NEVER log_bytes or heartbeat!)
+    valid_records = _count_stage_valid_records(phase, stage_entry)
+    expected_records = int(stage_entry.get("expected_records") or qstate.get("current_expected_records") or 0)
+    stage_key = f"{phase}:{cur_stage}:{cur_model}"
+    stage_elapsed = _elapsed_sec(stage_entry.get("started_utc") or qstate.get("stage_started_utc"), now_dt)
+
+    stage_advanced = (stage_key != prev.get("last_stage_key"))
+    records_increased = (valid_records > int(prev.get("last_valid_records", 0)))
+    progressed = stage_advanced or records_increased
+
+    action = "NOOP_PROGRESS_VERIFIED"
+    diagnostic_reason = "VALID_PROGRESS"
+    proc_alive = child_alive or runner_alive
+
+    if progressed:
+        prev["stall_count"] = 0
+        prev["last_progress_utc"] = now_iso
+        diagnostic_reason = "STAGE_ADVANCED" if stage_advanced else "VALID_RECORDS_INCREASED"
+    elif (not proc_alive):
+        # Dead runner/child while in non-terminal phase -> immediate stall trigger!
+        prev["stall_count"] = max(int(prev.get("stall_count", 0)) + 1, stall_patrols_required)
+        diagnostic_reason = "TASK_PROCESS_DEAD_IN_ACTIVE_PHASE"
+    elif phase in GPU_PHASES and valid_records == 0 and stage_elapsed < model_load_grace_sec:
+        # Legitimate model load grace window (e.g. 27B vLLM / Mistral / EVCap startup)
+        action = "NOOP_MODEL_LOAD_GRACE"
+        diagnostic_reason = f"MODEL_LOADING_WITHIN_GRACE_{int(stage_elapsed)}s_LT_{model_load_grace_sec}s"
+    elif phase in CPU_PHASES and stage_elapsed < cpu_stage_grace_sec:
+        # Legitimate CPU preflight or bootstrap statistical analysis
+        action = "NOOP_CPU_STAGE_GRACE"
+        diagnostic_reason = f"CPU_STAGE_RUNNING_{int(stage_elapsed)}s_LT_{cpu_stage_grace_sec}s"
+    else:
+        # Genuine lack of valid scientific progress (ordinary log growth & other-PID GPU usage IGNORED!)
+        prev["stall_count"] = int(prev.get("stall_count", 0)) + 1
+        diagnostic_reason = (
+            "NO_VALID_RECORD_GROWTH_OWNED_GPU_IDLE"
+            if (phase in GPU_PHASES and not owned_gpu_active)
+            else "NO_VALID_RECORD_GROWTH_PAST_GRACE"
+        )
+        action = "STALL_WARNING_OBSERVED"
+
+    # Bounded recovery trigger
+    if int(prev.get("stall_count", 0)) >= stall_patrols_required:
+        if int(prev.get("restarts", 0)) < max_restarts:
+            action = "BOUNDED_RESTART_DRY_RUN" if dry_run else "BOUNDED_RESTART_TRIGGERED"
+            prev["restarts"] = int(prev.get("restarts", 0)) + 1
+            prev["stall_count"] = 0
+            if not dry_run:
+                if restart_callback is not None:
+                    restart_callback(runner_service)
+                elif sys.platform.startswith("linux") and shutil.which("systemctl"):
+                    subprocess.run(["systemctl", "--user", "restart", runner_service], check=False, timeout=20)
+        else:
+            action = "MAX_RESTARTS_EXHAUSTED_MANUAL_CHECK_REQUIRED"
+
+    prev["last_stage_key"] = stage_key
+    prev["last_valid_records"] = valid_records
+    prev["updated_utc"] = now_iso
+    atomic_write_json(wd_state_p, prev)
+
+    rec = {
+        "utc": now_iso,
+        "phase": phase,
+        "current_stage": cur_stage,
+        "current_model": cur_model,
+        "runner_pid": runner_pid,
+        "child_pid": child_pid,
+        "runner_alive": runner_alive,
+        "child_alive": child_alive,
+        "owned_gpu_active": owned_gpu_active,
+        "owned_gpu_apps": owned_gpu_apps,
+        "other_gpu_apps_ignored": len(other_gpu_apps),
+        "valid_records": valid_records,
+        "expected_records": expected_records,
+        "stage_elapsed_sec": round(stage_elapsed, 1),
+        "progressed": progressed,
+        "diagnostic_reason": diagnostic_reason,
+        "stall_count": prev["stall_count"],
+        "restarts": prev["restarts"],
+        "max_restarts": max_restarts,
+        "action": action,
+        "ignored_signals": ["ordinary_log_growth", "runner_heartbeat", "other_pid_gpu_utilization"],
+    }
+    _append_jsonl(wd_log_p, rec)
+    return rec
 
 
 def run_ext_watchdog_patrol(
@@ -51,6 +362,9 @@ def run_ext_watchdog_patrol(
     stall_patrols_required: int = 2,
     dry_run: bool = False,
 ) -> dict[str, Any]:
+    """E1-only watchdog patrol (hardened: NEVER counts log byte growth or heartbeat as progress)."""
+    _assert_safe_runner_service(runner_service)
+    runtime_root = Path(runtime_root)
     wd_dir = runtime_root / "watchdog"
     wd_dir.mkdir(parents=True, exist_ok=True)
     wd_state_p = wd_dir / "WATCHDOG_STATE.json"
@@ -62,10 +376,9 @@ def run_ext_watchdog_patrol(
         "stall_count": 0,
         "last_task_id": None,
         "last_pred_rows": 0,
-        "last_log_bytes": 0,
     }
 
-    gpu = _query_gpu_stats()
+    gpu = _query_gpu_compute_apps()
     if not q_state_p.exists():
         rec = {
             "utc": utcnow(),
@@ -73,41 +386,27 @@ def run_ext_watchdog_patrol(
             "state_file": str(q_state_p),
             "gpu": gpu,
         }
-        with wd_log_p.open("a", encoding="utf-8", newline="\n") as f:
-            import json
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        _append_jsonl(wd_log_p, rec)
         return rec
 
     qstate = read_json(q_state_p)
     phase = str(qstate.get("phase", "UNKNOWN"))
     cur_tid = qstate.get("current_task_id")
 
-    if phase in ("COMPLETED", "BLOCKED_BY_GATE", "PARTIAL_FAILURE"):
+    if phase in TERMINAL_PHASES:
         rec = {"utc": utcnow(), "phase": phase, "action": f"TERMINAL_{phase}", "gpu": gpu}
-        with wd_log_p.open("a", encoding="utf-8", newline="\n") as f:
-            import json
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        _append_jsonl(wd_log_p, rec)
         return rec
 
-    pred_rows = 0
-    log_bytes = 0
+    valid_rows = 0
     if cur_tid:
         tinfo = qstate.get("tasks", {}).get(cur_tid, {})
         out_dir = Path(tinfo["output_dir"]) if tinfo.get("output_dir") else None
-        log_p = Path(tinfo["log_path"]) if tinfo.get("log_path") else None
         if out_dir and (out_dir / "predictions.jsonl").exists():
-            pred_rows = _count_lines(out_dir / "predictions.jsonl")
-        elif out_dir and out_dir.exists():
-            # Track A generated captions or partial outputs
-            pred_rows = sum(p.stat().st_size for p in out_dir.rglob("*") if p.is_file())
-        if log_p and log_p.exists():
-            log_bytes = log_p.stat().st_size
+            valid_rows = count_valid_track_b_records(out_dir / "predictions.jsonl", reject_mock=True)
 
-    progressed = (
-        cur_tid != prev.get("last_task_id")
-        or pred_rows > int(prev.get("last_pred_rows", 0))
-        or log_bytes > int(prev.get("last_log_bytes", 0))
-    )
+    # STRICT: ordinary log byte growth and heartbeat are IGNORED!
+    progressed = (cur_tid != prev.get("last_task_id")) or (valid_rows > int(prev.get("last_pred_rows", 0)))
 
     action = "NOOP_PROGRESS_VERIFIED"
     if progressed:
@@ -125,8 +424,7 @@ def run_ext_watchdog_patrol(
                 action = "MAX_RESTARTS_EXHAUSTED_MANUAL_CHECK_REQUIRED"
 
     prev["last_task_id"] = cur_tid
-    prev["last_pred_rows"] = pred_rows
-    prev["last_log_bytes"] = log_bytes
+    prev["last_pred_rows"] = valid_rows
     prev["updated_utc"] = utcnow()
     atomic_write_json(wd_state_p, prev)
 
@@ -134,15 +432,13 @@ def run_ext_watchdog_patrol(
         "utc": utcnow(),
         "phase": phase,
         "current_task_id": cur_tid,
-        "pred_rows_or_bytes": pred_rows,
-        "log_bytes": log_bytes,
+        "valid_pred_rows": valid_rows,
         "progressed": progressed,
         "stall_count": prev["stall_count"],
         "restarts": prev["restarts"],
         "action": action,
         "gpu": gpu,
+        "ignored_signals": ["ordinary_log_growth", "runner_heartbeat"],
     }
-    with wd_log_p.open("a", encoding="utf-8", newline="\n") as f:
-        import json
-        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    _append_jsonl(wd_log_p, rec)
     return rec

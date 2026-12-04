@@ -1,0 +1,117 @@
+{
+  "schema": "uarcap_direction_d_extension.production_audit.v1",
+  "generated_at_utc": "2026-12-04T15:31:48.176566+00:00",
+  "verdict": "READY",
+  "scientific_protocol_unchanged": true,
+  "frozen_manifest_checksums_verified": true,
+  "frozen_manifest_sha256_lf": {
+    "TRACK_A_REAL_DISP_2990_CAP.json": "b8a2daeda9e6b5ea570e686cf0c16acc2a56e7609e2417dddcfa4c33fda80673",
+    "TRACK_A_REAL_DISP_2990_SIMS.json": "f90bbd38bd4986d51329b75a8336eb25f034251949d48cb968eec6777ca04f81",
+    "TRACK_A_REAL_DISP_META_2990.json": "085ad9b42fd03cdb03c5df104a46845d2dfce8741d79f6e77583f06f8bbe6aa1",
+    "TRACK_A_REAL_DISP_SMOKE8_VIDEO_IDS.txt": "e83995a23706b9f126fbf291e9f16cdcb6cea64c2fc23156e80078930b1b7781",
+    "EREAL_REAL_DISP_600_MANIFEST.jsonl": "999c1b939583256e57259e133c321d4466bb01154677d1bad1eeaa1c65102cea",
+    "EREAL_REAL_DISP_SMOKE30_MANIFEST.jsonl": "7c0bbfadd7d0109dab62980a767d661de899cf681debd7326f23d0eef43e1203"
+  },
+  "p0_p1_closure_status": {
+    "P0_1_full_extension_watchdog": {
+      "status": "FIXED_AND_VERIFIED",
+      "state_file": "FULL_EXTENSION_QUEUE_STATE.json",
+      "phases_covered": 16,
+      "systemd_unit": "services/uarcap-direction-d-ext-watchdog.service (calls full-watchdog)",
+      "ignores_log_heartbeat_other_pid_gpu": true,
+      "bounded_restarts_max": 3,
+      "original_d_service_protection_enforced": true
+    },
+    "P0_2_cli_exit_codes_and_gate_propagation": {
+      "status": "FIXED_AND_VERIFIED",
+      "commands_audited_and_tested": [
+        "wait-for-original-d",
+        "e1-preflight",
+        "e1-replay-smoke",
+        "e1-swap-smoke",
+        "e1-formal-queue",
+        "e1-analyze",
+        "e2-preflight",
+        "e2-run-track-a",
+        "e2-run-track-b",
+        "e2-analyze"
+      ],
+      "tested_both_return_failure_and_exception_paths": true,
+      "direct_e2_preflight_hard_gate_enforced": true
+    },
+    "P0_3_eliminate_pseudo_completion": {
+      "status": "FIXED_AND_VERIFIED",
+      "removed_or_true_from_run_full_extension_queue_sh": true,
+      "authoritative_terminal_receipts": [
+        "FINAL_COMPLETION_RECEIPT.json (exit 0)",
+        "BLOCKED_BY_GATE_RECEIPT.json (exit 2)",
+        "BLOCKED_EXTERNAL_RECEIPT.json (exit 3)",
+        "PARTIAL_FAILURE_RECEIPT.json (exit 4)"
+      ],
+      "e1_formal_path_bug_fixed_in_e2_analyze": "e1_track_b_<model>/predictions.jsonl"
+    },
+    "P1_mutual_exclusion_and_safe_resume": {
+      "status": "FIXED_AND_VERIFIED",
+      "shared_master_lock": "/home/bn/uarcap_direction_d_ext_runtime/extension_master.lock",
+      "systemd_installer_conflict_guards": true,
+      "validated_task_auto_skip": true,
+      "partial_or_mock_preserved_without_silent_overwrite": true,
+      "isolated_attempt_dir_and_atomic_promotion": true,
+      "original_d_process_exit_vs_scientific_completion_check": true
+    }
+  },
+  "test_classification": {
+    "total_tests_passed": 19,
+    "real_execution_and_contract_tests": {
+      "count": 15,
+      "note": "Uses real frozen manifests, real local HF tokenizers (Vicuna-7B, Mistral-3.2, Qwen3.5), real Package 2 SHA-256 receipts, real filesystem locks, and real fault-injection orchestrator/watchdog/CLI runs (zero GPU inference).",
+      "tests": [
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_e1_two_27b_extension.py::test_e1_cli_argv_exact_pkg2_parity PASSED [  5%]",
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_e1_two_27b_extension.py::test_e1_frozen_manifests_and_pkg2_historical_sha_exact PASSED [ 10%]",
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_e1_two_27b_extension.py::test_e1_preflight_real_qwen_tokenizer_and_pkg2_assets PASSED [ 15%]",
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_e1_two_27b_extension.py::test_e1_wait_and_watchdog_contracts PASSED [ 31%]",
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_e2_real_disp_and_full_queue.py::test_extension_manifest_sha256_sums_match_config PASSED [ 36%]",
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_e2_real_disp_and_full_queue.py::test_track_a_real_disp_hard_invariants_and_real_vicuna_tokenizer PASSED [ 42%]",
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_e2_real_disp_and_full_queue.py::test_track_b_real_disp_hard_invariants_and_real_3d_tokenizers PASSED [ 47%]",
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_e2_real_disp_and_full_queue.py::test_cli_contracts_all5_models_and_gpu_lock_discipline PASSED [ 52%]",
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_e2_real_disp_and_full_queue.py::test_shell_and_systemd_files_have_clean_lf_endings PASSED [ 57%]",
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_production_closure_fault_injection.py::test_fi1_watchdog_detects_e2_stall_after_e1_completed_and_ignores_fake_signals PASSED [ 68%]",
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_production_closure_fault_injection.py::test_fi2_gate_failure_blocks_dependent_tasks_and_preserves_independent PASSED [ 73%]",
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_production_closure_fault_injection.py::test_fi3_analysis_failure_never_marked_completed PASSED [ 78%]",
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_production_closure_fault_injection.py::test_fi4_partial_model_failure_preserves_valid_outputs_and_scoped_results PASSED [ 84%]",
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_production_closure_fault_injection.py::test_fi6_mutual_exclusion_lock_and_external_block_leave_original_d_untouched PASSED [ 94%]",
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_production_closure_fault_injection.py::test_fi7_cli_exit_codes_all_10_commands_both_return_and_exception_paths PASSED [100%]"
+      ]
+    },
+    "cpu_mock_prediction_tests": {
+      "count": 4,
+      "note": "Uses synthetic CPU mock prediction payloads ONLY to verify statistical analyzer arithmetic, Holm family isolation, 4-stratum decomposition, and schema validators.",
+      "tests": [
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_e1_two_27b_extension.py::test_e1_validator_rejects_mock_and_accepts_real_27b PASSED [ 21%]",
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_e1_two_27b_extension.py::test_e1_analysis_real_pkg2_history_plus_mock_swaps_exact_identities PASSED [ 26%]",
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_e2_real_disp_and_full_queue.py::test_full_cpu_mock_e2e_pipeline PASSED [ 63%]",
+        "..\\..\\Antigravity\\UARCap_Direction_D_Extension_Development\\research\\uarcap_direction_d_extension\\tests\\test_production_closure_fault_injection.py::test_fi5_safe_resume_skips_validated_and_preserves_partial_or_mock_without_overwrite PASSED [ 89%]"
+      ]
+    },
+    "fault_injection_tests": {
+      "count": 7,
+      "scenarios_verified": [
+        "FI-1: E2 stall after E1 completion detected by full-watchdog; ignores log growth, heartbeat, unrelated GPU PID, and mock rows; bounded <=3 restarts; refuses original D target.",
+        "FI-2: Preflight/smoke gate failures block dependent formal tasks while independent tasks run; direct E2 Track A/B calls fail closed without passed preflight.",
+        "FI-3: Analysis failure (exception or incomplete scoped result) never marked COMPLETED; emits PARTIAL_FAILURE_RECEIPT.json with exit code 4.",
+        "FI-4: Partial Track B model failure preserves valid models, lists failed task + recoverable entrypoints, and sets complete_5model_claim_permitted=False.",
+        "FI-5: Restart skips already-validated tasks, preserves partial/mock files under attempts/preserved_* without overwrite, refuses unvalidated promotion, promotes only after strict validation.",
+        "FI-6: Shared extension_master.lock blocks duplicate/concurrent E1-only vs Full Extension starts (exit 5); busy original D yields BLOCKED_EXTERNAL (exit 3) leaving original D byte-identical; distinguishes process exit from scientific completion.",
+        "FI-7: All 10 required CLI subcommands return non-zero exit codes on both returned failure objects and raised exceptions; shell/systemd static invariants verified."
+      ]
+    }
+  },
+  "remaining_server_side_verifications_before_gpu_inference": [
+    "Pin exact 40-char final commit SHA on BN and run sha256sum -c EXTENSION_MANIFEST_SHA256SUMS.txt & DIRECTION_D_MANIFEST_SHA256SUMS.txt.",
+    "Run e1-preflight on BN to verify exact on-disk Qwen3.5-27B-FP8 and Qwen3.8-27B-FP8 HF tokenizers (p95 <= 10, zero truncation) and live Package 2 prediction SHA-256s.",
+    "Run e1-replay-smoke (80 rows) and e1-swap-smoke (480 rows) on BN RTX A6000 to verify FP8 vLLM runtime & historical baseline equivalence.",
+    "Run e2-preflight on BN to verify all 5 on-disk model tokenizers and Track A slot-1 contract against /home/bn/videoufo_research/external/external_test_d7_{cap,sims}.json.",
+    "Run e2_track_a_smoke (T7V1_SMOKE8 vs A7_REAL_DISP_SMOKE8) on BN GPU to pass hard visual tensor parity before formal 2,990 A7_REAL_DISP.",
+    "Confirm original Direction D formal predictions for A3_SWAP_COH, A4_SWAP_DISP, and 3-model Track B are validated on BN before claiming full 4-condition / 5-model analysis."
+  ]
+}
