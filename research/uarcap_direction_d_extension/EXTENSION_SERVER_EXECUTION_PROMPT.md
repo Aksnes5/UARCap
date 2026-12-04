@@ -56,8 +56,8 @@ cd /home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d_extension/
 sha256sum -c EXTENSION_MANIFEST_SHA256SUMS.txt
 
 # 3. Verify original Direction D manifests are untouched
-cd /home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d/manifests
-sha256sum -c DIRECTION_D_MANIFEST_SHA256SUMS.txt
+cd /home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d
+sha256sum -c manifests/DIRECTION_D_MANIFEST_SHA256SUMS.txt
 
 # 4. Verify GPU/disk/service health (read-only)
 nvidia-smi

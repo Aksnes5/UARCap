@@ -82,6 +82,15 @@ REAL_DISP_TRACK_B_CONDITIONS: tuple[str, ...] = (
     "REAL_DISP_NEG_TOP7",
 )
 
+# Explicit mapping from internal statistical arm key -> authentic `run_receipt.json["arm"]` value.
+# Original Direction D formal receipts (`a47c2518`) record `track_a_swap_coh` / `track_a_swap_disp`,
+# whereas Extension Track A formal receipts strictly record `A7_REAL_DISP`.
+TRACK_A_FORMAL_RECEIPT_ARM_MAP: dict[str, str] = {
+    "A3_SWAP_COH": "track_a_swap_coh",
+    "A4_SWAP_DISP": "track_a_swap_disp",
+    "A7_REAL_DISP": "A7_REAL_DISP",
+}
+
 ALL5_MODEL_CONTEXT_LIMITS: dict[str, int] = {
     "videollama": 2048,
     "mistral": 32768,
@@ -1276,11 +1285,12 @@ def run_e2_unified_analysis(
             if not receipt_p.exists() and (p.parent / "run_receipt.json").exists():
                 receipt_p = p.parent / "run_receipt.json"
             exp_arm_git = str(ext_git_sha or "") if arm == "A7_REAL_DISP" else str(orig_d_git_sha or "")
+            expected_receipt_arm = TRACK_A_FORMAL_RECEIPT_ARM_MAP[arm]
             val = validate_ext_track_a_formal_predictions(
                 p,
                 expected_keys=expected_ta_keys,
                 receipt_path=receipt_p,
-                expected_arm=arm,
+                expected_arm=expected_receipt_arm,
                 expected_git_sha=exp_arm_git,
                 expected_ext_cap_path=ta_formal_cap_paths[arm],
                 expected_ext_sims_path=(rd_sims_path if arm == "A7_REAL_DISP" else None),

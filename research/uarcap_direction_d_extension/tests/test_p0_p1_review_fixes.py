@@ -589,12 +589,17 @@ def _build_p0_3_analysis_fixture(tmp_path: Path) -> dict[str, Any]:
         "A4_SWAP_DISP": DIR_D_ROOT / "manifests" / "TRACK_A_SWAP_DISP_2990_CAP.json",
         "A7_REAL_DISP": EXT_ROOT / "manifests" / "TRACK_A_REAL_DISP_2990_CAP.json",
     }
+    ta_receipt_arm_map = {
+        "A3_SWAP_COH": "track_a_swap_coh",
+        "A4_SWAP_DISP": "track_a_swap_disp",
+        "A7_REAL_DISP": "A7_REAL_DISP",
+    }
     rd_sims_p = EXT_ROOT / "manifests" / "TRACK_A_REAL_DISP_2990_SIMS.json"
     for arm, p in (("A3_SWAP_COH", a3_p), ("A4_SWAP_DISP", a4_p), ("A7_REAL_DISP", a7_p)):
         _write_valid_track_a_json(p, ta_keys, cap_text=f"generated caption for {arm}")
         _write_valid_track_a_receipt(
             p.parent.parent / "run_receipt.json",
-            arm=arm,
+            arm=ta_receipt_arm_map[arm],
             git_sha=(ext_git_sha if arm == "A7_REAL_DISP" else orig_d_git_sha),
             pred_path=p,
             ext_sha=sha256_file(ta_cap_map[arm]),

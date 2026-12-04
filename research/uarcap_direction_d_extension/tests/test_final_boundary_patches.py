@@ -37,6 +37,7 @@ from uarcap_direction_d_extension.full_queue_orchestrator import (
 )
 from uarcap_direction_d_extension.real_disp_pipeline import (
     REAL_DISP_TRACK_B_CONDITIONS,
+    TRACK_A_FORMAL_RECEIPT_ARM_MAP,
     run_e2_track_a_server,
     run_e2_unified_analysis,
     validate_ext_track_a_formal_predictions,
@@ -482,3 +483,78 @@ stem = pathlib.Path(args.ckpt_name).stem.replace("train_", "eval_", 1)
             sys.modules.pop(m, None)
         if str(work_dir) in sys.path:
             sys.path.remove(str(work_dir))
+
+
+# ---------------------------------------------------------------------------
+# 5. Real Original Direction D (`a47c2518`) Receipt Arm Mapping & Prompt Paths
+# ---------------------------------------------------------------------------
+
+def test_real_orig_d_receipt_arm_mapping_and_prompt_manifest_paths(tmp_path: Path) -> None:
+    """Verify exact compatibility with real original Direction D (`a47c2518`) receipts (`track_a_swap_coh` /
+    `track_a_swap_disp`), strict `A7_REAL_DISP` enforcement, and BN deployment prompt `sha256sum -c` paths."""
+    assert TRACK_A_FORMAL_RECEIPT_ARM_MAP == {
+        "A3_SWAP_COH": "track_a_swap_coh",
+        "A4_SWAP_DISP": "track_a_swap_disp",
+        "A7_REAL_DISP": "A7_REAL_DISP",
+    }
+
+    fx = _build_p0_3_analysis_fixture(tmp_path)
+    # 1. Authentic original-D receipt arm names (`track_a_swap_coh` / `track_a_swap_disp`) with exact
+    #    production `source_git_sha` (`42e2b63103fc62fc94ae2effe2f5556eb184768e`) and CAP SHA-256 pass cleanly!
+    res_ok = run_e2_unified_analysis(
+        ext_root=EXT_ROOT,
+        config_path=fx["cfg_path"],
+        e1_runtime_root=fx["e1_rt"],
+        e2_runtime_root=fx["e2_rt"],
+        allow_mock_fallback=False,
+        allow_cider_mock_fallback=True,
+        n_boot=20,
+    )
+    assert res_ok["track_a"]["status"] == "ANALYZED"
+    assert res_ok["overall_complete"] is True
+    ta_json = read_json(Path(res_ok["track_a"]["path"]))
+    # Internal statistical analysis arm keys remain A3_SWAP_COH / A4_SWAP_DISP / A7_REAL_DISP
+    assert {"A3_SWAP_COH", "A4_SWAP_DISP", "A7_REAL_DISP"}.issubset(set(ta_json["arm_mean_cider"].keys()))
+
+    # 2. Swapped/mismatched arm on original-D receipt MUST fail with RECEIPT_ARM_MISMATCH!
+    a3_rr_p = Path(fx["cfg"]["bn_paths"]["original_d_track_a_preds"]["A3_SWAP_COH"]).parent.parent / "run_receipt.json"
+    a3_rr = read_json(a3_rr_p)
+    orig_a3_arm = a3_rr["arm"]
+    a3_rr["arm"] = "track_a_swap_disp"
+    atomic_write_json(a3_rr_p, a3_rr)
+    res_bad_a3 = run_e2_unified_analysis(
+        ext_root=EXT_ROOT,
+        config_path=fx["cfg_path"],
+        e1_runtime_root=fx["e1_rt"],
+        e2_runtime_root=fx["e2_rt"],
+        allow_mock_fallback=False,
+        allow_cider_mock_fallback=True,
+        n_boot=20,
+    )
+    assert res_bad_a3["track_a"]["status"] == "PENDING_OR_INVALID_INPUTS"
+    assert any("RECEIPT_ARM_MISMATCH" in m for m in res_bad_a3["track_a"]["missing_or_invalid"])
+    a3_rr["arm"] = orig_a3_arm
+    atomic_write_json(a3_rr_p, a3_rr)
+
+    # 3. Fourth state A7_REAL_DISP STILL strictly requires arm == "A7_REAL_DISP"!
+    a7_rr_p = fx["e2_rt"] / "formal" / "track_a_real_disp" / "run_receipt.json"
+    a7_rr = read_json(a7_rr_p)
+    a7_rr["arm"] = "track_a_real_disp"
+    atomic_write_json(a7_rr_p, a7_rr)
+    res_bad_a7 = run_e2_unified_analysis(
+        ext_root=EXT_ROOT,
+        config_path=fx["cfg_path"],
+        e1_runtime_root=fx["e1_rt"],
+        e2_runtime_root=fx["e2_rt"],
+        allow_mock_fallback=False,
+        allow_cider_mock_fallback=True,
+        n_boot=20,
+    )
+    assert res_bad_a7["track_a"]["status"] == "PENDING_OR_INVALID_INPUTS"
+    assert any("RECEIPT_ARM_MISMATCH" in m for m in res_bad_a7["track_a"]["missing_or_invalid"])
+
+    # 4. Deployment prompt manifest verification paths match exact relative directories
+    prompt_txt = (EXT_ROOT / "EXTENSION_SERVER_EXECUTION_PROMPT.md").read_text(encoding="utf-8")
+    assert "cd /home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d\nsha256sum -c manifests/DIRECTION_D_MANIFEST_SHA256SUMS.txt" in prompt_txt
+    assert "cd /home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d_extension/manifests\nsha256sum -c EXTENSION_MANIFEST_SHA256SUMS.txt" in prompt_txt
+
