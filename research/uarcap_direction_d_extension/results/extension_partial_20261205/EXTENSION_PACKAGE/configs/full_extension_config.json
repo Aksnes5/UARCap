@@ -1,0 +1,203 @@
+{
+  "schema": "uarcap_direction_d_extension.full_extension_config.v1",
+  "package_id": "UARCAP_DIRECTION_D_FULL_EXTENSION_E1_E2_V1",
+  "extension_decision_utc": "2026-12-04T13:46:22+00:00",
+  "development_branch": "antigravity/uarcap-direction-d-fourth-state-extension",
+  "verdicts": {
+    "task_e1_two_27b": "READY_FOR_SERVER_DEPLOYMENT",
+    "task_e2_real_disp": "B"
+  },
+  "parent_commits": {
+    "direction_d_frozen_code": "42e2b63103fc62fc94ae2effe2f5556eb184768e",
+    "direction_d_interim_status": "42aff46da3b11fe5cfa55d807cb10907a3594906",
+    "task_e1_independent_commit": "3465c6b0ac645638fe797e29e6b0c08b402adf18",
+    "v3_0_2_fallback_paper": "f520d4e5f7ed30d5d07d1f6028bf51e442509cf5",
+    "pkg2_formal_results": "4037461fcad554574f040461f40577ec9a5b38b3",
+    "pkg2_frozen_code": "5abffdc85b48ced8c19c66408a5b3f8b20ccfc5a"
+  },
+  "independence_record": {
+    "zero_exposure_to_direction_d_formal_results": true,
+    "interim_status_only_inspected": "42aff46da3b11fe5cfa55d807cb10907a3594906 (execution progress only; zero statistical or performance outcomes)",
+    "zero_new_human_annotation_or_arbitration": true,
+    "zero_modification_to_original_direction_d_or_v302": true
+  },
+  "bn_paths": {
+    "ext_deploy_root": "/home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d_extension",
+    "direction_d_readonly_root": "/home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d",
+    "original_direction_d_runtime": "/home/bn/uarcap_direction_d_runtime",
+    "original_direction_d_service": "uarcap-direction-d-runner.service",
+    "runtime_root": "/home/bn/uarcap_direction_d_ext_runtime",
+    "e1_runtime_root": "/home/bn/uarcap_direction_d_ext_runtime/e1_two_27b",
+    "e2_runtime_root": "/home/bn/uarcap_direction_d_ext_runtime/e2_real_disp",
+    "ext_queue_lock": "/home/bn/uarcap_direction_d_ext_runtime/extension_master.lock",
+    "shared_gpu_lock": "/home/bn/videoufo_research/gpu.lock",
+    "python_modern": "/home/bn/frozen200_venv_20261108/bin/python",
+    "python_videollama": "/home/bn/anaconda3/envs/videollama2/bin/python",
+    "evcap_work_dir": "/home/bn/uar_v06_runtime/evcap_work",
+    "evcap_eval_script": "/home/bn/uar_v06_runtime/evcap_work/eval_evcap_fix_video_llama_xclip_msrvtt_fusion_gate_prompt5.py",
+    "evcap_prompt_path": "prompts/prompt_evcap_msrvtt_detail_smallcap_prompt5.txt",
+    "evcap_checkpoint": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/train_evcap_msrvtt_quality_text/train_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review.pt",
+    "vicuna_dir": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
+    "torch_home": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/torch_cache",
+    "hf_cache": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/hf_cache",
+    "video_feature_dir": "/home/bn/videoufo_research/features/videollama_faithful_v2",
+    "msrvtt_test_yaml": "/home/bn/uar_v06_runtime/evcap_work/test2990/test2990_16frames.yaml",
+    "msrvtt_frame_tsv": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/datasets/MSRVTT-v2/test_16frm/frame_tsv/test_16frames_img_size224.img.tsv",
+    "msrvtt_videodatainfo": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/datasets/MSRVTT-v2/test_videodatainfo.json",
+    "external_test_d7_cap": "/home/bn/videoufo_research/external/external_test_d7_cap.json",
+    "external_test_d7_sims": "/home/bn/videoufo_research/external/external_test_d7_sims.json",
+    "frozen_A1_pred": "/home/bn/uar_v06_runtime/evcap_work/outputs/eval_v06_full_uarcapv06_attempt1_A1/eval_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review_generated_captions.json",
+    "frozen_T7V1_pred": "/home/bn/uarcap_pkg2_runtime/formal/g1_T7V1/eval_out/eval_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review_generated_captions.json",
+    "original_d_track_a_preds": {
+      "A3_SWAP_COH": "/home/bn/uarcap_direction_d_runtime/formal/track_a_swap_coh/eval_out/eval_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review_generated_captions.json",
+      "A4_SWAP_DISP": "/home/bn/uarcap_direction_d_runtime/formal/track_a_swap_disp/eval_out/eval_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review_generated_captions.json"
+    },
+    "vidhalluc_video_dir": "/home/bn/uarcap_q2_runtime/data/vidhalluc/videos/ACH",
+    "vidhalluc_ach_mcq_json": "/home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json",
+    "v3_qwen_script": "/home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/scripts/run_vidhalluc_mcq_qwen_clean.py",
+    "v3_mistral_script": "/home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/scripts/run_vidhalluc_mcq_mistral_clean.py",
+    "v3_videollama_script": "/home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/scripts/run_vidhalluc_mcq_videollama_clean.py",
+    "model_paths": {
+      "qwen35_9b": "/home/bn/uarcap_q2_runtime/models/Qwen3.5-9B",
+      "mistral": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Jnh_rag/models/Mistral-Small-3.2-24B-Instruct-2506-FP8",
+      "qwen35_27b": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Jnh_rag/models/Qwen3.5-27B-FP8",
+      "qwen38": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Jnh_rag/models/Qwen3.8-27B-FP8"
+    },
+    "frozen_ereal_preds": {
+      "videollama": "/home/bn/uarcap_pkg2_runtime/formal/ereal_videollama/predictions.jsonl",
+      "mistral": "/home/bn/uarcap_pkg2_runtime/formal/ereal_mistral/predictions.jsonl",
+      "qwen35_9b": "/home/bn/uarcap_pkg2_runtime/formal/ereal_qwen35_9b/predictions.jsonl",
+      "qwen35_27b": "/home/bn/uarcap_pkg2_runtime/formal/ereal_qwen35_27b/predictions.jsonl",
+      "qwen38": "/home/bn/uarcap_pkg2_runtime/formal/ereal_qwen38/predictions.jsonl"
+    },
+    "original_d_track_b_preds": {
+      "videollama": "/home/bn/uarcap_direction_d_runtime/formal/track_b_videollama/predictions.jsonl",
+      "mistral": "/home/bn/uarcap_direction_d_runtime/formal/track_b_mistral/predictions.jsonl",
+      "qwen35_9b": "/home/bn/uarcap_direction_d_runtime/formal/track_b_qwen35_9b/predictions.jsonl"
+    }
+  },
+  "expected_extension_manifest_sha256_lf": {
+    "TRACK_A_REAL_DISP_2990_CAP.json": "b8a2daeda9e6b5ea570e686cf0c16acc2a56e7609e2417dddcfa4c33fda80673",
+    "TRACK_A_REAL_DISP_2990_SIMS.json": "f90bbd38bd4986d51329b75a8336eb25f034251949d48cb968eec6777ca04f81",
+    "TRACK_A_REAL_DISP_META_2990.json": "085ad9b42fd03cdb03c5df104a46845d2dfce8741d79f6e77583f06f8bbe6aa1",
+    "TRACK_A_REAL_DISP_SMOKE8_VIDEO_IDS.txt": "e83995a23706b9f126fbf291e9f16cdcb6cea64c2fc23156e80078930b1b7781",
+    "EREAL_REAL_DISP_600_MANIFEST.jsonl": "999c1b939583256e57259e133c321d4466bb01154677d1bad1eeaa1c65102cea",
+    "EREAL_REAL_DISP_SMOKE30_MANIFEST.jsonl": "7c0bbfadd7d0109dab62980a767d661de899cf681debd7326f23d0eef43e1203"
+  },
+  "expected_historical_sha256_lf": {
+    "frozen_A1_pred": "86d336b88601468f8804890320db12b6752d4ba816bd2172599b277086a11d6a",
+    "frozen_T7V1_pred": "25e1767fceb6ee567b44d550cb12bef6ef9460ec037d0833345a478eb214f0f5",
+    "frozen_ereal_videollama": "ae2c0b8607d1567a66753d55d2f1bde5e9eed742bcef12f241f7e01081f8de6a",
+    "frozen_ereal_mistral": "04e77af1bf188a8453ecaf11519502121f29889272a98efc99c7ec24e2fd6c00",
+    "frozen_ereal_qwen35_9b": "c3a75e740d3a273bbb409da98541f3eaeac32e21a3a1b4533533d78fabd6fe70",
+    "frozen_ereal_qwen35_27b": "f6624786581f9dd17d0756971c1b3a2d35b405d97bef8d24d6fa584846493b4e",
+    "frozen_ereal_qwen38": "656decc5b1789bfa52de9543cbcc8f27d23282c601bb5c7b99303ccbda8f03c0"
+  },
+  "guards": {
+    "min_free_disk_gb": 20.0,
+    "token_preflight_max_p95_diff": 10,
+    "token_strict_tolerance": 5,
+    "max_retries_per_task": 3,
+    "watchdog_interval_minutes": 30,
+    "watchdog_max_restarts": 3,
+    "watchdog_stall_patrols_required": 2,
+    "watchdog_model_load_grace_sec": 900,
+    "smoke_min_parse_rate": 0.98,
+    "wait_poll_interval_sec": 60
+  },
+  "estimated_bn_a6000_resources": {
+    "hardware": "1x NVIDIA RTX A6000 (48 GB VRAM)",
+    "execution_priority_order": [
+      "Priority 1: Task E1 Two 27B Models (9,600 formal rows)",
+      "Priority 2: Task E2 Track A REAL-DISP (2,990 formal rows)",
+      "Priority 3: Task E2 Track B REAL-DISP All 5 Models (12,000 formal rows)",
+      "Priority 4: Unified Extension Statistical Analysis & Packaging"
+    ],
+    "tasks": [
+      {
+        "priority": 1,
+        "task_id": "e1_gates_27b",
+        "rows": 560,
+        "peak_vram_gb_est": 43.2,
+        "est_hours": 0.36
+      },
+      {
+        "priority": 1,
+        "task_id": "e1_track_b_qwen35_27b",
+        "rows": 4800,
+        "peak_vram_gb_est": 43.2,
+        "est_hours": 1.0
+      },
+      {
+        "priority": 1,
+        "task_id": "e1_track_b_qwen38",
+        "rows": 4800,
+        "peak_vram_gb_est": 43.2,
+        "est_hours": 0.98
+      },
+      {
+        "priority": 2,
+        "task_id": "e2_track_a_smoke8_visual_parity",
+        "rows": 16,
+        "peak_vram_gb_est": 18.7,
+        "est_hours": 0.05
+      },
+      {
+        "priority": 2,
+        "task_id": "e2_track_a_real_disp",
+        "rows": 2990,
+        "peak_vram_gb_est": 18.7,
+        "est_hours": 2.28
+      },
+      {
+        "priority": 3,
+        "task_id": "e2_track_b_smoke30_all5",
+        "rows": 600,
+        "peak_vram_gb_est": 43.2,
+        "est_hours": 0.25
+      },
+      {
+        "priority": 3,
+        "task_id": "e2_track_b_qwen35_9b",
+        "rows": 2400,
+        "peak_vram_gb_est": 42.4,
+        "est_hours": 0.22
+      },
+      {
+        "priority": 3,
+        "task_id": "e2_track_b_mistral",
+        "rows": 2400,
+        "peak_vram_gb_est": 42.0,
+        "est_hours": 0.38
+      },
+      {
+        "priority": 3,
+        "task_id": "e2_track_b_videollama",
+        "rows": 2400,
+        "peak_vram_gb_est": 22.2,
+        "est_hours": 0.48
+      },
+      {
+        "priority": 3,
+        "task_id": "e2_track_b_qwen35_27b",
+        "rows": 2400,
+        "peak_vram_gb_est": 43.2,
+        "est_hours": 0.55
+      },
+      {
+        "priority": 3,
+        "task_id": "e2_track_b_qwen38",
+        "rows": 2400,
+        "peak_vram_gb_est": 43.2,
+        "est_hours": 0.54
+      }
+    ],
+    "subtotal_e1_formal_rows": 9600,
+    "subtotal_e2_track_a_formal_rows": 2990,
+    "subtotal_e2_track_b_formal_rows": 12000,
+    "total_formal_inference_rows": 24590,
+    "total_gate_rows": 1176,
+    "total_gpu_hours_estimate": 7.09,
+    "note": "Estimates scaled directly from observed BN RTX A6000 Package 2 and Direction D receipts; not a hard runtime cap."
+  }
+}

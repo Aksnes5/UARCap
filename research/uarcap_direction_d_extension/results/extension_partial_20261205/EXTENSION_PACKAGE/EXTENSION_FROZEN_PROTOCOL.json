@@ -1,0 +1,159 @@
+{
+  "schema": "uarcap_direction_d_extension.frozen_protocol.v1",
+  "package_id": "UARCAP_DIRECTION_D_FULL_EXTENSION_E1_E2_V1",
+  "extension_decision_utc": "2026-12-04T13:46:22+00:00",
+  "extension_decision_local_cst": "2026-12-04T21:46:22+08:00",
+  "development_branch": "antigravity/uarcap-direction-d-fourth-state-extension",
+  "verdicts": {
+    "task_e1_two_27b": "READY_FOR_SERVER_DEPLOYMENT",
+    "task_e2_real_disp": "B"
+  },
+  "frozen_anchors": {
+    "repository": "Aksnes5/UARCap",
+    "direction_d_frozen_commit": "42e2b63103fc62fc94ae2effe2f5556eb184768e",
+    "direction_d_interim_status_commit": "42aff46da3b11fe5cfa55d807cb10907a3594906",
+    "task_e1_independent_commit": "3465c6b0ac645638fe797e29e6b0c08b402adf18",
+    "v3_0_2_fallback_paper_commit": "f520d4e5f7ed30d5d07d1f6028bf51e442509cf5",
+    "pkg2_formal_results_commit": "4037461fcad554574f040461f40577ec9a5b38b3",
+    "pkg2_frozen_code_commit": "5abffdc85b48ced8c19c66408a5b3f8b20ccfc5a"
+  },
+  "scientific_independence_record": {
+    "post_freeze_extension_disclosed": true,
+    "zero_exposure_to_direction_d_formal_results": true,
+    "materials_inspected_before_freeze": [
+      "Frozen Direction D protocol & code (42e2b63103fc62fc94ae2effe2f5556eb184768e)",
+      "Direction D interim execution-only receipt (42aff46da3b11fe5cfa55d807cb10907a3594906 — progress/runtime only, zero scores)",
+      "Historical Package 2 formal results & production CLI configs (4037461f, 5abffdc8)",
+      "Frozen retrieval Top-20 input pools (external_test_top20.json, E1_RETRIEVAL_TOP20.json) and real YouTube source map (youtube_source_map_2990.json)"
+    ],
+    "zero_new_human_annotation": true,
+    "zero_human_arbitration": true,
+    "zero_llm_caption_rewriting_or_synthesis": true,
+    "zero_modification_to_original_direction_d_or_v302": true
+  },
+  "task_e1_two_27b_protocol": {
+    "models": {
+      "qwen35_27b": {
+        "model_id": "Qwen/Qwen3.5-27B-FP8",
+        "bn_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Jnh_rag/models/Qwen3.5-27B-FP8",
+        "quantization_flag_omitted_for_fp8_autodetect": true,
+        "historical_pkg2_sha256_lf": "f6624786581f9dd17d0756971c1b3a2d35b405d97bef8d24d6fa584846493b4e",
+        "new_formal_rows": 4800
+      },
+      "qwen38": {
+        "model_id": "Qwen/Qwen3.8-27B-FP8",
+        "bn_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Jnh_rag/models/Qwen3.8-27B-FP8",
+        "quantization_flag_omitted_for_fp8_autodetect": true,
+        "historical_pkg2_sha256_lf": "656decc5b1789bfa52de9543cbcc8f27d23282c601bb5c7b99303ccbda8f03c0",
+        "new_formal_rows": 4800
+      }
+    },
+    "reuses_frozen_direction_d_manifest_unmodified": true,
+    "conditions": [
+      "SWAP_COH_NEU_TOP1", "SWAP_COH_NEG_TOP1", "SWAP_COH_NEU_TOP7", "SWAP_COH_NEG_TOP7",
+      "SWAP_DISP_NEU_TOP1", "SWAP_DISP_NEG_TOP1", "SWAP_DISP_NEU_TOP7", "SWAP_DISP_NEG_TOP7"
+    ],
+    "token_gate": {
+      "max_p95_abs_delta_tokens": 10,
+      "strict_tolerance_tokens": 5,
+      "observed_qwen35_local_p95": {"SWAP_COH": 4, "SWAP_DISP": 5},
+      "truncation_zero_required": true
+    },
+    "statistical_family_isolation": {
+      "original_3model_primary_family_untouched": true,
+      "e1_2model_extension_family": "Holm-2 per contrast (J1, J2, J3) across qwen35_27b & qwen38",
+      "unified_5model_sensitivity_family": "Holm-5 per contrast across all 5 models (explicitly secondary sensitivity)"
+    }
+  },
+  "task_e2_real_disp_protocol": {
+    "verdict": "B",
+    "scientific_framing": "High-relevance, length- and similarity-controlled diversity-retrieval complementary study + exploratory 4-condition behavioral interaction contrast (NOT overclaimed as a strict marginal-preserving orthogonal 2x2 factorial design).",
+    "construction_algorithm": "exact_joint_constrained",
+    "construction_objective": "Vectorized exact combinatorial search over frozen Top-20 (C(19,6)=27,132 Track A; C(20,6)=38,760 Track B) minimizing pairwise_jaccard + 0.50*pairwise_tfidf_cosine (+ 0.25*slot1_jaccard for Track A), subject to real-tokenizer full-prompt length matching (<=5 tok tier 1, <=10 tok tier 2) and X-CLIP query-similarity window (Track A band |Delta sim|<=0.003; Track B floor Delta sim>=-0.008), with zero access to GT references/labels/predictions.",
+    "track_a": {
+      "arm_name": "A7_REAL_DISP",
+      "n_total_videos": 2990,
+      "n_heldout_confirmatory": 2690,
+      "n_dev300_excluded": 300,
+      "visual_topn": 1,
+      "text_topn": 7,
+      "slot1_byte_identical_to_d7_verified": true,
+      "tail_clips_cleared_for_visual_invariance": true,
+      "construction_success_test2690": {"strict_le5_tok_and_sim_le005": "2690/2690 (100.0%)", "gate_le10_tok": "2690/2690 (100.0%)"},
+      "input_properties_test2690": {
+        "mean_xclip_sim_real": 0.26340,
+        "mean_xclip_sim_real_disp": 0.26290,
+        "pairwise_jaccard_real": 0.31584,
+        "pairwise_jaccard_real_disp": 0.07639,
+        "pairwise_tfidf_real": 0.29410,
+        "pairwise_tfidf_real_disp": 0.06345,
+        "vicuna_abs_tok_diff_p95": 5,
+        "vicuna_abs_tok_diff_max": 5
+      },
+      "statistical_family": {
+        "family_id": "E2_TA_REAL_DISP_HOLM2",
+        "isolated_from_original_3regime_primary": true,
+        "n_blocks": 128,
+        "equiv_margin_cider": 1.50,
+        "contrasts": [
+          "E2_TA1: REAL_DISP - REAL (primary diversity-retrieval contrast)",
+          "E2_TA2: I_A = (REAL_DISP - REAL) - (SWAP_DISP - SWAP_COH) (exploratory 2x2 interaction)"
+        ]
+      }
+    },
+    "track_b": {
+      "n_items": 600,
+      "models": ["videollama", "mistral", "qwen35_9b", "qwen35_27b", "qwen38"],
+      "conditions_per_model": [
+        "REAL_DISP_NEU_TOP1", "REAL_DISP_NEG_TOP1",
+        "REAL_DISP_NEU_TOP7", "REAL_DISP_NEG_TOP7"
+      ],
+      "new_formal_rows_per_model": 2400,
+      "total_new_formal_rows": 12000,
+      "identical_6_bg_captions_across_all5_models_and_4_conditions": true,
+      "construction_success_shared600": {"strict_3d_le5_tok": "599/600 (99.83%)", "gate_3d_le10_tok": "600/600 (100.0%, max=6)"},
+      "input_properties_shared600": {
+        "mean_xclip_sim_real": 0.29065,
+        "mean_xclip_sim_real_disp": 0.28485,
+        "pairwise_jaccard_real": 0.20222,
+        "pairwise_jaccard_real_disp": 0.07192,
+        "pairwise_tfidf_real": 0.18334,
+        "pairwise_tfidf_real_disp": 0.06255,
+        "joint_3d_abs_tok_diff_p95": 5,
+        "joint_3d_abs_tok_diff_max": 6,
+        "posthoc_correct_action_hit_real_pct": 24.83,
+        "posthoc_correct_action_hit_real_disp_pct": 26.50,
+        "posthoc_negative_action_hit_real_pct": 1.67,
+        "posthoc_negative_action_hit_real_disp_pct": 2.83
+      },
+      "statistical_families": {
+        "isolated_from_original_3regime_primary": true,
+        "n_blocks": 29,
+        "equiv_margin_pp": 2.00,
+        "orig3_extension_holm": "Holm-3 per contrast (E2_TB1, E2_TB2) across videollama, mistral, qwen35_9b",
+        "all5_unified_sensitivity_holm": "Holm-5 per contrast (E2_TB1, E2_TB2) across all 5 models",
+        "mandatory_posthoc_lexical_stratification": "Report E2_TB1 across (0->0, 1->1, 0->1, 1->0) and unchanged-mention core (n=560/600)"
+      }
+    },
+    "frozen_extension_manifest_sha256_lf": {
+      "TRACK_A_REAL_DISP_2990_CAP.json": "b8a2daeda9e6b5ea570e686cf0c16acc2a56e7609e2417dddcfa4c33fda80673",
+      "TRACK_A_REAL_DISP_2990_SIMS.json": "f90bbd38bd4986d51329b75a8336eb25f034251949d48cb968eec6777ca04f81",
+      "TRACK_A_REAL_DISP_META_2990.json": "085ad9b42fd03cdb03c5df104a46845d2dfce8741d79f6e77583f06f8bbe6aa1",
+      "TRACK_A_REAL_DISP_SMOKE8_VIDEO_IDS.txt": "e83995a23706b9f126fbf291e9f16cdcb6cea64c2fc23156e80078930b1b7781",
+      "EREAL_REAL_DISP_600_MANIFEST.jsonl": "999c1b939583256e57259e133c321d4466bb01154677d1bad1eeaa1c65102cea",
+      "EREAL_REAL_DISP_SMOKE30_MANIFEST.jsonl": "7c0bbfadd7d0109dab62980a767d661de899cf681debd7326f23d0eef43e1203"
+    }
+  },
+  "overnight_execution_budget": {
+    "hardware": "1x NVIDIA RTX A6000 (48 GB)",
+    "priority_order": [
+      "Priority 1: Task E1 Two 27B Models (9,600 formal + 560 gate rows, ~2.34 GPU-h)",
+      "Priority 2: Task E2 Track A A7_REAL_DISP (2,990 formal + 16 gate rows, ~2.33 GPU-h)",
+      "Priority 3: Task E2 Track B 5-Model REAL_DISP (12,000 formal + 600 gate rows, ~2.42 GPU-h)",
+      "Priority 4: Unified Statistical Analysis & Packaging"
+    ],
+    "total_formal_rows": 24590,
+    "total_gate_rows": 1176,
+    "total_gpu_hours_estimate": 7.09
+  }
+}
