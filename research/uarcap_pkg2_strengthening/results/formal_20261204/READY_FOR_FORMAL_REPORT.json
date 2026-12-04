@@ -1,0 +1,44 @@
+{
+  "schema": "uarcap_pkg2.ready_for_formal_report.v1",
+  "generated_utc": "2026-12-03T18:30:00+00:00",
+  "verdict": "READY_FOR_FORMAL",
+  "pinned_commit_sha": "5abffdc85b48ced8c19c66408a5b3f8b20ccfc5a",
+  "deploy_head_sha": "5abffdc85b48ced8c19c66408a5b3f8b20ccfc5a",
+  "gates": {
+    "preflight": {"status": "PASS", "receipt": "/home/bn/uarcap_pkg2_runtime/gates/PREFLIGHT_RECEIPT.json", "sha256": "4955aaf616781c60e5819c473deca74cd44241111fde437022e3352a3e43bfbf"},
+    "smoke": {"status": "PASS", "gate_status": "PASS", "backend_stamp": "REAL_GPU_SMOKE_GATE", "is_synthetic_mock": false, "receipt": "/home/bn/uarcap_pkg2_runtime/gates/SMOKE_GATE_RECEIPT.json", "sha256": "4dd1973b63f6a21ea36b3e44078b00e1ad60238a1015a048cd985921566b7bd6"},
+    "pkg2_sha256sums": {"files_checked": 50, "mismatched": 0, "missing": 0}
+  },
+  "smoke_tasks": {
+    "g1_T7V1": {"status": "COMPLETED", "n_captions": 8, "elapsed_sec": 31.82},
+    "g1_T1V7": {"status": "COMPLETED", "n_captions": 8, "elapsed_sec": 22.66},
+    "ereal_qwen35_9b": {"status": "COMPLETED", "n_rows": 180, "parse_fail": 0, "errors": 0, "elapsed_sec": 96.06, "peak_vram_mib": 42626},
+    "ereal_mistral": {"status": "COMPLETED", "n_rows": 180, "parse_fail": 0, "errors": 0, "elapsed_sec": 216.18, "peak_vram_mib": 41530},
+    "ereal_videollama": {"status": "COMPLETED", "n_rows": 180, "parse_fail": 0, "errors": 0, "elapsed_sec": 133.63, "peak_vram_mib": 16286},
+    "ereal_qwen35_27b": {"status": "COMPLETED", "n_rows": 180, "parse_fail": 0, "errors": 0, "elapsed_sec": 312.06, "peak_vram_mib": 43096},
+    "ereal_qwen38": {"status": "COMPLETED", "n_rows": 180, "parse_fail": 0, "errors": 0, "elapsed_sec": 293.12, "peak_vram_mib": 43096}
+  },
+  "smoke_retries_total": 0,
+  "smoke_wall_sec": 1105.8,
+  "gpu_released": true,
+  "readiness": {
+    "isolated_deps_importable_in_systemd": true,
+    "formal_runner_unit_installed_with_deps": true,
+    "formal_watchdog_unit_installed": true,
+    "formal_watchdog_timer_enabled": false,
+    "smoke_watchdog_timer_active": true,
+    "linger_enabled": true,
+    "tests": {"passed": 17, "skipped": 1, "skip_reason": "Windows-specific hard-block test"},
+    "github_ssh_443_ok": true,
+    "resume_supported": true,
+    "all_receipts_bound_to_pinned_sha": true
+  },
+  "deviations": [
+    "pycocoevalcap provisioned in isolated runtime deps dir (frozen EVCap source tree); no repo or conda env modification",
+    "ipdb no-op shim required for import only",
+    "formal watchdog timer disabled until author authorization"
+  ],
+  "author_formal_approval_written": false,
+  "formal_runner_started": false,
+  "awaiting_author_approval": true
+}

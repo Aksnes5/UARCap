@@ -1,0 +1,144 @@
+{
+  "utc": "2026-12-04T01:28:38.970238+00:00",
+  "mode": "formal",
+  "deploy_sha": "5abffdc85b48ced8c19c66408a5b3f8b20ccfc5a",
+  "git_head": "5abffdc85b48ced8c19c66408a5b3f8b20ccfc5a",
+  "phase": "FORMAL_DELIVERED",
+  "queue_status": "COMPLETED",
+  "current_task": null,
+  "action": "TERMINAL_DELIVERY_COMPLETE_VERIFIED",
+  "reason": null,
+  "tasks": {
+    "g1_T7V1": {
+      "status": "COMPLETED",
+      "retries": 0,
+      "last_error": null,
+      "pred_rows": 0,
+      "pred_bytes": 0,
+      "caption_bytes": 4443083,
+      "has_receipt": true
+    },
+    "g1_T1V7": {
+      "status": "COMPLETED",
+      "retries": 0,
+      "last_error": null,
+      "pred_rows": 0,
+      "pred_bytes": 0,
+      "caption_bytes": 4430813,
+      "has_receipt": true
+    },
+    "ereal_qwen35_9b": {
+      "status": "COMPLETED",
+      "retries": 0,
+      "last_error": null,
+      "pred_rows": 3600,
+      "pred_bytes": 13171563,
+      "caption_bytes": 0,
+      "has_receipt": true
+    },
+    "ereal_mistral": {
+      "status": "COMPLETED",
+      "retries": 0,
+      "last_error": null,
+      "pred_rows": 3600,
+      "pred_bytes": 13273946,
+      "caption_bytes": 0,
+      "has_receipt": true
+    },
+    "ereal_videollama": {
+      "status": "COMPLETED",
+      "retries": 0,
+      "last_error": null,
+      "pred_rows": 3600,
+      "pred_bytes": 19406922,
+      "caption_bytes": 0,
+      "has_receipt": true
+    },
+    "ereal_qwen35_27b": {
+      "status": "COMPLETED",
+      "retries": 0,
+      "last_error": null,
+      "pred_rows": 3600,
+      "pred_bytes": 13194090,
+      "caption_bytes": 0,
+      "has_receipt": true
+    },
+    "ereal_qwen38": {
+      "status": "COMPLETED",
+      "retries": 0,
+      "last_error": null,
+      "pred_rows": 3600,
+      "pred_bytes": 13214598,
+      "caption_bytes": 0,
+      "has_receipt": true
+    }
+  },
+  "completed_n": 7,
+  "total_n": 7,
+  "remaining_n": 0,
+  "pred_rows_total": 18000,
+  "gpu": {
+    "available": true,
+    "util_pct": 0.0,
+    "mem_used_mib": 2.0,
+    "mem_total_mib": 49140.0,
+    "raw": "0, 2, 49140",
+    "compute_apps": []
+  },
+  "disk": {
+    "probe": "/home/bn/uarcap_pkg2_runtime",
+    "free_gb": 1595.19,
+    "ok": true
+  },
+  "locks": {
+    "pkg2_queue_lock_held": false,
+    "shared_gpu_lock_held": false
+  },
+  "runner": {
+    "pid": 3338277,
+    "alive": false,
+    "unit": "uarcap-pkg2-runner.service",
+    "unit_active": false,
+    "heartbeat_utc": "2026-12-04T01:27:35.431774+00:00"
+  },
+  "gates": {
+    "preflight_status": "PASS",
+    "preflight_sha": "5abffdc85b48ced8c19c66408a5b3f8b20ccfc5a",
+    "smoke_gate_status": "PASS",
+    "smoke_gate_sha": "5abffdc85b48ced8c19c66408a5b3f8b20ccfc5a",
+    "smoke_backend_stamp": "REAL_GPU_SMOKE_GATE",
+    "author_approval_sha": "5abffdc85b48ced8c19c66408a5b3f8b20ccfc5a",
+    "final_delivery_status": "COMPLETE_VERIFIED",
+    "github_push": null
+  },
+  "log_findings": [],
+  "stall_patrol_count": 0,
+  "stall_restarts_by_task": {},
+  "total_restarts": 0,
+  "progress_key": {
+    "mode": "formal",
+    "completed_n": 7,
+    "cur_tid": null,
+    "log_bytes": 7289904,
+    "pred_rows": 18000,
+    "pred_bytes": 81135015,
+    "heartbeat": "2026-12-04T01:27:35.431774+00:00"
+  },
+  "log_scan_offsets": {
+    "/home/bn/uarcap_pkg2_runtime/logs/formal_ereal_mistral.log": 20629,
+    "/home/bn/uarcap_pkg2_runtime/logs/formal_ereal_qwen35_27b.log": 27301,
+    "/home/bn/uarcap_pkg2_runtime/logs/formal_ereal_qwen35_9b.log": 24994,
+    "/home/bn/uarcap_pkg2_runtime/logs/formal_ereal_qwen38.log": 33395,
+    "/home/bn/uarcap_pkg2_runtime/logs/formal_ereal_videollama.log": 6449,
+    "/home/bn/uarcap_pkg2_runtime/logs/formal_g1_T1V7.log": 3514685,
+    "/home/bn/uarcap_pkg2_runtime/logs/formal_g1_T7V1.log": 3529273,
+    "/home/bn/uarcap_pkg2_runtime/logs/smoke.console.log": 342,
+    "/home/bn/uarcap_pkg2_runtime/logs/smoke_ereal_mistral.log": 17697,
+    "/home/bn/uarcap_pkg2_runtime/logs/smoke_ereal_qwen35_27b.log": 24155,
+    "/home/bn/uarcap_pkg2_runtime/logs/smoke_ereal_qwen35_9b.log": 21847,
+    "/home/bn/uarcap_pkg2_runtime/logs/smoke_ereal_qwen38.log": 30341,
+    "/home/bn/uarcap_pkg2_runtime/logs/smoke_ereal_videollama.log": 6218,
+    "/home/bn/uarcap_pkg2_runtime/logs/smoke_g1_T1V7.log": 16295,
+    "/home/bn/uarcap_pkg2_runtime/logs/smoke_g1_T7V1.log": 16283
+  }
+}

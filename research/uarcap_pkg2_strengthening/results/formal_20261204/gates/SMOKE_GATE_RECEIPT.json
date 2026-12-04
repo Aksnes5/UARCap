@@ -1,0 +1,49 @@
+{
+  "schema": "uarcap_pkg2.smoke_gate_receipt.v2",
+  "generated_utc": "2026-12-03T18:26:38.525541+00:00",
+  "git_commit_sha": "5abffdc85b48ced8c19c66408a5b3f8b20ccfc5a",
+  "is_synthetic_mock": false,
+  "data_authenticity_banner": "REAL_GPU_SMOKE_GATE",
+  "gate_policy": "Evaluates ONLY technical execution readiness (zero runtime errors, expected row counts, valid non-empty captions, >=98% valid MCQ option parsing, VRAM headroom). NEVER selects on effect sign, magnitude, or statistical significance.",
+  "gate_status": "PASS",
+  "checks": {
+    "g1_T7V1": {
+      "ok": true,
+      "n_captions": 8
+    },
+    "g1_T1V7": {
+      "ok": true,
+      "n_captions": 8
+    },
+    "ereal_qwen35_9b": {
+      "ok": true,
+      "n_rows": 180,
+      "expected_rows": 180,
+      "valid_parse_rate": 1.0
+    },
+    "ereal_mistral": {
+      "ok": true,
+      "n_rows": 180,
+      "expected_rows": 180,
+      "valid_parse_rate": 1.0
+    },
+    "ereal_videollama": {
+      "ok": true,
+      "n_rows": 180,
+      "expected_rows": 180,
+      "valid_parse_rate": 1.0
+    },
+    "ereal_qwen35_27b": {
+      "ok": true,
+      "n_rows": 180,
+      "expected_rows": 180,
+      "valid_parse_rate": 1.0
+    },
+    "ereal_qwen38": {
+      "ok": true,
+      "n_rows": 180,
+      "expected_rows": 180,
+      "valid_parse_rate": 1.0
+    }
+  }
+}
