@@ -1,0 +1,170 @@
+{
+  "schema": "UARCAP_V3_0_1_FINAL_AUDIT_REPORT",
+  "status": "PASS",
+  "pages": {
+    "main_pdf": 12,
+    "supp_pdf": 5
+  },
+  "abstract_word_count": 231,
+  "bibtex": {
+    "total": 63,
+    "cited": 63,
+    "missing": [],
+    "uncited": []
+  },
+  "latex_warnings": {
+    "UARCap_Manuscript_v3.0.1": [],
+    "Supplementary_Materials_v3.0.1": []
+  },
+  "docx": {
+    "omml_inline": 747,
+    "omml_display": 7,
+    "media_count": 4
+  },
+  "anchors": {
+    "checked": 39,
+    "passed": 39,
+    "missing": []
+  },
+  "banned_hits": {},
+  "server_vs_independent_mc_summary": {
+    "max_wald_diff_pp": 0.0,
+    "max_boot_mc_diff_pp": 0.257,
+    "details": [
+      {
+        "model": "videollama",
+        "contrast": "S1_NEG_minus_S1_NEU",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.093
+      },
+      {
+        "model": "videollama",
+        "contrast": "H1_Delta_pack",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.15
+      },
+      {
+        "model": "videollama",
+        "contrast": "H2_Delta_dilute_matched",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.257
+      },
+      {
+        "model": "videollama",
+        "contrast": "H3_Delta_pos_TOP1_minus_TOP7",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.116
+      },
+      {
+        "model": "mistral",
+        "contrast": "S1_NEG_minus_S1_NEU",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.087
+      },
+      {
+        "model": "mistral",
+        "contrast": "H1_Delta_pack",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.061
+      },
+      {
+        "model": "mistral",
+        "contrast": "H2_Delta_dilute_matched",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.071
+      },
+      {
+        "model": "mistral",
+        "contrast": "H3_Delta_pos_TOP1_minus_TOP7",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.095
+      },
+      {
+        "model": "qwen35_9b",
+        "contrast": "S1_NEG_minus_S1_NEU",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.048
+      },
+      {
+        "model": "qwen35_9b",
+        "contrast": "H1_Delta_pack",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.064
+      },
+      {
+        "model": "qwen35_9b",
+        "contrast": "H2_Delta_dilute_matched",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.022
+      },
+      {
+        "model": "qwen35_9b",
+        "contrast": "H3_Delta_pos_TOP1_minus_TOP7",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.007
+      },
+      {
+        "model": "qwen35_27b",
+        "contrast": "S1_NEG_minus_S1_NEU",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.023
+      },
+      {
+        "model": "qwen35_27b",
+        "contrast": "H1_Delta_pack",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.078
+      },
+      {
+        "model": "qwen35_27b",
+        "contrast": "H2_Delta_dilute_matched",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.059
+      },
+      {
+        "model": "qwen35_27b",
+        "contrast": "H3_Delta_pos_TOP1_minus_TOP7",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.006
+      },
+      {
+        "model": "qwen38",
+        "contrast": "S1_NEG_minus_S1_NEU",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.082
+      },
+      {
+        "model": "qwen38",
+        "contrast": "H1_Delta_pack",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.006
+      },
+      {
+        "model": "qwen38",
+        "contrast": "H2_Delta_dilute_matched",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.052
+      },
+      {
+        "model": "qwen38",
+        "contrast": "H3_Delta_pos_TOP1_minus_TOP7",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.006
+      },
+      {
+        "model": "qwen35_27b_vs_9b",
+        "contrast": "H4",
+        "max_wald_diff_pp": 0.0,
+        "max_boot_mc_diff_pp": 0.036,
+        "server_boot": [
+          -0.168,
+          2.389
+        ],
+        "indep_boot": [
+          -0.168,
+          2.425
+        ]
+      }
+    ]
+  }
+}
