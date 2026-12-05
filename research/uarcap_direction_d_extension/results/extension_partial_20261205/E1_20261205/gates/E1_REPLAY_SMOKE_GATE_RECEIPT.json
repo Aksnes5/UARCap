@@ -1,0 +1,123 @@
+{
+  "schema": "uarcap_direction_d.validation_receipt.v1",
+  "generated_utc": "2026-12-05T00:51:04.588299+00:00",
+  "data_authenticity_banner": "REAL_GPU_FORMAL_VALIDATION",
+  "overall_passed": true,
+  "checks": {
+    "e1_replay_qwen35_27b": {
+      "passed": true,
+      "reused_existing": false,
+      "preserved_stale_dir": "/home/bn/uarcap_direction_d_ext_runtime/e1_two_27b/gates/e1_replay_smoke/qwen35_27b/attempts/preserved_stale_20261205T004434_427905Z",
+      "validation": {
+        "passed": true,
+        "model_key": "qwen35_27b",
+        "expected_model_id": "Qwen/Qwen3.5-27B-FP8",
+        "expected_backend_mode": "VLLM_GPU_REAL",
+        "n_rows": 40,
+        "n_expected_pairs": 40,
+        "n_missing": 0,
+        "n_unexpected": 0,
+        "n_duplicates": 0,
+        "n_parse_fail": 0,
+        "n_invalid_letter": 0,
+        "n_bad_is_correct": 0,
+        "parse_rate": 1.0,
+        "n_ok_false": 0,
+        "n_gt_mismatch": 0,
+        "n_bad_model_id": 0,
+        "n_mock_rows": 0,
+        "n_bad_backend": 0,
+        "n_bad_git_sha": 0,
+        "errors": []
+      },
+      "equivalence": {
+        "passed": true,
+        "model_key": "qwen35_27b",
+        "expected_model_id": "Qwen/Qwen3.5-27B-FP8",
+        "expected_backend_mode": "VLLM_GPU_REAL",
+        "expected_conditions": [
+          "R6_NEU_TOP1",
+          "R6_NEG_TOP1"
+        ],
+        "n_expected": 40,
+        "n_replay_rows": 40,
+        "n_unique_replay_keys": 40,
+        "n_parsed": 40,
+        "parse_rate": 1.0,
+        "min_parse_rate": 0.98,
+        "n_compared": 40,
+        "n_exact_answer_match": 40,
+        "exact_answer_match_rate": 1.0,
+        "min_exact_answer_match": 0.95,
+        "historical_sha256_verified": true,
+        "missing_expected_keys_sample": [],
+        "unexpected_keys_sample": [],
+        "duplicate_keys_sample": [],
+        "mismatches_sample": [],
+        "errors": []
+      }
+    },
+    "e1_replay_qwen38": {
+      "passed": true,
+      "reused_existing": false,
+      "preserved_stale_dir": null,
+      "validation": {
+        "passed": true,
+        "model_key": "qwen38",
+        "expected_model_id": "Qwen/Qwen3.8-27B-FP8",
+        "expected_backend_mode": "VLLM_GPU_REAL",
+        "n_rows": 40,
+        "n_expected_pairs": 40,
+        "n_missing": 0,
+        "n_unexpected": 0,
+        "n_duplicates": 0,
+        "n_parse_fail": 0,
+        "n_invalid_letter": 0,
+        "n_bad_is_correct": 0,
+        "parse_rate": 1.0,
+        "n_ok_false": 0,
+        "n_gt_mismatch": 0,
+        "n_bad_model_id": 0,
+        "n_mock_rows": 0,
+        "n_bad_backend": 0,
+        "n_bad_git_sha": 0,
+        "errors": []
+      },
+      "equivalence": {
+        "passed": true,
+        "model_key": "qwen38",
+        "expected_model_id": "Qwen/Qwen3.8-27B-FP8",
+        "expected_backend_mode": "VLLM_GPU_REAL",
+        "expected_conditions": [
+          "R6_NEU_TOP1",
+          "R6_NEG_TOP1"
+        ],
+        "n_expected": 40,
+        "n_replay_rows": 40,
+        "n_unique_replay_keys": 40,
+        "n_parsed": 40,
+        "parse_rate": 1.0,
+        "min_parse_rate": 0.98,
+        "n_compared": 40,
+        "n_exact_answer_match": 39,
+        "exact_answer_match_rate": 0.975,
+        "min_exact_answer_match": 0.95,
+        "historical_sha256_verified": true,
+        "missing_expected_keys_sample": [],
+        "unexpected_keys_sample": [],
+        "duplicate_keys_sample": [],
+        "mismatches_sample": [
+          {
+            "item_id": "vh3c_1Tzq_XIAMvs_ce518645",
+            "condition": "R6_NEU_TOP1",
+            "replay_answer": "A",
+            "historical_answer": "C"
+          }
+        ],
+        "errors": []
+      }
+    }
+  },
+  "source_git_sha": "0a94225f7690d5ccd28d8ab8347c283f2585f999",
+  "manifest_bundle_sha256": "46f32cb4fce026fed969b58680183e427389f3014c103cc4919d94193095ac31"
+}
