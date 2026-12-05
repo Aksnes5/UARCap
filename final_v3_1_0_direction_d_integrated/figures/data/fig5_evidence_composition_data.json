@@ -1,0 +1,46 @@
+{
+  "regimes": [
+    [
+      "SINGLE",
+      "No background"
+    ],
+    [
+      "REAL",
+      "Historical six from the target query"
+    ],
+    [
+      "SWAP-COH",
+      "One donor query, six slots kept together"
+    ],
+    [
+      "SWAP-DISP",
+      "Six donor queries, one per corresponding slot"
+    ],
+    [
+      "REAL-DISP",
+      "Six reselected from the target query's Top-20"
+    ]
+  ],
+  "steps": [
+    [
+      "Frozen Top-20",
+      "Exclude source collisions and the captioning anchor"
+    ],
+    [
+      "Enumerate six-caption subsets",
+      "Filter by similarity and proxy tokens in tier order"
+    ],
+    [
+      "Rank eligible subsets",
+      "Jaccard + TF-IDF + caption-anchor overlap + penalties"
+    ],
+    [
+      "Verify actual token count",
+      "Visit up to 64; keep first match or least-excess fallback"
+    ],
+    [
+      "Freeze the selected packet",
+      "Sort by descending X-CLIP score, then original order"
+    ]
+  ]
+}

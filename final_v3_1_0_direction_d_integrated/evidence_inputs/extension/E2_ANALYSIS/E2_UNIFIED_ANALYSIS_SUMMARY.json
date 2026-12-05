@@ -1,0 +1,577 @@
+{
+  "generated_at_utc": "2026-12-05T02:32:39.958795+00:00",
+  "analysis_code_git_sha": "0a94225f7690d5ccd28d8ab8347c283f2585f999",
+  "provenance_git_shas": {
+    "analysis_code_git_sha": "0a94225f7690d5ccd28d8ab8347c283f2585f999",
+    "original_direction_d": "42e2b63103fc62fc94ae2effe2f5556eb184768e",
+    "e1_two_27b_execution": "0a94225f7690d5ccd28d8ab8347c283f2585f999",
+    "e2_real_disp_execution": "8c6f07ca43800b9e529663da1953d3c7b86e12c1",
+    "extension_e1_e2": "MIXED(e1=0a94225f7690d5ccd28d8ab8347c283f2585f999,e2=8c6f07ca43800b9e529663da1953d3c7b86e12c1)"
+  },
+  "archived_prior_analysis_dir": "/home/bn/uarcap_direction_d_ext_runtime/e2_real_disp/analysis/archive_prior/prior_20261205T023239_891663Z",
+  "manifest_checks": {
+    "extension_manifests": {
+      "passed": true,
+      "n_checked": 6,
+      "checked": {
+        "TRACK_A_REAL_DISP_2990_CAP.json": "b8a2daeda9e6b5ea570e686cf0c16acc2a56e7609e2417dddcfa4c33fda80673",
+        "TRACK_A_REAL_DISP_2990_SIMS.json": "f90bbd38bd4986d51329b75a8336eb25f034251949d48cb968eec6777ca04f81",
+        "TRACK_A_REAL_DISP_META_2990.json": "085ad9b42fd03cdb03c5df104a46845d2dfce8741d79f6e77583f06f8bbe6aa1",
+        "TRACK_A_REAL_DISP_SMOKE8_VIDEO_IDS.txt": "e83995a23706b9f126fbf291e9f16cdcb6cea64c2fc23156e80078930b1b7781",
+        "EREAL_REAL_DISP_600_MANIFEST.jsonl": "999c1b939583256e57259e133c321d4466bb01154677d1bad1eeaa1c65102cea",
+        "EREAL_REAL_DISP_SMOKE30_MANIFEST.jsonl": "7c0bbfadd7d0109dab62980a767d661de899cf681debd7326f23d0eef43e1203"
+      },
+      "mismatches": []
+    },
+    "direction_d_manifests": {
+      "passed": true,
+      "n_checked": 14,
+      "checked": {
+        "DIRECTION_D_FROZEN_PROTOCOL.json": "2a9370007287cb2c9007625bf10698112008c3d9ac348a6394888dec09188582",
+        "manifests/EREAL_DIRECTION_D_600_MANIFEST.jsonl": "f9bb0a7b0a97e512fbdbe7f6c328a4477a939aff25f93b060222ac943c3ea720",
+        "manifests/EREAL_DIRECTION_D_SMOKE30_MANIFEST.jsonl": "5d3d8ea4f9390b17b698d75d6e523fde6c41506da30a874a81bc5f6d12fa39ea",
+        "manifests/EREAL_DIRECTION_D_REPLAY20_MANIFEST.jsonl": "d8398cf67df0318e999a1931ce674168ae322f7e1909a77d8c565bc1e0b6af9b",
+        "manifests/TRACK_A_SWAP_COH_2990_CAP.json": "7b6b3725f89de48728cf164a985a1cf2a6a999a8a62c483f214e35a7cf0cf1c3",
+        "manifests/TRACK_A_SWAP_COH_2990_SIMS.json": "5601bf5985338cd013d3dff250277e640c08dae62ad17d6271b3a4e94f521712",
+        "manifests/TRACK_A_SWAP_DISP_2990_CAP.json": "1c37f8534d127bfd50439e3116f57718a72cc7afe4264b4c99c8774ef64f3454",
+        "manifests/TRACK_A_SWAP_DISP_2990_SIMS.json": "1765a272c34d31d7994a531ebd24ac3dc01838c67879e445205dda4fa7cf27ca",
+        "manifests/TRACK_A_EXCHANGE_META_2990.json": "52fe4dac6f43096211f7d58a1ad1ddd680be7512aab746fa19ee1e674d669732",
+        "manifests/TRACK_A_REPLAY16_VIDEO_IDS.txt": "c4370186be2b70ff5c36762e526e2ef815d2353bf335e81a0b052b243812d8a0",
+        "manifests/TRACK_A_SMOKE8_VIDEO_IDS.txt": "e83995a23706b9f126fbf291e9f16cdcb6cea64c2fc23156e80078930b1b7781",
+        "manifests/dev300_queries.txt": "6caa6eec5344f267bbe74f727a3b7f53227dd62912f5f787eb8865b4dc8de221",
+        "manifests/audits/DATA_MATCHING_AUDIT.json": "4faec67af6e9050bc9bcf862bebb7ace0271b4c21f3504b415f84e7e2b7a51c6",
+        "manifests/audits/DONOR_DEPENDENCY_AND_POWER_AUDIT.json": "4a899f0d603e0f4a7f5bb1d522f13fd340f4208386e3ed2d667069fbb976a580"
+      },
+      "mismatches": []
+    }
+  },
+  "missing_or_invalid_expected_historical_shas": [],
+  "global_gate_errors": [],
+  "track_a": {
+    "status": "ANALYZED",
+    "path": "/home/bn/uarcap_direction_d_ext_runtime/e2_real_disp/analysis/E2_TRACK_A_REAL_DISP_ANALYSIS.json",
+    "validation": {
+      "A1_T1V1": {
+        "passed": true,
+        "errors": [],
+        "validator": {
+          "passed": true,
+          "n_rows": 2990,
+          "n_unique_keys": 2990,
+          "n_missing": 0,
+          "n_unexpected": 0,
+          "n_duplicates": 0,
+          "n_empty": 0,
+          "n_mock_rows": 0,
+          "errors": []
+        }
+      },
+      "A2_T7V1_REAL": {
+        "passed": true,
+        "errors": [],
+        "validator": {
+          "passed": true,
+          "n_rows": 2990,
+          "n_unique_keys": 2990,
+          "n_missing": 0,
+          "n_unexpected": 0,
+          "n_duplicates": 0,
+          "n_empty": 0,
+          "n_mock_rows": 0,
+          "errors": []
+        }
+      },
+      "A3_SWAP_COH": {
+        "passed": true,
+        "errors": [],
+        "validator": {
+          "passed": true,
+          "n_rows": 2990,
+          "n_unique_keys": 2990,
+          "n_missing": 0,
+          "n_unexpected": 0,
+          "n_duplicates": 0,
+          "n_empty": 0,
+          "n_mock_rows": 0,
+          "errors": [],
+          "receipt_binding_checked": true,
+          "expected_arm": "track_a_swap_coh",
+          "expected_git_sha": "42e2b63103fc62fc94ae2effe2f5556eb184768e"
+        }
+      },
+      "A4_SWAP_DISP": {
+        "passed": true,
+        "errors": [],
+        "validator": {
+          "passed": true,
+          "n_rows": 2990,
+          "n_unique_keys": 2990,
+          "n_missing": 0,
+          "n_unexpected": 0,
+          "n_duplicates": 0,
+          "n_empty": 0,
+          "n_mock_rows": 0,
+          "errors": [],
+          "receipt_binding_checked": true,
+          "expected_arm": "track_a_swap_disp",
+          "expected_git_sha": "42e2b63103fc62fc94ae2effe2f5556eb184768e"
+        }
+      },
+      "A7_REAL_DISP": {
+        "passed": true,
+        "errors": [],
+        "validator": {
+          "passed": true,
+          "n_rows": 2990,
+          "n_unique_keys": 2990,
+          "n_missing": 0,
+          "n_unexpected": 0,
+          "n_duplicates": 0,
+          "n_empty": 0,
+          "n_mock_rows": 0,
+          "errors": [],
+          "receipt_binding_checked": true,
+          "expected_arm": "A7_REAL_DISP",
+          "expected_git_sha": "8c6f07ca43800b9e529663da1953d3c7b86e12c1"
+        }
+      }
+    }
+  },
+  "track_b": {
+    "status": "ANALYZED",
+    "complete_5model_claim_permitted": true,
+    "models_analyzed": [
+      "videollama",
+      "mistral",
+      "qwen35_9b",
+      "qwen35_27b",
+      "qwen38"
+    ],
+    "models_pending": {},
+    "validation": {
+      "videollama": {
+        "historical_ereal": {
+          "passed": true,
+          "errors": [],
+          "validator": {
+            "passed": true,
+            "model_key": "videollama",
+            "expected_model_id": "videollama_evcap_frozen_v08",
+            "expected_backend_mode": "EVCAP_VIDEOLLAMA_GPU_REAL",
+            "n_rows": 3600,
+            "n_expected_pairs": 3600,
+            "n_missing": 0,
+            "n_unexpected": 0,
+            "n_duplicates": 0,
+            "n_parse_fail": 0,
+            "n_invalid_letter": 0,
+            "n_bad_is_correct": 0,
+            "parse_rate": 1.0,
+            "n_ok_false": 0,
+            "n_gt_mismatch": 0,
+            "n_bad_model_id": 0,
+            "n_mock_rows": 0,
+            "n_bad_backend": 0,
+            "n_bad_git_sha": 0,
+            "errors": []
+          }
+        },
+        "swap_coh_disp": {
+          "passed": true,
+          "errors": [],
+          "validator": {
+            "passed": true,
+            "model_key": "videollama",
+            "expected_model_id": "videollama_evcap_frozen_v08",
+            "expected_backend_mode": "EVCAP_VIDEOLLAMA_GPU_REAL",
+            "n_rows": 4800,
+            "n_expected_pairs": 4800,
+            "n_missing": 0,
+            "n_unexpected": 0,
+            "n_duplicates": 0,
+            "n_parse_fail": 0,
+            "n_invalid_letter": 0,
+            "n_bad_is_correct": 0,
+            "parse_rate": 1.0,
+            "n_ok_false": 0,
+            "n_gt_mismatch": 0,
+            "n_bad_model_id": 0,
+            "n_mock_rows": 0,
+            "n_bad_backend": 0,
+            "n_bad_git_sha": 0,
+            "errors": []
+          }
+        },
+        "real_disp": {
+          "passed": true,
+          "errors": [],
+          "validator": {
+            "passed": true,
+            "model_key": "videollama",
+            "expected_model_id": "videollama_evcap_frozen_v08",
+            "expected_backend_mode": "EVCAP_VIDEOLLAMA_GPU_REAL",
+            "n_rows": 2400,
+            "n_expected_pairs": 2400,
+            "n_missing": 0,
+            "n_unexpected": 0,
+            "n_duplicates": 0,
+            "n_parse_fail": 0,
+            "n_invalid_letter": 0,
+            "n_bad_is_correct": 0,
+            "parse_rate": 1.0,
+            "n_ok_false": 0,
+            "n_gt_mismatch": 0,
+            "n_bad_model_id": 0,
+            "n_mock_rows": 0,
+            "n_bad_backend": 0,
+            "n_bad_git_sha": 0,
+            "errors": []
+          }
+        },
+        "merge": {
+          "passed": true,
+          "n_unique_keys": 10800
+        }
+      },
+      "mistral": {
+        "historical_ereal": {
+          "passed": true,
+          "errors": [],
+          "validator": {
+            "passed": true,
+            "model_key": "mistral",
+            "expected_model_id": "RedHatAI/Mistral-Small-3.2-24B-Instruct-2506-FP8",
+            "expected_backend_mode": "MISTRAL_VLLM_GPU_REAL",
+            "n_rows": 3600,
+            "n_expected_pairs": 3600,
+            "n_missing": 0,
+            "n_unexpected": 0,
+            "n_duplicates": 0,
+            "n_parse_fail": 0,
+            "n_invalid_letter": 0,
+            "n_bad_is_correct": 0,
+            "parse_rate": 1.0,
+            "n_ok_false": 0,
+            "n_gt_mismatch": 0,
+            "n_bad_model_id": 0,
+            "n_mock_rows": 0,
+            "n_bad_backend": 0,
+            "n_bad_git_sha": 0,
+            "errors": []
+          }
+        },
+        "swap_coh_disp": {
+          "passed": true,
+          "errors": [],
+          "validator": {
+            "passed": true,
+            "model_key": "mistral",
+            "expected_model_id": "RedHatAI/Mistral-Small-3.2-24B-Instruct-2506-FP8",
+            "expected_backend_mode": "MISTRAL_VLLM_GPU_REAL",
+            "n_rows": 4800,
+            "n_expected_pairs": 4800,
+            "n_missing": 0,
+            "n_unexpected": 0,
+            "n_duplicates": 0,
+            "n_parse_fail": 0,
+            "n_invalid_letter": 0,
+            "n_bad_is_correct": 0,
+            "parse_rate": 1.0,
+            "n_ok_false": 0,
+            "n_gt_mismatch": 0,
+            "n_bad_model_id": 0,
+            "n_mock_rows": 0,
+            "n_bad_backend": 0,
+            "n_bad_git_sha": 0,
+            "errors": []
+          }
+        },
+        "real_disp": {
+          "passed": true,
+          "errors": [],
+          "validator": {
+            "passed": true,
+            "model_key": "mistral",
+            "expected_model_id": "RedHatAI/Mistral-Small-3.2-24B-Instruct-2506-FP8",
+            "expected_backend_mode": "MISTRAL_VLLM_GPU_REAL",
+            "n_rows": 2400,
+            "n_expected_pairs": 2400,
+            "n_missing": 0,
+            "n_unexpected": 0,
+            "n_duplicates": 0,
+            "n_parse_fail": 0,
+            "n_invalid_letter": 0,
+            "n_bad_is_correct": 0,
+            "parse_rate": 1.0,
+            "n_ok_false": 0,
+            "n_gt_mismatch": 0,
+            "n_bad_model_id": 0,
+            "n_mock_rows": 0,
+            "n_bad_backend": 0,
+            "n_bad_git_sha": 0,
+            "errors": []
+          }
+        },
+        "merge": {
+          "passed": true,
+          "n_unique_keys": 10800
+        }
+      },
+      "qwen35_9b": {
+        "historical_ereal": {
+          "passed": true,
+          "errors": [],
+          "validator": {
+            "passed": true,
+            "model_key": "qwen35_9b",
+            "expected_model_id": "Qwen/Qwen3.5-9B",
+            "expected_backend_mode": "VLLM_GPU_REAL",
+            "n_rows": 3600,
+            "n_expected_pairs": 3600,
+            "n_missing": 0,
+            "n_unexpected": 0,
+            "n_duplicates": 0,
+            "n_parse_fail": 0,
+            "n_invalid_letter": 0,
+            "n_bad_is_correct": 0,
+            "parse_rate": 1.0,
+            "n_ok_false": 0,
+            "n_gt_mismatch": 0,
+            "n_bad_model_id": 0,
+            "n_mock_rows": 0,
+            "n_bad_backend": 0,
+            "n_bad_git_sha": 0,
+            "errors": []
+          }
+        },
+        "swap_coh_disp": {
+          "passed": true,
+          "errors": [],
+          "validator": {
+            "passed": true,
+            "model_key": "qwen35_9b",
+            "expected_model_id": "Qwen/Qwen3.5-9B",
+            "expected_backend_mode": "VLLM_GPU_REAL",
+            "n_rows": 4800,
+            "n_expected_pairs": 4800,
+            "n_missing": 0,
+            "n_unexpected": 0,
+            "n_duplicates": 0,
+            "n_parse_fail": 0,
+            "n_invalid_letter": 0,
+            "n_bad_is_correct": 0,
+            "parse_rate": 1.0,
+            "n_ok_false": 0,
+            "n_gt_mismatch": 0,
+            "n_bad_model_id": 0,
+            "n_mock_rows": 0,
+            "n_bad_backend": 0,
+            "n_bad_git_sha": 0,
+            "errors": []
+          }
+        },
+        "real_disp": {
+          "passed": true,
+          "errors": [],
+          "validator": {
+            "passed": true,
+            "model_key": "qwen35_9b",
+            "expected_model_id": "Qwen/Qwen3.5-9B",
+            "expected_backend_mode": "VLLM_GPU_REAL",
+            "n_rows": 2400,
+            "n_expected_pairs": 2400,
+            "n_missing": 0,
+            "n_unexpected": 0,
+            "n_duplicates": 0,
+            "n_parse_fail": 0,
+            "n_invalid_letter": 0,
+            "n_bad_is_correct": 0,
+            "parse_rate": 1.0,
+            "n_ok_false": 0,
+            "n_gt_mismatch": 0,
+            "n_bad_model_id": 0,
+            "n_mock_rows": 0,
+            "n_bad_backend": 0,
+            "n_bad_git_sha": 0,
+            "errors": []
+          }
+        },
+        "merge": {
+          "passed": true,
+          "n_unique_keys": 10800
+        }
+      },
+      "qwen35_27b": {
+        "historical_ereal": {
+          "passed": true,
+          "errors": [],
+          "validator": {
+            "passed": true,
+            "model_key": "qwen35_27b",
+            "expected_model_id": "Qwen/Qwen3.5-27B-FP8",
+            "expected_backend_mode": "VLLM_GPU_REAL",
+            "n_rows": 3600,
+            "n_expected_pairs": 3600,
+            "n_missing": 0,
+            "n_unexpected": 0,
+            "n_duplicates": 0,
+            "n_parse_fail": 0,
+            "n_invalid_letter": 0,
+            "n_bad_is_correct": 0,
+            "parse_rate": 1.0,
+            "n_ok_false": 0,
+            "n_gt_mismatch": 0,
+            "n_bad_model_id": 0,
+            "n_mock_rows": 0,
+            "n_bad_backend": 0,
+            "n_bad_git_sha": 0,
+            "errors": []
+          }
+        },
+        "swap_coh_disp": {
+          "passed": true,
+          "errors": [],
+          "validator": {
+            "passed": true,
+            "model_key": "qwen35_27b",
+            "expected_model_id": "Qwen/Qwen3.5-27B-FP8",
+            "expected_backend_mode": "VLLM_GPU_REAL",
+            "n_rows": 4800,
+            "n_expected_pairs": 4800,
+            "n_missing": 0,
+            "n_unexpected": 0,
+            "n_duplicates": 0,
+            "n_parse_fail": 0,
+            "n_invalid_letter": 0,
+            "n_bad_is_correct": 0,
+            "parse_rate": 1.0,
+            "n_ok_false": 0,
+            "n_gt_mismatch": 0,
+            "n_bad_model_id": 0,
+            "n_mock_rows": 0,
+            "n_bad_backend": 0,
+            "n_bad_git_sha": 0,
+            "errors": []
+          }
+        },
+        "real_disp": {
+          "passed": true,
+          "errors": [],
+          "validator": {
+            "passed": true,
+            "model_key": "qwen35_27b",
+            "expected_model_id": "Qwen/Qwen3.5-27B-FP8",
+            "expected_backend_mode": "VLLM_GPU_REAL",
+            "n_rows": 2400,
+            "n_expected_pairs": 2400,
+            "n_missing": 0,
+            "n_unexpected": 0,
+            "n_duplicates": 0,
+            "n_parse_fail": 0,
+            "n_invalid_letter": 0,
+            "n_bad_is_correct": 0,
+            "parse_rate": 1.0,
+            "n_ok_false": 0,
+            "n_gt_mismatch": 0,
+            "n_bad_model_id": 0,
+            "n_mock_rows": 0,
+            "n_bad_backend": 0,
+            "n_bad_git_sha": 0,
+            "errors": []
+          }
+        },
+        "merge": {
+          "passed": true,
+          "n_unique_keys": 10800
+        }
+      },
+      "qwen38": {
+        "historical_ereal": {
+          "passed": true,
+          "errors": [],
+          "validator": {
+            "passed": true,
+            "model_key": "qwen38",
+            "expected_model_id": "Qwen/Qwen3.8-27B-FP8",
+            "expected_backend_mode": "VLLM_GPU_REAL",
+            "n_rows": 3600,
+            "n_expected_pairs": 3600,
+            "n_missing": 0,
+            "n_unexpected": 0,
+            "n_duplicates": 0,
+            "n_parse_fail": 0,
+            "n_invalid_letter": 0,
+            "n_bad_is_correct": 0,
+            "parse_rate": 1.0,
+            "n_ok_false": 0,
+            "n_gt_mismatch": 0,
+            "n_bad_model_id": 0,
+            "n_mock_rows": 0,
+            "n_bad_backend": 0,
+            "n_bad_git_sha": 0,
+            "errors": []
+          }
+        },
+        "swap_coh_disp": {
+          "passed": true,
+          "errors": [],
+          "validator": {
+            "passed": true,
+            "model_key": "qwen38",
+            "expected_model_id": "Qwen/Qwen3.8-27B-FP8",
+            "expected_backend_mode": "VLLM_GPU_REAL",
+            "n_rows": 4800,
+            "n_expected_pairs": 4800,
+            "n_missing": 0,
+            "n_unexpected": 0,
+            "n_duplicates": 0,
+            "n_parse_fail": 0,
+            "n_invalid_letter": 0,
+            "n_bad_is_correct": 0,
+            "parse_rate": 1.0,
+            "n_ok_false": 0,
+            "n_gt_mismatch": 0,
+            "n_bad_model_id": 0,
+            "n_mock_rows": 0,
+            "n_bad_backend": 0,
+            "n_bad_git_sha": 0,
+            "errors": []
+          }
+        },
+        "real_disp": {
+          "passed": true,
+          "errors": [],
+          "validator": {
+            "passed": true,
+            "model_key": "qwen38",
+            "expected_model_id": "Qwen/Qwen3.8-27B-FP8",
+            "expected_backend_mode": "VLLM_GPU_REAL",
+            "n_rows": 2400,
+            "n_expected_pairs": 2400,
+            "n_missing": 0,
+            "n_unexpected": 0,
+            "n_duplicates": 0,
+            "n_parse_fail": 0,
+            "n_invalid_letter": 0,
+            "n_bad_is_correct": 0,
+            "parse_rate": 1.0,
+            "n_ok_false": 0,
+            "n_gt_mismatch": 0,
+            "n_bad_model_id": 0,
+            "n_mock_rows": 0,
+            "n_bad_backend": 0,
+            "n_bad_git_sha": 0,
+            "errors": []
+          }
+        },
+        "merge": {
+          "passed": true,
+          "n_unique_keys": 10800
+        }
+      }
+    },
+    "path": "/home/bn/uarcap_direction_d_ext_runtime/e2_real_disp/analysis/E2_TRACK_B_REAL_DISP_ANALYSIS.json"
+  },
+  "overall_complete": true,
+  "complete_5model_claim_permitted": true
+}

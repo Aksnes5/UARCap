@@ -1,0 +1,24 @@
+\begin{table}[!ht]
+\centering
+\caption{Paired caption score contrasts on MSR-VTT test2690. The first three rows comprise the original Holm-3 family and the next two the E2 Holm-2 family. Other comparisons are descriptive; their raw $p$-values are shown for traceability.}
+\label{tab:supp-caption-effects}
+\tblfont
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}lrcrrl@{}}
+\toprule
+Contrast & CIDEr & 95\% CI & Raw $p$ & Holm $p$ & Status \\
+\midrule
+REAL minus SWAP-COH & \(-1.613\) & $[-2.617, -0.609]$ & 0.001857 & 0.005572 & Negative \\
+SWAP-COH minus SWAP-DISP & \(-0.669\) & $[-1.455, +0.116]$ & 0.094268 & 0.097616 & Equivalent \\
+SWAP-DISP minus SINGLE & \(-0.878\) & $[-1.752, -0.005]$ & 0.048808 & 0.097616 & Inconclusive \\
+REAL-DISP minus REAL & \(+1.264\) & $[+0.323, +2.204]$ & 0.008843 & 0.017686 & Positive \\
+E2 exploratory interaction & \(+0.595\) & $[-0.696, +1.886]$ & 0.363857 & 0.363857 & Inconclusive \\
+REAL-DISP minus SINGLE & \(-1.897\) & $[-2.954, -0.839]$ & 0.000541 & -- & -- \\
+REAL minus SINGLE & \(-3.161\) & $[-4.280, -2.041]$ & \(1.35\times 10^{-7}\) & -- & -- \\
+REAL minus SWAP-DISP & \(-2.282\) & $[-3.279, -1.286]$ & \(1.33\times 10^{-5}\) & -- & -- \\
+REAL-DISP minus SWAP-COH & \(-0.349\) & $[-1.309, +0.611]$ & 0.473380 & -- & -- \\
+REAL-DISP minus SWAP-DISP & \(-1.018\) & $[-1.980, -0.057]$ & 0.038043 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}

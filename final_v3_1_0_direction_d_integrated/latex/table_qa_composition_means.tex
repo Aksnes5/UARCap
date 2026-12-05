@@ -1,0 +1,19 @@
+\begin{table}[!ht]
+\centering
+\caption{NEU / NEG mean accuracy (\%) and signed conflict gap $D$ (pp) in each condition on the same 600 questions. Counts recovered from the three-decimal source means give gaps before rounding. Populated-background conditions average the two cue positions.}
+\label{tab:supp-qa-means}
+\tblfont
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & SINGLE & REAL & SWAP-COH & SWAP-DISP & REAL-DISP \\
+\midrule
+Video-LLaMA & \shortstack{38.167 / 20.000\\\(D=-18.167\)} & \shortstack{48.750 / 30.500\\\(D=-18.250\)} & \shortstack{44.750 / 26.083\\\(D=-18.667\)} & \shortstack{45.917 / 28.250\\\(D=-17.667\)} & \shortstack{48.500 / 30.250\\\(D=-18.250\)} \\
+Mistral-24B & \shortstack{85.000 / 77.000\\\(D=-8.000\)} & \shortstack{86.417 / 82.917\\\(D=-3.500\)} & \shortstack{85.667 / 79.750\\\(D=-5.917\)} & \shortstack{86.167 / 79.917\\\(D=-6.250\)} & \shortstack{86.917 / 81.250\\\(D=-5.667\)} \\
+Qwen3.5-9B & \shortstack{96.167 / 91.000\\\(D=-5.167\)} & \shortstack{95.083 / 92.917\\\(D=-2.167\)} & \shortstack{96.083 / 92.250\\\(D=-3.833\)} & \shortstack{96.083 / 91.500\\\(D=-4.583\)} & \shortstack{95.750 / 92.667\\\(D=-3.083\)} \\
+Qwen3.5-27B & \shortstack{96.333 / 95.167\\\(D=-1.167\)} & \shortstack{95.833 / 94.750\\\(D=-1.083\)} & \shortstack{96.083 / 94.833\\\(D=-1.250\)} & \shortstack{96.333 / 94.583\\\(D=-1.750\)} & \shortstack{95.917 / 94.667\\\(D=-1.250\)} \\
+Qwen3.8-27B & \shortstack{97.167 / 96.500\\\(D=-0.667\)} & \shortstack{96.833 / 95.750\\\(D=-1.083\)} & \shortstack{97.000 / 95.417\\\(D=-1.583\)} & \shortstack{96.917 / 95.750\\\(D=-1.167\)} & \shortstack{96.917 / 96.083\\\(D=-0.833\)} \\
+\bottomrule
+\end{tabular}
+\end{table}

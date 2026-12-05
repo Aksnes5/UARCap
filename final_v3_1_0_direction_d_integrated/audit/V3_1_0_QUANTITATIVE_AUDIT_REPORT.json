@@ -1,0 +1,198 @@
+{
+  "statistics": {
+    "holm_families_verified": {
+      "D_C1_C3": 3,
+      "E2_caption": 2,
+      "D_QA_3_J1": 3,
+      "D_QA_3_J2_J3": 6,
+      "D_QA_3_arms": 6,
+      "E1_QA_2_J1": 2,
+      "E1_QA_2_J2_J3": 4,
+      "E1_QA_2_arms": 4,
+      "E1_QA_5_J1": 5,
+      "E1_QA_5_J2_J3": 10,
+      "E1_QA_5_arms": 10,
+      "orig3_extension_holm/change": 3,
+      "orig3_extension_holm/interaction": 3,
+      "all5_unified_sensitivity_holm/change": 5,
+      "all5_unified_sensitivity_holm/interaction": 5
+    },
+    "holm_values_verified": 71,
+    "all_q_a_conditions_verified": 50,
+    "component_correlations_NEU_vs_NEG": {
+      "videollama": {
+        "item_pearson_r": 0.307,
+        "cgm_corr_r": 0.333,
+        "var_ratio_H2_over_sum": 0.67
+      },
+      "mistral": {
+        "item_pearson_r": 0.372,
+        "cgm_corr_r": 0.388,
+        "var_ratio_H2_over_sum": 0.624
+      },
+      "qwen35_9b": {
+        "item_pearson_r": 0.329,
+        "cgm_corr_r": 0.357,
+        "var_ratio_H2_over_sum": 0.672
+      },
+      "qwen35_27b": {
+        "item_pearson_r": 0.367,
+        "cgm_corr_r": 0.367,
+        "var_ratio_H2_over_sum": 0.634
+      },
+      "qwen38": {
+        "item_pearson_r": 0.245,
+        "cgm_corr_r": 0.241,
+        "var_ratio_H2_over_sum": 0.757
+      }
+    },
+    "caption_source_unit": "PTB CIDEr x100 (E2 uses a generic 'pp' field)",
+    "q_a_source_unit": "percentage points (display estimate, block-t interval and SE)",
+    "caption_recovery_percent": 39.98983747875822
+  },
+  "pinned_input_blobs_verified": 85,
+  "direction_d_packaged_ledger": {
+    "verified_count": 17,
+    "checked_paths": [
+      "DIRECTION_D_FROZEN_PROTOCOL.json",
+      "DIRECTION_D_SUMMARY_REPORT.md",
+      "FINAL_DELIVERY_STATUS.json",
+      "FORMAL_VALIDATION_RECEIPT.json",
+      "LOG_INDEX.json",
+      "TRACK_A_FORMAL_ANALYSIS.json",
+      "TRACK_B_FORMAL_ANALYSIS.json",
+      "gates/PREFLIGHT_RECEIPT.json",
+      "gates/REPLAY_SMOKE_GATE_RECEIPT.json",
+      "gates/SWAP_SMOKE_GATE_RECEIPT.json",
+      "manifests/audits/DATA_MATCHING_AUDIT.json",
+      "manifests/audits/DONOR_DEPENDENCY_AND_POWER_AUDIT.json",
+      "receipts/track_a_swap_coh_run_receipt.json",
+      "receipts/track_a_swap_disp_run_receipt.json",
+      "receipts/track_b_mistral_run_receipt.json",
+      "receipts/track_b_qwen35_9b_run_receipt.json",
+      "receipts/track_b_videollama_run_receipt.json"
+    ],
+    "unpinned_locally": [
+      "manifests/DIRECTION_D_MANIFEST_SHA256SUMS.txt",
+      "manifests/EREAL_DIRECTION_D_600_MANIFEST.jsonl",
+      "manifests/EREAL_DIRECTION_D_REPLAY20_MANIFEST.jsonl",
+      "manifests/EREAL_DIRECTION_D_SMOKE30_MANIFEST.jsonl",
+      "manifests/TRACK_A_EXCHANGE_META_2990.json",
+      "manifests/TRACK_A_REPLAY16_VIDEO_IDS.txt",
+      "manifests/TRACK_A_SMOKE8_VIDEO_IDS.txt",
+      "manifests/TRACK_A_SWAP_COH_2990_CAP.json",
+      "manifests/TRACK_A_SWAP_COH_2990_SIMS.json",
+      "manifests/TRACK_A_SWAP_DISP_2990_CAP.json",
+      "manifests/TRACK_A_SWAP_DISP_2990_SIMS.json",
+      "manifests/dev300_queries.txt",
+      "raw_predictions/track_a_swap_coh_generated_captions.json",
+      "raw_predictions/track_a_swap_disp_generated_captions.json",
+      "raw_predictions/track_b_mistral_predictions.jsonl",
+      "raw_predictions/track_b_qwen35_9b_predictions.jsonl",
+      "raw_predictions/track_b_videollama_predictions.jsonl"
+    ]
+  },
+  "extension_packaged_ledger": {
+    "verified_count": 13,
+    "checked_paths": [
+      "AUTO_RECOVERY_LOG.jsonl",
+      "E1_ANALYSIS/E1_FINAL_DELIVERY_STATUS.json",
+      "E1_ANALYSIS/E1_TWO_27B_FORMAL_ANALYSIS.json",
+      "E1_ANALYSIS/E1_UNIFIED_5MODEL_SENSITIVITY_ANALYSIS.json",
+      "E2_ANALYSIS/E2_TRACK_A_REAL_DISP_ANALYSIS.json",
+      "E2_ANALYSIS/E2_TRACK_B_REAL_DISP_ANALYSIS.json",
+      "E2_ANALYSIS/E2_UNIFIED_ANALYSIS_SUMMARY.json",
+      "E2_ASSET_VERIFICATION_RECEIPT.json",
+      "FINAL_COMPLETION_RECEIPT.json",
+      "FINAL_STAGE_README.md",
+      "FULL_EXTENSION_QUEUE_STATE.json",
+      "NIGHTLY_EXECUTION_REPORT.md",
+      "ORCHESTRATION_NOTE.md"
+    ],
+    "unpinned_locally": [
+      "E2_ANALYSIS/archive_prior/prior_20261205T023239_891663Z/E2_TRACK_A_REAL_DISP_ANALYSIS.json",
+      "E2_ANALYSIS/archive_prior/prior_20261205T023239_891663Z/E2_TRACK_B_REAL_DISP_ANALYSIS.json",
+      "E2_ANALYSIS/archive_prior/prior_20261205T023239_891663Z/E2_UNIFIED_ANALYSIS_SUMMARY.json",
+      "watchdog/FULL_WATCHDOG_STATE.json",
+      "watchdog/full_watchdog_patrol_log.jsonl"
+    ]
+  },
+  "direction_d_full_ledger": {
+    "verified_count": 34,
+    "checked_paths": [
+      "DIRECTION_D_FROZEN_PROTOCOL.json",
+      "DIRECTION_D_SUMMARY_REPORT.md",
+      "FINAL_DELIVERY_STATUS.json",
+      "FORMAL_VALIDATION_RECEIPT.json",
+      "LOG_INDEX.json",
+      "TRACK_A_FORMAL_ANALYSIS.json",
+      "TRACK_B_FORMAL_ANALYSIS.json",
+      "gates/PREFLIGHT_RECEIPT.json",
+      "gates/REPLAY_SMOKE_GATE_RECEIPT.json",
+      "gates/SWAP_SMOKE_GATE_RECEIPT.json",
+      "manifests/DIRECTION_D_MANIFEST_SHA256SUMS.txt",
+      "manifests/EREAL_DIRECTION_D_600_MANIFEST.jsonl",
+      "manifests/EREAL_DIRECTION_D_REPLAY20_MANIFEST.jsonl",
+      "manifests/EREAL_DIRECTION_D_SMOKE30_MANIFEST.jsonl",
+      "manifests/TRACK_A_EXCHANGE_META_2990.json",
+      "manifests/TRACK_A_REPLAY16_VIDEO_IDS.txt",
+      "manifests/TRACK_A_SMOKE8_VIDEO_IDS.txt",
+      "manifests/TRACK_A_SWAP_COH_2990_CAP.json",
+      "manifests/TRACK_A_SWAP_COH_2990_SIMS.json",
+      "manifests/TRACK_A_SWAP_DISP_2990_CAP.json",
+      "manifests/TRACK_A_SWAP_DISP_2990_SIMS.json",
+      "manifests/audits/DATA_MATCHING_AUDIT.json",
+      "manifests/audits/DONOR_DEPENDENCY_AND_POWER_AUDIT.json",
+      "manifests/dev300_queries.txt",
+      "raw_predictions/track_a_swap_coh_generated_captions.json",
+      "raw_predictions/track_a_swap_disp_generated_captions.json",
+      "raw_predictions/track_b_mistral_predictions.jsonl",
+      "raw_predictions/track_b_qwen35_9b_predictions.jsonl",
+      "raw_predictions/track_b_videollama_predictions.jsonl",
+      "receipts/track_a_swap_coh_run_receipt.json",
+      "receipts/track_a_swap_disp_run_receipt.json",
+      "receipts/track_b_mistral_run_receipt.json",
+      "receipts/track_b_qwen35_9b_run_receipt.json",
+      "receipts/track_b_videollama_run_receipt.json"
+    ],
+    "unpinned_locally": []
+  },
+  "extension_full_ledger": {
+    "verified_count": 18,
+    "checked_paths": [
+      "AUTO_RECOVERY_LOG.jsonl",
+      "E1_ANALYSIS/E1_FINAL_DELIVERY_STATUS.json",
+      "E1_ANALYSIS/E1_TWO_27B_FORMAL_ANALYSIS.json",
+      "E1_ANALYSIS/E1_UNIFIED_5MODEL_SENSITIVITY_ANALYSIS.json",
+      "E2_ANALYSIS/E2_TRACK_A_REAL_DISP_ANALYSIS.json",
+      "E2_ANALYSIS/E2_TRACK_B_REAL_DISP_ANALYSIS.json",
+      "E2_ANALYSIS/E2_UNIFIED_ANALYSIS_SUMMARY.json",
+      "E2_ANALYSIS/archive_prior/prior_20261205T023239_891663Z/E2_TRACK_A_REAL_DISP_ANALYSIS.json",
+      "E2_ANALYSIS/archive_prior/prior_20261205T023239_891663Z/E2_TRACK_B_REAL_DISP_ANALYSIS.json",
+      "E2_ANALYSIS/archive_prior/prior_20261205T023239_891663Z/E2_UNIFIED_ANALYSIS_SUMMARY.json",
+      "E2_ASSET_VERIFICATION_RECEIPT.json",
+      "FINAL_COMPLETION_RECEIPT.json",
+      "FINAL_STAGE_README.md",
+      "FULL_EXTENSION_QUEUE_STATE.json",
+      "NIGHTLY_EXECUTION_REPORT.md",
+      "ORCHESTRATION_NOTE.md",
+      "watchdog/FULL_WATCHDOG_STATE.json",
+      "watchdog/full_watchdog_patrol_log.jsonl"
+    ],
+    "unpinned_locally": []
+  },
+  "pdfs": {
+    "UARCap_Manuscript_v3.1.0_Publication.pdf": {
+      "pages": 15,
+      "labels": 48,
+      "overfull_boxes": 0,
+      "unresolved_references": 0
+    },
+    "Supplementary_Materials_v3.1.0.pdf": {
+      "pages": 10,
+      "labels": 18,
+      "overfull_boxes": 0,
+      "unresolved_references": 0
+    }
+  }
+}

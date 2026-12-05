@@ -1,0 +1,24 @@
+\begin{table}[!ht]
+\centering
+\caption{E2 action QA. Each endpoint has separate original-three and all-five Holm families. Status uses the five-model adjusted $p$ and the prespecified $\pm2$ pp interval bound.}
+\label{tab:supp-e2-qa}
+\tblfont
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}llrcrrl@{}}
+\toprule
+Model & Contrast & pp & 95\% CI & Holm-3 $p$ & Holm-5 $p$ & Five-model status \\
+\midrule
+Video-LLaMA & REAL-DISP minus REAL & \(0.000\) & $[-1.872, +1.872]$ & 1.000000 & 1.000000 & Equivalent \\
+ & Interaction & \(-1.000\) & $[-3.963, +1.963]$ & 0.990218 & 1.000000 & Inconclusive \\
+Mistral-24B & REAL-DISP minus REAL & \(-2.167\) & $[-3.603, -0.730]$ & 0.013483 & 0.022472 & Negative \\
+ & Interaction & \(-1.833\) & $[-4.063, +0.396]$ & 0.309666 & 0.516109 & Inconclusive \\
+Qwen3.5-9B & REAL-DISP minus REAL & \(-0.917\) & $[-1.797, -0.036]$ & 0.083839 & 0.167677 & Equivalent \\
+ & Interaction & \(-0.167\) & $[-1.417, +1.083]$ & 0.990218 & 1.000000 & Equivalent \\
+Qwen3.5-27B & REAL-DISP minus REAL & \(-0.167\) & $[-0.765, +0.432]$ & -- & 1.000000 & Equivalent \\
+ & Interaction & \(+0.333\) & $[-0.580, +1.246]$ & -- & 1.000000 & Equivalent \\
+Qwen3.8-27B & REAL-DISP minus REAL & \(+0.250\) & $[-0.415, +0.915]$ & -- & 1.000000 & Equivalent \\
+ & Interaction & \(-0.167\) & $[-1.018, +0.684]$ & -- & 1.000000 & Equivalent \\
+\bottomrule
+\end{tabular}
+\end{table}

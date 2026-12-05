@@ -1,0 +1,53 @@
+\clearpage
+\section*{S7. Background construction, matching and caption results}
+
+\textbf{Matching and validation.} Direction D reused the formally scored SINGLE and REAL arms after historical checks. Caption inference covered 2,990 videos per new condition for execution parity, with isolated development and test donor pools. Only the 2,690 held-out videos contributed to the reported caption means. In QA the common 600 questions were evaluated with the same four cue assignments per populated background (two polarities and two endpoint positions) and two assignments for SINGLE. One whole-packet swap preserves all six positions together, whereas the dispersed mapping preserves each position's caption distribution across donors. Blocks in the realized held-out mapping number 128 for captioning and 29 for QA. The realized counts supersede the nominal 134 and 30 in the protocol overview. Source checks exclude donation within the query's source group and other designated clashes. Shared retrieval from a common corpus can still leave overlap among otherwise separate items.
+
+\textbf{Length sensitivity.} In captioning, the strict tokenizer subset (\(\lvert\Delta L\rvert\leq5\), \(n=2{,}617\)) yielded C1, C2 and C3 estimates of \(-1.492\), \(-0.598\) and \(-0.959\) CIDEr. The original QA tokenizer subset (\(n=547\), jointly within five tokens) yielded J1 estimates of \(+1.005,+2.651,+1.645\) pp in Video-LLaMA, Mistral and Qwen3.5-9B, respectively. The auxiliary no-accidental-hit subset (\(n=565\)) gave \(+0.885,+2.035,+1.416\) pp. These subsets provide descriptive checks on the matched contrasts. Exact-string screens can miss related actions and indirect context.
+
+\input{table_caption_composition}
+
+\textbf{Lexical adoption.} The diagnostic considers novel output content words relative to SINGLE and removes the retained first caption's words from the tail vocabulary. REAL, SWAP-COH, SWAP-DISP and REAL-DISP had \(24.72, 5.17, 4.18, 31.82\) pp excess adoption over their size/coverage-matched null vocabularies. Caption strings changed relative to SINGLE in \(48.96\%,37.96\%,39.07\%,44.76\%\) of videos, respectively. The source analyses supply paired CIDEr turnover, lexical denominators and novel-bigram overlap. These measurements characterize overlap and score movement separately.
+
+\clearpage
+\subsection*{S7.1. Reselection controls and dependence}
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=\textwidth]{figures/figS4_real_disp_controls.pdf}
+  \caption{REAL-DISP controls compared with the historical REAL background. Similarity is the mean frozen X-CLIP background score. Token differences use the Vicuna caption prompt in Track A and the maximum over Vicuna, Mistral, and Qwen for the numbered NEU/TOP1 evidence block in Track B. The overlap panel averages per-packet means across the cohort. RD denotes REAL-DISP.}
+  \label{fig:supp-real-disp-controls}
+\end{figure}
+
+\textbf{Candidate and input checks.} The candidate audit matched all historical seven-caption packets in captioning and all historical Top-6 QA backgrounds to the supplied Top-20 assets. With the captioning anchor excluded, 19 candidates remained per caption query (\(27{,}132\) six-subsets). QA retained 20 per query (\(38{,}760\) six-subsets). Captioning preserves the true original first caption and its visual input under all regimes, including both swaps and REAL-DISP. REAL-DISP uses the exact tokenizer on the sorted caption prompt or QA evidence block. The mean similarity moved from \(0.26340\) to \(0.26290\) in captioning and from \(0.29065\) to \(0.28485\) in QA. Absolute length changes were within five tokens for all 2,690 caption prompts and 599 of the 600 QA evidence blocks when taking the maximum over the three tokenizers. The remaining QA block differed by six tokens. QA mean Jaccard moved from \(0.20222\) to \(0.07192\). The matching audit also reports TF-IDF, caption-anchor Jaccard and the length distributions for both swapped conditions.
+
+\textbf{Conditional inference.} The original exchange statistics use block and auxiliary cluster dimensions with a block degrees-of-freedom correction, alongside bootstrap sensitivity. E2 captioning adds the first selected background clip to exchange block and query YouTube source dimensions. E2 QA uses the exchange block and the first background clip in REAL and REAL-DISP. Pairwise reuse over \emph{all} background clips or sources can produce much larger connected components. For example, adding REAL-DISP clip links to the caption exchange graph yields one component of 2,690 videos; adding the first REAL-DISP clip links to the QA exchange graph yields a largest component of 560 of 600. The reported intervals address the specified clustering dimensions, leaving generalization to new retrieval corpora and new exchange realizations open. The dependence audit provides graph summaries and planning diagnostics, which have a different interpretation from the reported inferential sample sizes.
+
+\textbf{Design scope.} REAL-DISP changes the identities and ranks of captions as well as lexical overlap. Similarity and length are approximately matched by the selection rules, and similarity is an embedding score. The fourth background condition adds a controlled within-query comparison to the exchange design. The difference of differences is exploratory because the two ways of varying packet composition use different constraints and have no shared orthogonal assignment.
+
+\clearpage
+\section*{S8. Action QA condition means and Direction D/E1 tests}
+
+\input{table_qa_composition_means}
+
+The formal Direction D instances used the prespecified fixed observed cohort, with all six-caption outcomes averaged equally over TOP1 and TOP7. For each original QA model, the analysis reports the arithmetic identity \(\mathrm{J1}+\mathrm{J2}+\mathrm{J3}=D_{\mathrm{REAL}}-D_{\mathrm{SINGLE}}\). The QA source files include NEU and NEG accuracy changes, repairs and harms, designated and other distractor shifts, strict-length and lexical sensitivity summaries, and baseline-state decompositions. A positive J1 can combine a NEG gain with a NEU decline. Each component is reported alongside the signed difference.
+
+\input{table_direction_d_original3}
+\input{table_e1_extension2}
+
+The three family sizes per table apply, in order, to J1 across models, pooled J2/J3 across models, and pooled J1 arm changes across models. The historical E-Real \(H_2\) keeps the inference and \(\pm3\) pp absolute bound reported in the original E-Real sections. The Direction D and E1 decompositions of REAL minus SINGLE use the exchange-era interval procedures and the \(\pm2\) pp bound. E1 extends to the original protocol's two withheld near-ceiling models. The replay gate passed on both configurations, and both generated 4,800 formal swap rows without parse failures. For E1, the four contrast estimates J1, J2, J3, and REAL minus SINGLE are all bounded within \(\pm2\) pp in each 27B configuration. The E1 analyses and row validation receipt retain the replay and cohort provenance.
+
+\clearpage
+\subsection*{S8.1. Five-model sensitivity and E2 extension}
+
+\input{table_e1_sensitivity5}
+
+The unified five-model J1 analysis uses its own intervals and Holm adjustment. It retains the adjusted Qwen3.5-9B J1 result, while Mistral's five-model result is inconclusive. Both 27B intervals fit within the equivalence bound. The different intervals in the original and unified tables come from the respective analysis files. In all three scopes the raw \(p\)-values and interval classifications remain available in the analyses, and adjusted significance uses the applicable family.
+
+\input{table_e2_qa}
+
+For E2, the prespecified contrast compares the signed conflict gap of REAL-DISP with REAL. A second endpoint compares that change with SWAP-DISP minus SWAP-COH. None of the exploratory interaction contrasts meet the respective adjusted significance threshold. The formal E2 arm/error and lexical-stratification diagnostics remain available per model in the archived Track B analysis. All five models use the same 600 items and the same REAL-DISP background on each item.
+
+\section*{S9. Evidence and verification}
+
+The read-only evidence snapshots include the original Direction D frozen protocol, matching and dependency audit, validation and delivery status; separate E1 analyses; final E2 captioning and QA analyses; the unified completion summary; and both delivery ledgers. The original Direction D captions and QA analyses are pinned to results commit \texttt{a47c2518}, and the completed E1/E2 package to \texttt{61fbfcb3}. E2 selection and execution are pinned to \texttt{8c6f07ca}, and the completed extension analysis to \texttt{0a94225f}. The quantitative audit records the full commits, units, cross-file checks and verification boundaries. These stages reuse frozen results; the paper integration generated no new model outputs.

@@ -1,0 +1,88 @@
+\section{Evidence composition under controlled exchange and within-query reselection}
+\label{sec:composition}
+
+\subsection{Matched background exchange}
+\label{sec:exchange}
+
+G1 localizes a captioning loss to expansion of the text channel, while E-Real shows that adding retrieved text can reduce conflict loss in action QA. Both comparisons change the amount of evidence. To determine whether the composition of an already populated background also matters, we compare an authentic six-caption background with two length-matched exchanges (Fig.~\ref{fig:composition-method}). In captioning, every condition retains the historical first retrieved caption and its single external visual input ($V_1$). In QA, every condition retains the query video, question, options and assigned cue, which is neutral (\(\mathrm{NEU}\)) or contains the wrong action (\(\mathrm{NEG}\)). Retrieved evidence is text-only in QA.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig5_evidence_composition.pdf}
+  \caption{Background exchange and within-query reselection. The anchor is the first retrieved caption in captioning and the controlled cue in QA. Whole-packet and slot-wise swaps preserve background position marginals across the evaluation pools. The reselection algorithm controls similarity and length relative to the historical REAL background.}
+  \label{fig:composition-method}
+\end{figure*}
+
+\textsc{Single} supplies the anchor alone. \textsc{Real} adds the query's historical six background captions: the tail of $T_7V_1$ (captioning) or the $R_6$ background (QA). \textsc{Swap-Coh} exchanges the entire ordered background with another query. \textsc{Swap-Disp} takes each of the six captions from a different eligible donor query at its original background position. In QA, each six-caption packet is paired with both cue polarities at both end positions, and the two positions contribute equally. The same backgrounds are used across all five models.
+
+The frozen mapping (seed 20261204) uses mutual swaps. The builder groups items sharing query-source keys and keeps captioning development and held-out pools separate. It uses minimum-weight whole-packet matching on tokenizer length, forms source-isolated blocks while keeping whole-packet pairs together, and constructs six within-block slot-specific pairings with length-residual balancing and joint refinement. The latter preserve position-specific caption marginals while enforcing six distinct donors, ruling out self-swaps and screening donor sources and duplicate text. Swapped captions can still describe semantically related scenes or actions. Length is matched in Vicuna token space for captioning, and jointly in Vicuna, Mistral and Qwen token space for QA. Supplementary Section~S7 reports measured length differences and source checks.
+
+Formal scoring uses 2,690 held-out MSR-VTT videos and the fixed 600 VidHalluc ACH questions. Exchange induces within-block dependence; the realized mapping yields 128 and 29 blocks, respectively. Paired block-$t$ intervals use the larger of the block and multi-way cluster standard errors, with auxiliary source or retrieval-clip dimensions specified per analysis. We treat these estimates as conditional on the frozen examples, retriever and exchange assignment. Reuse of retrieval clips can connect blocks even when the designed donor links remain within blocks. Supplementary Section~S7 reports the dependence audit and inference limits.
+
+\subsection{Within-query diversity selection}
+\label{sec:real-disp}
+
+\textsc{Real-Disp} keeps the query and changes how its six background captions are selected. The frozen X-CLIP retrieval assets supply a ranked Top-20 caption list per query with the original similarity scores and source IDs. The caption asset groups VideoUFO clips by exact brief-caption string, scores the query embedding against normalized, query-conditioned caption embeddings, and retains the highest-scoring 20 groups. QA uses the frozen ranked list underlying the historical Top-6 background. The builder excludes entries identical in text to the fixed first caption and entries whose source clips share the caption query's YouTube ID. It preserves the first caption, its clip IDs and its effective score, with no additional external visual features. For QA it excludes entries linked to the query or designated negative source by source ID or clip provenance. All surviving ranks are eligible, including members of the historical background. The selected six are shared across models, cue polarities and positions. Selection uses retrieval inputs and tokenizers, with action-mention diagnostics computed after freezing.
+
+Let \(S\) be a six-element subset and \(W_i\) the content-word set of caption \(i\). For distinct captions, \(J_{ij}=|W_i\cap W_j|/|W_i\cup W_j|\), with empty union assigned zero. Let \(C_{ij}\) be the cosine between TF-IDF vectors of word and adjacent-bigram terms. Each present term \(t\) in a caption has weight
+\begin{equation}
+v_t=(1+\log \mathrm{tf}_t)
+      \left(1+\log\frac{1+N}{1+\mathrm{df}_t}\right),
+\label{eq:rd-tfidf}
+\end{equation}
+where \(N\) and \(\mathrm{df}_t\) count captions in that track's frozen candidate corpus. For a zero vector the implemented cosine is zero. Each six-caption subset has 15 unordered pairs. Writing \(a\) for the fixed first caption, the captioning redundancy criterion is
+\begin{equation}
+R(S)=\frac{\sum_{i<j\in S}J_{ij}}{15}
+    +\frac{0.50\sum_{i<j\in S}C_{ij}}{15}
+    +\frac{0.25\sum_{i\in S}J_{ai}}{6}.
+\label{eq:rd-redundancy}
+\end{equation}
+QA omits the anchor-overlap term.
+
+Let \(\bar{s}(S)\) be mean X-CLIP similarity and \(L(S)\) the sum of per-caption proxy token lengths, a scalar in captioning and a three-tokenizer vector in QA. The proxy tokenizes individual newline-terminated captions, with a fixed \texttt{[2]} prefix for QA. The subscript \(R\) denotes the historical REAL background. The builder enumerates all six-subsets of the eligible candidates. It searches token tolerances \(5,10,9999\) in order, allowing two extra proxy tokens before verification. Within each token tier it tests ascending similarity tolerances. Captioning uses \(|\bar{s}-\bar{s}_R|\leq\tau_s\) with \(\tau_s\in\{0.003,0.005,0.008,0.015,1\}\). QA uses \(\bar{s}\geq\bar{s}_R-\tau_s\) with \(\tau_s\in\{0.008,0.012,0.018,0.025,1\}\). Within the first nonempty tier it ranks by
+\begin{equation}
+R(S)+0.05|\bar{s}(S)-\bar{s}_R|
+     +0.0005\|L(S)-L_R\|_{\infty}.
+\label{eq:rd-score}
+\end{equation}
+
+For verification, each candidate packet is sorted by descending X-CLIP score, breaking ties by its original list order. The tokenizer processes the verbatim caption prompt or the numbered QA evidence block with the NEU cue at the first position. The latter is checked in all three tokenizer spaces. From up to 64 ranked subsets in the chosen tier, the builder accepts the first meeting the actual length tolerance. If none pass, it selects the checked subset with the smallest excess and then lowest score. Exhaustive proxy enumeration therefore precedes a bounded exact-token check. The original three background regimes and REAL-DISP support matched comparisons, while their different construction rules preclude an orthogonal \(2\times2\) interpretation.
+
+\subsection{Composition shifts caption scores at a fixed evidence count}
+\label{sec:d-caption-results}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig6_caption_composition.pdf}
+  \caption{Caption composition on MSR-VTT test2690 (\(n=2{,}690\)). Points in (a) are condition means. Panel (b) shows paired 95\% block-$t$ intervals. The first three contrasts form the original Direction D Holm-3 family. The reselected background gain and exploratory interaction form the separate E2 Holm-2 family.}
+  \label{fig:composition-caption}
+\end{figure*}
+
+The REAL background scored 68.0479 CIDEr, below SINGLE (71.2085), SWAP-COH (69.6608) and SWAP-DISP (70.3302). In the prespecified exchange family, REAL minus SWAP-COH was \(-1.613\) CIDEr (95\% CI \([-2.617,-0.609]\), Holm \(p=0.0056\)). SWAP-COH minus SWAP-DISP was \(-0.669\) (CI \([-1.455,+0.116]\), Holm \(p=0.0976\)), within the prespecified \(\pm1.5\) CIDEr bound. SWAP-DISP minus SINGLE was \(-0.878\) (CI \([-1.752,-0.005]\), Holm \(p=0.0976\)), leaving its adjusted result inconclusive. Together the three contrasts sum to REAL minus SINGLE. The matched count and approximate length comparison shows a role for background composition in this captioner, leaving pure semantic alignment and other content properties entangled.
+
+Relative to a size-matched null vocabulary, excess adoption of newly appearing output words was \(24.72\) percentage points (pp) for REAL, \(5.17\) for SWAP-COH and \(4.18\) for SWAP-DISP. This comparison excludes words in the retained first caption from the background vocabulary. It measures surface overlap with shown text. CIDEr and this diagnostic provide no factuality adjudication.
+
+Within-query reselection reduced mean pairwise Jaccard overlap from \(0.31584\) to \(0.07639\) in captioning, while mean background X-CLIP similarity moved from \(0.26340\) to \(0.26290\). The 95th percentile of the absolute prompt-length difference was five tokens (Supplementary Fig.~S4). REAL-DISP scored 69.3118 CIDEr, gaining \(+1.264\) over REAL (95\% CI \([+0.323,+2.204]\), Holm \(p=0.0177\)). This recovers approximately \(40\%\) of the observed REAL-to-SINGLE loss and leaves the score \(1.897\) points below SINGLE. REAL-DISP also showed \(31.82\) pp of excess lexical adoption, so lower within-packet overlap and lower lexical adoption need not coincide. The exploratory difference of differences, \((\mathrm{REAL\!-\!DISP}-\mathrm{REAL})-(\mathrm{SWAP\!-\!DISP}-\mathrm{SWAP\!-\!COH})\), was \(+0.595\) CIDEr (CI \([-0.696,+1.886]\), \(p=0.3639\)) and was nonsignificant.
+
+\subsection{Conflict effects vary across models and depend on both cue arms}
+\label{sec:d-qa-results}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig7_qa_composition_accuracy.pdf}
+  \caption{NEU and NEG accuracies and signed conflict gap \(D=\mathrm{NEG}-\mathrm{NEU}\) on the same 600 VidHalluc ACH questions per model. Each six-caption condition equally averages cue positions TOP1 and TOP7. The supplement tabulates all arm accuracies and gaps.}
+  \label{fig:composition-qa-accuracy}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig8_qa_composition_forest.pdf}
+  \caption{Five-model sensitivity analyses of background composition. Panel (a) compares REAL with SWAP-COH (J1); panel (b) compares REAL-DISP with REAL. Each panel has its own Holm-5 family. Points and bars show paired estimates and 95\% block-$t$ intervals. Gray marks the prespecified \(\pm2\) pp equivalence zone. Positive values denote less conflict loss.}
+  \label{fig:composition-qa-forest}
+\end{figure*}
+
+Define \(D_b=\Acc_{b,\mathrm{NEG}}-\Acc_{b,\mathrm{NEU}}\) for background condition \(b\); positive changes in \(D_b\) indicate attenuation of the signed loss. We decompose \(D_{\mathrm{REAL}}-D_{\mathrm{SINGLE}}\) into \(\mathrm{J1}=D_{\mathrm{REAL}}-D_{\mathrm{COH}}\), \(\mathrm{J2}=D_{\mathrm{COH}}-D_{\mathrm{DISP}}\) and \(\mathrm{J3}=D_{\mathrm{DISP}}-D_{\mathrm{SINGLE}}\), where COH and DISP denote the two swapped conditions. The identity is algebraic. Original Direction D used three models, with J1, pooled J2/J3 and the two J1 arm contrasts controlled in three separate families. E1 extended that design to the two 27B models, with separate two-model families and a five-model sensitivity analysis (Supplementary Section~S8).
+
+In the original J1 family, REAL reduced conflict loss relative to SWAP-COH for Mistral-24B (\(+2.417\) pp, Holm \(p=0.0390\)) and Qwen3.5-9B (\(+1.667\) pp, Holm \(p=0.0245\)), with an inconclusive Video-LLaMA-7B result. The five-model J1 sensitivity analysis retained adjusted significance only for Qwen3.5-9B (Holm \(p=0.040823\); Mistral \(p=0.083300\)). Mistral's point estimate combines a \(+3.167\) pp NEG gain and \(+0.750\) pp NEU gain. For Qwen3.5-9B, the \(+0.667\) pp NEG change and \(-1.000\) pp NEU change both contribute to the gap; the two arm contrasts did not reach adjusted significance. Video-LLaMA gained in both arms (\(+4.000\) pp NEU and \(+4.417\) pp NEG) despite its inconclusive gap change. The two 27B J1 intervals were within \(\pm2\) pp in E1 and in the five-model sensitivity analysis. Neither J2 nor J3 reached adjusted significance in any scope.
+
+E2 compared REAL-DISP with REAL using an original-three extension family and a separate five-model sensitivity family. In model order Video-LLaMA, Mistral-24B, Qwen3.5-9B, Qwen3.5-27B and Qwen3.8-27B, the five differences in \(D\) were \(0.000,-2.167,-0.917,-0.167,+0.250\) pp. The corresponding adjusted \(p\)-values were \(1.000,0.022472,0.167677,1.000,1.000\) (Fig.~\ref{fig:composition-qa-forest}). Only Mistral showed a significant loss increase (95\% CI \([-3.603,-0.730]\) pp); its NEU accuracy increased from \(86.417\%\) to \(86.917\%\) while NEG accuracy fell from \(82.917\%\) to \(81.250\%\). The other four intervals lay within the prespecified \(\pm2\) pp bound. Absolute equivalence allows nonzero changes within that bound. Figure~\ref{fig:composition-qa-accuracy} shows why both accuracies matter even when the net gap barely moves. These results complement the captioning findings under a different task, metric and evidence interface.
