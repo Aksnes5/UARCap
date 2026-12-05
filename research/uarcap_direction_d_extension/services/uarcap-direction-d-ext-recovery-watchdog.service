@@ -1,0 +1,8 @@
+[Unit]
+Description=UARCap Direction D Extension Recovery Watchdog Patrol (30-min cadence, monitors FULL_EXTENSION_QUEUE_STATE.json)
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/bn/uarcap_direction_d_ext_deploy
+Environment=PYTHONPATH=/home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d/src:/home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d_extension/src
+ExecStart=/home/bn/frozen200_venv_20261108/bin/python -m uarcap_direction_d_extension.cli full-watchdog --runtime-root /home/bn/uarcap_direction_d_ext_runtime --state-filename FULL_EXTENSION_QUEUE_STATE.json --runner-service uarcap-direction-d-ext-recovery.service --max-restarts 3 --stall-patrols-required 2 --model-load-grace-sec 900 --cpu-stage-grace-sec 1800

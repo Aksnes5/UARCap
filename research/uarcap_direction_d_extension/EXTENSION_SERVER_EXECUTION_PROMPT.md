@@ -108,3 +108,32 @@ systemctl --user status uarcap-direction-d-ext-runner.service uarcap-direction-d
 # Check terminal receipt (exactly one of FINAL_COMPLETION / PARTIAL_FAILURE / BLOCKED_BY_GATE / BLOCKED_EXTERNAL)
 ls -la /home/bn/uarcap_direction_d_ext_runtime/*RECEIPT.json
 ```
+
+---
+
+## 4. Dedicated E1 Recovery & 14,990 Completed E2 Asset Protection (`f467acee` Recovery)
+
+When Task E2 (`2,990` Track A + `12,000` Track B = `14,990` formal predictions) has ALREADY completed and passed validation under pinned SHA `8c6f07ca43800b9e529663da1953d3c7b86e12c1` (partial delivery commit `f467acee7442a4554a2f177653d81d4de0978bfe`), **NEVER re-run E2 GPU inference and NEVER overwrite old E2 `source_git_sha` or `run_receipt.json`**.
+
+1. Checkout the exact fixed `EXPECTED_SHA` in `/home/bn/uarcap_direction_d_ext_deploy` (Step 1 above).
+2. Read-only pre-check of all 14,990 protected E2 assets + SHA-256 ledger before starting recovery:
+```bash
+export PYTHONPATH=/home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d/src:/home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d_extension/src
+/home/bn/frozen200_venv_20261108/bin/python -m uarcap_direction_d_extension.cli verify-e2-assets \
+  --ext-root /home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d_extension \
+  --config /home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d_extension/configs/full_extension_config.json \
+  --e2-runtime-root /home/bn/uarcap_direction_d_ext_runtime/e2_real_disp \
+  --e2-expected-git-sha 8c6f07ca43800b9e529663da1953d3c7b86e12c1 \
+  --verify-sha256-ledger
+```
+3. Launch the dedicated recovery runner + 30-min watchdog (runs ONLY remaining E1 `9,600` formal rows + unified 5-model analysis; marks all 13 E2 execution stages `SKIPPED_VALIDATED`; fails closed with exit `2` if ANY protected E2 asset is tampered or missing):
+```bash
+bash /home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d_extension/scripts/install_e1_recovery_services.sh
+systemctl --user status uarcap-direction-d-ext-recovery.service uarcap-direction-d-ext-watchdog.timer --no-pager
+```
+4. Explicit mixed-provenance bindings recorded in `FINAL_COMPLETION_RECEIPT.json` and `E2_UNIFIED_ANALYSIS_SUMMARY.json`:
+   - Original Direction D formal predictions: `42e2b63103fc62fc94ae2effe2f5556eb184768e`
+   - Completed E2 (`REAL-DISP`, 14,990 rows): `8c6f07ca43800b9e529663da1953d3c7b86e12c1` (`e2_gpu_reexecutions: 0`)
+   - Remaining E1 (two 27B models, 9,600 rows): `<EXPECTED_SHA>`
+   - Unified analysis code version: `<EXPECTED_SHA>` (prior 3-model scoped partial `E2_ANALYSIS` automatically archived under `e2_real_disp/analysis/archive_prior/`)
+

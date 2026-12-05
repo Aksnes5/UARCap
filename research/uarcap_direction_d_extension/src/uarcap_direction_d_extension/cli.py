@@ -27,6 +27,7 @@ from .full_queue_orchestrator import (
     EXIT_OK,
     EXIT_PARTIAL_OR_TASK_FAILURE,
     ExtensionLockBusyError,
+    run_e1_recovery_and_finalize,
     run_full_extension_orchestrator,
 )
 from .real_disp_pipeline import (
@@ -35,6 +36,7 @@ from .real_disp_pipeline import (
     run_e2_track_b_server,
     run_e2_unified_analysis,
     run_full_cpu_mock_e2e,
+    verify_completed_e2_assets_strict,
 )
 from .two_27b_pipeline import (
     run_e1_analyze_and_package,
@@ -105,6 +107,9 @@ def map_cli_result_to_exit_code(cmd: str, res: dict[str, Any]) -> int:
             return EXIT_OK
         return EXIT_PARTIAL_OR_TASK_FAILURE
 
+    if cmd == "verify-e2-assets":
+        return EXIT_OK if res.get("passed") is True else EXIT_GATE_BLOCKED
+
     if cmd == "full-mock-e2e":
         return EXIT_OK if res.get("status") == "PASS" else EXIT_PARTIAL_OR_TASK_FAILURE
 
@@ -119,7 +124,7 @@ def map_exception_to_exit_code(cmd: str, exc: BaseException) -> int:
     if isinstance(exc, ExtensionLockBusyError):
         return EXIT_LOCK_CONFLICT
     msg = str(exc).upper()
-    if any(tok in msg for tok in ("GATE_BLOCKED", "PREFLIGHT", "SMOKE", "VISUAL_PARITY", "BLOCKED")):
+    if any(tok in msg for tok in ("GATE_BLOCKED", "PREFLIGHT", "SMOKE", "VISUAL_PARITY", "BLOCKED", "PROTECTED_E2")):
         return EXIT_GATE_BLOCKED
     if "WAIT_ORIGINAL_D" in msg or "GPU_LOCK" in msg:
         return EXIT_EXTERNAL_BLOCKED
@@ -182,6 +187,27 @@ def build_parser() -> argparse.ArgumentParser:
     sp_full.add_argument("--runtime-root", type=Path, required=True)
     sp_full.add_argument("--poll-sec", type=int, default=60)
     sp_full.add_argument("--max-wait-sec", type=int, default=None)
+    sp_full.add_argument("--e2-expected-git-sha", default=None)
+    sp_full.add_argument("--protect-completed-e2", action="store_true")
+
+    sp_rec = sub.add_parser("recover-e1-and-finalize")
+    sp_rec.add_argument("--ext-root", type=Path, required=True)
+    sp_rec.add_argument("--direction-d-root", type=Path, required=True)
+    sp_rec.add_argument("--e1-config", type=Path, required=True)
+    sp_rec.add_argument("--full-config", type=Path, required=True)
+    sp_rec.add_argument("--runtime-root", type=Path, required=True)
+    sp_rec.add_argument("--e2-expected-git-sha", default=None)
+    sp_rec.add_argument("--verify-e2-sha256-ledger", action="store_true")
+    sp_rec.add_argument("--poll-sec", type=int, default=60)
+    sp_rec.add_argument("--max-wait-sec", type=int, default=None)
+    sp_rec.add_argument("--n-boot", type=int, default=2000)
+
+    sp_ve2 = sub.add_parser("verify-e2-assets")
+    sp_ve2.add_argument("--ext-root", type=Path, required=True)
+    sp_ve2.add_argument("--config", type=Path, required=True)
+    sp_ve2.add_argument("--e2-runtime-root", type=Path, required=True)
+    sp_ve2.add_argument("--e2-expected-git-sha", default=None)
+    sp_ve2.add_argument("--verify-sha256-ledger", action="store_true")
 
     sp_e2pre = sub.add_parser("e2-preflight")
     sp_e2pre.add_argument("--ext-root", type=Path, required=True)
@@ -193,18 +219,25 @@ def build_parser() -> argparse.ArgumentParser:
     sp_e2ta.add_argument("--ext-root", type=Path, required=True)
     sp_e2ta.add_argument("--config", type=Path, required=True)
     sp_e2ta.add_argument("--runtime-root", type=Path, required=True)
+    sp_e2ta.add_argument("--e2-expected-git-sha", default=None)
+    sp_e2ta.add_argument("--protect-existing-e2", action="store_true")
 
     sp_e2tb = sub.add_parser("e2-run-track-b")
     sp_e2tb.add_argument("--ext-root", type=Path, required=True)
     sp_e2tb.add_argument("--config", type=Path, required=True)
     sp_e2tb.add_argument("--runtime-root", type=Path, required=True)
     sp_e2tb.add_argument("--models", default="qwen35_9b,mistral,videollama,qwen35_27b,qwen38")
+    sp_e2tb.add_argument("--e2-expected-git-sha", default=None)
+    sp_e2tb.add_argument("--protect-existing-e2", action="store_true")
 
     sp_e2an = sub.add_parser("e2-analyze")
     sp_e2an.add_argument("--ext-root", type=Path, required=True)
     sp_e2an.add_argument("--config", type=Path, required=True)
     sp_e2an.add_argument("--e1-runtime-root", type=Path, required=True)
     sp_e2an.add_argument("--e2-runtime-root", type=Path, required=True)
+    sp_e2an.add_argument("--e1-expected-git-sha", default=None)
+    sp_e2an.add_argument("--e2-expected-git-sha", default=None)
+    sp_e2an.add_argument("--orig-d-expected-git-sha", default=None)
 
     sp_mock = sub.add_parser("full-mock-e2e")
     sp_mock.add_argument("--repo-root", type=Path, required=True)
@@ -318,9 +351,38 @@ def main(argv: list[str] | None = None) -> int:
                 runtime_root=args.runtime_root,
                 poll_sec=args.poll_sec,
                 max_wait_sec=args.max_wait_sec,
+                expected_e2_git_sha=args.e2_expected_git_sha,
+                protect_completed_e2=(True if args.protect_completed_e2 else None),
             )
             print(json.dumps(receipt, indent=2, ensure_ascii=False))
             return int(rc)
+
+        if cmd == "recover-e1-and-finalize":
+            receipt, rc = run_e1_recovery_and_finalize(
+                ext_root=args.ext_root,
+                direction_d_root=args.direction_d_root,
+                e1_config_path=args.e1_config,
+                full_config_path=args.full_config,
+                runtime_root=args.runtime_root,
+                expected_e2_git_sha=args.e2_expected_git_sha,
+                verify_e2_sha256_ledger=bool(args.verify_e2_sha256_ledger),
+                poll_sec=args.poll_sec,
+                max_wait_sec=args.max_wait_sec,
+                n_boot=args.n_boot,
+            )
+            print(json.dumps(receipt, indent=2, ensure_ascii=False))
+            return int(rc)
+
+        if cmd == "verify-e2-assets":
+            res = verify_completed_e2_assets_strict(
+                ext_root=args.ext_root,
+                config_path=args.config,
+                e2_runtime_root=args.e2_runtime_root,
+                expected_e2_git_sha=args.e2_expected_git_sha,
+                verify_sha256_ledger=bool(args.verify_sha256_ledger),
+            )
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+            return map_cli_result_to_exit_code(cmd, res)
 
         if cmd == "e2-preflight":
             res = run_e2_preflight(
@@ -337,6 +399,8 @@ def main(argv: list[str] | None = None) -> int:
                 ext_root=args.ext_root,
                 config_path=args.config,
                 runtime_root=args.runtime_root,
+                expected_existing_git_sha=args.e2_expected_git_sha,
+                protect_existing_e2=bool(args.protect_existing_e2),
             )
             print(json.dumps(res, indent=2))
             return map_cli_result_to_exit_code(cmd, res)
@@ -348,6 +412,8 @@ def main(argv: list[str] | None = None) -> int:
                 config_path=args.config,
                 runtime_root=args.runtime_root,
                 models=models,
+                expected_existing_git_sha=args.e2_expected_git_sha,
+                protect_existing_e2=bool(args.protect_existing_e2),
             )
             print(json.dumps(res, indent=2))
             return map_cli_result_to_exit_code(cmd, res)
@@ -358,6 +424,9 @@ def main(argv: list[str] | None = None) -> int:
                 config_path=args.config,
                 e1_runtime_root=args.e1_runtime_root,
                 e2_runtime_root=args.e2_runtime_root,
+                expected_e1_git_sha=args.e1_expected_git_sha,
+                expected_e2_git_sha=args.e2_expected_git_sha,
+                expected_orig_d_git_sha=args.orig_d_expected_git_sha,
             )
             print(json.dumps(res, indent=2))
             return map_cli_result_to_exit_code(cmd, res)

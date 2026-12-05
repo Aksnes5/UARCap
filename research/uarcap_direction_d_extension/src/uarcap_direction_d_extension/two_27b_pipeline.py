@@ -21,6 +21,7 @@ import shutil
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
@@ -45,7 +46,6 @@ def sha256_lf_file(path: Path | str) -> str:
 from uarcap_direction_d.replay_equivalence_gate import (
     evaluate_full_historical_reuse_gate,
     verify_gate_receipt_freshness,
-    verify_track_b_replay_equivalence,
 )
 from uarcap_direction_d.stats_common import block_and_cgm_paired_inference, holm_adjust
 from uarcap_direction_d.stats_track_b import (
@@ -688,6 +688,329 @@ def run_e1_preflight(
     return receipt
 
 
+def _archive_stale_e1_gate_dir(out_dir: Path) -> str | None:
+    """Move stale/mismatched gate artifacts (excluding attempts/) into attempts/preserved_stale_<ts>/
+    so v3_clean resume logic never reuses rows from a prior failed run or mismatched git SHA."""
+    out_dir = Path(out_dir)
+    if not out_dir.exists():
+        return None
+    stale_items = [child for child in out_dir.iterdir() if child.name != "attempts"]
+    if not stale_items:
+        return None
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
+    preserved_dir = out_dir / "attempts" / f"preserved_stale_{ts}"
+    preserved_dir.mkdir(parents=True, exist_ok=True)
+    for child in stale_items:
+        shutil.move(str(child), str(preserved_dir / child.name))
+    return str(preserved_dir)
+
+
+def index_historical_track_b_rows(
+    *,
+    model_key: str,
+    historical_rows: list[dict[str, Any]],
+    expected_item_ids: set[str] | list[str] | None = None,
+    expected_conditions: tuple[str, ...] | list[str] | None = None,
+) -> dict[str, Any]:
+    """Strictly index frozen historical E-Real Track B rows by `(item_id, condition)`.
+
+    Supports all 5 extension models via `EXT_TRACK_B_MODEL_IDS` (including `qwen35_27b` and `qwen38`)
+    without modifying original Direction D code. Never silently overwrites duplicate keys.
+    """
+    errors: list[str] = []
+    expected_model_id = EXT_TRACK_B_MODEL_IDS.get(model_key)
+    if not expected_model_id:
+        return {
+            "passed": False,
+            "indexed": {},
+            "n_rows": len(historical_rows),
+            "n_unique_keys": 0,
+            "duplicate_keys": [],
+            "model_id_mismatch_count": 0,
+            "missing_expected_keys": [],
+            "errors": [f"UNKNOWN_EXT_MODEL_KEY:{model_key}"],
+        }
+
+    indexed: dict[tuple[str, str], dict[str, Any]] = {}
+    dup_keys: list[tuple[str, str]] = []
+    bad_model_id = 0
+    for r in historical_rows:
+        iid = str(r.get("item_id", ""))
+        cond = str(r.get("condition", ""))
+        if not iid or not cond:
+            errors.append("HISTORICAL_ROW_MISSING_KEY_FIELDS")
+            continue
+        key = (iid, cond)
+        if key in indexed:
+            dup_keys.append(key)
+            continue
+        mid = r.get("model_id")
+        if mid is not None and str(mid) != expected_model_id:
+            bad_model_id += 1
+        indexed[key] = r
+
+    if dup_keys:
+        errors.append(f"HISTORICAL_DUPLICATE_KEYS:{len(dup_keys)}")
+    if bad_model_id > 0:
+        errors.append(f"HISTORICAL_MODEL_ID_MISMATCH:{bad_model_id}")
+
+    missing_expected: list[tuple[str, str]] = []
+    if expected_item_ids is not None and expected_conditions is not None:
+        for iid in sorted({str(x) for x in expected_item_ids}):
+            for cond in expected_conditions:
+                key = (iid, str(cond))
+                if key not in indexed:
+                    missing_expected.append(key)
+        if missing_expected:
+            errors.append(f"HISTORICAL_MISSING_EXPECTED_KEYS:{len(missing_expected)}")
+
+    return {
+        "passed": len(errors) == 0,
+        "indexed": indexed,
+        "n_rows": len(historical_rows),
+        "n_unique_keys": len(indexed),
+        "duplicate_keys": [f"{a}:{b}" for a, b in dup_keys[:10]],
+        "model_id_mismatch_count": bad_model_id,
+        "missing_expected_keys": [f"{a}:{b}" for a, b in missing_expected[:10]],
+        "errors": errors,
+    }
+
+
+def verify_ext_track_b_replay_equivalence(
+    *,
+    model_key: str,
+    replay_rows: list[dict[str, Any]],
+    historical_rows: list[dict[str, Any]] | None = None,
+    historical_indexed: dict[tuple[str, str], dict[str, Any]] | None = None,
+    expected_item_ids: set[str] | list[str] | None = None,
+    expected_conditions: tuple[str, ...] | list[str] = ("R6_NEU_TOP1", "R6_NEG_TOP1"),
+    correct_letter_by_item: dict[str, str] | None = None,
+    historical_pred_path: Path | str | None = None,
+    expected_historical_sha256: str | None = None,
+    expected_git_sha: str | None = None,
+    require_real_backend: bool = True,
+    min_exact_answer_match: float = 0.95,
+    min_parse_rate: float = 0.98,
+) -> dict[str, Any]:
+    """Extension-native 5-model Track B replay equivalence gate (supports both 27B models cleanly).
+
+    Enforces:
+      - Exact model registry lookup via `EXT_TRACK_B_MODEL_IDS` & `EXT_EXPECTED_REAL_BACKEND_MODES`
+      - Optional historical file SHA-256 check (CRLF-normalized)
+      - Exact 40/40 `(item_id, condition)` alignment (no missing, unexpected, or duplicate keys)
+      - Real GPU backend (zero mock/dry/synthetic rows), exact model_id, zero runtime errors
+      - Exact `source_git_sha` binding when provided
+      - Valid A/B/C/D parsed letter & ground-truth `is_correct` consistency
+      - Replay exact answer match rate >= `min_exact_answer_match` (default 0.95) and parse rate >= `min_parse_rate` (default 0.98)
+    """
+    errors: list[str] = []
+    expected_model_id = EXT_TRACK_B_MODEL_IDS.get(model_key)
+    expected_backend = EXT_EXPECTED_REAL_BACKEND_MODES.get(model_key)
+    cond_tuple = tuple(str(c) for c in expected_conditions)
+
+    if not expected_model_id or not expected_backend:
+        return {
+            "passed": False,
+            "model_key": model_key,
+            "expected_model_id": expected_model_id,
+            "expected_backend_mode": expected_backend,
+            "expected_conditions": list(cond_tuple),
+            "n_expected": 0,
+            "n_replay_rows": len(replay_rows),
+            "n_compared": 0,
+            "n_exact_answer_match": 0,
+            "exact_answer_match_rate": 0.0,
+            "min_exact_answer_match": float(min_exact_answer_match),
+            "parse_rate": 0.0,
+            "min_parse_rate": float(min_parse_rate),
+            "historical_sha256_verified": False,
+            "mismatches_sample": [],
+            "errors": [f"UNKNOWN_EXT_MODEL_KEY:{model_key}"],
+        }
+
+    # 1. Verify historical file SHA-256 when provided
+    hist_sha_verified: bool | None = None
+    if historical_pred_path is not None and expected_historical_sha256 is not None:
+        hp = Path(historical_pred_path)
+        if not hp.exists():
+            hist_sha_verified = False
+            errors.append(f"MISSING_HISTORICAL_FILE:{hp}")
+        else:
+            obs_sha = sha256_lf_file(hp)
+            if obs_sha.lower() != str(expected_historical_sha256).lower():
+                hist_sha_verified = False
+                errors.append(f"HISTORICAL_SHA256_MISMATCH:{obs_sha}!={expected_historical_sha256}")
+            else:
+                hist_sha_verified = True
+
+    # 2. Build/validate historical index
+    hist_idx: dict[tuple[str, str], dict[str, Any]]
+    if historical_indexed is not None:
+        hist_idx = dict(historical_indexed)
+        if expected_item_ids is not None:
+            miss_h = [
+                (str(iid), c)
+                for iid in sorted({str(x) for x in expected_item_ids})
+                for c in cond_tuple
+                if (str(iid), c) not in hist_idx
+            ]
+            if miss_h:
+                errors.append(f"HISTORICAL_MISSING_EXPECTED_KEYS:{len(miss_h)}")
+    elif historical_rows is not None:
+        idx_res = index_historical_track_b_rows(
+            model_key=model_key,
+            historical_rows=historical_rows,
+            expected_item_ids=expected_item_ids,
+            expected_conditions=cond_tuple,
+        )
+        hist_idx = idx_res["indexed"]
+        if not idx_res["passed"]:
+            errors.extend(idx_res["errors"])
+    else:
+        hist_idx = {}
+        errors.append("MISSING_HISTORICAL_ROWS_AND_INDEX")
+
+    # 3. Validate replay rows & exact key alignment
+    if not replay_rows:
+        errors.append("EMPTY_REPLAY_ROWS")
+
+    expected_pairs: set[tuple[str, str]] | None = None
+    if expected_item_ids is not None:
+        expected_pairs = {(str(iid), c) for iid in expected_item_ids for c in cond_tuple}
+
+    replay_seen: set[tuple[str, str]] = set()
+    replay_dups: list[str] = []
+    replay_unexpected: list[str] = []
+    bad_backend = 0
+    bad_model_id = 0
+    bad_git_sha = 0
+    runtime_error_rows = 0
+    gt_mismatch_rows = 0
+    n_parsed = 0
+    n_compared = 0
+    n_exact_match = 0
+    missing_in_hist = 0
+    mismatches_sample: list[dict[str, Any]] = []
+
+    for r in replay_rows:
+        iid = str(r.get("item_id", ""))
+        cond = str(r.get("condition", ""))
+        key = (iid, cond)
+        if key in replay_seen:
+            replay_dups.append(f"{iid}:{cond}")
+            continue
+        replay_seen.add(key)
+
+        if expected_pairs is not None and key not in expected_pairs:
+            replay_unexpected.append(f"{iid}:{cond}")
+        elif expected_pairs is None and cond not in cond_tuple:
+            replay_unexpected.append(f"{iid}:{cond}")
+
+        bm = str(r.get("backend_mode", ""))
+        if require_real_backend:
+            if bm != expected_backend or any(tok in bm.upper() for tok in ("MOCK", "DRY", "SYNTHETIC")):
+                bad_backend += 1
+
+        if str(r.get("model_id", "")) != expected_model_id:
+            bad_model_id += 1
+
+        if expected_git_sha is not None and str(r.get("source_git_sha", "")) != str(expected_git_sha):
+            bad_git_sha += 1
+
+        if r.get("ok") is False or (r.get("error") is not None and str(r.get("error")).strip() != ""):
+            runtime_error_rows += 1
+
+        rep_ans = extract_parsed_letter(r)
+        if rep_ans in ("A", "B", "C", "D"):
+            n_parsed += 1
+            if correct_letter_by_item is not None and iid in correct_letter_by_item:
+                gt = str(correct_letter_by_item[iid]).strip().upper()
+                if "is_correct" in r and bool(r["is_correct"]) != (rep_ans == gt):
+                    gt_mismatch_rows += 1
+                row_gt = r.get("correct_letter") or r.get("correct_presented_letter")
+                if row_gt is not None and str(row_gt).strip().upper() != gt:
+                    gt_mismatch_rows += 1
+
+        hrow = hist_idx.get(key)
+        if hrow is None:
+            missing_in_hist += 1
+            continue
+        hist_ans = extract_parsed_letter(hrow)
+        n_compared += 1
+        if rep_ans is not None and hist_ans is not None and rep_ans == hist_ans:
+            n_exact_match += 1
+        else:
+            if len(mismatches_sample) < 10:
+                mismatches_sample.append(
+                    {
+                        "item_id": iid,
+                        "condition": cond,
+                        "replay_answer": rep_ans,
+                        "historical_answer": hist_ans,
+                    }
+                )
+
+    if replay_dups:
+        errors.append(f"REPLAY_DUPLICATE_KEYS:{len(replay_dups)}")
+    if replay_unexpected:
+        errors.append(f"REPLAY_UNEXPECTED_KEYS:{len(replay_unexpected)}")
+
+    missing_expected_replay: list[str] = []
+    if expected_pairs is not None:
+        missing_expected_replay = [f"{a}:{b}" for a, b in sorted(expected_pairs - replay_seen)]
+        if missing_expected_replay:
+            errors.append(f"REPLAY_MISSING_KEYS:{len(missing_expected_replay)}")
+
+    if missing_in_hist > 0:
+        errors.append(f"MISSING_IN_HISTORICAL:{missing_in_hist}")
+    if bad_backend > 0:
+        errors.append(f"BAD_BACKEND_ROWS:{bad_backend}")
+    if bad_model_id > 0:
+        errors.append(f"MODEL_ID_MISMATCH:{bad_model_id}")
+    if bad_git_sha > 0:
+        errors.append(f"GIT_SHA_MISMATCH:{bad_git_sha}")
+    if runtime_error_rows > 0:
+        errors.append(f"RUNTIME_ERROR_ROWS:{runtime_error_rows}")
+    if gt_mismatch_rows > 0:
+        errors.append(f"GT_CONSISTENCY_MISMATCH:{gt_mismatch_rows}")
+
+    n_expected = len(expected_pairs) if expected_pairs is not None else len(replay_seen)
+    denom = max(n_expected, 1)
+    parse_rate = float(n_parsed / denom) if n_expected > 0 else 0.0
+    match_rate = float(n_exact_match / n_compared) if n_compared > 0 else 0.0
+
+    if n_expected > 0 and parse_rate < float(min_parse_rate):
+        errors.append(f"PARSE_RATE_BELOW_MIN:{parse_rate:.4f}<{min_parse_rate}")
+    if n_expected > 0 and n_compared < n_expected:
+        errors.append(f"INCOMPLETE_COMPARISON:{n_compared}<{n_expected}")
+    if n_compared == 0 or match_rate < float(min_exact_answer_match):
+        errors.append(f"EXACT_ANSWER_MATCH_BELOW_MIN:{match_rate:.4f}<{min_exact_answer_match}")
+
+    return {
+        "passed": len(errors) == 0,
+        "model_key": model_key,
+        "expected_model_id": expected_model_id,
+        "expected_backend_mode": expected_backend,
+        "expected_conditions": list(cond_tuple),
+        "n_expected": n_expected,
+        "n_replay_rows": len(replay_rows),
+        "n_unique_replay_keys": len(replay_seen),
+        "n_parsed": n_parsed,
+        "parse_rate": round(parse_rate, 6),
+        "min_parse_rate": float(min_parse_rate),
+        "n_compared": n_compared,
+        "n_exact_answer_match": n_exact_match,
+        "exact_answer_match_rate": round(match_rate, 6),
+        "min_exact_answer_match": float(min_exact_answer_match),
+        "historical_sha256_verified": hist_sha_verified,
+        "missing_expected_keys_sample": missing_expected_replay[:10],
+        "unexpected_keys_sample": replay_unexpected[:10],
+        "duplicate_keys_sample": replay_dups[:10],
+        "mismatches_sample": mismatches_sample,
+        "errors": errors,
+    }
+
+
 def run_e1_replay_smoke_gate(
     *,
     ext_root: Path,
@@ -714,48 +1037,106 @@ def run_e1_replay_smoke_gate(
     rep_ids = {r["item_id"] for r in rep_items}
     rep_gt = {r["item_id"]: r["correct_presented_letter"] for r in rep_items}
     rep_conds = ("R6_NEU_TOP1", "R6_NEG_TOP1")
+    min_parse = float(cfg["guards"]["smoke_min_parse_rate"])
+    min_match = float(cfg["guards"]["replay_min_answer_match"])
+    exp_shas = cfg.get("expected_sha256", {})
 
     checks: dict[str, Any] = {}
     for m in E1_MODELS:
         out_m = replay_dir / m
         out_m.mkdir(parents=True, exist_ok=True)
-        if full_state is not None and full_state_path is not None:
-            set_active_stage(
-                full_state, full_state_path, phase="E1_REPLAY_SMOKE", stage_id="e1_replay_smoke",
-                model=m, expected_records=len(rep_ids) * len(rep_conds),
-                output_path=str(out_m / "predictions.jsonl"), attempt_dir=str(out_m), reset_attempt=True,
+        hist_path = Path(bn["frozen_ereal_preds"][m])
+        hist_rows = read_jsonl(hist_path) if hist_path.exists() else []
+        exp_hist_sha = exp_shas.get(f"frozen_ereal_{m}")
+        pred_p = out_m / "predictions.jsonl"
+
+        reused_existing = False
+        preserved_stale: str | None = None
+        if pred_p.exists():
+            # Reuse ONLY if already valid under current git_sha & strict replay equivalence;
+            # otherwise archive stale artifacts (e.g., from a previous failed SHA) so v3_clean runs cleanly.
+            val_prev = validate_ext_track_b_predictions(
+                pred_p,
+                model_key=m,
+                expected_item_ids=rep_ids,
+                expected_conditions=rep_conds,
+                correct_letter_by_item=rep_gt,
+                require_real_backend=True,
+                expected_git_sha=git_sha,
+                min_parse_rate=min_parse,
             )
-        cmd = build_ext_track_b_command(
-            model_key=m,
-            bn_paths=bn,
-            manifest_path=rep_man,
-            conditions=rep_conds,
-            out_dir=out_m,
-            resolved_git_sha=git_sha,
-        )
-        run_sub(
-            cmd, cwd=runtime_root, log_path=out_m / "replay.log",
-            full_state_path=full_state_path, full_state=full_state, full_stage_id="e1_replay_smoke",
-        )
-        val = validate_ext_track_b_predictions(
-            out_m / "predictions.jsonl",
-            model_key=m,
-            expected_item_ids=rep_ids,
-            expected_conditions=rep_conds,
-            correct_letter_by_item=rep_gt,
-            require_real_backend=True,
-            expected_git_sha=git_sha,
-            min_parse_rate=float(cfg["guards"]["smoke_min_parse_rate"]),
-        )
-        eq = verify_track_b_replay_equivalence(
-            model_key=m,
-            replay_rows=read_jsonl(out_m / "predictions.jsonl"),
-            historical_rows=read_jsonl(bn["frozen_ereal_preds"][m]),
-            expected_conditions=rep_conds,
-            min_answer_match=float(cfg["guards"]["replay_min_answer_match"]),
-            min_parse_rate=float(cfg["guards"]["smoke_min_parse_rate"]),
-        )
-        checks[f"e1_replay_{m}"] = {"passed": val["passed"] and eq["passed"], "validation": val, "equivalence": eq}
+            eq_prev = verify_ext_track_b_replay_equivalence(
+                model_key=m,
+                replay_rows=read_jsonl(pred_p),
+                historical_rows=hist_rows,
+                expected_item_ids=rep_ids,
+                expected_conditions=rep_conds,
+                correct_letter_by_item=rep_gt,
+                historical_pred_path=hist_path,
+                expected_historical_sha256=exp_hist_sha,
+                expected_git_sha=git_sha,
+                require_real_backend=True,
+                min_exact_answer_match=min_match,
+                min_parse_rate=min_parse,
+            )
+            if val_prev["passed"] and eq_prev["passed"]:
+                reused_existing = True
+                val = val_prev
+                eq = eq_prev
+            else:
+                preserved_stale = _archive_stale_e1_gate_dir(out_m)
+
+        if not reused_existing:
+            if full_state is not None and full_state_path is not None:
+                set_active_stage(
+                    full_state, full_state_path, phase="E1_REPLAY_SMOKE", stage_id="e1_replay_smoke",
+                    model=m, expected_records=len(rep_ids) * len(rep_conds),
+                    output_path=str(pred_p), attempt_dir=str(out_m), reset_attempt=True,
+                )
+            cmd = build_ext_track_b_command(
+                model_key=m,
+                bn_paths=bn,
+                manifest_path=rep_man,
+                conditions=rep_conds,
+                out_dir=out_m,
+                resolved_git_sha=git_sha,
+            )
+            run_sub(
+                cmd, cwd=runtime_root, log_path=out_m / "replay.log",
+                full_state_path=full_state_path, full_state=full_state, full_stage_id="e1_replay_smoke",
+            )
+            val = validate_ext_track_b_predictions(
+                pred_p,
+                model_key=m,
+                expected_item_ids=rep_ids,
+                expected_conditions=rep_conds,
+                correct_letter_by_item=rep_gt,
+                require_real_backend=True,
+                expected_git_sha=git_sha,
+                min_parse_rate=min_parse,
+            )
+            eq = verify_ext_track_b_replay_equivalence(
+                model_key=m,
+                replay_rows=read_jsonl(pred_p) if pred_p.exists() else [],
+                historical_rows=hist_rows,
+                expected_item_ids=rep_ids,
+                expected_conditions=rep_conds,
+                correct_letter_by_item=rep_gt,
+                historical_pred_path=hist_path,
+                expected_historical_sha256=exp_hist_sha,
+                expected_git_sha=git_sha,
+                require_real_backend=True,
+                min_exact_answer_match=min_match,
+                min_parse_rate=min_parse,
+            )
+
+        checks[f"e1_replay_{m}"] = {
+            "passed": val["passed"] and eq["passed"],
+            "reused_existing": reused_existing,
+            "preserved_stale_dir": preserved_stale,
+            "validation": val,
+            "equivalence": eq,
+        }
 
     receipt = write_validation_receipt(checks, gates_dir / "E1_REPLAY_SMOKE_GATE_RECEIPT.json", is_mock=False)
     receipt["source_git_sha"] = git_sha
@@ -791,39 +1172,67 @@ def run_e1_swap_smoke_gate(
     smk_items = read_jsonl(smk_man)
     smk_ids = {r["item_id"] for r in smk_items}
     smk_gt = {r["item_id"]: r["correct_presented_letter"] for r in smk_items}
+    min_parse = float(cfg["guards"]["smoke_min_parse_rate"])
 
     checks: dict[str, Any] = {}
     for m in E1_MODELS:
         out_m = smk_dir / m
         out_m.mkdir(parents=True, exist_ok=True)
-        if full_state is not None and full_state_path is not None:
-            set_active_stage(
-                full_state, full_state_path, phase="E1_SWAP_SMOKE", stage_id="e1_swap_smoke",
-                model=m, expected_records=len(smk_ids) * len(TRACK_B_SWAP_CONDITIONS),
-                output_path=str(out_m / "predictions.jsonl"), attempt_dir=str(out_m), reset_attempt=True,
+        pred_p = out_m / "predictions.jsonl"
+
+        reused_existing = False
+        preserved_stale: str | None = None
+        if pred_p.exists():
+            val_prev = validate_ext_track_b_predictions(
+                pred_p,
+                model_key=m,
+                expected_item_ids=smk_ids,
+                expected_conditions=TRACK_B_SWAP_CONDITIONS,
+                correct_letter_by_item=smk_gt,
+                require_real_backend=True,
+                expected_git_sha=git_sha,
+                min_parse_rate=min_parse,
             )
-        cmd = build_ext_track_b_command(
-            model_key=m,
-            bn_paths=bn,
-            manifest_path=smk_man,
-            conditions=TRACK_B_SWAP_CONDITIONS,
-            out_dir=out_m,
-            resolved_git_sha=git_sha,
-        )
-        run_sub(
-            cmd, cwd=runtime_root, log_path=out_m / "smoke.log",
-            full_state_path=full_state_path, full_state=full_state, full_stage_id="e1_swap_smoke",
-        )
-        checks[f"e1_swap_smoke_{m}"] = validate_ext_track_b_predictions(
-            out_m / "predictions.jsonl",
-            model_key=m,
-            expected_item_ids=smk_ids,
-            expected_conditions=TRACK_B_SWAP_CONDITIONS,
-            correct_letter_by_item=smk_gt,
-            require_real_backend=True,
-            expected_git_sha=git_sha,
-            min_parse_rate=float(cfg["guards"]["smoke_min_parse_rate"]),
-        )
+            if val_prev["passed"]:
+                reused_existing = True
+                val = val_prev
+            else:
+                preserved_stale = _archive_stale_e1_gate_dir(out_m)
+
+        if not reused_existing:
+            if full_state is not None and full_state_path is not None:
+                set_active_stage(
+                    full_state, full_state_path, phase="E1_SWAP_SMOKE", stage_id="e1_swap_smoke",
+                    model=m, expected_records=len(smk_ids) * len(TRACK_B_SWAP_CONDITIONS),
+                    output_path=str(pred_p), attempt_dir=str(out_m), reset_attempt=True,
+                )
+            cmd = build_ext_track_b_command(
+                model_key=m,
+                bn_paths=bn,
+                manifest_path=smk_man,
+                conditions=TRACK_B_SWAP_CONDITIONS,
+                out_dir=out_m,
+                resolved_git_sha=git_sha,
+            )
+            run_sub(
+                cmd, cwd=runtime_root, log_path=out_m / "smoke.log",
+                full_state_path=full_state_path, full_state=full_state, full_stage_id="e1_swap_smoke",
+            )
+            val = validate_ext_track_b_predictions(
+                pred_p,
+                model_key=m,
+                expected_item_ids=smk_ids,
+                expected_conditions=TRACK_B_SWAP_CONDITIONS,
+                correct_letter_by_item=smk_gt,
+                require_real_backend=True,
+                expected_git_sha=git_sha,
+                min_parse_rate=min_parse,
+            )
+
+        val_entry = dict(val)
+        val_entry["reused_existing"] = reused_existing
+        val_entry["preserved_stale_dir"] = preserved_stale
+        checks[f"e1_swap_smoke_{m}"] = val_entry
 
     receipt = write_validation_receipt(checks, gates_dir / "E1_SWAP_SMOKE_GATE_RECEIPT.json", is_mock=False)
     receipt["source_git_sha"] = git_sha
@@ -1266,9 +1675,11 @@ def run_e1_analyze_and_package(
     direction_d_root: Path,
     config_path: Path,
     runtime_root: Path,
+    expected_e1_git_sha: str | None = None,
+    expected_orig_d_git_sha: str | None = None,
     n_boot: int = 2000,
 ) -> dict[str, Any]:
-    """Analyze completed E1 27B runs (extension family + optional 5-model sensitivity) and emit SHA-256 ledger."""
+    """Analyze completed E1 27B runs (extension family + optional 5-model sensitivity) with explicit provenance binding."""
     cfg = read_json(config_path)
     bn = cfg["bn_paths"]
     d_man_dir = direction_d_root / "manifests"
@@ -1276,14 +1687,30 @@ def run_e1_analyze_and_package(
     analysis_dir = runtime_root / "analysis"
     analysis_dir.mkdir(parents=True, exist_ok=True)
 
+    analysis_code_git_sha = resolve_git_sha(ext_root)
+    e1_pred_git_sha = expected_e1_git_sha or analysis_code_git_sha
+    orig_d_git_sha = expected_orig_d_git_sha or str(
+        cfg.get("parent_commits", {}).get("direction_d_frozen_code", "42e2b63103fc62fc94ae2effe2f5556eb184768e")
+    )
+
     items = read_jsonl(d_man_dir / "EREAL_DIRECTION_D_600_MANIFEST.jsonl")
     tb_ids = {r["item_id"] for r in items}
     tb_gt = {r["item_id"]: r["correct_presented_letter"] for r in items}
     min_parse = float(cfg["guards"]["smoke_min_parse_rate"])
+    exp_shas = cfg.get("expected_sha256", {})
 
-    # Strict pre-analysis validation: NEVER analyze missing, invalid, or mock-contaminated predictions!
+    # Strict pre-analysis validation: NEVER analyze missing, invalid, SHA-mismatched, or mock-contaminated predictions!
     val_27b: dict[str, Any] = {}
     for m in E1_MODELS:
+        hist_p = Path(bn["frozen_ereal_preds"][m])
+        if not hist_p.exists():
+            raise RuntimeError(f"E1_ANALYZE_MISSING_HISTORICAL_EREAL:{m}:{hist_p}")
+        exp_hsha = exp_shas.get(f"frozen_ereal_{m}")
+        if exp_hsha:
+            obs_hsha = sha256_lf_file(hist_p)
+            if obs_hsha.lower() != str(exp_hsha).lower():
+                raise RuntimeError(f"E1_ANALYZE_HISTORICAL_SHA256_MISMATCH:{m}:{obs_hsha}!={exp_hsha}")
+
         pred_p = formal_dir / f"e1_track_b_{m}" / "predictions.jsonl"
         val_m = validate_ext_track_b_predictions(
             pred_p,
@@ -1292,6 +1719,7 @@ def run_e1_analyze_and_package(
             expected_conditions=TRACK_B_SWAP_CONDITIONS,
             correct_letter_by_item=tb_gt,
             require_real_backend=True,
+            expected_git_sha=e1_pred_git_sha,
             min_parse_rate=min_parse,
         )
         val_27b[m] = val_m
@@ -1317,17 +1745,48 @@ def run_e1_analyze_and_package(
         n_boot=n_boot,
         is_mock=False,
     )
+    ext_2m["provenance_git_shas"] = {
+        "analysis_code_git_sha": analysis_code_git_sha,
+        "e1_prediction_git_sha": e1_pred_git_sha,
+        "original_direction_d_git_sha": orig_d_git_sha,
+    }
     atomic_write_json(analysis_dir / "E1_TWO_27B_FORMAL_ANALYSIS.json", ext_2m)
 
-    # Optional unified 5-model sensitivity analysis ONLY if all 3 original D formal outputs are verified non-mock & complete!
+    # Optional unified 5-model sensitivity analysis ONLY if all 3 original D formal outputs pass strict validation!
     sens_5m = None
     orig_d = bn.get("optional_original_d_formal_preds", {})
     orig_er = bn.get("optional_original_ereal_preds", {})
-    orig_3_ready = all(
-        count_valid_track_b_records(Path(orig_d.get(m, "")), reject_mock=True) == 4800
-        and count_valid_track_b_records(Path(orig_er.get(m, "")), reject_mock=True) == 3600
-        for m in ("videollama", "mistral", "qwen35_9b")
-    )
+    orig_3_ready = True
+    for m in ("videollama", "mistral", "qwen35_9b"):
+        op = Path(orig_d.get(m, ""))
+        ep = Path(orig_er.get(m, ""))
+        if not (op.exists() and ep.exists()):
+            orig_3_ready = False
+            break
+        v_o = validate_ext_track_b_predictions(
+            op,
+            model_key=m,
+            expected_item_ids=tb_ids,
+            expected_conditions=TRACK_B_SWAP_CONDITIONS,
+            correct_letter_by_item=tb_gt,
+            require_real_backend=True,
+            expected_git_sha=orig_d_git_sha,
+            min_parse_rate=min_parse,
+        )
+        v_e = validate_ext_track_b_predictions(
+            ep,
+            model_key=m,
+            expected_item_ids=tb_ids,
+            expected_conditions=TRACK_B_HISTORICAL_CONDITIONS,
+            correct_letter_by_item=tb_gt,
+            require_real_backend=True,
+            expected_git_sha=None,
+            min_parse_rate=min_parse,
+        )
+        if not (v_o["passed"] and v_e["passed"]):
+            orig_3_ready = False
+            break
+
     if orig_3_ready:
         hist_5 = {**{m: read_jsonl(orig_er[m]) for m in ("videollama", "mistral", "qwen35_9b")}, **hist_27b}
         new_5 = {**{m: read_jsonl(orig_d[m]) for m in ("videollama", "mistral", "qwen35_9b")}, **new_27b}
@@ -1340,12 +1799,23 @@ def run_e1_analyze_and_package(
             n_boot=n_boot,
             is_mock=False,
         )
+        sens_5m["provenance_git_shas"] = {
+            "analysis_code_git_sha": analysis_code_git_sha,
+            "e1_prediction_git_sha": e1_pred_git_sha,
+            "original_direction_d_git_sha": orig_d_git_sha,
+        }
         atomic_write_json(analysis_dir / "E1_UNIFIED_5MODEL_SENSITIVITY_ANALYSIS.json", sens_5m)
 
     status = {
         "schema": "uarcap_direction_d_extension.e1_delivery_status.v1",
         "created_utc": utcnow(),
-        "source_git_sha": resolve_git_sha(ext_root),
+        "source_git_sha": analysis_code_git_sha,
+        "analysis_code_git_sha": analysis_code_git_sha,
+        "provenance_git_shas": {
+            "analysis_code_git_sha": analysis_code_git_sha,
+            "e1_prediction_git_sha": e1_pred_git_sha,
+            "original_direction_d_git_sha": orig_d_git_sha,
+        },
         "status": "COMPLETED",
         "scope": "E1_2MODEL_PLUS_5MODEL_SENSITIVITY" if sens_5m is not None else "E1_TWO_27B_ONLY_SCOPED",
         "e1_2model_analysis_written": True,

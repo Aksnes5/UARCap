@@ -1,0 +1,14 @@
+[Unit]
+Description=UARCap Direction D Extension Recovery Runner (Protect 14,990 E2 -> Complete E1 Two-27B -> Unified 5-Model Analysis)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/bn/uarcap_direction_d_ext_deploy
+ExecStart=/usr/bin/env bash /home/bn/uarcap_direction_d_ext_deploy/research/uarcap_direction_d_extension/scripts/run_e1_recovery_and_finalize.sh
+Restart=no
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

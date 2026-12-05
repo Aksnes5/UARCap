@@ -1175,6 +1175,33 @@ def _block_stages(
             mark_stage_outcome(state, state_path, stage_id=sid, status=block_status, failure_reason=reason)
 
 
+def _detect_protected_completed_e2_sha(
+    *,
+    full_cfg: dict[str, Any],
+    e2_rt: Path,
+    expected_e2_git_sha: str | None = None,
+) -> tuple[str | None, bool]:
+    """Return `(effective_e2_git_sha, should_protect_e2)` when completed E2 assets exist on disk."""
+    if expected_e2_git_sha is not None:
+        return str(expected_e2_git_sha), True
+    pinned = str(full_cfg.get("completed_execution_provenance", {}).get("e2_completed_real_execution", "")).strip()
+    if not _is_hex40(pinned):
+        return None, False
+    cand_receipts = [e2_rt / "formal" / "track_a_real_disp" / "run_receipt.json"] + [
+        e2_rt / "formal" / f"track_b_real_disp_{m}" / "run_receipt.json"
+        for m in E2_TRACK_B_ORDER
+    ]
+    for rp in cand_receipts:
+        if rp.exists():
+            try:
+                obs = str(read_json(rp).get("source_git_sha", "")).strip()
+                if obs.lower() == pinned.lower():
+                    return pinned, True
+            except Exception:
+                pass
+    return None, False
+
+
 def run_full_extension_orchestrator(
     *,
     ext_root: Path,
@@ -1184,6 +1211,8 @@ def run_full_extension_orchestrator(
     runtime_root: Path,
     poll_sec: int = 60,
     max_wait_sec: int | None = None,
+    expected_e2_git_sha: str | None = None,
+    protect_completed_e2: bool | None = None,
     stage_hooks: dict[str, Callable[..., Any]] | None = None,
 ) -> tuple[dict[str, Any], int]:
     """Execute the full chained extension queue with unified state tracking, hard gate propagation,
@@ -1483,7 +1512,16 @@ def run_full_extension_orchestrator(
 
         # ------------------------------------------------------------------
         # PRIORITY 2 & 3: TASK E2 (REAL-DISP, Verdict B)
+        # Auto-detect completed 8c6f07ca... E2 assets and protect them from accidental archival/re-execution.
         # ------------------------------------------------------------------
+        detected_e2_sha, detected_protect_e2 = _detect_protected_completed_e2_sha(
+            full_cfg=full_cfg,
+            e2_rt=e2_rt,
+            expected_e2_git_sha=expected_e2_git_sha,
+        )
+        effective_e2_sha = expected_e2_git_sha or detected_e2_sha
+        effective_protect_e2 = bool(detected_protect_e2 if protect_completed_e2 is None else protect_completed_e2)
+
         e2_pre_ok = True
         set_active_stage(state, state_path, phase="E2_PREFLIGHT", stage_id="e2_preflight")
         try:
@@ -1526,6 +1564,8 @@ def run_full_extension_orchestrator(
                         ext_root=ext_root,
                         config_path=full_config_path,
                         runtime_root=e2_rt,
+                        expected_existing_git_sha=effective_e2_sha,
+                        protect_existing_e2=effective_protect_e2,
                         full_state=state,
                         full_state_path=state_path,
                     )
@@ -1534,7 +1574,8 @@ def run_full_extension_orchestrator(
                 val_ok = bool((ta_res.get("validation") or {}).get("passed", False))
                 if not parity_ok:
                     raise RuntimeError(f"E2_TRACK_A_VISUAL_PARITY_FAILED:{ta_res.get('visual_parity')}")
-                mark_stage_outcome(state, state_path, stage_id="e2_track_a_smoke", status="COMPLETED", valid_records=16)
+                st_smoke_lbl = "SKIPPED_VALIDATED" if ta_res.get("status") == "COMPLETED_SKIPPED_EXISTING" else "COMPLETED"
+                mark_stage_outcome(state, state_path, stage_id="e2_track_a_smoke", status=st_smoke_lbl, valid_records=16)
                 if ta_res.get("status") not in ("COMPLETED", "COMPLETED_SKIPPED_EXISTING") or not val_ok:
                     raise RuntimeError(f"E2_TRACK_A_FORMAL_FAILED:{ta_res}")
                 st_lbl = "SKIPPED_VALIDATED" if ta_res.get("status") == "COMPLETED_SKIPPED_EXISTING" else "COMPLETED"
@@ -1544,11 +1585,11 @@ def run_full_extension_orchestrator(
                 )
             except Exception as exc:
                 reason = str(exc)
-                if "VISUAL_PARITY" in reason or "SMOKE" in reason:
+                if "VISUAL_PARITY" in reason or "SMOKE" in reason or "PROTECTED_E2" in reason:
                     mark_stage_outcome(state, state_path, stage_id="e2_track_a_smoke", status="BLOCKED_BY_GATE", failure_reason=reason)
                     mark_stage_outcome(
                         state, state_path, stage_id="e2_track_a_formal", status="BLOCKED_BY_GATE",
-                        failure_reason=f"BLOCKED_BY_TRACK_A_SMOKE:{reason}",
+                        failure_reason=f"BLOCKED_BY_TRACK_A_GATE:{reason}",
                     )
                 else:
                     if state["stages"]["e2_track_a_smoke"]["status"] not in ("COMPLETED", "SKIPPED_VALIDATED"):
@@ -1568,6 +1609,8 @@ def run_full_extension_orchestrator(
                         config_path=full_config_path,
                         runtime_root=e2_rt,
                         models=E2_TRACK_B_ORDER,
+                        expected_existing_git_sha=effective_e2_sha,
+                        protect_existing_e2=effective_protect_e2,
                         full_state=state,
                         full_state_path=state_path,
                     )
@@ -1587,9 +1630,9 @@ def run_full_extension_orchestrator(
                         )
                     else:
                         err = str(minfo.get("error") or f"TRACK_B_MODEL_STATUS:{mstat}")
-                        if "SMOKE30_FAILED" in err:
+                        if "SMOKE30_FAILED" in err or "PROTECTED_E2" in err:
                             mark_stage_outcome(state, state_path, stage_id=s_sid, status="BLOCKED_BY_GATE", failure_reason=err)
-                            mark_stage_outcome(state, state_path, stage_id=f_sid, status="BLOCKED_BY_GATE", failure_reason=f"BLOCKED_BY_SMOKE30:{err}")
+                            mark_stage_outcome(state, state_path, stage_id=f_sid, status="BLOCKED_BY_GATE", failure_reason=f"BLOCKED_BY_TRACK_B_GATE:{err}")
                         else:
                             if state["stages"][s_sid]["status"] not in ("COMPLETED", "SKIPPED_VALIDATED"):
                                 mark_stage_outcome(state, state_path, stage_id=s_sid, status="COMPLETED", valid_records=120)
@@ -1614,6 +1657,9 @@ def run_full_extension_orchestrator(
                         config_path=full_config_path,
                         e1_runtime_root=e1_rt,
                         e2_runtime_root=e2_rt,
+                        orig_d_runtime_root=Path(bn["original_direction_d_runtime"]),
+                        expected_e1_git_sha=git_sha,
+                        expected_e2_git_sha=effective_e2_sha,
                     )
                 )
                 ta_an_ok = (an_res.get("track_a") or {}).get("status") == "ANALYZED"
@@ -1736,6 +1782,573 @@ def run_full_extension_orchestrator(
             "external_dependency_failures": external_dep_failures,
             "available_scoped_analyses": available_scoped_analyses,
             "recoverable_entrypoints": recoverable_entrypoints,
+            "original_d_dependency_check": orig_d_sci,
+            "historical_artifacts_check": hist_check,
+            "archived_prior_receipts": archived_prior,
+            "state_path": str(state_path),
+        }
+        atomic_write_json(runtime_root / receipt_name, terminal_receipt)
+        return terminal_receipt, exit_code
+    finally:
+        lock_cm.__exit__(None, None, None)
+
+
+def run_e1_recovery_and_finalize(
+    *,
+    ext_root: Path,
+    direction_d_root: Path,
+    e1_config_path: Path,
+    full_config_path: Path,
+    runtime_root: Path,
+    expected_e2_git_sha: str | None = None,
+    verify_e2_sha256_ledger: bool = False,
+    require_e2_smoke30: bool = True,
+    require_e2_track_b_receipts: bool = True,
+    poll_sec: int = 60,
+    max_wait_sec: int | None = None,
+    allow_cider_mock_fallback: bool = False,
+    n_boot: int = 2000,
+    stage_hooks: dict[str, Callable[..., Any]] | None = None,
+) -> tuple[dict[str, Any], int]:
+    """Dedicated BN server recovery entrypoint:
+      1. Acquires shared `extension_master.lock` and syncs `FULL_EXTENSION_QUEUE_STATE.json` for `full-watchdog`.
+      2. Strictly verifies all 14,990 already-completed E2 predictions & receipts under pinned E2 git SHA
+         (`8c6f07ca43800b9e529663da1953d3c7b86e12c1`). Marks all 13 E2 execution stages `SKIPPED_VALIDATED`
+         with ZERO E2 GPU calls. If ANY protected E2 asset fails verification, blocks immediately (exit 2)
+         and NEVER silently archives or re-runs E2!
+      3. Executes ONLY the remaining E1 stages:
+         `e1_preflight` -> `e1_replay_smoke` -> `e1_swap_smoke` -> `e1_formal_qwen35_27b` ->
+         `e1_formal_qwen38` -> `e1_analysis`.
+      4. Re-runs unified 5-model `e2_analysis` with explicit mixed execution provenance
+         (`original_d=42e2b631...`, `e2=8c6f07ca...`, `e1=<new_sha>`, `analysis_code=<new_sha>`),
+         preserving prior 3-model scoped partial `E2_ANALYSIS` in `analysis/archive_prior/`.
+      5. Emits authoritative terminal receipt (`FINAL_COMPLETION_RECEIPT.json` exit 0 ONLY on full 5-model completion).
+    """
+    from .protocol_ext import COMPLETED_E2_REAL_EXECUTION_GIT_SHA, ORIGINAL_D_FROZEN_GIT_SHA
+    from .real_disp_pipeline import (
+        run_e2_unified_analysis,
+        verify_completed_e2_assets_strict,
+    )
+    from .two_27b_pipeline import (
+        run_e1_analyze_and_package,
+        run_e1_formal_queue,
+        run_e1_preflight,
+        run_e1_replay_smoke_gate,
+        run_e1_swap_smoke_gate,
+        wait_for_original_direction_d_and_gpu_lock,
+    )
+
+    hooks = stage_hooks or {}
+    runtime_root = Path(runtime_root)
+    runtime_root.mkdir(parents=True, exist_ok=True)
+    e1_rt = runtime_root / "e1_two_27b"
+    e2_rt = runtime_root / "e2_real_disp"
+    e1_rt.mkdir(parents=True, exist_ok=True)
+    e2_rt.mkdir(parents=True, exist_ok=True)
+
+    full_cfg = read_json(full_config_path)
+    bn = full_cfg["bn_paths"]
+    prov_cfg = full_cfg.get("completed_execution_provenance", {})
+    analysis_code_git_sha = resolve_git_sha(ext_root)
+    e1_git_sha = analysis_code_git_sha
+    orig_d_git_sha = str(
+        prov_cfg.get("original_direction_d_formal_execution")
+        or full_cfg.get("parent_commits", {}).get("direction_d_frozen_code")
+        or ORIGINAL_D_FROZEN_GIT_SHA
+    )
+    e2_pinned_sha = str(
+        expected_e2_git_sha
+        or prov_cfg.get("e2_completed_real_execution")
+        or COMPLETED_E2_REAL_EXECUTION_GIT_SHA
+    )
+
+    master_lock_path = runtime_root / "extension_master.lock"
+    state_path = runtime_root / "FULL_EXTENSION_QUEUE_STATE.json"
+    e2_protected_stages = (
+        ["e2_preflight", "e2_track_a_smoke", "e2_track_a_formal"]
+        + [f"e2_track_b_smoke_{m}" for m in E2_TRACK_B_ORDER]
+        + [f"e2_track_b_formal_{m}" for m in E2_TRACK_B_ORDER]
+    )
+
+    try:
+        lock_cm = acquire_extension_master_lock(master_lock_path, owner="e1_recovery_and_finalize")
+        lock_cm.__enter__()
+    except ExtensionLockBusyError as exc:
+        rec = {
+            "schema": "uarcap_direction_d_extension.lock_conflict_receipt.v1",
+            "generated_at_utc": utcnow(),
+            "status": "LOCK_CONFLICT",
+            "error": str(exc),
+        }
+        return rec, EXIT_LOCK_CONFLICT
+
+    try:
+        archived_at_start = archive_prior_terminal_receipts(runtime_root)
+        state = load_or_init_full_queue_state(state_path, runtime_root=runtime_root, git_sha=analysis_code_git_sha)
+        state["execution_mode"] = "E1_RECOVERY_AND_FINALIZE"
+        state["provenance_git_shas"] = {
+            "analysis_code_git_sha": analysis_code_git_sha,
+            "original_direction_d": orig_d_git_sha,
+            "e1_two_27b_execution": e1_git_sha,
+            "e2_real_disp_execution": e2_pinned_sha,
+        }
+        if archived_at_start:
+            state.setdefault("archived_terminal_receipts", []).extend(archived_at_start)
+        atomic_write_json(state_path, state)
+
+        # ------------------------------------------------------------------
+        # STEP 0: WAIT FOR ORIGINAL DIRECTION D & SHARED GPU LOCK
+        # ------------------------------------------------------------------
+        set_active_stage(state, state_path, phase="WAITING_ORIGINAL_D", stage_id="wait_original_d", reset_attempt=True)
+        try:
+            wait_fn = hooks.get("wait_original_d")
+            if wait_fn is not None:
+                wait_res = wait_fn()
+            else:
+                wait_res = wait_for_original_direction_d_and_gpu_lock(
+                    original_runtime_root=Path(bn["original_direction_d_runtime"]),
+                    shared_gpu_lock=Path(bn["shared_gpu_lock"]),
+                    original_service_name=str(bn.get("original_direction_d_service", "uarcap-direction-d-runner.service")),
+                    poll_interval_sec=poll_sec,
+                    max_wait_sec=max_wait_sec,
+                )
+            if not wait_res.get("ready"):
+                raise RuntimeError(f"WAIT_ORIGINAL_D_NOT_READY:{wait_res}")
+            mark_stage_outcome(state, state_path, stage_id="wait_original_d", status="COMPLETED")
+        except Exception as exc:
+            reason = str(exc)
+            mark_stage_outcome(state, state_path, stage_id="wait_original_d", status="BLOCKED_EXTERNAL", failure_reason=reason)
+            archived_now = archived_at_start + archive_prior_terminal_receipts(runtime_root)
+            state["phase"] = "BLOCKED_EXTERNAL"
+            state["failure_reason"] = reason
+            state["updated_utc"] = utcnow()
+            atomic_write_json(state_path, state)
+            receipt = {
+                "schema": "uarcap_direction_d_extension.terminal_receipt.v1",
+                "generated_at_utc": utcnow(),
+                "source_git_sha": analysis_code_git_sha,
+                "execution_mode": "E1_RECOVERY_AND_FINALIZE",
+                "status": "BLOCKED_EXTERNAL",
+                "phase": "BLOCKED_EXTERNAL",
+                "failure_reason": reason,
+                "archived_prior_receipts": archived_now,
+                "state_path": str(state_path),
+            }
+            atomic_write_json(runtime_root / "BLOCKED_EXTERNAL_RECEIPT.json", receipt)
+            return receipt, EXIT_EXTERNAL_BLOCKED
+
+        def _run_orig_d_check() -> dict[str, Any]:
+            fn_c = hooks.get("check_original_d_scientific")
+            if fn_c is not None:
+                return fn_c()
+            return check_original_direction_d_scientific_completion(
+                original_runtime_root=Path(bn["original_direction_d_runtime"]),
+                bn_paths=bn,
+                direction_d_root=direction_d_root,
+            )
+
+        def _run_hist_check() -> dict[str, Any]:
+            fn_h = hooks.get("check_historical_artifacts")
+            if fn_h is not None:
+                return fn_h()
+            return check_required_historical_artifacts(
+                bn_paths=bn,
+                expected_historical_sha256_lf=full_cfg.get("expected_historical_sha256_lf"),
+                direction_d_root=direction_d_root,
+            )
+
+        orig_d_sci = _run_orig_d_check()
+        hist_check = _run_hist_check()
+        state["original_d_dependency_check"] = orig_d_sci
+        state["historical_artifacts_check"] = hist_check
+        atomic_write_json(state_path, state)
+
+        # ------------------------------------------------------------------
+        # STEP 1: STRICT VERIFICATION & PROTECTION OF ALL 14,990 COMPLETED E2 ASSETS
+        # Fail-fast if ANY protected E2 asset fails verification: NEVER archive or re-run E2!
+        # ------------------------------------------------------------------
+        fn_e2v = hooks.get("verify_completed_e2")
+        e2_verify = (
+            fn_e2v()
+            if fn_e2v is not None
+            else verify_completed_e2_assets_strict(
+                ext_root=ext_root,
+                config_path=full_config_path,
+                e2_runtime_root=e2_rt,
+                expected_e2_git_sha=e2_pinned_sha,
+                require_smoke30=require_e2_smoke30,
+                require_track_b_run_receipts=require_e2_track_b_receipts,
+                verify_sha256_ledger=verify_e2_sha256_ledger,
+                models=E2_TRACK_B_ORDER,
+            )
+        )
+        atomic_write_json(e2_rt / "E2_PROTECTED_ASSET_VERIFICATION_RECEIPT.json", e2_verify)
+        state["e2_protected_asset_verification"] = {
+            "passed": bool(e2_verify.get("passed")),
+            "expected_e2_git_sha": e2_pinned_sha,
+            "total_verified_e2_formal_rows": int(e2_verify.get("total_verified_e2_formal_rows", 0)),
+            "e2_gpu_reexecutions": 0,
+            "errors": list(e2_verify.get("errors", [])),
+        }
+
+        if not e2_verify.get("passed"):
+            reason = f"PROTECTED_E2_ASSET_VERIFICATION_FAILED:{e2_verify.get('errors')}"
+            _block_stages(state, state_path, e2_protected_stages + ["e2_analysis"], reason=reason)
+            archived_now = archived_at_start + archive_prior_terminal_receipts(runtime_root)
+            state["phase"] = "BLOCKED_BY_GATE"
+            state["current_stage"] = None
+            state["failure_reason"] = reason
+            state["updated_utc"] = utcnow()
+            atomic_write_json(state_path, state)
+            receipt = {
+                "schema": "uarcap_direction_d_extension.terminal_receipt.v1",
+                "generated_at_utc": utcnow(),
+                "source_git_sha": analysis_code_git_sha,
+                "execution_mode": "E1_RECOVERY_AND_FINALIZE",
+                "provenance_git_shas": state["provenance_git_shas"],
+                "status": "BLOCKED_BY_GATE",
+                "phase": "BLOCKED_BY_GATE",
+                "exit_code": EXIT_GATE_BLOCKED,
+                "failure_reason": reason,
+                "e2_protection_summary": {
+                    "e2_gpu_reexecutions": 0,
+                    "policy": "FAIL_FAST_NEVER_SILENTLY_ARCHIVE_OR_RERUN_E2",
+                    "verification_receipt_path": str(e2_rt / "E2_PROTECTED_ASSET_VERIFICATION_RECEIPT.json"),
+                    "errors": list(e2_verify.get("errors", [])),
+                },
+                "archived_prior_receipts": archived_now,
+                "state_path": str(state_path),
+            }
+            atomic_write_json(runtime_root / "BLOCKED_BY_GATE_RECEIPT.json", receipt)
+            return receipt, EXIT_GATE_BLOCKED
+
+        # All 14,990 completed E2 predictions & receipts passed strict live verification -> mark SKIPPED_VALIDATED!
+        mark_stage_outcome(
+            state, state_path, stage_id="e2_preflight", status="SKIPPED_VALIDATED",
+            validation_receipt={"overall_passed": True, "provenance_git_sha": e2_pinned_sha},
+        )
+        mark_stage_outcome(
+            state, state_path, stage_id="e2_track_a_smoke", status="SKIPPED_VALIDATED",
+            valid_records=16, validation_receipt={"passed": True, "provenance_git_sha": e2_pinned_sha},
+        )
+        mark_stage_outcome(
+            state, state_path, stage_id="e2_track_a_formal", status="SKIPPED_VALIDATED",
+            valid_records=2990, validation_receipt=(e2_verify.get("track_a") or {}).get("formal"),
+        )
+        for m in E2_TRACK_B_ORDER:
+            m_chk = (e2_verify.get("track_b") or {}).get(m, {})
+            mark_stage_outcome(
+                state, state_path, stage_id=f"e2_track_b_smoke_{m}", status="SKIPPED_VALIDATED",
+                valid_records=120, validation_receipt=m_chk.get("smoke30_validation"),
+            )
+            mark_stage_outcome(
+                state, state_path, stage_id=f"e2_track_b_formal_{m}", status="SKIPPED_VALIDATED",
+                valid_records=2400, validation_receipt=m_chk.get("formal_validation"),
+            )
+
+        # ------------------------------------------------------------------
+        # STEP 2: REMAINING TASK E1 STAGES ONLY (Gates -> 9,600 Formal Rows -> E1 Analysis)
+        # ------------------------------------------------------------------
+        e1_gate_ok = True
+        e1_formal_ok = False
+
+        # 2A. E1 Preflight
+        set_active_stage(state, state_path, phase="E1_PREFLIGHT", stage_id="e1_preflight")
+        try:
+            fn = hooks.get("e1_preflight")
+            res = (
+                fn()
+                if fn is not None
+                else run_e1_preflight(
+                    ext_root=ext_root,
+                    direction_d_root=direction_d_root,
+                    config_path=e1_config_path,
+                    runtime_root=e1_rt,
+                )
+            )
+            if not res.get("overall_passed"):
+                raise RuntimeError(f"E1_PREFLIGHT_FAILED:{res.get('status')}")
+            mark_stage_outcome(state, state_path, stage_id="e1_preflight", status="COMPLETED", validation_receipt={"overall_passed": True})
+        except Exception as exc:
+            e1_gate_ok = False
+            reason = str(exc)
+            mark_stage_outcome(state, state_path, stage_id="e1_preflight", status="BLOCKED_BY_GATE", failure_reason=reason)
+            _block_stages(
+                state, state_path,
+                ["e1_replay_smoke", "e1_swap_smoke", "e1_formal_qwen35_27b", "e1_formal_qwen38", "e1_analysis"],
+                reason=f"BLOCKED_BY_E1_PREFLIGHT:{reason}",
+            )
+
+        # 2B. E1 Replay Smoke Gate
+        if e1_gate_ok:
+            set_active_stage(
+                state, state_path, phase="E1_REPLAY_SMOKE", stage_id="e1_replay_smoke",
+                model="qwen35_27b", expected_records=40,
+                output_path=str(e1_rt / "gates" / "e1_replay_smoke" / "qwen35_27b" / "predictions.jsonl"),
+                reset_attempt=True,
+            )
+            try:
+                fn = hooks.get("e1_replay_smoke")
+                res = (
+                    fn()
+                    if fn is not None
+                    else run_e1_replay_smoke_gate(
+                        ext_root=ext_root,
+                        direction_d_root=direction_d_root,
+                        config_path=e1_config_path,
+                        runtime_root=e1_rt,
+                        full_state=state,
+                        full_state_path=state_path,
+                    )
+                )
+                if not res.get("overall_passed"):
+                    raise RuntimeError(f"E1_REPLAY_SMOKE_FAILED:{res}")
+                mark_stage_outcome(state, state_path, stage_id="e1_replay_smoke", status="COMPLETED", valid_records=80)
+            except Exception as exc:
+                e1_gate_ok = False
+                reason = str(exc)
+                mark_stage_outcome(state, state_path, stage_id="e1_replay_smoke", status="BLOCKED_BY_GATE", failure_reason=reason)
+                _block_stages(
+                    state, state_path,
+                    ["e1_swap_smoke", "e1_formal_qwen35_27b", "e1_formal_qwen38", "e1_analysis"],
+                    reason=f"BLOCKED_BY_E1_REPLAY_SMOKE:{reason}",
+                )
+
+        # 2C. E1 Swap Smoke Gate
+        if e1_gate_ok:
+            set_active_stage(
+                state, state_path, phase="E1_SWAP_SMOKE", stage_id="e1_swap_smoke",
+                model="qwen35_27b", expected_records=240,
+                output_path=str(e1_rt / "gates" / "e1_swap_smoke" / "qwen35_27b" / "predictions.jsonl"),
+                reset_attempt=True,
+            )
+            try:
+                fn = hooks.get("e1_swap_smoke")
+                res = (
+                    fn()
+                    if fn is not None
+                    else run_e1_swap_smoke_gate(
+                        ext_root=ext_root,
+                        direction_d_root=direction_d_root,
+                        config_path=e1_config_path,
+                        runtime_root=e1_rt,
+                        full_state=state,
+                        full_state_path=state_path,
+                    )
+                )
+                if not res.get("overall_passed"):
+                    raise RuntimeError(f"E1_SWAP_SMOKE_FAILED:{res}")
+                mark_stage_outcome(state, state_path, stage_id="e1_swap_smoke", status="COMPLETED", valid_records=480)
+            except Exception as exc:
+                e1_gate_ok = False
+                reason = str(exc)
+                mark_stage_outcome(state, state_path, stage_id="e1_swap_smoke", status="BLOCKED_BY_GATE", failure_reason=reason)
+                _block_stages(
+                    state, state_path,
+                    ["e1_formal_qwen35_27b", "e1_formal_qwen38", "e1_analysis"],
+                    reason=f"BLOCKED_BY_E1_SWAP_SMOKE:{reason}",
+                )
+
+        # 2D. E1 Formal Queue (qwen35_27b -> qwen38, 9,600 rows)
+        if e1_gate_ok:
+            set_active_stage(state, state_path, phase="E1_FORMAL", stage_id="e1_formal_qwen35_27b", model="qwen35_27b", reset_attempt=True)
+            try:
+                fn = hooks.get("e1_formal_queue")
+                qres = (
+                    fn()
+                    if fn is not None
+                    else run_e1_formal_queue(
+                        ext_root=ext_root,
+                        direction_d_root=direction_d_root,
+                        config_path=e1_config_path,
+                        runtime_root=e1_rt,
+                        full_state=state,
+                        full_state_path=state_path,
+                    )
+                )
+                tasks = qres.get("tasks", {})
+                for m, tid, sid in (
+                    ("qwen35_27b", "e1_track_b_qwen35_27b", "e1_formal_qwen35_27b"),
+                    ("qwen38", "e1_track_b_qwen38", "e1_formal_qwen38"),
+                ):
+                    tinfo = tasks.get(tid, {})
+                    tstat = str(tinfo.get("status", "FAILED"))
+                    if tstat in ("COMPLETED", "SKIPPED_VALIDATED"):
+                        mark_stage_outcome(
+                            state, state_path, stage_id=sid, status=tstat, valid_records=4800,
+                            validation_receipt=tinfo.get("validation"),
+                            retries_override=int(tinfo.get("retries", state["stages"][sid].get("retries", 0))),
+                        )
+                    else:
+                        mark_stage_outcome(
+                            state, state_path, stage_id=sid, status="FAILED",
+                            failure_reason=str(tinfo.get("last_error") or f"E1_TASK_STATUS:{tstat}"),
+                            retries_override=int(tinfo.get("retries", state["stages"][sid].get("retries", 0))),
+                        )
+                e1_formal_ok = (qres.get("phase") == "COMPLETED")
+                if not e1_formal_ok:
+                    _block_stages(
+                        state, state_path, ["e1_analysis"],
+                        reason=f"BLOCKED_BY_E1_FORMAL_INCOMPLETE:{qres.get('phase')}",
+                    )
+            except Exception as exc:
+                reason = str(exc)
+                for sid in ("e1_formal_qwen35_27b", "e1_formal_qwen38"):
+                    if state["stages"][sid]["status"] not in ("COMPLETED", "SKIPPED_VALIDATED"):
+                        mark_stage_outcome(state, state_path, stage_id=sid, status="FAILED", failure_reason=reason)
+                _block_stages(state, state_path, ["e1_analysis"], reason=f"BLOCKED_BY_E1_FORMAL_ERROR:{reason}")
+
+        # 2E. E1 Analysis
+        if e1_formal_ok:
+            set_active_stage(state, state_path, phase="E1_ANALYSIS", stage_id="e1_analysis")
+            try:
+                fn = hooks.get("e1_analyze")
+                ares = (
+                    fn()
+                    if fn is not None
+                    else run_e1_analyze_and_package(
+                        ext_root=ext_root,
+                        direction_d_root=direction_d_root,
+                        config_path=e1_config_path,
+                        runtime_root=e1_rt,
+                        expected_e1_git_sha=e1_git_sha,
+                        expected_orig_d_git_sha=orig_d_git_sha,
+                        n_boot=n_boot,
+                    )
+                )
+                if not ares.get("e1_2model_analysis_written"):
+                    raise RuntimeError(f"E1_ANALYSIS_INCOMPLETE:{ares}")
+                mark_stage_outcome(state, state_path, stage_id="e1_analysis", status="COMPLETED", validation_receipt=ares)
+            except Exception as exc:
+                mark_stage_outcome(state, state_path, stage_id="e1_analysis", status="FAILED", failure_reason=str(exc))
+
+        # ------------------------------------------------------------------
+        # STEP 3: UNIFIED 5-MODEL E2 ANALYSIS (Explicit Mixed Provenance SHAs)
+        # ------------------------------------------------------------------
+        set_active_stage(state, state_path, phase="E2_ANALYSIS", stage_id="e2_analysis")
+        try:
+            fn = hooks.get("e2_analyze")
+            an_res = (
+                fn()
+                if fn is not None
+                else run_e2_unified_analysis(
+                    ext_root=ext_root,
+                    config_path=full_config_path,
+                    e1_runtime_root=e1_rt,
+                    e2_runtime_root=e2_rt,
+                    orig_d_runtime_root=Path(bn["original_direction_d_runtime"]),
+                    expected_orig_d_git_sha=orig_d_git_sha,
+                    expected_e1_git_sha=e1_git_sha,
+                    expected_e2_git_sha=e2_pinned_sha,
+                    allow_cider_mock_fallback=allow_cider_mock_fallback,
+                    n_boot=n_boot,
+                )
+            )
+            ta_an_ok = (an_res.get("track_a") or {}).get("status") == "ANALYZED"
+            tb_an_ok = (
+                (an_res.get("track_b") or {}).get("status") == "ANALYZED"
+                and set((an_res.get("track_b") or {}).get("models_analyzed", [])) == set(E2_TRACK_B_ORDER)
+            )
+            if ta_an_ok and tb_an_ok:
+                mark_stage_outcome(state, state_path, stage_id="e2_analysis", status="COMPLETED", validation_receipt=an_res)
+            else:
+                mark_stage_outcome(
+                    state, state_path, stage_id="e2_analysis", status="FAILED",
+                    failure_reason=f"E2_ANALYSIS_INCOMPLETE_OR_SCOPED:track_a={(an_res.get('track_a') or {}).get('status')},track_b_models={(an_res.get('track_b') or {}).get('models_analyzed', [])}",
+                    validation_receipt=an_res,
+                )
+        except Exception as exc:
+            mark_stage_outcome(state, state_path, stage_id="e2_analysis", status="FAILED", failure_reason=str(exc))
+
+        # ------------------------------------------------------------------
+        # STEP 4: AUTHORITATIVE TERMINAL RECEIPT (ZERO PSEUDO-COMPLETION)
+        # ------------------------------------------------------------------
+        orig_d_sci = _run_orig_d_check()
+        hist_check = _run_hist_check()
+        state["original_d_dependency_check"] = orig_d_sci
+        state["historical_artifacts_check"] = hist_check
+
+        all_stage_entries = state["stages"]
+        completed_ids = [sid for sid, e in all_stage_entries.items() if e["status"] in ("COMPLETED", "SKIPPED_VALIDATED")]
+        failed_ids = [sid for sid, e in all_stage_entries.items() if e["status"] == "FAILED"]
+        blocked_ids = [sid for sid, e in all_stage_entries.items() if e["status"] in ("BLOCKED_BY_GATE", "BLOCKED_EXTERNAL")]
+        pending_ids = [sid for sid, e in all_stage_entries.items() if e["status"] not in ("COMPLETED", "SKIPPED_VALIDATED", "FAILED", "BLOCKED_BY_GATE", "BLOCKED_EXTERNAL")]
+
+        orig_d_ok = bool(orig_d_sci.get("fully_scientifically_complete"))
+        hist_ok = bool(hist_check.get("all_ready"))
+        external_dep_failures: list[str] = []
+        if not orig_d_ok:
+            external_dep_failures.append("ORIGINAL_D_SCIENTIFIC_ARTIFACTS_INCOMPLETE")
+        if not hist_ok:
+            external_dep_failures.append("REQUIRED_HISTORICAL_ARTIFACTS_INCOMPLETE")
+
+        stages_all_ok = (len(failed_ids) == 0 and len(blocked_ids) == 0 and len(pending_ids) == 0)
+        all_ok = stages_all_ok and orig_d_ok and hist_ok and bool(e2_verify.get("passed"))
+
+        if all_ok:
+            final_phase = "COMPLETED"
+            exit_code = EXIT_OK
+            receipt_name = "FINAL_COMPLETION_RECEIPT.json"
+        else:
+            final_phase = "PARTIAL_FAILURE"
+            exit_code = EXIT_PARTIAL_OR_TASK_FAILURE
+            receipt_name = "PARTIAL_FAILURE_RECEIPT.json"
+
+        archived_prior = archived_at_start + archive_prior_terminal_receipts(runtime_root)
+        if archived_prior:
+            state.setdefault("archived_terminal_receipts", [])
+            for ap in archived_prior:
+                if ap not in state["archived_terminal_receipts"]:
+                    state["archived_terminal_receipts"].append(ap)
+
+        state["phase"] = final_phase
+        state["current_stage"] = None
+        state["current_task_id"] = None
+        state["current_model"] = None
+        state["current_attempt_dir"] = None
+        state["child_pid"] = None
+        state["failure_reason"] = (
+            None
+            if all_ok
+            else f"failed={failed_ids};blocked={blocked_ids};external_deps={external_dep_failures}"
+        )
+        state["updated_utc"] = utcnow()
+        atomic_write_json(state_path, state)
+
+        available_scoped_analyses: dict[str, Any] = {
+            "e1_2model_27b_available": (all_stage_entries["e1_analysis"]["status"] == "COMPLETED"),
+            "e2_track_a_available": (
+                ((all_stage_entries["e2_analysis"].get("validation_receipt") or {}).get("track_a") or {}).get("status") == "ANALYZED"
+            ),
+            "e2_track_b_models_available": (
+                ((all_stage_entries["e2_analysis"].get("validation_receipt") or {}).get("track_b") or {}).get("models_analyzed", [])
+            ),
+            "complete_5model_claim_permitted": bool(all_ok),
+        }
+
+        terminal_receipt = {
+            "schema": "uarcap_direction_d_extension.terminal_receipt.v1",
+            "generated_at_utc": utcnow(),
+            "source_git_sha": analysis_code_git_sha,
+            "execution_mode": "E1_RECOVERY_AND_FINALIZE",
+            "provenance_git_shas": state["provenance_git_shas"],
+            "status": final_phase,
+            "phase": final_phase,
+            "exit_code": exit_code,
+            "completed_tasks": completed_ids,
+            "failed_tasks": {sid: all_stage_entries[sid]["failure_reason"] for sid in failed_ids},
+            "blocked_tasks": {sid: all_stage_entries[sid]["failure_reason"] for sid in blocked_ids},
+            "external_dependency_failures": external_dep_failures,
+            "e2_protection_summary": {
+                "e2_gpu_reexecutions": 0,
+                "expected_e2_git_sha": e2_pinned_sha,
+                "verified_e2_formal_rows": int(e2_verify.get("total_verified_e2_formal_rows", 0)),
+                "protected_e2_stages_skipped_validated": [
+                    sid for sid in e2_protected_stages if all_stage_entries[sid]["status"] == "SKIPPED_VALIDATED"
+                ],
+                "verification_receipt_path": str(e2_rt / "E2_PROTECTED_ASSET_VERIFICATION_RECEIPT.json"),
+            },
+            "available_scoped_analyses": available_scoped_analyses,
             "original_d_dependency_check": orig_d_sci,
             "historical_artifacts_check": hist_check,
             "archived_prior_receipts": archived_prior,

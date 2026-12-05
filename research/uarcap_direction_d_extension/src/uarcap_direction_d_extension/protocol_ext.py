@@ -84,6 +84,33 @@ E1_FORMAL_TASKS: tuple[str, ...] = (
     "e1_track_b_qwen38",
 )
 
+# Explicit per-task execution provenance bindings (NEVER accept arbitrary 40-hex SHAs).
+ORIGINAL_D_FROZEN_GIT_SHA = "42e2b63103fc62fc94ae2effe2f5556eb184768e"
+ORIGINAL_D_RESULTS_COMMIT = "a47c25180d8bbe3d9d3626752c20a6b8d9761b8f"
+COMPLETED_E2_REAL_EXECUTION_GIT_SHA = "8c6f07ca43800b9e529663da1953d3c7b86e12c1"
+COMPLETED_E2_PARTIAL_DELIVERY_COMMIT = "f467acee7442a4554a2f177653d81d4de0978bfe"
+COMPLETED_E2_PARTIAL_DELIVERY_BRANCH = "bn/uarcap-direction-d-extension-formal-results-20261205"
+
+# Exact SHA-256 digests of the 14,990 completed & validated E2 formal predictions and receipts
+# frozen in f467acee7442a4554a2f177653d81d4de0978bfe (SHA256SUMS.txt).
+COMPLETED_E2_VERIFIED_SHA256: dict[str, str] = {
+    "formal/track_a_real_disp/eval_out/eval_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review_generated_captions.json": "dc088fa081a49bfd45db3f7c357de766248e9d85af75242976957fcc841391d4",
+    "formal/track_a_real_disp/run_receipt.json": "91bdd3a62f20d8f230162580d5722ed4d487f6f2dbafbe8b553dab0583f75c5d",
+    "formal/track_b_real_disp_mistral/predictions.jsonl": "acb11f405ce797a75fc70cc9a301fd63d72f03994971fa87f0a1fc14926fc12b",
+    "formal/track_b_real_disp_mistral/run_receipt.json": "7cf7a84e8db2cecf905709c1b2e41829545167a709edfec8aaad6c67eb9ea024",
+    "formal/track_b_real_disp_qwen35_27b/predictions.jsonl": "4d6c21727feb3e21717585b77b36fdc9ddd3b6fc9edd6c819a51d70ba2e64a81",
+    "formal/track_b_real_disp_qwen35_27b/run_receipt.json": "b4c60fe738a3034f7bca0c1de3aa24ad60d905ee61d097e09ca83d519cb42dee",
+    "formal/track_b_real_disp_qwen35_9b/predictions.jsonl": "43060f4af5cae233b80594238e21ff0180427f18916f5f09ccca9fbb139b2ab2",
+    "formal/track_b_real_disp_qwen35_9b/run_receipt.json": "88d22be20563e4de990bd673f43f32bfe1a0b05a508617ee4e98c49f6564b957",
+    "formal/track_b_real_disp_qwen38/predictions.jsonl": "244b471ea318908b0f958a651d270a08cf9c23f76b0a379b16eb419fc5be2b83",
+    "formal/track_b_real_disp_qwen38/run_receipt.json": "2535b49967b52c7204052c7ebbf0bc08a9907cc75398c10501b432795e2a9b86",
+    "formal/track_b_real_disp_videollama/predictions.jsonl": "5a73cc25e0a5174223e4f5e5890a1f0bf884b428e0d89341b2ed4fee00cc0f53",
+    "formal/track_b_real_disp_videollama/run_receipt.json": "05e5c6f3b474831eae772e36fb792977faca8af5be1f188f10d488fc2f7eaf50",
+    "gates/E2_TRACK_A_VISUAL_PARITY_RECEIPT.json": "51a3f99053e3093e6a478045ed6542756719ab3880cadfcb10f0ca3589cc5bdf",
+    "gates/track_a_t7v1_smoke8/visual_trace.jsonl": "d377050f1bd45b15d6cfecef5caee077c80ed88bb9412fadc07a5bf6a8ed119b",
+    "gates/track_a_real_disp_smoke8/visual_trace.jsonl": "d377050f1bd45b15d6cfecef5caee077c80ed88bb9412fadc07a5bf6a8ed119b",
+}
+
 
 def build_e1_protocol_section() -> dict[str, Any]:
     return {
