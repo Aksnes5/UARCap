@@ -1,0 +1,264 @@
+{
+  "schema": "uarcap_direction_d_extension.track_a_real_disp_analysis.v1",
+  "generated_at_utc": "2026-12-04T22:15:59.830470+00:00",
+  "git_sha": "8c6f07ca43800b9e529663da1953d3c7b86e12c1",
+  "is_mock": false,
+  "n_videos_heldout_test2690": 2690,
+  "n_exchange_blocks": 128,
+  "equiv_margin_cider": 1.5,
+  "arm_mean_cider": {
+    "A1_T1V1": 71.2085,
+    "A2_T7V1_REAL": 68.0479,
+    "A3_SWAP_COH": 69.6608,
+    "A4_SWAP_DISP": 70.3302,
+    "A7_REAL_DISP": 69.3118
+  },
+  "extension_holm2_family": {
+    "family_id": "E2_TA_REAL_DISP_HOLM2",
+    "isolated_from_original_3regime_primary": true,
+    "E2_TA1_REAL_DISP_minus_REAL": {
+      "n_items": 2690,
+      "unit": "pp",
+      "estimate_raw": 1.263932,
+      "estimate": 1.264,
+      "item_sd_raw": 24.699393,
+      "se_block_raw": 0.45914,
+      "se_cgm_raw": 0.475317,
+      "se_primary": 0.475,
+      "df_blocks": 127,
+      "t_stat": 2.6591,
+      "p_float": 0.008843079349093225,
+      "p_display": "0.0088",
+      "ci95_block_t": [
+        0.323,
+        2.204
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        0.352,
+        2.221
+      ],
+      "ci95_half_width": 0.941,
+      "per_dim_n_clusters": {
+        "exchange_block": 128,
+        "query_youtube_source": 2004,
+        "real_disp_clip0": 2351
+      },
+      "per_dim_se": {
+        "exchange_block": 0.4591,
+        "query_youtube_source": 0.4747,
+        "real_disp_clip0": 0.4753
+      },
+      "equiv_margin": 1.5,
+      "status_preliminary": "SIGNIFICANT_POSITIVE",
+      "bootstrap_replicates": 2000,
+      "holm_p": 0.01768615869818645,
+      "status_vs_equiv_1_50": "SIG_POS"
+    },
+    "E2_TA2_interaction_REALDISP_REAL_minus_SWAPDISP_SWAPCOH": {
+      "n_items": 2690,
+      "unit": "pp",
+      "estimate_raw": 0.594564,
+      "estimate": 0.595,
+      "item_sd_raw": 32.19506,
+      "se_block_raw": 0.652426,
+      "se_cgm_raw": 0.652426,
+      "se_primary": 0.652,
+      "df_blocks": 127,
+      "t_stat": 0.9113,
+      "p_float": 0.36385741793851656,
+      "p_display": "0.3639",
+      "ci95_block_t": [
+        -0.696,
+        1.886
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        -0.676,
+        1.859
+      ],
+      "ci95_half_width": 1.291,
+      "per_dim_n_clusters": {
+        "exchange_block": 128,
+        "query_youtube_source": 2004,
+        "real_disp_clip0": 2351
+      },
+      "per_dim_se": {
+        "exchange_block": 0.6524,
+        "query_youtube_source": 0.6185,
+        "real_disp_clip0": 0.6179
+      },
+      "equiv_margin": 1.5,
+      "status_preliminary": "INCONCLUSIVE",
+      "bootstrap_replicates": 2000,
+      "holm_p": 0.36385741793851656,
+      "status_vs_equiv_1_50": "INCONCLUSIVE"
+    }
+  },
+  "supplementary_descriptive_contrasts": {
+    "REAL_DISP_minus_T1V1": {
+      "n_items": 2690,
+      "unit": "pp",
+      "estimate_raw": -1.896701,
+      "estimate": -1.897,
+      "item_sd_raw": 27.364426,
+      "se_block_raw": 0.52941,
+      "se_cgm_raw": 0.53432,
+      "se_primary": 0.534,
+      "df_blocks": 127,
+      "t_stat": -3.5497,
+      "p_float": 0.0005414393776408455,
+      "p_display": "0.0005",
+      "ci95_block_t": [
+        -2.954,
+        -0.839
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        -2.968,
+        -0.82
+      ],
+      "ci95_half_width": 1.058,
+      "per_dim_n_clusters": {
+        "exchange_block": 128,
+        "query_youtube_source": 2004,
+        "real_disp_clip0": 2351
+      },
+      "per_dim_se": {
+        "exchange_block": 0.5294,
+        "query_youtube_source": 0.5343,
+        "real_disp_clip0": 0.5267
+      },
+      "equiv_margin": 1.5,
+      "status_preliminary": "SIGNIFICANT_NEGATIVE",
+      "bootstrap_replicates": 2000
+    },
+    "REAL_DISP_minus_SWAP_DISP": {
+      "n_items": 2690,
+      "unit": "pp",
+      "estimate_raw": -1.01837,
+      "estimate": -1.018,
+      "item_sd_raw": 24.836078,
+      "se_block_raw": 0.451056,
+      "se_cgm_raw": 0.485801,
+      "se_primary": 0.486,
+      "df_blocks": 127,
+      "t_stat": -2.0963,
+      "p_float": 0.0380428193209956,
+      "p_display": "0.0380",
+      "ci95_block_t": [
+        -1.98,
+        -0.057
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        -2.005,
+        -0.064
+      ],
+      "ci95_half_width": 0.962,
+      "per_dim_n_clusters": {
+        "exchange_block": 128,
+        "query_youtube_source": 2004,
+        "real_disp_clip0": 2351
+      },
+      "per_dim_se": {
+        "exchange_block": 0.4511,
+        "query_youtube_source": 0.4858,
+        "real_disp_clip0": 0.4785
+      },
+      "equiv_margin": 1.5,
+      "status_preliminary": "SIGNIFICANT_NEGATIVE",
+      "bootstrap_replicates": 2000
+    },
+    "REAL_DISP_minus_SWAP_COH": {
+      "n_items": 2690,
+      "unit": "pp",
+      "estimate_raw": -0.349002,
+      "estimate": -0.349,
+      "item_sd_raw": 24.853475,
+      "se_block_raw": 0.427223,
+      "se_cgm_raw": 0.485309,
+      "se_primary": 0.485,
+      "df_blocks": 127,
+      "t_stat": -0.7191,
+      "p_float": 0.4733804424871946,
+      "p_display": "0.4734",
+      "ci95_block_t": [
+        -1.309,
+        0.611
+      ],
+      "ci95_cluster_bootstrap_envelope": [
+        -1.344,
+        0.594
+      ],
+      "ci95_half_width": 0.96,
+      "per_dim_n_clusters": {
+        "exchange_block": 128,
+        "query_youtube_source": 2004,
+        "real_disp_clip0": 2351
+      },
+      "per_dim_se": {
+        "exchange_block": 0.4272,
+        "query_youtube_source": 0.4853,
+        "real_disp_clip0": 0.4785
+      },
+      "equiv_margin": 1.5,
+      "status_preliminary": "EQUIVALENT_WITHIN_MARGIN",
+      "bootstrap_replicates": 2000
+    }
+  },
+  "paired_turnover": {
+    "REAL_DISP_vs_REAL": {
+      "n_videos": 2690,
+      "caption_string_changed_n": 1021,
+      "caption_string_changed_pct": 37.96,
+      "cider_wins_n": 537,
+      "cider_losses_n": 482,
+      "cider_ties_n": 1671,
+      "cider_wins_pct": 19.96,
+      "cider_losses_pct": 17.92
+    },
+    "REAL_DISP_vs_T1V1": {
+      "n_videos": 2690,
+      "caption_string_changed_n": 1204,
+      "caption_string_changed_pct": 44.76,
+      "cider_wins_n": 561,
+      "cider_losses_n": 642,
+      "cider_ties_n": 1487,
+      "cider_wins_pct": 20.86,
+      "cider_losses_pct": 23.87
+    },
+    "REAL_DISP_vs_SWAP_DISP": {
+      "n_videos": 2690,
+      "caption_string_changed_n": 1012,
+      "caption_string_changed_pct": 37.62,
+      "cider_wins_n": 481,
+      "cider_losses_n": 531,
+      "cider_ties_n": 1678,
+      "cider_wins_pct": 17.88,
+      "cider_losses_pct": 19.74
+    }
+  },
+  "lexical_adoption_diagnostics": {
+    "A7_REAL_DISP": {
+      "mean_word_len": 8.339,
+      "mean_len_delta_vs_A1": 0.428,
+      "string_changed_vs_A1_n": 1204,
+      "string_changed_vs_A1_pct": 44.76,
+      "mean_retained_A1_content_word_share_pct": 78.46,
+      "mean_novel_content_words_vs_A1": 0.88,
+      "n_videos_with_novel_words": 1024,
+      "mean_shown_tail_only_vocab_size": 27.57,
+      "mean_chance_null_vocab_size": 27.99,
+      "novel_words_in_shown_tail_only_pct": 36.26,
+      "novel_words_in_size_matched_null_pct": 4.44,
+      "excess_novel_word_adoption_over_null_pp": 31.82,
+      "novel_bigrams_in_shown_tail_only_pct": 25.0,
+      "novel_bigrams_in_size_matched_null_pct": 2.86,
+      "excess_novel_bigram_adoption_over_null_pp": 22.14
+    }
+  },
+  "scientific_disclosures": [
+    "VERDICT B FRAMING: REAL-DISP is a length- and similarity-controlled high-relevance diversity-retrieval complementary study + exploratory 4-condition interaction contrast, NOT a strict marginal-preserving orthogonal 2x2 factorial design.",
+    "MARGINAL DISTRIBUTION ASYMMETRY: Unlike SWAP-COH and SWAP-DISP (exact involutive permutations of the same caption multiset), REAL-DISP selects new captions from frozen Top-20 ranks 7-20.",
+    "DISPERSION STEP ASYMMETRY: Same-query captions inherently share scene/domain vocabulary, so REAL-DISP retains higher within-packet overlap (~0.072-0.076 Jaccard) than cross-query SWAP-DISP (~0.023-0.026). Consequently, I = (REAL_DISP - REAL) - (SWAP_DISP - SWAP_COH) compares unequal dispersion steps.",
+    "TRACK B SIMILARITY CEILING & LEXICAL SHIFT: Because Track B REAL is raw Top-6, REAL-DISP incurs a small unavoidable X-CLIP similarity drop (-0.0058 mean, -1.99% relative) and a post-hoc +1.67 pp / +1.17 pp lexical hit shift for correct_action / negative_action; interpret alongside the unchanged-mention stratum.",
+    "ISOLATED HOLM FAMILIES: All Task E2 tests belong to separate secondary Holm families and NEVER alter or overwrite the original Direction D primary 3-regime confirmatory inference."
+  ]
+}
