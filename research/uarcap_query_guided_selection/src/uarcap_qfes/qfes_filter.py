@@ -24,6 +24,7 @@ import random
 import re
 from collections import Counter
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
@@ -69,8 +70,83 @@ class QFESSpan:
     end_char: int
 
 
+DEFAULT_EVCAP_PROMPT_TEMPLATE = (
+    "<Video><VideoHere></Video> \n"
+    "Similar videos show \n"
+    "{}.\n"
+    "This video shows"
+)
+
+
 def default_token_count(text: str) -> int:
     return len(re.findall(r"[A-Za-z0-9']+|[^\w\s]", text.strip()))
+
+
+def render_evcap_prompt_text(
+    captions: Sequence[str],
+    prompt_template: str = DEFAULT_EVCAP_PROMPT_TEMPLATE,
+) -> str:
+    """Render the exact smallcap prompt string delivered to EVCap.prompt_wrap (P0-3)."""
+    cap_block = "\n" + "\n".join(str(c).strip() for c in captions if str(c).strip()) if captions else ""
+    if "{}" in prompt_template:
+        return prompt_template.format(cap_block)
+    return prompt_template
+
+
+class PromptTokenBudgetCounter:
+    """Unified full-prompt token counter shared by QFES, F1-F5, & P5 Adaptive (P0-3).
+
+    Always measures exact tokenized length of the rendered full prompt (`render_evcap_prompt_text`),
+    NEVER summing independent phrase token counts to approximate full prompt length.
+    """
+
+    def __init__(
+        self,
+        encode_len_fn: Callable[[str], int],
+        prompt_template: str = DEFAULT_EVCAP_PROMPT_TEMPLATE,
+        tokenizer_provenance: str = "local_cpu_regex_test_only",
+        tokenizer_path: str | None = None,
+    ) -> None:
+        self._encode_len_fn = encode_len_fn
+        self.prompt_template = prompt_template
+        self.tokenizer_provenance = tokenizer_provenance
+        self.tokenizer_path = tokenizer_path
+        self.base_template_tokens = int(self._encode_len_fn(render_evcap_prompt_text([], prompt_template)))
+
+    def count_text_tokens(self, text: str) -> int:
+        return int(self._encode_len_fn(text))
+
+    def count_full_prompt_tokens(self, captions: Sequence[str]) -> int:
+        rendered = render_evcap_prompt_text(captions, self.prompt_template)
+        return int(self._encode_len_fn(rendered))
+
+
+def load_vicuna_prompt_token_counter(
+    vicuna_tokenizer_dir: str | Path,
+    prompt_template_path: str | Path | None = None,
+) -> PromptTokenBudgetCounter:
+    """Load real server Vicuna LlamaTokenizer in offline mode (hard-fails if missing/corrupt)."""
+    vdir = Path(vicuna_tokenizer_dir)
+    if not vdir.exists():
+        raise FileNotFoundError(f"Real Vicuna tokenizer directory missing: {vdir}")
+    template = (
+        Path(prompt_template_path).read_text(encoding="utf-8")
+        if (prompt_template_path is not None and Path(prompt_template_path).exists())
+        else DEFAULT_EVCAP_PROMPT_TEMPLATE
+    )
+    from transformers import LlamaTokenizer  # type: ignore
+
+    tok = LlamaTokenizer.from_pretrained(str(vdir), local_files_only=True)
+
+    def _vicuna_len(text: str) -> int:
+        return len(tok.encode(text, add_special_tokens=False))
+
+    return PromptTokenBudgetCounter(
+        encode_len_fn=_vicuna_len,
+        prompt_template=template,
+        tokenizer_provenance="real_vicuna_llama_tokenizer",
+        tokenizer_path=str(vdir),
+    )
 
 
 def _content_words(text: str) -> list[str]:
@@ -441,24 +517,27 @@ def apply_qfes_method_to_query(
     pool_clip_ids: Sequence[Sequence[str]] | None = None,
     query_text_sim_fn: Callable[[Sequence[str]], Sequence[float]] | None = None,
     token_count_fn: Callable[[str], int] = default_token_count,
+    prompt_counter: PromptTokenBudgetCounter | None = None,
     min_tokens_per_caption: int = 4,
 ) -> dict[str, Any]:
-    """Run one of F1 / F2-A / F2-B / F3 / F4 / F5 on a query's Original Top-k captions."""
+    """Run one of F1 / F2-A / F2-B / F3 / F4 / F5 on a query's Original Top-k captions using exact full-prompt token budget."""
+    counter = prompt_counter or PromptTokenBudgetCounter(encode_len_fn=token_count_fn, tokenizer_provenance="local_cpu_regex_test_only")
+    tok_fn = counter.count_text_tokens
     k = len(original_topk_captions)
     decomposed = [decompose_fn(c) for c in original_topk_captions]
     spans_topk = [d[0] for d in decomposed]
     fallbacks_topk = [d[1] for d in decomposed]
 
-    orig_tokens = sum(max(1, token_count_fn(c)) for c in original_topk_captions)
+    base_tpl_toks = counter.base_template_tokens
+    orig_prompt_tokens = counter.count_full_prompt_tokens(original_topk_captions)
+    orig_evidence_tokens = max(1, orig_prompt_tokens - base_tpl_toks)
     retention_target = 1.0 - float(deletion_ratio)
-    target_tokens = max(k * min_tokens_per_caption, int(round(retention_target * orig_tokens)))
+    target_evidence_tokens = max(k * min_tokens_per_caption, int(round(retention_target * orig_evidence_tokens)))
+    target_prompt_tokens = base_tpl_toks + target_evidence_tokens
 
     if method == "f1_whole_budget":
-        cum, running = [], 0
-        for c in original_topk_captions:
-            running += max(1, token_count_fn(c))
-            cum.append(running)
-        best_m = min(range(1, k + 1), key=lambda m: (abs(cum[m - 1] - target_tokens), m))
+        prompt_lens = [counter.count_full_prompt_tokens(original_topk_captions[:m]) for m in range(1, k + 1)]
+        best_m = min(range(1, k + 1), key=lambda m: (abs(prompt_lens[m - 1] - target_prompt_tokens), m))
         kept_caps = [str(original_topk_captions[i]).strip() for i in range(best_m)]
         traces = [
             {
@@ -470,27 +549,36 @@ def apply_qfes_method_to_query(
                 "kept_spans": [u.text for u in spans_topk[i]] if i < best_m else [],
                 "deleted_spans": [] if i < best_m else [u.text for u in spans_topk[i]],
                 "rendered_text": original_topk_captions[i].strip() if i < best_m else "",
-                "orig_tokens": max(1, token_count_fn(original_topk_captions[i])),
-                "final_tokens": max(1, token_count_fn(original_topk_captions[i])) if i < best_m else 0,
+                "orig_tokens": max(1, tok_fn(original_topk_captions[i])),
+                "final_tokens": max(1, tok_fn(original_topk_captions[i])) if i < best_m else 0,
                 "whole_caption_retained": i < best_m,
                 "conservative_fallback": False,
                 "span_scores": {},
             }
             for i in range(k)
         ]
-        final_tokens = sum(t["final_tokens"] for t in traces)
+        final_prompt_tokens = counter.count_full_prompt_tokens(kept_caps)
+        final_evidence_tokens = max(0, final_prompt_tokens - base_tpl_toks)
+        abs_err = abs(final_prompt_tokens - target_prompt_tokens)
         return {
             "query_id": query_id,
             "method": method,
             "k": k,
             "deletion_ratio_target": deletion_ratio,
             "alpha": alpha,
-            "orig_tokens": orig_tokens,
-            "target_tokens": target_tokens,
-            "final_tokens": final_tokens,
-            "budget_abs_error_tokens": abs(final_tokens - target_tokens),
-            "budget_exact_matched": abs(final_tokens - target_tokens) <= 3,
-            "actual_token_reduction_frac": round(1.0 - final_tokens / max(1, orig_tokens), 6),
+            "tokenizer_provenance": counter.tokenizer_provenance,
+            "base_template_tokens": base_tpl_toks,
+            "orig_prompt_tokens": orig_prompt_tokens,
+            "target_prompt_tokens": target_prompt_tokens,
+            "final_prompt_tokens": final_prompt_tokens,
+            "orig_tokens": orig_evidence_tokens,
+            "target_tokens": target_evidence_tokens,
+            "final_tokens": final_evidence_tokens,
+            "budget_abs_error_tokens": abs_err,
+            "budget_rel_error_frac": round(abs_err / float(max(1, target_prompt_tokens)), 6),
+            "budget_exact_matched": abs_err <= 3,
+            "budget_unmatchable": abs_err > 3,
+            "actual_token_reduction_frac": round(1.0 - final_evidence_tokens / float(max(1, orig_evidence_tokens)), 6),
             "n_output_captions": len(kept_caps),
             "n_legal_removable_spans": 0,
             "n_conservative_fallback_captions": 0,
@@ -575,27 +663,33 @@ def apply_qfes_method_to_query(
         return _render_kept_spans([u.text for u, flg in zip(spans_topk[ci], kept_flags[ci]) if flg])
 
     cur_rendered = [_render(ci) for ci in range(k)]
-    cur_toks = [max(1, token_count_fn(t)) for t in cur_rendered]
-    total_toks = sum(cur_toks)
+    cur_cap_toks = [max(1, tok_fn(t)) for t in cur_rendered]
+    cur_prompt_tokens = counter.count_full_prompt_tokens(cur_rendered)
 
     for ci, sj in del_order:
-        if total_toks <= target_tokens:
+        if cur_prompt_tokens <= target_prompt_tokens:
             break
-        orig_len = max(1, token_count_fn(original_topk_captions[ci]))
+        orig_len = max(1, tok_fn(original_topk_captions[ci]))
         min_allowed = min(min_tokens_per_caption, orig_len)
         kept_flags[ci][sj] = False
-        trial = _render(ci)
-        t_tok = token_count_fn(trial)
-        if not trial or t_tok < min_allowed or (cur_toks[ci] - t_tok) <= 0:
+        trial_cap = _render(ci)
+        t_cap_tok = tok_fn(trial_cap)
+        if not trial_cap or t_cap_tok < min_allowed:
             kept_flags[ci][sj] = True
             continue
-        total_toks -= cur_toks[ci] - t_tok
-        cur_rendered[ci] = trial
-        cur_toks[ci] = t_tok
+        trial_list = list(cur_rendered)
+        trial_list[ci] = trial_cap
+        trial_prompt_tokens = counter.count_full_prompt_tokens(trial_list)
+        if trial_prompt_tokens >= cur_prompt_tokens:
+            kept_flags[ci][sj] = True
+            continue
+        cur_rendered = trial_list
+        cur_cap_toks[ci] = t_cap_tok
+        cur_prompt_tokens = trial_prompt_tokens
 
     traces = []
     for ci, units in enumerate(spans_topk):
-        orig_c_tok = max(1, token_count_fn(original_topk_captions[ci]))
+        orig_c_tok = max(1, tok_fn(original_topk_captions[ci]))
         traces.append(
             {
                 "caption_index": ci,
@@ -607,25 +701,34 @@ def apply_qfes_method_to_query(
                 "deleted_spans": [u.text for u, flg in zip(units, kept_flags[ci]) if not flg],
                 "rendered_text": cur_rendered[ci],
                 "orig_tokens": orig_c_tok,
-                "final_tokens": cur_toks[ci],
+                "final_tokens": cur_cap_toks[ci],
                 "conservative_fallback": bool(fallbacks_topk[ci]),
                 "span_scores": {str(u.span_index): detail[(ci, u.span_index)] for u in units if (ci, u.span_index) in detail},
             }
         )
 
-    final_tokens = sum(cur_toks)
+    final_prompt_tokens = counter.count_full_prompt_tokens(cur_rendered)
+    final_evidence_tokens = max(0, final_prompt_tokens - base_tpl_toks)
+    abs_err = abs(final_prompt_tokens - target_prompt_tokens)
     return {
         "query_id": query_id,
         "method": method,
         "k": k,
         "deletion_ratio_target": deletion_ratio,
         "alpha": alpha,
-        "orig_tokens": orig_tokens,
-        "target_tokens": target_tokens,
-        "final_tokens": final_tokens,
-        "budget_abs_error_tokens": abs(final_tokens - target_tokens),
-        "budget_exact_matched": abs(final_tokens - target_tokens) <= 3,
-        "actual_token_reduction_frac": round(1.0 - final_tokens / max(1, orig_tokens), 6),
+        "tokenizer_provenance": counter.tokenizer_provenance,
+        "base_template_tokens": base_tpl_toks,
+        "orig_prompt_tokens": orig_prompt_tokens,
+        "target_prompt_tokens": target_prompt_tokens,
+        "final_prompt_tokens": final_prompt_tokens,
+        "orig_tokens": orig_evidence_tokens,
+        "target_tokens": target_evidence_tokens,
+        "final_tokens": final_evidence_tokens,
+        "budget_abs_error_tokens": abs_err,
+        "budget_rel_error_frac": round(abs_err / float(max(1, target_prompt_tokens)), 6),
+        "budget_exact_matched": abs_err <= 3,
+        "budget_unmatchable": abs_err > 3,
+        "actual_token_reduction_frac": round(1.0 - final_evidence_tokens / float(max(1, orig_evidence_tokens)), 6),
         "n_output_captions": len(cur_rendered),
         "n_legal_removable_spans": len(removable_keys),
         "n_conservative_fallback_captions": sum(1 for f in fallbacks_topk if f),
@@ -658,7 +761,11 @@ def evaluate_qfes_four_tier_gates(
         exact_budget_hits = 0
         tok_red_list: list[float] = []
         tok_list: list[int] = []
+        prompt_tok_list: list[int] = []
+        abs_err_list: list[int] = []
+        unmatchable_hits = 0
         vis_stds: list[float] = []
+        tok_provs: set[str] = set()
 
         for r in recs:
             if allowed_dev300_ids is not None and str(r.get("query_id")) not in allowed_dev300_ids:
@@ -670,8 +777,14 @@ def evaluate_qfes_four_tier_gates(
                 n_queries_with_rem += 1
             if r.get("budget_exact_matched"):
                 exact_budget_hits += 1
+            if r.get("budget_unmatchable"):
+                unmatchable_hits += 1
             tok_red_list.append(float(r.get("actual_token_reduction_frac", 0.0)))
             tok_list.append(int(r.get("final_tokens", 0)))
+            prompt_tok_list.append(int(r.get("final_prompt_tokens", r.get("final_tokens", 0))))
+            abs_err_list.append(int(r.get("budget_abs_error_tokens", 0)))
+            if r.get("tokenizer_provenance"):
+                tok_provs.add(str(r["tokenizer_provenance"]))
             vc = r.get("visual_calibration_diag", {})
             if "raw_direct_span_sim_std" in vc:
                 vis_stds.append(float(vc["raw_direct_span_sim_std"]))
@@ -707,6 +820,7 @@ def evaluate_qfes_four_tier_gates(
         nq = max(1, len(recs))
         method_diag[method] = {
             "n_queries": len(recs),
+            "tokenizer_provenances": sorted(tok_provs),
             "invalid_or_empty_rate": round(n_empty / max(1, n_caps), 6),
             "order_violations": n_order_err,
             "negation_losses": n_neg_lost,
@@ -714,11 +828,15 @@ def evaluate_qfes_four_tier_gates(
             "conservative_fallback_caption_rate": round(n_fallback_caps / max(1, n_caps), 6),
             "mean_token_reduction_frac": round(float(np.mean(tok_red_list)) if tok_red_list else 0.0, 6),
             "mean_final_tokens": round(float(np.mean(tok_list)) if tok_list else 0.0, 3),
+            "mean_final_prompt_tokens": round(float(np.mean(prompt_tok_list)) if prompt_tok_list else 0.0, 3),
+            "mean_abs_budget_error_tokens": round(float(np.mean(abs_err_list)) if abs_err_list else 0.0, 4),
+            "p95_abs_budget_error_tokens": round(float(np.percentile(abs_err_list, 95)) if abs_err_list else 0.0, 4),
             "exact_budget_match_rate": round(exact_budget_hits / float(nq), 6),
+            "budget_unmatchable_rate": round(unmatchable_hits / float(nq), 6),
             "mean_visual_signal_std": round(float(np.mean(vis_stds)) if vis_stds else 0.0, 6),
         }
         if method in {"f2a_random_span_seedA", "f2b_random_span_seedB", "f3_consensus_only", "f4_visual_only", "f5_qfes_joint"}:
-            span_method_toks[method] = method_diag[method]["mean_final_tokens"]
+            span_method_toks[method] = method_diag[method]["mean_final_prompt_tokens"]
 
     # Gate 1: Engineering
     g1_max_inv = float((gate_cfg or {}).get("gate_1_engineering", {}).get("max_invalid_or_empty_rate", 0.005))

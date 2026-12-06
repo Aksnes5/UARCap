@@ -94,8 +94,9 @@ def test_p7_msvd_authentic_gate_and_p9_vidhalluc_manifest(tmp_path: Path) -> Non
 
 def test_identical_input_registry_and_shard_verification(tmp_path: Path) -> None:
     ext_a = {"v1": [["a man plays guitar"], [0.5], [["c1"]]], "v2": [["a dog runs"], [0.4], [["c2"]]]}
-    fp_a = canonical_model_text_input_fingerprint(ext_a, k=1, prompt_sha256="p_sha", model_config_id="faithful", checkpoint_name="ckpt.pt")
-    fp_b = canonical_model_text_input_fingerprint(ext_a, k=1, prompt_sha256="p_sha", model_config_id="faithful", checkpoint_name="ckpt.pt")
+    fake_sha = "a" * 64
+    fp_a = canonical_model_text_input_fingerprint(ext_a, k=1, prompt_sha256="p_sha", model_config_id="faithful", checkpoint_sha256=fake_sha, sample_ids=["v1", "v2"])
+    fp_b = canonical_model_text_input_fingerprint(ext_a, k=1, prompt_sha256="p_sha", model_config_id="faithful", checkpoint_sha256=fake_sha, sample_ids=["v1", "v2"])
     assert fp_a == fp_b
 
     pred_src = tmp_path / "src_pred.json"

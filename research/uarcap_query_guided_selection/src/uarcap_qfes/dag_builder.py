@@ -39,6 +39,7 @@ def _mk_task(
     config: dict[str, Any],
     is_extended_pool: bool = False,
     depends_on_qfes_gate: bool = False,
+    depends_on_qfes_base_gate: bool = False,
     scientific_gate: str | None = None,
     n_eval_samples: int = 0,
     initial_state: str = STATE_PENDING,
@@ -53,6 +54,7 @@ def _mk_task(
         "depends_on": list(depends_on),
         "scientific_gate": scientific_gate,
         "depends_on_qfes_gate": depends_on_qfes_gate,
+        "depends_on_qfes_base_gate": bool(depends_on_qfes_base_gate or depends_on_qfes_gate),
         "is_extended_pool": is_extended_pool,
         "milestone_stage": milestone,
         "state": initial_state,
@@ -167,9 +169,9 @@ def build_v3_frozen_artifacts(
     # =========================================================================
     # PRIORITY 1 — P2: QFES dev300 Finite Gate + 24 Core Ablations
     # =========================================================================
-    tasks.append(_mk_task("p2__dev300_qfes_gate_and_freeze", "P2", 1, nrk(), "dev300_qfes_gate", ["prep__rerank_chain_a_6scales"], round(h_span + 12 * h_dev, 2), 0.50, "M4_P2_QFES_FREEZE", {"grid": qfes_cfg["finite_dev300_grid"], "forbid_test2690": True}, scientific_gate="SP07_P2_DEV300_XCLIP_SIGNAL_AND_4TIER_GATES"))
-    tasks.append(_mk_task("prep__p2_formal_qfes_assets", "P2", 1, nrk(), "prep_p2_assets", ["p2__dev300_qfes_gate_and_freeze"], round(2 * h_span, 2), 0.70, "M4_P2_QFES_FREEZE", {"databases": ["msrvtt_orig", "videoufo_full"], "budgets": [5, 7], "methods": list(P2_METHODS)}))
-    tasks.append(_mk_task("milestone__M4_P2_QFES_FREEZE", "DELIVERY", 1, nrk(), "milestone_delivery", ["prep__p2_formal_qfes_assets"], 0.0, 0.10, "M4_P2_QFES_FREEZE", {"stage": "M4_P2_QFES_FREEZE"}))
+    tasks.append(_mk_task("p2__dev300_qfes_gate_and_freeze", "P2", 1, nrk(), "dev300_qfes_gate", ["prep__rerank_chain_a_6scales"], round(h_span + 12 * h_dev, 2), 0.50, "M4_P2_QFES_FREEZE", {"grid": qfes_cfg["finite_dev300_grid"], "forbid_test2690": True}, depends_on_qfes_base_gate=True, scientific_gate="SP07_P2_DEV300_XCLIP_SIGNAL_AND_4TIER_GATES"))
+    tasks.append(_mk_task("prep__p2_formal_qfes_assets", "P2", 1, nrk(), "prep_p2_assets", ["p2__dev300_qfes_gate_and_freeze"], round(2 * h_span, 2), 0.70, "M4_P2_QFES_FREEZE", {"databases": ["msrvtt_orig", "videoufo_full"], "budgets": [5, 7], "methods": list(P2_METHODS)}, depends_on_qfes_base_gate=True))
+    tasks.append(_mk_task("milestone__M4_P2_QFES_FREEZE", "DELIVERY", 1, nrk(), "milestone_delivery", ["prep__p2_formal_qfes_assets"], 0.0, 0.10, "M4_P2_QFES_FREEZE", {"stage": "M4_P2_QFES_FREEZE"}, depends_on_qfes_base_gate=True))
 
     p2_ids = []
     for db in ("videoufo_full", "msrvtt_orig"):
@@ -177,11 +179,11 @@ def build_v3_frozen_artifacts(
             for method in P2_METHODS:
                 tid = f"p2__{db}__{method}__k{k}"
                 c = {"phase": "P2", "database": db, "ranking": "original", "filter_method": method, "k": k, "config_id": INFERENCE_CONFIG_ID_FAITHFUL}
-                tasks.append(_mk_task(tid, "P2", 1, nrk(), "eval_2990", ["prep__p2_formal_qfes_assets"], h_txt, 0.05, "M5_P2_QFES_CORE_24", c, n_eval_samples=2990))
+                tasks.append(_mk_task(tid, "P2", 1, nrk(), "eval_2990", ["prep__p2_formal_qfes_assets"], h_txt, 0.05, "M5_P2_QFES_CORE_24", c, depends_on_qfes_base_gate=True, n_eval_samples=2990))
                 core_matrix.append({"task_id": tid, "reused": False, **c})
                 p2_ids.append(tid)
 
-    tasks.append(_mk_task("milestone__M5_P2_QFES_CORE_24", "DELIVERY", 1, nrk(), "milestone_delivery", p2_ids, 0.0, 0.20, "M5_P2_QFES_CORE_24", {"stage": "M5_P2_QFES_CORE_24"}))
+    tasks.append(_mk_task("milestone__M5_P2_QFES_CORE_24", "DELIVERY", 1, nrk(), "milestone_delivery", p2_ids, 0.0, 0.20, "M5_P2_QFES_CORE_24", {"stage": "M5_P2_QFES_CORE_24"}, depends_on_qfes_base_gate=True))
 
     # =========================================================================
     # PRIORITY 2 — P3 (QFES Cross-Scale 16), P5 (Adaptive Budget 15), P6 (Fusion 12)
@@ -202,13 +204,16 @@ def build_v3_frozen_artifacts(
     tasks.append(_mk_task("milestone__M6_P3_QFES_SCALES", "DELIVERY", 2, nrk(), "milestone_delivery", p3_ids, 0.0, 0.15, "M6_P3_QFES_SCALES", {"stage": "M6_P3_QFES_SCALES"}, depends_on_qfes_gate=True))
 
     # P5: Adaptive Evidence Budget (15 runs across MSR-VTT, 100K, FULL x 5 policies)
-    tasks.append(_mk_task("p5__dev300_adaptive_calibrate_and_prep", "P5", 2, nrk(), "prep_p5_adaptive", ["prep__p2_formal_qfes_assets", "prep__rerank_chain_a_6scales"], round(8 * h_dev, 2), 0.50, "M7_P5_ADAPTIVE_15", {"databases": list(adp_cfg["formal_databases"]), "policies": list(P5_POLICIES)}, is_extended_pool=True))
+    # Non-A3 policies (hist_simgap, A1, A2, fixed_ctrl) do NOT depend on QFES Gates 1-3; only A3 uses QFES span utility!
+    tasks.append(_mk_task("p5__dev300_adaptive_calibrate_and_prep", "P5", 2, nrk(), "prep_p5_adaptive", ["prep__rerank_chain_a_6scales"], round(8 * h_dev, 2), 0.50, "M7_P5_ADAPTIVE_15", {"databases": list(adp_cfg["formal_databases"]), "policies": list(P5_POLICIES)}, is_extended_pool=True))
     p5_ids = []
     for db in adp_cfg["formal_databases"]:
         for pol in P5_POLICIES:
             tid = f"p5__{db}__{pol}"
+            is_a3 = pol == "a3_joint_qfes_adaptive"
+            p5_deps = ["p5__dev300_adaptive_calibrate_and_prep", "prep__p2_formal_qfes_assets"] if is_a3 else ["p5__dev300_adaptive_calibrate_and_prep"]
             c = {"phase": "P5", "database": db, "adaptive_policy": pol, "k": 7, "config_id": INFERENCE_CONFIG_ID_FAITHFUL}
-            tasks.append(_mk_task(tid, "P5", 2, nrk(), "eval_2990", ["p5__dev300_adaptive_calibrate_and_prep"], h_txt, 0.05, "M7_P5_ADAPTIVE_15", c, is_extended_pool=True, n_eval_samples=2990))
+            tasks.append(_mk_task(tid, "P5", 2, nrk(), "eval_2990", p5_deps, h_txt, 0.05, "M7_P5_ADAPTIVE_15", c, is_extended_pool=True, depends_on_qfes_base_gate=is_a3, n_eval_samples=2990))
             reserve_matrix.append({"task_id": tid, "pool": "EXTENDED_P5_ADAPTIVE", **c})
             p5_ids.append(tid)
     tasks.append(_mk_task("milestone__M7_P5_ADAPTIVE_15", "DELIVERY", 2, nrk(), "milestone_delivery", p5_ids, 0.0, 0.15, "M7_P5_ADAPTIVE_15", {"stage": "M7_P5_ADAPTIVE_15"}, is_extended_pool=True))
@@ -256,8 +261,9 @@ def build_v3_frozen_artifacts(
         for k in (3, 5):
             for m in ("f5_qfes_joint", "f2a_random_span_seedA"):
                 tid = f"p7__{db}__{m}__k{k}"
+                is_qfes_m = m == "f5_qfes_joint"
                 c = {"phase": "P7", "dataset": "msvd", "database": db, "filter_method": m, "k": k, "config_id": INFERENCE_CONFIG_ID_MSVD_DECOUPLED, "zero_tuning_transfer": True}
-                tasks.append(_mk_task(tid, "P7", 3, nrk(), "eval_msvd_670", ["gate__p7_msvd_authentic_assets"], h_msvd, 0.04, "M10_P7_MSVD_14", c, is_extended_pool=True, n_eval_samples=670))
+                tasks.append(_mk_task(tid, "P7", 3, nrk(), "eval_msvd_670", ["gate__p7_msvd_authentic_assets"], h_msvd, 0.04, "M10_P7_MSVD_14", c, is_extended_pool=True, depends_on_qfes_base_gate=is_qfes_m, n_eval_samples=670))
                 reserve_matrix.append({"task_id": tid, "pool": "EXTENDED_P7_MSVD", **c})
                 p7_ids.append(tid)
     tasks.append(_mk_task("milestone__M10_P7_MSVD_14", "DELIVERY", 3, nrk(), "milestone_delivery", p7_ids, 0.0, 0.15, "M10_P7_MSVD_14", {"stage": "M10_P7_MSVD_14"}, is_extended_pool=True))
@@ -268,8 +274,9 @@ def build_v3_frozen_artifacts(
     for mk in xmod_cfg["p9_vidhalluc_factuality"]["representative_models"]:
         for arm in xmod_cfg["p9_vidhalluc_factuality"]["new_evidence_arms"]:
             tid = f"p9__vidhalluc__{mk}__{arm}"
+            needs_qfes = arm in {"f5_qfes_span", "a3_joint_adaptive"}
             c = {"phase": "P9", "dataset": "vidhalluc_shared600", "model_key": mk, "evidence_arm": arm, "n_conditions": 4}
-            tasks.append(_mk_task(tid, "P9", 3, nrk(), "eval_vidhalluc", ["gate__p9_vidhalluc_assets_and_manifest"], h_vh, 0.05, "M11_P9_VIDHALLUC_6", c, is_extended_pool=True, n_eval_samples=2400))
+            tasks.append(_mk_task(tid, "P9", 3, nrk(), "eval_vidhalluc", ["gate__p9_vidhalluc_assets_and_manifest"], h_vh, 0.05, "M11_P9_VIDHALLUC_6", c, is_extended_pool=True, depends_on_qfes_base_gate=needs_qfes, n_eval_samples=2400))
             reserve_matrix.append({"task_id": tid, "pool": "EXTENDED_P9_VIDHALLUC", **c})
             p9_ids.append(tid)
     tasks.append(_mk_task("milestone__M11_P9_VIDHALLUC_6", "DELIVERY", 3, nrk(), "milestone_delivery", p9_ids, 0.0, 0.15, "M11_P9_VIDHALLUC_6", {"stage": "M11_P9_VIDHALLUC_6"}, is_extended_pool=True))
@@ -306,15 +313,17 @@ def build_v3_frozen_artifacts(
                 p4b_ids.append(tid)
     tasks.append(_mk_task("milestone__M13_P4B_INDEP_12", "DELIVERY", 4, nrk(), "milestone_delivery", p4b_ids, 0.0, 0.15, "M13_P4B_INDEP_12", {"stage": "M13_P4B_INDEP_12"}, is_extended_pool=True))
 
-    # P8-A: Relevance x Redundancy Control (12 runs)
+    # P8-A: Relevance x Redundancy Control (12 runs; ONLY qfes_matched_low_red depends on QFES base gate!)
     tasks.append(_mk_task("prep__p8a_relevance_redundancy_packs", "P8A", 4, nrk(), "prep_p8a", ["prep__retrieval_chain_a_6scales"], 0.0, 0.60, "M14_P8_MECHANISM_20", {"databases": list(xmod_cfg["p8_relevance_consensus_control"]["p8a_databases"]), "budgets": [5, 7], "arms": list(xmod_cfg["p8_relevance_consensus_control"]["p8a_arms"])}, is_extended_pool=True))
     p8_ids = []
     for db in xmod_cfg["p8_relevance_consensus_control"]["p8a_databases"]:
         for k in (7, 5):
             for arm in xmod_cfg["p8_relevance_consensus_control"]["p8a_arms"]:
                 tid = f"p8a__{db}__{arm}__k{k}"
+                is_qfes_arm = arm == "qfes_matched_low_red"
+                p8a_deps = ["prep__p8a_relevance_redundancy_packs", "prep__p2_formal_qfes_assets"] if is_qfes_arm else ["prep__p8a_relevance_redundancy_packs"]
                 c = {"phase": "P8A", "database": db, "control_arm": arm, "k": k, "config_id": INFERENCE_CONFIG_ID_FAITHFUL}
-                tasks.append(_mk_task(tid, "P8A", 4, nrk(), "eval_2990", ["prep__p8a_relevance_redundancy_packs"], h_txt, 0.05, "M14_P8_MECHANISM_20", c, is_extended_pool=True, n_eval_samples=2990))
+                tasks.append(_mk_task(tid, "P8A", 4, nrk(), "eval_2990", p8a_deps, h_txt, 0.05, "M14_P8_MECHANISM_20", c, is_extended_pool=True, depends_on_qfes_base_gate=is_qfes_arm, n_eval_samples=2990))
                 reserve_matrix.append({"task_id": tid, "pool": "RESERVE_P8A_REL_RED_12", **c})
                 p8_ids.append(tid)
 

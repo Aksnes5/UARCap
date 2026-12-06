@@ -20,7 +20,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from .qfes_filter import STOPWORDS, default_token_count
+from .qfes_filter import STOPWORDS, PromptTokenBudgetCounter, default_token_count
 
 
 def _content_set(text: str) -> set[str]:
@@ -137,11 +137,15 @@ def build_adaptive_ext_payload(
     sim_lookup: Mapping[str, Sequence[float]] | None = None,
     qfes_cap_utility: Mapping[str, Sequence[float]] | None = None,
     token_count_fn: Any = default_token_count,
+    prompt_counter: PromptTokenBudgetCounter | None = None,
 ) -> tuple[dict[str, list[Any]], dict[str, Any]]:
-    """Construct exact ext_path JSON and budget diagnostics for an adaptive policy (zero GT access)."""
+    """Construct exact ext_path JSON and full-prompt token budget diagnostics for an adaptive policy (zero GT access)."""
+    counter = prompt_counter or PromptTokenBudgetCounter(encode_len_fn=token_count_fn, tokenizer_provenance="local_cpu_regex_test_only")
     ext_out: dict[str, list[Any]] = {}
     chosen_ks: dict[str, int] = {}
-    tok_counts: list[int] = []
+    prompt_tok_counts: list[int] = []
+    evidence_tok_counts: list[int] = []
+    budget_abs_errs: list[int] = []
 
     for qk in query_ids:
         entry = base_ext[qk]
@@ -171,32 +175,37 @@ def build_adaptive_ext_payload(
                 joint_stop_threshold=float(params.get("a3_joint_stop", 0.25)),
             )
         elif policy == "fixed_mean_token_matched_ctrl":
-            # Fixed token-budget matched whole-caption control using frozen mean token budget from dev300
-            target_toks = int(params.get("frozen_mean_target_tokens", 45))
-            if target_toks <= 0:
+            # Fixed full-prompt token-budget matched control using frozen mean full-prompt tokens from dev300
+            target_prompt_toks = int(params.get("frozen_mean_target_prompt_tokens", params.get("frozen_mean_target_tokens", 45) + counter.base_template_tokens))
+            if target_prompt_toks <= counter.base_template_tokens:
                 k_sel = 0
             else:
-                cum, run = [], 0
-                for c in caps:
-                    run += max(1, token_count_fn(c))
-                    cum.append(run)
-                k_sel = min(range(1, len(caps) + 1), key=lambda m: (abs(cum[m - 1] - target_toks), m))
+                plens = [counter.count_full_prompt_tokens(caps[:m]) for m in range(1, len(caps) + 1)]
+                k_sel = min(range(1, len(caps) + 1), key=lambda m: (abs(plens[m - 1] - target_prompt_toks), m))
+                budget_abs_errs.append(abs(plens[k_sel - 1] - target_prompt_toks))
         else:
             raise ValueError(f"Unsupported adaptive policy: {policy}")
 
         chosen_ks[qk] = k_sel
         sel_caps = caps[:k_sel]
         ext_out[qk] = [sel_caps, scores[:k_sel], cids[:k_sel]]
-        tok_counts.append(sum(token_count_fn(c) for c in sel_caps))
+        ptok = counter.count_full_prompt_tokens(sel_caps)
+        prompt_tok_counts.append(ptok)
+        evidence_tok_counts.append(max(0, ptok - counter.base_template_tokens))
 
     dist = {str(k): sum(1 for v in chosen_ks.values() if v == k) for k in (0, 1, 3, 5, 7)}
     diag = {
         "policy": policy,
+        "tokenizer_provenance": counter.tokenizer_provenance,
+        "base_template_tokens": counter.base_template_tokens,
         "n_queries": len(query_ids),
         "mean_k": round(float(np.mean(list(chosen_ks.values()))) if chosen_ks else 0.0, 4),
         "k_distribution": dist,
         "abstain_k0_rate": round(dist["0"] / max(1, len(query_ids)), 6),
-        "mean_total_tokens": round(float(np.mean(tok_counts)) if tok_counts else 0.0, 3),
+        "mean_full_prompt_tokens": round(float(np.mean(prompt_tok_counts)) if prompt_tok_counts else 0.0, 3),
+        "mean_total_tokens": round(float(np.mean(evidence_tok_counts)) if evidence_tok_counts else 0.0, 3),
+        "mean_abs_budget_error_tokens": round(float(np.mean(budget_abs_errs)) if budget_abs_errs else 0.0, 4),
+        "budget_unmatchable_rate": round(sum(1 for e in budget_abs_errs if e > 3) / float(max(1, len(budget_abs_errs))), 6) if budget_abs_errs else 0.0,
         "chosen_k_by_query": chosen_ks,
     }
     return ext_out, diag

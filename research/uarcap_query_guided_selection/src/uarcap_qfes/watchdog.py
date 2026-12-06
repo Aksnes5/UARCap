@@ -1,15 +1,15 @@
-"""Autonomous 30-Minute Watchdog & Clean Terminal Auto-Stop Controller (Section 22).
+"""Autonomous 30-Minute Watchdog with Ownership-Verified Bounded Stall Recovery & Clean Auto-Stop (Section 22 & P1-2).
 
-Distinguishes legitimate long-running work from real stalls/crashes:
-  - `TERMINAL_COMPLETE`: DAG reached terminal verdict -> emits `FINAL_RUN_RECEIPT.json`, releases stale
-    own lock if finished, recommends/executes `systemctl --user stop uarcap-v3-watchdog.timer`, and exits cleanly!
-  - `ACTIVE_GPU_INFERENCE`: worker alive & GPU utilization active or recent heartbeat.
-  - `MODEL_LOADING_OR_IO`: worker alive, GPU temporarily idle (< stall timeout) while loading weights/shards.
-  - `WAITING_GPU_LOCK`: worker alive and explicitly waiting on `/home/bn/videoufo_research/gpu.lock`.
-  - `CPU_PREPROCESS`: worker alive executing CPU-only phase (`prep_rerank`, `prep_p8a`, `milestone_delivery`).
-  - `STALLED_OR_DEADLOCK`: worker alive but heartbeat & GPU idle exceeded `stall_timeout_sec`.
-  - `CRASHED_WORKER`: DAG still `IN_PROGRESS` but worker PID dead -> recommends clean restart.
-  - `LOW_DISK`: free space < `min_disk_free_gb`.
+Safety guarantees:
+- NEVER kills any process solely for low GPU utilization or while `WAITING_GPU_LOCK` or `CPU_PREPROCESS`
+  or while sample-level heartbeat (`samples_done`) is advancing.
+- NEVER kills any PID without strictly verifying `/proc/{pid}/cmdline` belongs to THIS V3.0 worker
+  (`uarcap_qfes.server_runner` AND matching `--runtime-root`), preventing any accidental impact on
+  unrelated research projects even under PID reuse.
+- Bounds stall recovery to `max_stall_recoveries=2` per active task so true hardware deadlocks cannot loop forever.
+- NEVER deletes the shared `/home/bn/videoufo_research/gpu.lock` file.
+- Upon terminal DAG verdict, writes `FINAL_RUN_RECEIPT.json` and automatically stops & disables
+  `uarcap-v3-watchdog.timer`.
 """
 
 from __future__ import annotations
@@ -43,6 +43,31 @@ def _default_pid_alive(pid: int) -> bool:
         return False
 
 
+def _default_read_proc_cmdline(pid: int) -> str:
+    p = Path(f"/proc/{pid}/cmdline")
+    if not p.exists():
+        return ""
+    try:
+        return p.read_bytes().replace(b"\x00", b" ").decode("utf-8", errors="replace").strip()
+    except OSError:
+        return ""
+
+
+def verify_own_worker_process(
+    pid: int,
+    runtime_root: str | Path,
+    read_cmdline_fn: Callable[[int], str] = _default_read_proc_cmdline,
+) -> bool:
+    """Strictly confirm `pid` belongs to THIS V3.0 worker instance before any signal/recovery (P1-2)."""
+    if pid <= 0:
+        return False
+    cmd = read_cmdline_fn(pid)
+    if not cmd:
+        return False
+    rt_str = str(Path(runtime_root))
+    return ("uarcap_qfes.server_runner" in cmd) and (rt_str in cmd or Path(runtime_root).name in cmd)
+
+
 def _default_query_gpu_util() -> dict[str, Any]:
     try:
         proc = subprocess.run(
@@ -70,13 +95,15 @@ def inspect_runtime_health(
     runtime_root: str | Path,
     min_disk_free_gb: float = 50.0,
     stall_timeout_sec: float = 2400.0,
+    max_stall_recoveries_per_task: int = 2,
     proc_alive_fn: Callable[[int], bool] = _default_pid_alive,
+    read_cmdline_fn: Callable[[int], str] = _default_read_proc_cmdline,
     gpu_util_fn: Callable[[], Mapping[str, Any]] = _default_query_gpu_util,
     now_epoch: float | None = None,
     auto_stop_systemd_fn: Callable[[str], bool] | None = None,
     systemd_timer_unit: str = "uarcap-v3-watchdog.timer",
 ) -> dict[str, Any]:
-    """Inspect full V3.0 runtime health, auto-stop on terminal completion, and append audit patrol log."""
+    """Inspect full V3.0 runtime health, authorize safe bounded recovery, or auto-stop on terminal verdict."""
     rt = Path(runtime_root)
     now_ts = float(now_epoch) if now_epoch is not None else time.time()
     dag = load_json(dag_state_path)
@@ -86,15 +113,23 @@ def inspect_runtime_health(
 
     running_tasks = [t for t in dag.get("tasks", []) if t.get("state") == STATE_RUNNING]
     active_task = running_tasks[0] if running_tasks else None
+    active_tid = active_task["task_id"] if active_task else None
 
     pid_file = rt / "worker.pid"
     worker_pid = int(pid_file.read_text(encoding="utf-8").strip()) if pid_file.exists() and pid_file.read_text(encoding="utf-8").strip().isdigit() else -1
     worker_alive = proc_alive_fn(worker_pid) if worker_pid > 0 else False
+    own_worker_verified = verify_own_worker_process(worker_pid, rt, read_cmdline_fn=read_cmdline_fn) if worker_alive else False
 
     hb_path = rt / "HEARTBEAT.json"
     hb = load_json(hb_path) if hb_path.exists() else {}
     hb_age_sec = max(0.0, now_ts - float(hb.get("epoch", 0.0))) if hb.get("epoch") else 1e9
     hb_phase = str(hb.get("worker_activity", "UNKNOWN"))
+    samples_done = hb.get("samples_done")
+
+    # Track per-task stall recovery counter so deadlocks are bounded
+    stall_state_path = rt / "WATCHDOG_STALL_TRACKER.json"
+    stall_tracker = load_json(stall_state_path) if stall_state_path.exists() else {"recoveries_by_task": {}}
+    rec_count = int(stall_tracker.get("recoveries_by_task", {}).get(str(active_tid), 0)) if active_tid else 0
 
     gpu = dict(gpu_util_fn())
     free_gb = round(disk_free_gb(rt), 2)
@@ -103,7 +138,6 @@ def inspect_runtime_health(
     git_q = load_json(git_q_path) if git_q_path.exists() else {"entries": {}}
     pending_git = [k for k, v in git_q.get("entries", {}).items() if v.get("status") == "PENDING_RETRY"]
 
-    # Determine health classification
     actions_taken: list[str] = []
     if verdict in TERMINAL_VERDICTS:
         health_status = "TERMINAL_COMPLETE"
@@ -121,7 +155,7 @@ def inspect_runtime_health(
         atomic_write_json(rt / "FINAL_RUN_RECEIPT.json", final_receipt)
         actions_taken.append("WROTE_FINAL_RUN_RECEIPT")
 
-        # Cleanly release own runtime lock marker if worker is no longer running
+        # Only remove OUR project-local marker file if worker exited (NEVER touch shared gpu.lock!)
         own_lock = rt / "v3_runner.lock"
         if own_lock.exists() and not worker_alive:
             try:
@@ -130,9 +164,8 @@ def inspect_runtime_health(
             except OSError:
                 pass
 
-        if auto_stop_systemd_fn is not None:
-            if auto_stop_systemd_fn(systemd_timer_unit):
-                actions_taken.append(f"STOPPED_SYSTEMD_TIMER:{systemd_timer_unit}")
+        if auto_stop_systemd_fn is not None and auto_stop_systemd_fn(systemd_timer_unit):
+            actions_taken.append(f"STOPPED_SYSTEMD_TIMER:{systemd_timer_unit}")
     elif free_gb < min_disk_free_gb:
         health_status = "LOW_DISK"
         recommended_action = "PAUSE_NEW_TASKS_AND_ALERT"
@@ -145,18 +178,34 @@ def inspect_runtime_health(
     elif active_task and float(active_task.get("est_gpu_hours", 0.0)) == 0.0:
         health_status = "CPU_PREPROCESS"
         recommended_action = "WAIT_NO_INTERVENTION"
-    elif gpu.get("gpu_util_pct", 0.0) >= 5.0 or gpu.get("mem_used_mb", 0.0) >= 2000.0:
+    elif hb_age_sec < stall_timeout_sec and (
+        gpu.get("gpu_util_pct", 0.0) >= 5.0
+        or gpu.get("mem_used_mb", 0.0) >= 2000.0
+        or hb_phase == "GPU_INFERENCE_ACTIVE"
+    ):
         health_status = "ACTIVE_GPU_INFERENCE"
         recommended_action = "HEALTHY_NO_INTERVENTION"
     elif hb_age_sec < stall_timeout_sec:
         health_status = "MODEL_LOADING_OR_IO"
         recommended_action = "WAIT_NO_INTERVENTION"
     else:
+        # True stall candidate: heartbeat expired AND not waiting on GPU lock AND not CPU task
         health_status = "STALLED_OR_DEADLOCK"
-        recommended_action = "INSPECT_AND_SAFE_RESTART"
+        if not own_worker_verified:
+            recommended_action = "REFUSED_KILL_UNVERIFIED_PID"
+        elif gpu.get("gpu_util_pct", 0.0) >= 5.0:
+            # Never terminate a process actively burning GPU compute even if heartbeat lagged
+            recommended_action = "WAIT_ACTIVE_GPU_COMPUTE"
+        elif rec_count < max_stall_recoveries_per_task:
+            recommended_action = "BOUNDED_STALL_RECOVERY_OWN_WORKER"
+            if active_tid:
+                stall_tracker.setdefault("recoveries_by_task", {})[active_tid] = rec_count + 1
+                atomic_write_json(stall_state_path, stall_tracker)
+        else:
+            recommended_action = "STALL_RECOVERY_LIMIT_REACHED_ALERT"
 
     report = {
-        "schema": "uarcap_v3.watchdog_report.v1",
+        "schema": "uarcap_v3.watchdog_report.v2",
         "utc": utc_now_iso(),
         "dag_verdict": verdict,
         "health_status": health_status,
@@ -164,9 +213,12 @@ def inspect_runtime_health(
         "actions_taken": actions_taken,
         "worker_pid": worker_pid,
         "worker_alive": worker_alive,
-        "active_task_id": active_task["task_id"] if active_task else None,
+        "own_worker_verified": own_worker_verified,
+        "active_task_id": active_tid,
+        "stall_recoveries_for_active_task": rec_count,
         "heartbeat_age_sec": round(hb_age_sec, 1) if hb_age_sec < 1e8 else None,
         "heartbeat_activity": hb_phase,
+        "heartbeat_samples_done": samples_done,
         "gpu": gpu,
         "disk_free_gb": free_gb,
         "pending_git_retry_stages": pending_git,

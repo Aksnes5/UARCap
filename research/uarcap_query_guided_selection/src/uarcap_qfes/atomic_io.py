@@ -47,23 +47,33 @@ def canonical_model_text_input_fingerprint(
     k: int,
     prompt_sha256: str,
     model_config_id: str,
-    checkpoint_name: str,
+    checkpoint_sha256: str,
+    sample_ids: Sequence[str] | None = None,
+    model_config_details: Mapping[str, Any] | None = None,
+    code_version: str = "3.0.0-frozen-20261206",
 ) -> str:
-    """Hash the exact prompt+caption text payload delivered to the generator at budget k.
+    """Hash the complete model+checkpoint+decoding+prompt+sample-set+caption payload delivered to generation.
 
-    Used for safe cross-config prediction deduplication (§7.5 / §10 / §21): two configurations
-    with identical model/prompt/decoding and byte-identical per-query rendered caption lists
-    yield the exact same fingerprint and may safely reuse predictions without redundant GPU compute.
+    Used for safe cross-config prediction deduplication (P0-6): never relies solely on checkpoint
+    filename; requires cryptographic checkpoint SHA-256, complete model/decoding config, exact sample
+    ID ordering, prompt LF-SHA256, code version, and byte-identical per-query rendered caption lists.
     """
+    if not checkpoint_sha256 or len(str(checkpoint_sha256)) < 16:
+        raise ValueError("checkpoint_sha256 must be a valid cryptographic digest, not a filename")
+    ordered_keys = list(sample_ids) if sample_ids is not None else sorted(ext_payload.keys())
     canonical_rows = {
-        qkey: [str(c) for c in ext_payload[qkey][0][:k]]
-        for qkey in sorted(ext_payload.keys())
+        qkey: [str(c) for c in ext_payload[qkey][0][:k]] if qkey in ext_payload else []
+        for qkey in ordered_keys
     }
     return sha256_json(
         {
+            "code_version": code_version,
             "model_config_id": model_config_id,
-            "checkpoint_name": checkpoint_name,
+            "model_config_details": dict(model_config_details) if model_config_details else {},
+            "checkpoint_sha256": checkpoint_sha256,
             "prompt_sha256": prompt_sha256,
+            "sample_ids_sha256": sha256_json(ordered_keys),
+            "n_samples": len(ordered_keys),
             "k": k,
             "captions": canonical_rows,
         }

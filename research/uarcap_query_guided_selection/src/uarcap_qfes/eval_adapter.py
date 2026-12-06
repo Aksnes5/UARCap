@@ -1,31 +1,34 @@
-"""Execution, Sharding, Split Re-Scoring, and Server Model Inference Adapters (V3.0).
+"""Execution, Sharding, Split Re-Scoring, and Verified Historical Model Inference Adapters (V3.0).
 
-Covers:
-- Text-only EVCap faithful adapter (`textonly_orig_v2_faithful`, preserving exact baseline parity
-  while logging all `load_state_dict(strict=False)` missing/unexpected keys and supporting isolated
-  30-video `textonly_evalmode_audit` verification).
-- Safe `k=0` zero-text control using `prompt_evcap_msrvtt_k0_notext.txt`.
-- P6 Full Visual+Text Fusion adapter wrapped with `DecoupledFusionAdapter` + 10-video visual tensor
-  invariance check (`max_abs_diff == 0.0`).
-- P7 Authentic MSVD `top3` adapter enforcing `validate_msvd_authentic_config` (forbidding MSR-VTT
-  checkpoint substitution).
-- P9 VidHalluc ACH-MCQ representative VLM adapter (Mistral-24B & Qwen3.5-9B).
-- Real server prompt-conditioned X-CLIP local span scorer (`ServerXClipSpanScorer`).
-- 30-video shard-invariance gate (`run_shard_invariance_check`) and atomic verified shard promotion
-  (`merge_and_verify_shards`), ensuring corrupt/incomplete shards are NEVER promoted to formal results.
-- Split-aware re-scoring (`test2990`, `dev300`, `test2690`) tagging official `pycocoevalcap` vs
-  local CPU deterministic fallback scorer transparently.
+Fixes implemented per independent review (P0-1, P0-5, P0-6, P1-1, P1-2):
+- P0-1: Restores the EXACT verified historical inference contract from `eval_textonly_original.py`
+  (70.792), `eval_evcap_fix_video_llama_xclip_msrvtt_fusion_gate_prompt5.py`, and
+  `eval_evcap_fix_video_llama_xclip_msrvtt_fusion_gate_prompt5_msvd.py`:
+  `make_data_loader -> consecutive image_id dedup -> minimal subset filter -> rearrange ->
+  model.encode_img -> model.prompt_wrap -> BOS embed concat -> search.beam_search`.
+  ZERO `model.generate()` and ZERO `MSRVTTDataset` assumptions!
+- P0-5: `run_p6_fusion_invariance_probe_server` executes real `fusion_train` on CUDA for the same
+  video & visual candidates under Original vs QFES text, asserting BOTH `max_abs_diff == 0.0` AND
+  strict non-zero visual tensor loading (`min_tensor_l2_norm > 1e-4`).
+- P0-6: Full cryptographic fingerprint includes real `checkpoint_sha256`, complete model/decoding
+  config, exact `sample_ids` set, `prompt_sha256`, `code_version`, and rendered captions.
+  All reuse paths (`SKIPPED_VALIDATED`) verify/recompute `METRICS_SPLITS.json` on CPU without
+  re-running GPU inference and NEVER return missing metrics or default CIDEr to `0.0`.
+- P1-1: Real P7 MSVD `test670` captioning scoring and real P9 VidHalluc ACH-MCQ ground-truth
+  accuracy verification (`score_vidhalluc_predictions`).
+- P1-2: Emits sample-level progress heartbeats (`samples_done`, `total_expected`, `last_image_id`)
+  during long inference so the Watchdog distinguishes active GPU inference from stalls.
 """
 
 from __future__ import annotations
 
-import hashlib
+import argparse
 import json
 import os
 import subprocess
 import sys
 import time
-from collections import Counter
+from collections import Counter, OrderedDict
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
@@ -46,8 +49,13 @@ from .constants import (
     INFERENCE_CONFIG_ID_FAITHFUL,
     INFERENCE_CONFIG_ID_FUSION_DECOUPLED,
     INFERENCE_CONFIG_ID_MSVD_DECOUPLED,
+    PROTOCOL_VERSION,
 )
-from .fusion_and_cross_dataset import DecoupledFusionAdapter, validate_msvd_authentic_config
+from .fusion_and_cross_dataset import (
+    DecoupledFusionAdapter,
+    validate_msvd_authentic_config,
+    verify_decoupled_visual_invariance_tensors,
+)
 from .reranking import rouge_l_sentence_f1_historical_d
 
 
@@ -59,7 +67,7 @@ def run_shard_invariance_check(
     uninterrupted_rows: Sequence[Mapping[str, Any]],
     resumed_rows: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
-    """Assert 30/30 exact string match between uninterrupted decoding and mid-run resumed shard decoding."""
+    """Assert exact 30/30 string match between uninterrupted decoding and mid-run resumed shard decoding."""
     map_u = {str(r["image_name"]): str(r["prediction"]) for r in uninterrupted_rows}
     map_r = {str(r["image_name"]): str(r["prediction"]) for r in resumed_rows}
     all_ids = sorted(set(map_u) | set(map_r))
@@ -98,7 +106,7 @@ def merge_and_verify_shards(
     if not shard_files:
         return {"promoted": False, "reasons": ["NO_SHARD_FILES"]}
 
-    records: dict[str, str] = {}
+    records: dict[str, dict[str, Any]] = {}
     corrupt_lines = 0
     duplicate_ids = 0
     empty_preds = 0
@@ -126,10 +134,15 @@ def merge_and_verify_shards(
                 continue
             if img in records:
                 duplicate_ids += 1
-                if records[img] != pred:
+                if records[img]["prediction"] != pred:
                     reasons.append(f"CONFLICTING_DUPLICATE_PRED:{img}")
                 continue
-            records[img] = pred
+            records[img] = {
+                "split": str(obj.get("split", "valid")),
+                "image_name": img,
+                "captions": obj.get("captions", []),
+                "prediction": pred,
+            }
 
     missing = expected_ids - set(records)
     extra = set(records) - expected_ids
@@ -154,7 +167,7 @@ def merge_and_verify_shards(
         }
 
     id_order = list(ordered_ids) if ordered_ids else sorted(expected_ids)
-    final_rows = [{"image_name": img, "prediction": records[img]} for img in id_order if img in records]
+    final_rows = [records[img] for img in id_order if img in records]
     atomic_write_json(out_pred_path, final_rows, indent=2, sort_keys=False)
     pred_sha = sha256_file(out_pred_path)
     return {
@@ -168,7 +181,7 @@ def merge_and_verify_shards(
 
 
 # ---------------------------------------------------------------------------
-# Split-Aware Re-Scoring (Official pycocoevalcap on Server + Local CPU Proxy)
+# Split-Aware Re-Scoring & Reuse Transaction Integrity (P0-6)
 # ---------------------------------------------------------------------------
 
 def _local_cpu_proxy_scores(
@@ -176,11 +189,7 @@ def _local_cpu_proxy_scores(
     refs_by_id: Mapping[str, Sequence[str]],
     query_ids: Sequence[str],
 ) -> dict[str, Any]:
-    """Deterministic lightweight CPU scorer ONLY for Windows unit/dry-run testing.
-
-    Strictly tagged `evaluator='local_cpu_proxy_not_official_cider'` so it can NEVER be
-    confused with official server `pycocoevalcap` CIDEr / BLEU / METEOR / ROUGE_L / SPICE.
-    """
+    """Deterministic lightweight CPU scorer ONLY for Windows unit/dry-run testing."""
     per_sample_cider: dict[str, float] = {}
     per_sample_rouge: dict[str, float] = {}
     for q in query_ids:
@@ -199,7 +208,7 @@ def _local_cpu_proxy_scores(
             denom = max(1, sum(h_cnt.values()) + sum(r_cnt.values()))
             ov_scores.append(2.0 * inter / float(denom))
         per_sample_rouge[q] = float(max(r_scores))
-        per_sample_cider[q] = float(np.mean(ov_scores)) * 1.25  # scaled roughly to [0, 1.25] proxy
+        per_sample_cider[q] = float(np.mean(ov_scores)) * 1.25
     mean_c = float(np.mean(list(per_sample_cider.values()))) if per_sample_cider else 0.0
     mean_r = float(np.mean(list(per_sample_rouge.values()))) if per_sample_rouge else 0.0
     return {
@@ -219,14 +228,21 @@ def rescore_predictions_by_splits(
     split_id_lists: Mapping[str, Sequence[str]],
     official_scorer_fn: Callable[[Mapping[str, str], Mapping[str, Sequence[str]], Sequence[str]], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Compute split-separated metrics (test2990, dev300, test2690) from a single verified prediction file."""
+    """Compute split-separated metrics (test2990, dev300, test2690, or test670) from a verified prediction file."""
     rows = load_json(pred_path)
     preds_by_id = {str(r["image_name"]): str(r["prediction"]) for r in rows}
-    scorer = official_scorer_fn if official_scorer_fn is not None else _local_cpu_proxy_scores
+    # If refs_by_id is empty, extract GT captions embedded by original EVCap prediction schema ("captions")
+    effective_refs: dict[str, list[str]] = {k: list(v) for k, v in refs_by_id.items()}
+    if not effective_refs:
+        for r in rows:
+            caps = r.get("captions")
+            if isinstance(caps, list) and caps:
+                effective_refs[str(r["image_name"])] = [str(c) for c in caps]
 
+    scorer = official_scorer_fn if official_scorer_fn is not None else _local_cpu_proxy_scores
     splits_out: dict[str, Any] = {}
     for split_name, qids in split_id_lists.items():
-        splits_out[split_name] = scorer(preds_by_id, refs_by_id, qids)
+        splits_out[split_name] = scorer(preds_by_id, effective_refs, qids)
 
     return {
         "schema": "uarcap_v3.split_metrics.v1",
@@ -235,6 +251,67 @@ def rescore_predictions_by_splits(
         "prediction_sha256": sha256_file(pred_path),
         "splits": splits_out,
     }
+
+
+def ensure_verified_split_metrics(
+    pred_path: str | Path,
+    metrics_path: str | Path,
+    refs_by_id: Mapping[str, Sequence[str]] | None,
+    split_id_lists: Mapping[str, Sequence[str]] | None,
+    official_scorer_fn: Callable[[Mapping[str, str], Mapping[str, Sequence[str]], Sequence[str]], dict[str, Any]] | None = None,
+) -> dict[str, Any] | None:
+    """Guarantee reuse paths NEVER return missing metrics or default CIDEr to 0.0 (P0-6).
+
+    If `metrics_path` already exists, matches `sha256_file(pred_path)`, and contains finite numeric
+    `CIDEr_x100` for every requested split, returns it directly. Otherwise re-runs CPU evaluation
+    on the valid prediction file WITHOUT re-running GPU inference!
+    """
+    if not split_id_lists:
+        return load_json(metrics_path) if Path(metrics_path).exists() else None
+
+    pred_sha = sha256_file(pred_path)
+    mp = Path(metrics_path)
+    if mp.exists():
+        try:
+            existing = load_json(mp)
+            splits_map = existing.get("splits", {})
+            all_ok = (
+                existing.get("prediction_sha256") == pred_sha
+                and all(
+                    sn in splits_map
+                    and isinstance(splits_map[sn].get("CIDEr_x100"), (int, float))
+                    and np.isfinite(float(splits_map[sn]["CIDEr_x100"]))
+                    and int(splits_map[sn].get("n_queries", 0)) == len(qids)
+                    for sn, qids in split_id_lists.items()
+                )
+            )
+            if all_ok:
+                return existing
+        except Exception:
+            pass
+
+    rescored = rescore_predictions_by_splits(
+        pred_path=pred_path,
+        refs_by_id=refs_by_id or {},
+        split_id_lists=split_id_lists,
+        official_scorer_fn=official_scorer_fn,
+    )
+    atomic_write_json(mp, rescored)
+    return rescored
+
+
+def require_split_cider_x100(eval_result: Mapping[str, Any], split_name: str) -> float:
+    """Strict extractor forbidding silent 0.0 fallback when split metrics are missing (P0-6)."""
+    ms = eval_result.get("metrics_splits")
+    if not isinstance(ms, Mapping):
+        raise RuntimeError(f"MISSING_METRICS_SPLITS: split='{split_name}' missing from evaluation result!")
+    sp = ms.get("splits", {}).get(split_name)
+    if not isinstance(sp, Mapping) or "CIDEr_x100" not in sp:
+        raise RuntimeError(f"MISSING_SPLIT_CIDER: split='{split_name}' has no CIDEr_x100 score!")
+    val = float(sp["CIDEr_x100"])
+    if not np.isfinite(val):
+        raise RuntimeError(f"NON_FINITE_SPLIT_CIDER: split='{split_name}' value={val}")
+    return val
 
 
 def build_official_pycocoevalcap_scorer(cocoeval_dir: str | Path | None = None) -> Callable[
@@ -257,6 +334,9 @@ def build_official_pycocoevalcap_scorer(cocoeval_dir: str | Path | None = None) 
 
         gts = {q: [{"caption": str(r)} for r in refs_by_id[q]] for q in query_ids if q in refs_by_id}
         res = {q: [{"caption": str(preds_by_id[q])}] for q in query_ids if q in preds_by_id and q in gts}
+        if not res:
+            raise RuntimeError(f"pycocoevalcap received 0 overlapping queries out of {len(query_ids)} requested!")
+
         tok = PTBTokenizer()
         gts_tok = tok.tokenize(gts)
         res_tok = tok.tokenize(res)
@@ -290,16 +370,80 @@ def build_official_pycocoevalcap_scorer(cocoeval_dir: str | Path | None = None) 
 
 
 # ---------------------------------------------------------------------------
+# Real P9 VidHalluc Official Ground-Truth ACH-MCQ Scorer (P1-1)
+# ---------------------------------------------------------------------------
+
+def score_vidhalluc_predictions(
+    pred_jsonl_path: str | Path,
+    ach_mcq_gt_path: str | Path,
+) -> dict[str, Any]:
+    """Evaluate VidHalluc ACH-MCQ predictions against official ground-truth labels overall & per condition."""
+    gt_raw = load_json(ach_mcq_gt_path)
+    gt_items = gt_raw.get("items", gt_raw) if isinstance(gt_raw, dict) else gt_raw
+    gt_by_qid: dict[str, str] = {}
+    if isinstance(gt_items, list):
+        for it in gt_items:
+            qid = str(it.get("question_id", it.get("id", "")))
+            ans = str(it.get("answer", it.get("ground_truth", it.get("gt_answer", "")))).strip().upper()
+            if qid and ans:
+                gt_by_qid[qid] = ans
+    elif isinstance(gt_items, dict):
+        for qid, val in gt_items.items():
+            ans = str(val.get("answer", val.get("ground_truth", "")) if isinstance(val, dict) else val).strip().upper()
+            if ans:
+                gt_by_qid[str(qid)] = ans
+
+    preds = [json.loads(ln) for ln in Path(pred_jsonl_path).read_text(encoding="utf-8").splitlines() if ln.strip()]
+    if not preds:
+        raise RuntimeError(f"Empty VidHalluc prediction file: {pred_jsonl_path}")
+
+    by_cond: dict[str, list[int]] = {}
+    per_item_correct: dict[str, int] = {}
+    n_unmatched = 0
+    for row in preds:
+        qid = str(row.get("question_id", row.get("id", "")))
+        cond = str(row.get("condition", row.get("cue_condition", "ALL")))
+        pred_ans = str(row.get("predicted_answer", row.get("pred_answer", row.get("prediction", "")))).strip().upper()
+        gt_ans = str(row.get("ground_truth", gt_by_qid.get(qid, ""))).strip().upper()
+        if not gt_ans:
+            n_unmatched += 1
+            continue
+        ok = int(pred_ans == gt_ans)
+        by_cond.setdefault(cond, []).append(ok)
+        per_item_correct[f"{qid}__{cond}"] = ok
+
+    total_scored = sum(len(v) for v in by_cond.values())
+    if total_scored == 0:
+        raise RuntimeError("Zero VidHalluc predictions matched official ground-truth labels!")
+
+    cond_acc = {
+        c: {"n": len(vals), "n_correct": sum(vals), "accuracy": round(sum(vals) / float(len(vals)), 6)}
+        for c, vals in sorted(by_cond.items())
+    }
+    overall_correct = sum(sum(v) for v in by_cond.values())
+    return {
+        "schema": "uarcap_v3.vidhalluc_metrics.v1",
+        "generated_utc": utc_now_iso(),
+        "prediction_path": str(pred_jsonl_path),
+        "prediction_sha256": sha256_file(pred_jsonl_path),
+        "n_scored": total_scored,
+        "n_unmatched_gt": n_unmatched,
+        "overall_accuracy": round(overall_correct / float(total_scored), 6),
+        "by_condition": cond_acc,
+        "per_item_correct": per_item_correct,
+        "cross_task_disclaimer": (
+            "Official VidHalluc ACH-MCQ ground-truth accuracy on representative VLMs; "
+            "cross-task generalization ONLY and NOT direct EVCap captioning factuality."
+        ),
+    }
+
+
+# ---------------------------------------------------------------------------
 # Server Prompt-Conditioned X-CLIP Local Span Scorer (P2 / P3 / P7 / P9)
 # ---------------------------------------------------------------------------
 
 class ServerXClipSpanScorer:
-    """Prompt-conditioned X-CLIP local span relevance scorer running on Ubuntu GPU.
-
-    Uses the exact same X-CLIP checkpoint (`k600_16_16.pth`) and query-video prompt generator
-    (`model.prompts_generator`) used for retrieval, ensuring visual span scoring shares the
-    same embedding geometry without introducing an undocumented external VLM.
-    """
+    """Prompt-conditioned X-CLIP local span relevance scorer running on Ubuntu GPU."""
 
     def __init__(
         self,
@@ -370,13 +514,13 @@ class ServerXClipSpanScorer:
         if query_key not in self.key_to_idx:
             raise KeyError(f"Query key not found in X-CLIP query bank: {query_key}")
         qi = self.key_to_idx[query_key]
-        qv = self.Q[qi : qi + 1]  # [1, D]
-        img = self.QI[qi : qi + 1]  # [1, P, D]
+        qv = self.Q[qi : qi + 1]
+        img = self.QI[qi : qi + 1]
 
         def _score_texts(texts: Sequence[str]) -> list[float]:
             if not texts:
                 return []
-            xc = self._encode_texts_cached(texts).unsqueeze(0)  # [1, M, D]
+            xc = self._encode_texts_cached(texts).unsqueeze(0)
             with torch.no_grad(), torch.cuda.amp.autocast():
                 tf = xc + self.model.prompts_generator(xc, img)
                 sc = torch.bmm(qv.unsqueeze(1), F.normalize(tf.float(), dim=2).transpose(1, 2)).squeeze(0).squeeze(0)
@@ -386,49 +530,221 @@ class ServerXClipSpanScorer:
 
 
 # ---------------------------------------------------------------------------
-# Server EVCap Text-Only / Decoupled Fusion / MSVD / VidHalluc Execution Adapters
+# Verified Historical EVCap Original Inference Loop & Loaders (P0-1)
 # ---------------------------------------------------------------------------
 
-def _build_faithful_model_and_loader(
+def make_evcap_loader_args(
+    device: str = "cuda:0",
+    bs: int = 1,
+    max_num_frames: int = 16,
+    num_workers: int = 1,
+) -> argparse.Namespace:
+    """Exact argparse.Namespace contract required by `dataset.msrvtt.vl_dataloader.make_data_loader`."""
+    return argparse.Namespace(
+        device=device,
+        bs=bs,
+        epochs=1,
+        num_workers=num_workers,
+        max_num_frames=max_num_frames,
+        img_res=224,
+        on_memory=False,
+        img_feature_dim=512,
+        debug_speed=False,
+        load_video_feature=True,
+    )
+
+
+def run_evcap_original_inference_loop(
+    dataloader: Any,
+    model: Any,
+    tokenizer: Any,
+    beam_search_fn: Callable[..., list[str]],
+    rearrange_fn: Callable[..., Any],
+    device: str,
+    beam_width: int = 5,
+    mode: str = "textonly",  # "textonly" | "fusion"
+    expected_ids: set[str] | None = None,
+    already_done_ids: set[str] | None = None,
+    on_row_fn: Callable[[dict[str, Any]], None] | None = None,
+    heartbeat_fn: Callable[[int, int, str], None] | None = None,
+    heartbeat_every: int = 15,
+    autocast_ctx_fn: Callable[[], Any] | None = None,
+    make_bos_fn: Callable[[int, Any], Any] | None = None,
+    cat_bos_prompt_fn: Callable[[Any, Any], Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Faithful port of `eval_textonly_original.py` & `eval_*_fusion_gate_prompt5*.py` decoding loops (P0-1).
+
+    Preserves:
+    - Exact consecutive `image_id` deduplication (`if idx == 0: temp = image_id elif image_id == temp: continue`)
+    - Minimal subset filter (`expected_ids`) applied BEFORE GPU transfer / encode_img / RNG consumption
+    - Exact `rearrange(image, 'b f c h w -> (b f) c h w') -> encode_img -> prompt_wrap -> BOS concat -> beam_search`
+    - Sample-level progress heartbeat without touching global RNG state.
+    """
+    import contextlib
+
+    def _default_autocast() -> Any:
+        import torch
+
+        return torch.cuda.amp.autocast(enabled=True)
+
+    def _default_make_bos(batch_size: int, ref_tensor: Any) -> Any:
+        import torch
+
+        return (torch.ones([batch_size, 1], device=ref_tensor.device) * tokenizer.bos_token_id).long()
+
+    def _default_cat(bos_emb: Any, prompt_emb: Any) -> Any:
+        import torch
+
+        return torch.cat([bos_emb, prompt_emb], dim=1)
+
+    ctx_fn = autocast_ctx_fn or _default_autocast
+    bos_fn = make_bos_fn or _default_make_bos
+    cat_fn = cat_bos_prompt_fn or _default_cat
+    done_set = set(already_done_ids) if already_done_ids else set()
+
+    predicts: list[dict[str, Any]] = []
+    temp_id: str | None = None
+    total_expected = len(expected_ids) if expected_ids is not None else 0
+
+    for idx, item in enumerate(dataloader):
+        image_id = item["image_id"]
+        captions = item["text_input"]
+        if captions and isinstance(captions[0], (list, tuple)) and len(captions[0]) == 1:
+            captions = [cap[0] for cap in captions]
+        if isinstance(image_id, (list, tuple)) and len(image_id) == 1:
+            image_id = image_id[0]
+        image_id = str(image_id)
+
+        # Exact consecutive deduplication matching eval_textonly_original.py L60-65 & MSVD L57-62
+        if idx == 0:
+            temp_id = image_id
+        elif image_id == temp_id:
+            continue
+        else:
+            temp_id = image_id
+
+        # Minimal subset filter (applied BEFORE moving to GPU or calling model/RNG!)
+        if expected_ids is not None and image_id not in expected_ids:
+            continue
+        if image_id in done_set:
+            continue
+
+        image = item["image"].to(device) if hasattr(item["image"], "to") else item["image"]
+        with (ctx_fn() if ctx_fn else contextlib.nullcontext()):
+            image = rearrange_fn(image, "b f c h w -> (b f) c h w")
+            if mode == "textonly":
+                qform_all_proj, atts_qform_all_proj = model.encode_img(image, [image_id])
+                prompt_embeds, _ = model.prompt_wrap(qform_all_proj, atts_qform_all_proj, model.prompt_list, [image_id])
+            elif mode == "fusion":
+                qform_all_proj, atts_qform_all_proj, video_proj = model.encode_img(image, [image_id], None, bs=1)
+                prompt_embeds, _ = model.prompt_wrap(qform_all_proj, atts_qform_all_proj, model.prompt_list, [image_id], video_proj)
+            else:
+                raise ValueError(f"Unsupported EVCap inference mode: {mode}")
+
+            tokenizer.padding_side = "right"
+            batch_size = qform_all_proj.shape[0]
+            bos = bos_fn(batch_size, image)
+            bos_embeds = model.llama_model.model.embed_tokens(bos)
+            embeddings = cat_fn(bos_embeds, prompt_embeds)
+            sentence_list = beam_search_fn(
+                embeddings=embeddings,
+                tokenizer=tokenizer,
+                beam_width=beam_width,
+                model=model.llama_model,
+            )
+            sentence = str(sentence_list[0]).strip()
+
+        row = {
+            "split": "valid",
+            "image_name": image_id,
+            "captions": list(captions) if isinstance(captions, (list, tuple)) else [str(captions)],
+            "prediction": sentence,
+        }
+        predicts.append(row)
+        done_set.add(image_id)
+        if on_row_fn is not None:
+            on_row_fn(row)
+        if heartbeat_fn is not None and (len(predicts) % max(1, heartbeat_every) == 0 or len(done_set) == total_expected):
+            heartbeat_fn(len(done_set), total_expected, image_id)
+
+        if expected_ids is not None and len(done_set) >= len(expected_ids):
+            break
+
+    return predicts
+
+
+def _set_faithful_seeds(seed: int = 42) -> None:
+    import random
+    import torch
+
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+
+
+def load_textonly_evcap_faithful(
     deploy_dir: str | Path,
-    model_module_name: str,
     ckpt_path: str | Path,
     ext_path: str | Path,
     prompt_path: str | Path,
     k: int,
-    eval_mode: bool,
-    extra_model_kwargs: Mapping[str, Any] | None = None,
+    eval_mode: bool = False,
+    device: str = "cuda:0",
 ) -> tuple[Any, dict[str, Any]]:
-    """Load read-only server EVCap model, explicitly logging missing/unexpected state dict keys."""
-    import importlib
+    """Instantiate & load Text-only EVCap matching `eval_textonly_original.py` L122-162 verbatim."""
     import torch
 
+    prev_cwd = os.getcwd()
     dpath = str(Path(deploy_dir))
     if dpath not in sys.path:
         sys.path.insert(0, dpath)
+    os.chdir(dpath)
+    try:
+        from models.evcap_fix_video_llama_xclip_msrvtt_no_txtQFormer_smallcap_quality import EVCap  # type: ignore
 
-    mod = importlib.import_module(model_module_name)
-    EVCapCls = getattr(mod, "EVCap")
+        model = EVCap(
+            ext_path=str(ext_path),
+            vit_model="eva_clip_g",
+            q_former_model="https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/BLIP2/blip2_pretrained_flant5xxl.pth",
+            img_size=224,
+            drop_path_rate=0,
+            use_grad_checkpoint=False,
+            vit_precision="fp16",
+            freeze_vit=True,
+            freeze_qformer=True,
+            num_query_token=32,
+            num_query_token_txt=8,
+            topn=int(k),
+            llama_model="vicuna-7b-v1.3",
+            prompt_path=str(prompt_path),
+            prompt_template="###Human: {} ###Assistant: ",
+            max_txt_len=128,
+            end_sym="\n",
+            low_resource=False,
+            device_8bit=0,
+            bs=1,
+            frames=16,
+            retriever=True,
+            num_video_query_token=32,
+            freeze_video_qformer=True,
+        )
+        state = torch.load(str(ckpt_path), map_location=device)
+        raw_sd = state["model"] if isinstance(state, dict) and "model" in state else state
+        new_sd = OrderedDict((kk[7:] if kk.startswith("module.") else kk, vv) for kk, vv in raw_sd.items())
+        load_res = model.load_state_dict(new_sd, strict=False)
+        model.to(device)
+        if eval_mode:
+            model.eval()
+    finally:
+        os.chdir(prev_cwd)
 
-    kwargs: dict[str, Any] = {
-        "ext_path": str(ext_path),
-        "prompt_path": str(prompt_path),
-        "topn": int(k),
-    }
-    if extra_model_kwargs:
-        kwargs.update(extra_model_kwargs)
-
-    model = EVCapCls(**kwargs)
-    state = torch.load(str(ckpt_path), map_location="cpu")
-    sd = state["model"] if isinstance(state, dict) and "model" in state else state
-    load_res = model.load_state_dict(sd, strict=False)
     missing_keys = list(getattr(load_res, "missing_keys", []))
     unexpected_keys = list(getattr(load_res, "unexpected_keys", []))
-    model = model.cuda()
-    if eval_mode:
-        model.eval()
-
-    load_audit = {
+    return model, {
         "checkpoint_path": str(ckpt_path),
         "checkpoint_sha256": sha256_file(ckpt_path),
         "prompt_path": str(prompt_path),
@@ -439,8 +755,217 @@ def _build_faithful_model_and_loader(
         "missing_keys_sample": missing_keys[:20],
         "unexpected_keys_sample": unexpected_keys[:20],
     }
-    return model, load_audit
 
+
+def load_fusion_or_msvd_evcap_faithful(
+    deploy_dir: str | Path,
+    dataset_name: str,  # "msrvtt" | "msvd"
+    ckpt_path: str | Path,
+    visual_ext_path: str | Path,
+    visual_sims_path: str | Path,
+    video_feature_dir: str | Path,
+    prompt_path: str | Path,
+    k: int,
+    visual_topn: int | None = None,
+    device: str = "cuda:0",
+) -> tuple[Any, dict[str, Any]]:
+    """Instantiate & load MSR-VTT Fusion or MSVD Fusion EVCap matching exact verified prompt5 scripts."""
+    import torch
+
+    prev_cwd = os.getcwd()
+    dpath = str(Path(deploy_dir))
+    if dpath not in sys.path:
+        sys.path.insert(0, dpath)
+    os.chdir(dpath)
+    try:
+        if dataset_name == "msvd":
+            from models.evcap_fix_video_llama_xclip_msrvtt_smallcap_quality_fusion_gate_prompt5_msvd import EVCap  # type: ignore
+
+            model = EVCap(
+                ext_path=str(visual_ext_path),
+                vit_model="eva_clip_g",
+                q_former_model="https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/BLIP2/blip2_pretrained_flant5xxl.pth",
+                img_size=224,
+                drop_path_rate=0,
+                use_grad_checkpoint=False,
+                vit_precision="fp16",
+                freeze_vit=True,
+                freeze_qformer=True,
+                num_query_token=32,
+                num_query_token_txt=8,
+                topn=int(k),
+                llama_model="vicuna-7b-v1.3",
+                prompt_path=str(prompt_path),
+                prompt_template="###Human: {} ###Assistant: ",
+                max_txt_len=128,
+                end_sym="\n",
+                low_resource=False,
+                device_8bit=0,
+                bs=1,
+                frames=16,
+                retriever=True,
+                num_video_query_token=32,
+                freeze_video_qformer=True,
+                freeze_qformer_txt=True,
+                load_video_feature=True,
+                sim_scores_path=str(visual_sims_path),
+                video_feature_dir=str(video_feature_dir),
+                use_fusion=True,
+                deterministic=True,
+            )
+        else:
+            from models.evcap_fix_video_llama_xclip_msrvtt_smallcap_quality_fusion_gate_prompt5 import EVCap  # type: ignore
+
+            model = EVCap(
+                ext_path=str(visual_ext_path),
+                vit_model="eva_clip_g",
+                q_former_model="https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/BLIP2/blip2_pretrained_flant5xxl.pth",
+                img_size=224,
+                drop_path_rate=0,
+                use_grad_checkpoint=False,
+                vit_precision="fp16",
+                freeze_vit=True,
+                freeze_qformer=True,
+                num_query_token=32,
+                num_query_token_txt=8,
+                topn=int(k),
+                text_topn=int(k),
+                visual_topn=int(visual_topn if visual_topn is not None else k),
+                llama_model="vicuna-7b-v1.3",
+                prompt_path=str(prompt_path),
+                prompt_template="###Human: {} ###Assistant: ",
+                max_txt_len=128,
+                end_sym="\n",
+                low_resource=False,
+                device_8bit=0,
+                bs=1,
+                frames=16,
+                retriever=True,
+                num_video_query_token=32,
+                freeze_video_qformer=True,
+                freeze_qformer_txt=True,
+                load_video_feature=True,
+                share_query_tokens=True,
+                freeze_llm=True,
+                sim_scores_path=str(visual_sims_path),
+                video_feature_dir=str(video_feature_dir),
+                use_fusion=True,
+                deterministic=True,
+                external_features=False,
+                no_retrieval=False,
+            )
+        state = torch.load(str(ckpt_path), map_location=device)
+        raw_sd = state["model"] if isinstance(state, dict) and "model" in state else state
+        new_sd = OrderedDict((kk[7:] if kk.startswith("module.") else kk, vv) for kk, vv in raw_sd.items())
+        load_res = model.load_state_dict(new_sd, strict=False)
+        model.to(device)
+    finally:
+        os.chdir(prev_cwd)
+
+    missing_keys = list(getattr(load_res, "missing_keys", []))
+    unexpected_keys = list(getattr(load_res, "unexpected_keys", []))
+    return model, {
+        "checkpoint_path": str(ckpt_path),
+        "checkpoint_sha256": sha256_file(ckpt_path),
+        "prompt_path": str(prompt_path),
+        "prompt_sha256": sha256_file_lf(prompt_path),
+        "n_missing_keys": len(missing_keys),
+        "n_unexpected_keys": len(unexpected_keys),
+        "missing_keys_sample": missing_keys[:20],
+        "unexpected_keys_sample": unexpected_keys[:20],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Real Server GPU Fusion Visual Invariance Probe (P0-5)
+# ---------------------------------------------------------------------------
+
+def run_p6_fusion_invariance_probe_server(
+    visual_ext_path: str | Path,
+    visual_sims_path: str | Path,
+    qfes_text_ext_path: str | Path,
+    video_feature_dir: str | Path,
+    server_paths: Mapping[str, Any],
+    k: int = 7,
+    n_probe_videos: int = 10,
+    device: str = "cuda:0",
+) -> dict[str, Any]:
+    """Execute REAL CUDA `fusion_train` comparing Original text vs Decoupled QFES text on identical videos (P0-5)."""
+    import torch
+
+    assets = server_paths["original_assets"]
+    deploy_dir = Path(assets["fusion_deploy_dir"])
+    vis_ext = load_json(visual_ext_path)
+    vis_sims = load_json(visual_sims_path)
+    qfes_ext = load_json(qfes_text_ext_path)
+
+    # Pick videos where QFES ACTUALLY altered the Top-k captions
+    candidate_ids = [
+        q for q in sorted(set(vis_ext) & set(qfes_ext))
+        if list(vis_ext[q][0][:k]) != list(qfes_ext[q][0][:k])
+    ][:n_probe_videos]
+    if not candidate_ids:
+        return {"passed": False, "reason": "NO_QUERIES_WITH_FILTERED_TEXT_CHANGE"}
+
+    model_orig, _ = load_fusion_or_msvd_evcap_faithful(
+        deploy_dir=deploy_dir,
+        dataset_name="msrvtt",
+        ckpt_path=assets["fusion_checkpoint"],
+        visual_ext_path=visual_ext_path,
+        visual_sims_path=visual_sims_path,
+        video_feature_dir=video_feature_dir,
+        prompt_path=assets["fusion_prompt"],
+        k=k,
+        visual_topn=k,
+        device=device,
+    )
+    # Capture original fusion_train BEFORE wrapping with DecoupledFusionAdapter on same weights
+    # (Using identical model weights guarantees zero weight initialization drift!)
+    dummy_vh = torch.zeros((1, 32, 768), device=device, dtype=torch.float32)
+    dummy_vha = torch.ones((1, 32), device=device, dtype=torch.long)
+
+    class _OrigProxy:
+        def __init__(self, m: Any, orig_fn: Any) -> None:
+            self._m = m
+            self._fn = orig_fn
+
+        def fusion_train(self, vh: Any, vha: Any, image_id: Any, td: Any) -> Any:
+            self._m.cap = vis_ext
+            self._m.sims_scores = vis_sims
+            with torch.no_grad():
+                return self._fn(vh, vha, image_id, td)
+
+    orig_fn_ref = model_orig.fusion_train
+    orig_proxy = _OrigProxy(model_orig, orig_fn_ref)
+    DecoupledFusionAdapter(
+        model_orig, visual_ext_map=vis_ext, visual_sims_map=vis_sims, text_ext_map=qfes_ext, visual_topn=k, text_topn=k
+    ).install()
+
+    samples = [
+        {
+            "image_id": qid,
+            "video_hidden": dummy_vh,
+            "video_hidden_atts": dummy_vha,
+            "orig_captions": list(vis_ext[qid][0][:k]),
+            "qfes_captions": list(qfes_ext[qid][0][:k]),
+        }
+        for qid in candidate_ids
+    ]
+    res = verify_decoupled_visual_invariance_tensors(
+        model_orig=orig_proxy,
+        model_qfes_decoupled=model_orig,
+        sample_inputs=samples,
+        visual_topn=k,
+    )
+    del model_orig
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    return res
+
+
+# ---------------------------------------------------------------------------
+# Formal Server Execution Adapters (Text-Only, Decoupled Fusion/MSVD, VidHalluc)
+# ---------------------------------------------------------------------------
 
 def run_textonly_eval_server(
     task_id: str,
@@ -456,28 +981,44 @@ def run_textonly_eval_server(
     registry: IdenticalInputPredictionRegistry | None = None,
     refs_by_id: Mapping[str, Sequence[str]] | None = None,
     split_id_lists: Mapping[str, Sequence[str]] | None = None,
+    heartbeat_fn: Callable[[int, int, str], None] | None = None,
 ) -> dict[str, Any]:
-    """Run formal Text-only EVCap inference on Ubuntu GPU with fingerprint dedup, audit receipts, and split scoring."""
+    """Run formal Text-only EVCap inference via verified original `make_data_loader` + `beam_search` contract."""
     t0 = time.monotonic()
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     pred_path = out / "generated_captions.json"
     receipt_path = out / "RUN_RECEIPT.json"
+    metrics_path = out / "METRICS_SPLITS.json"
 
     assets = server_paths["original_assets"]
     ckpt_path = Path(assets["textonly_checkpoint"])
+    ckpt_sha = sha256_file(ckpt_path)
     prompt_path = Path(prompt_override_path) if prompt_override_path else Path(assets["prompt_original"])
     ext_data = load_json(ext_path) if k > 0 else {qid: [[], [], []] for qid in ordered_ids}
     prompt_sha = sha256_file_lf(prompt_path)
+    eval_mode = config_id == INFERENCE_CONFIG_ID_EVALMODE_AUDIT
+    model_details = {
+        "architecture": "evcap_no_txtQFormer_smallcap_quality",
+        "eval_mode": eval_mode,
+        "beam_width": 5,
+        "max_num_frames": 16,
+        "random_seed": 42,
+    }
     fp = canonical_model_text_input_fingerprint(
         ext_payload=ext_data,
         k=k,
         prompt_sha256=prompt_sha,
         model_config_id=config_id,
-        checkpoint_name=ckpt_path.name,
+        checkpoint_sha256=ckpt_sha,
+        sample_ids=ordered_ids,
+        model_config_details=model_details,
+        code_version=PROTOCOL_VERSION,
     )
 
-    # 1. Check existing validated output on disk
+    scorer = build_official_pycocoevalcap_scorer(Path(assets["cocoeval_script"]).parent) if split_id_lists else None
+
+    # 1. Reuse existing validated output on disk + GUARANTEE metrics_splits is verified/computed! (P0-6)
     if pred_path.exists() and receipt_path.exists():
         rec = load_json(receipt_path)
         val = validate_prediction_file(
@@ -485,12 +1026,21 @@ def run_textonly_eval_server(
             expected_ids=expected_ids,
             expected_receipt=rec,
             required_config_id=config_id,
+            required_model_sha=ckpt_sha,
             required_input_fingerprint=fp,
         )
         if val["valid"]:
-            return {"status": "SKIPPED_VALIDATED", "reused_local_disk": True, "receipt": rec, "validation": val, "elapsed_h": 0.0}
+            ms = ensure_verified_split_metrics(pred_path, metrics_path, refs_by_id, split_id_lists, scorer)
+            return {
+                "status": "SKIPPED_VALIDATED",
+                "reused_local_disk": True,
+                "receipt": rec,
+                "validation": val,
+                "metrics_splits": ms,
+                "elapsed_h": 0.0,
+            }
 
-    # 2. Check cross-config identical-input prediction registry (§7.5 / §10 / §21)
+    # 2. Check cross-config identical-input prediction registry + GUARANTEE metrics_splits! (P0-6)
     if registry is not None:
         hit = registry.try_reuse(fp, pred_path, expected_ids=expected_ids)
         if hit is not None:
@@ -499,75 +1049,82 @@ def run_textonly_eval_server(
                 "task_id": task_id,
                 "generated_utc": utc_now_iso(),
                 "inference_config_id": config_id,
+                "checkpoint_sha256": ckpt_sha,
                 "k": k,
                 "input_text_fingerprint": fp,
                 "prediction_sha256": hit["prediction_sha256"],
                 "identical_input_reuse": hit,
             }
             atomic_write_json(receipt_path, rec)
-            if refs_by_id and split_id_lists:
-                scorer = build_official_pycocoevalcap_scorer(Path(assets["cocoeval_script"]).parent)
-                atomic_write_json(out / "METRICS_SPLITS.json", rescore_predictions_by_splits(pred_path, refs_by_id, split_id_lists, scorer))
-            return {"status": "SKIPPED_VALIDATED", "reused_via_registry": True, "receipt": rec, "elapsed_h": 0.0}
+            ms = ensure_verified_split_metrics(pred_path, metrics_path, refs_by_id, split_id_lists, scorer)
+            return {
+                "status": "SKIPPED_VALIDATED",
+                "reused_via_registry": True,
+                "receipt": rec,
+                "metrics_splits": ms,
+                "elapsed_h": 0.0,
+            }
 
-    # 3. Execute real GPU inference via baseline-faithful EVCap text-only script interface
-    import random
+    # 3. Execute real GPU inference via verified original EVCap loop (P0-1)
     import torch
+    from einops import rearrange  # type: ignore
 
-    random.seed(42)
-    np.random.seed(42)
-    torch.manual_seed(42)
-    torch.cuda.manual_seed_all(42)
-
+    _set_faithful_seeds(42)
     deploy_dir = Path(server_paths["legacy_baseline_deploy"])
-    eval_mode = config_id == INFERENCE_CONFIG_ID_EVALMODE_AUDIT
-    # Write materialized ext_path if k==0 empty dummy needed
     actual_ext = Path(ext_path)
     if k == 0 and not actual_ext.exists():
         actual_ext = out / "k0_empty_ext.json"
         atomic_write_json(actual_ext, ext_data)
 
-    model, load_audit = _build_faithful_model_and_loader(
+    model, load_audit = load_textonly_evcap_faithful(
         deploy_dir=deploy_dir,
-        model_module_name="models.evcap_fix_video_llama_xclip_msrvtt_no_txtQFormer_smallcap_quality",
         ckpt_path=ckpt_path,
         ext_path=actual_ext,
         prompt_path=prompt_path,
         k=max(0, k),
         eval_mode=eval_mode,
+        device="cuda:0",
     )
 
+    prev_cwd = os.getcwd()
     if str(deploy_dir) not in sys.path:
         sys.path.insert(0, str(deploy_dir))
-    from dataset.msrvtt_dataset import MSRVTTDataset  # type: ignore
-    from torch.utils.data import DataLoader  # type: ignore
+    os.chdir(str(deploy_dir))
+    try:
+        from dataset.msrvtt.vl_dataloader import make_data_loader  # type: ignore
+        from search import beam_search  # type: ignore
 
-    ds = MSRVTTDataset(str(assets["test_yaml_16frames"]), max_num_frames=16)
-    dl = DataLoader(ds, batch_size=1, shuffle=False, num_workers=2)
+        loader_args = make_evcap_loader_args(device="cuda:0", bs=1, max_num_frames=16, num_workers=1)
+        test_dataloader, _ = make_data_loader(loader_args, str(assets["test_yaml_16frames"]), None, is_distributed=False, is_train=False)
 
-    shards_dir = out / "shards"
-    shard_file = shards_dir / "shard_0000.jsonl"
-    done_ids: set[str] = set()
-    rows: list[dict[str, Any]] = []
+        shards_dir = out / "shards"
+        shard_file = shards_dir / "shard_0000.jsonl"
+        done_ids: set[str] = set()
+        if shard_resume_enabled and shard_file.exists():
+            for ln in shard_file.read_text(encoding="utf-8").splitlines():
+                if ln.strip():
+                    done_ids.add(str(json.loads(ln)["image_name"]))
 
-    if shard_resume_enabled and shard_file.exists():
-        for ln in shard_file.read_text(encoding="utf-8").splitlines():
-            if ln.strip():
-                rec_row = json.loads(ln)
-                done_ids.add(str(rec_row["image_name"]))
-
-    for batch in dl:
-        img_name = str(batch["image_name"][0]) if isinstance(batch, dict) else str(batch[1][0])
-        if img_name not in expected_ids or img_name in done_ids:
-            continue
-        with torch.no_grad(), torch.cuda.amp.autocast():
-            pred_out = model.generate(batch, beam_width=5)
-        pred_text = str(pred_out[0] if isinstance(pred_out, (list, tuple)) else pred_out).strip()
-        row = {"image_name": img_name, "prediction": pred_text}
-        if shard_resume_enabled:
-            append_jsonl_fsync(shard_file, row)
-        else:
-            rows.append(row)
+        with torch.no_grad():
+            rows = run_evcap_original_inference_loop(
+                dataloader=test_dataloader,
+                model=model,
+                tokenizer=model.llama_tokenizer,
+                beam_search_fn=beam_search,
+                rearrange_fn=rearrange,
+                device="cuda:0",
+                beam_width=5,
+                mode="textonly",
+                expected_ids=expected_ids,
+                already_done_ids=done_ids if shard_resume_enabled else None,
+                on_row_fn=(lambda r: append_jsonl_fsync(shard_file, r)) if shard_resume_enabled else None,
+                heartbeat_fn=heartbeat_fn,
+            )
+    finally:
+        os.chdir(prev_cwd)
+        del model
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
     if shard_resume_enabled:
         promo = merge_and_verify_shards(shards_dir, expected_ids=expected_ids, out_pred_path=pred_path, ordered_ids=ordered_ids)
@@ -575,8 +1132,8 @@ def run_textonly_eval_server(
             raise RuntimeError(f"Shard merge/promotion failed for {task_id}: {promo['reasons']}")
         pred_sha = promo["prediction_sha256"]
     else:
-        by_id = {r["image_name"]: r["prediction"] for r in rows}
-        ordered_rows = [{"image_name": q, "prediction": by_id[q]} for q in ordered_ids if q in by_id]
+        by_id = {r["image_name"]: r for r in rows}
+        ordered_rows = [by_id[q] for q in ordered_ids if q in by_id]
         atomic_write_json(pred_path, ordered_rows, indent=2, sort_keys=False)
         pred_sha = sha256_file(pred_path)
 
@@ -590,6 +1147,7 @@ def run_textonly_eval_server(
         "task_id": task_id,
         "generated_utc": utc_now_iso(),
         "inference_config_id": config_id,
+        "checkpoint_sha256": ckpt_sha,
         "k": k,
         "ext_path": str(actual_ext),
         "ext_sha256": sha256_file(actual_ext),
@@ -604,13 +1162,8 @@ def run_textonly_eval_server(
     if registry is not None:
         registry.register(fp, task_id, pred_path, pred_sha)
 
-    metrics_splits = None
-    if refs_by_id and split_id_lists:
-        scorer = build_official_pycocoevalcap_scorer(Path(assets["cocoeval_script"]).parent)
-        metrics_splits = rescore_predictions_by_splits(pred_path, refs_by_id, split_id_lists, scorer)
-        atomic_write_json(out / "METRICS_SPLITS.json", metrics_splits)
-
-    return {"status": "COMPLETE_VERIFIED", "receipt": receipt, "validation": val, "metrics_splits": metrics_splits, "elapsed_h": elapsed_h}
+    ms = ensure_verified_split_metrics(pred_path, metrics_path, refs_by_id, split_id_lists, scorer)
+    return {"status": "COMPLETE_VERIFIED", "receipt": receipt, "validation": val, "metrics_splits": ms, "elapsed_h": elapsed_h}
 
 
 def run_decoupled_fusion_eval_server(
@@ -626,13 +1179,11 @@ def run_decoupled_fusion_eval_server(
     ordered_ids: Sequence[str],
     refs_by_id: Mapping[str, Sequence[str]] | None = None,
     split_id_lists: Mapping[str, Sequence[str]] | None = None,
+    heartbeat_fn: Callable[[int, int, str], None] | None = None,
 ) -> dict[str, Any]:
-    """Run P6 (MSR-VTT Fusion) or P7 (MSVD Authentic top3 Fusion) using DecoupledFusionAdapter.
-
-    Guarantees that QFES/Random text filtering NEVER zeroes out or alters the external visual fusion branch.
-    """
-    import random
+    """Run P6 (MSR-VTT Fusion) or P7 (MSVD Authentic top3 Fusion) via verified original prompt5 loop + DecoupledFusionAdapter."""
     import torch
+    from einops import rearrange  # type: ignore
 
     t0 = time.monotonic()
     assets = server_paths["original_assets"]
@@ -655,51 +1206,82 @@ def run_decoupled_fusion_eval_server(
     out.mkdir(parents=True, exist_ok=True)
     pred_path = out / "generated_captions.json"
     receipt_path = out / "RUN_RECEIPT.json"
+    metrics_path = out / "METRICS_SPLITS.json"
 
-    random.seed(42)
-    np.random.seed(42)
-    torch.manual_seed(42)
-    torch.cuda.manual_seed_all(42)
-
-    deploy_dir = Path(assets["fusion_deploy_dir"])
-    model, load_audit = _build_faithful_model_and_loader(
-        deploy_dir=deploy_dir,
-        model_module_name="models.evcap_fix_video_llama_xclip_msrvtt_smallcap_quality_fusion_gate_prompt5",
-        ckpt_path=ckpt_path,
-        ext_path=visual_ext_path,
-        prompt_path=prompt_path,
-        k=k,
-        eval_mode=True,
-        extra_model_kwargs={
-            "sims_path": str(visual_sims_path),
-            "ext_feature_dir": str(feature_dir),
-        },
-    )
-
+    ckpt_sha = sha256_file(ckpt_path)
+    prompt_sha = sha256_file_lf(prompt_path)
     vis_ext = load_json(visual_ext_path)
     vis_sims = load_json(visual_sims_path)
     txt_ext = load_json(text_ext_path)
-    DecoupledFusionAdapter(model, visual_ext_map=vis_ext, visual_sims_map=vis_sims, text_ext_map=txt_ext).install()
+    fp = canonical_model_text_input_fingerprint(
+        ext_payload=txt_ext,
+        k=k,
+        prompt_sha256=prompt_sha,
+        model_config_id=config_id,
+        checkpoint_sha256=ckpt_sha,
+        sample_ids=ordered_ids,
+        model_config_details={"dataset": dataset_name, "visual_ext_sha256": sha256_file(visual_ext_path), "beam_width": 5},
+        code_version=PROTOCOL_VERSION,
+    )
+    scorer = build_official_pycocoevalcap_scorer(Path(assets["cocoeval_script"]).parent) if split_id_lists else None
 
+    if pred_path.exists() and receipt_path.exists():
+        rec = load_json(receipt_path)
+        val = validate_prediction_file(
+            pred_path, expected_ids=expected_ids, expected_receipt=rec, required_config_id=config_id, required_model_sha=ckpt_sha, required_input_fingerprint=fp
+        )
+        if val["valid"]:
+            ms = ensure_verified_split_metrics(pred_path, metrics_path, refs_by_id, split_id_lists, scorer)
+            return {"status": "SKIPPED_VALIDATED", "reused_local_disk": True, "receipt": rec, "validation": val, "metrics_splits": ms, "elapsed_h": 0.0}
+
+    _set_faithful_seeds(42)
+    deploy_dir = Path(assets["fusion_deploy_dir"])
+    model, load_audit = load_fusion_or_msvd_evcap_faithful(
+        deploy_dir=deploy_dir,
+        dataset_name=dataset_name,
+        ckpt_path=ckpt_path,
+        visual_ext_path=visual_ext_path,
+        visual_sims_path=visual_sims_path,
+        video_feature_dir=feature_dir,
+        prompt_path=prompt_path,
+        k=k,
+        visual_topn=k,
+        device="cuda:0",
+    )
+    DecoupledFusionAdapter(model, visual_ext_map=vis_ext, visual_sims_map=vis_sims, text_ext_map=txt_ext, visual_topn=k, text_topn=k).install()
+
+    prev_cwd = os.getcwd()
     if str(deploy_dir) not in sys.path:
         sys.path.insert(0, str(deploy_dir))
-    from dataset.msrvtt_dataset import MSRVTTDataset  # type: ignore
-    from torch.utils.data import DataLoader  # type: ignore
+    os.chdir(str(deploy_dir))
+    try:
+        from dataset.msrvtt.vl_dataloader import make_data_loader  # type: ignore
+        from search import beam_search  # type: ignore
 
-    ds = MSRVTTDataset(str(yaml_path), max_num_frames=16)
-    dl = DataLoader(ds, batch_size=1, shuffle=False, num_workers=2)
-    rows: list[dict[str, Any]] = []
-    for batch in dl:
-        img_name = str(batch["image_name"][0]) if isinstance(batch, dict) else str(batch[1][0])
-        if img_name not in expected_ids:
-            continue
-        with torch.no_grad(), torch.cuda.amp.autocast():
-            pred_out = model.generate(batch, beam_width=5)
-        pred_text = str(pred_out[0] if isinstance(pred_out, (list, tuple)) else pred_out).strip()
-        rows.append({"image_name": img_name, "prediction": pred_text})
+        loader_args = make_evcap_loader_args(device="cuda:0", bs=1, max_num_frames=16, num_workers=1)
+        test_dataloader, _ = make_data_loader(loader_args, str(yaml_path), None, is_distributed=False, is_train=False)
 
-    by_id = {r["image_name"]: r["prediction"] for r in rows}
-    ordered_rows = [{"image_name": q, "prediction": by_id[q]} for q in ordered_ids if q in by_id]
+        with torch.no_grad():
+            rows = run_evcap_original_inference_loop(
+                dataloader=test_dataloader,
+                model=model,
+                tokenizer=model.llama_tokenizer,
+                beam_search_fn=beam_search,
+                rearrange_fn=rearrange,
+                device="cuda:0",
+                beam_width=5,
+                mode="fusion",
+                expected_ids=expected_ids,
+                heartbeat_fn=heartbeat_fn,
+            )
+    finally:
+        os.chdir(prev_cwd)
+        del model
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+    by_id = {r["image_name"]: r for r in rows}
+    ordered_rows = [by_id[q] for q in ordered_ids if q in by_id]
     atomic_write_json(pred_path, ordered_rows, indent=2, sort_keys=False)
     val = validate_prediction_file(pred_path, expected_ids=expected_ids)
     if not val["valid"]:
@@ -712,6 +1294,8 @@ def run_decoupled_fusion_eval_server(
         "dataset": dataset_name,
         "generated_utc": utc_now_iso(),
         "inference_config_id": config_id,
+        "checkpoint_sha256": ckpt_sha,
+        "input_text_fingerprint": fp,
         "decoupled_visual_branch_enforced": True,
         "k": k,
         "visual_ext_sha256": sha256_file(visual_ext_path),
@@ -722,10 +1306,8 @@ def run_decoupled_fusion_eval_server(
         "validation": val,
     }
     atomic_write_json(receipt_path, receipt)
-    if refs_by_id and split_id_lists:
-        scorer = build_official_pycocoevalcap_scorer(Path(assets["cocoeval_script"]).parent)
-        atomic_write_json(out / "METRICS_SPLITS.json", rescore_predictions_by_splits(pred_path, refs_by_id, split_id_lists, scorer))
-    return {"status": "COMPLETE_VERIFIED", "receipt": receipt, "validation": val, "elapsed_h": elapsed_h}
+    ms = ensure_verified_split_metrics(pred_path, metrics_path, refs_by_id, split_id_lists, scorer)
+    return {"status": "COMPLETE_VERIFIED", "receipt": receipt, "validation": val, "metrics_splits": ms, "elapsed_h": elapsed_h}
 
 
 def run_vidhalluc_eval_server(
@@ -736,7 +1318,7 @@ def run_vidhalluc_eval_server(
     out_dir: str | Path,
     server_paths: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Run P9 VidHalluc ACH-MCQ factuality arm on Ubuntu GPU via frozen representative VLM runner."""
+    """Run P9 VidHalluc ACH-MCQ factuality arm + score against official ground-truth labels (P1-1)."""
     t0 = time.monotonic()
     assets = server_paths["original_assets"]
     out = Path(out_dir)
@@ -751,37 +1333,43 @@ def run_vidhalluc_eval_server(
     else:
         raise ValueError(f"Unsupported P9 model_key: {model_key}")
 
-    if not (script.exists() and model_path.exists() and Path(manifest_path).exists()):
+    gt_path = Path(assets["vidhalluc_ach_mcq_json"])
+    if not (script.exists() and model_path.exists() and Path(manifest_path).exists() and gt_path.exists()):
         return {
             "status": "BLOCKED_BY_ASSET",
-            "reason": f"Missing P9 VidHalluc asset: script={script.exists()}, model={model_path.exists()}, manifest={Path(manifest_path).exists()}",
+            "reason": f"Missing P9 VidHalluc asset: script={script.exists()}, model={model_path.exists()}, manifest={Path(manifest_path).exists()}, gt={gt_path.exists()}",
             "elapsed_h": 0.0,
         }
 
     pred_out = out / f"{model_key}_{evidence_arm}_predictions.jsonl"
-    cmd = [
-        str(py_vlm),
-        str(script),
-        "--model-path", str(model_path),
-        "--manifest", str(manifest_path),
-        "--evidence-arm", str(evidence_arm),
-        "--output", str(pred_out),
-    ]
-    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
-    elapsed_h = (time.monotonic() - t0) / 3600.0
-    if proc.returncode != 0 or not pred_out.exists():
-        raise RuntimeError(f"P9 runner failed (rc={proc.returncode}): {proc.stderr[-500:]}")
+    metrics_out = out / "METRICS_VIDHALLUC.json"
+    if not pred_out.exists():
+        cmd = [
+            str(py_vlm),
+            str(script),
+            "--model-path", str(model_path),
+            "--manifest", str(manifest_path),
+            "--evidence-arm", str(evidence_arm),
+            "--output", str(pred_out),
+        ]
+        proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        if proc.returncode != 0 or not pred_out.exists():
+            raise RuntimeError(f"P9 runner failed (rc={proc.returncode}): {proc.stderr[-500:]}")
 
-    n_lines = sum(1 for ln in pred_out.read_text(encoding="utf-8").splitlines() if ln.strip())
+    # Mandatory real ground-truth accuracy verification (never completes on mere line count!)
+    vh_metrics = score_vidhalluc_predictions(pred_out, gt_path)
+    atomic_write_json(metrics_out, vh_metrics)
+    elapsed_h = (time.monotonic() - t0) / 3600.0
     receipt = {
         "schema": "uarcap_v3.vidhalluc_run_receipt.v1",
         "task_id": task_id,
         "model_key": model_key,
         "evidence_arm": evidence_arm,
-        "n_predictions": n_lines,
-        "prediction_sha256": sha256_file(pred_out),
+        "n_scored": vh_metrics["n_scored"],
+        "overall_accuracy": vh_metrics["overall_accuracy"],
+        "prediction_sha256": vh_metrics["prediction_sha256"],
         "elapsed_gpu_hours": round(elapsed_h, 5),
-        "cross_task_disclaimer": "VidHalluc ACH-MCQ ground-truth accuracy; cross-task generalization, NOT direct EVCap caption factuality.",
+        "cross_task_disclaimer": vh_metrics["cross_task_disclaimer"],
     }
     atomic_write_json(out / "RUN_RECEIPT.json", receipt)
-    return {"status": "COMPLETE_VERIFIED", "receipt": receipt, "elapsed_h": elapsed_h}
+    return {"status": "COMPLETE_VERIFIED", "receipt": receipt, "metrics_vidhalluc": vh_metrics, "elapsed_h": elapsed_h}

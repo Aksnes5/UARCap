@@ -1,39 +1,32 @@
 """Unified V3.0 Autonomous Server Runner & Mock Dry-Run Dispatcher (P0-P10).
 
-Connects `V3DAGOrchestrator` to EVERY task_type declared in `TASK_DAG.json`:
-  - preflight
-  - prep_retrieval
-  - prep_rerank
-  - dev300_qfes_gate      (finite dev300 grid + real dev300 CIDEr + 4-tier gates, zero test2690 access)
-  - prep_p2_assets
-  - qfes_extension_gate
-  - prep_p5_adaptive      (dev300 calibration + real sim_lookup + QFES span utility)
-  - fusion_gate           (asset check + DecoupledFusionAdapter visual invariance check)
-  - msvd_gate             (authentic top3 MSVD check + zero-tuning QFES/Random MSVD pack builder)
-  - vidhalluc_gate        (shared600 official label check + P9 QFES/Random/Adaptive manifest builder)
-  - prep_nested_chain     (P4-A / P4-B independent nested chains)
-  - prep_p8a              (Relevance x Redundancy constrained subsets)
-  - prep_p8b              (4-state Relevance x Consensus packs + covariate audit & auto-downgrade)
-  - eval_2990
-  - eval_fusion_2990
-  - eval_msvd_670
-  - eval_vidhalluc
-  - milestone_delivery
-  - final_report
+Implements ALL independent-review fixes end-to-end:
+- P0-1: Verified historical EVCap inference contract (`eval_adapter.py`)
+- P0-2: Executable Stage 1 preflight with 5-state SP00..SP10 reporting
+- P0-3: Real Vicuna `PromptTokenBudgetCounter` wired into QFES, F1-F5, P5 Adaptive, P7, P8-A, P9
+- P0-4: ZERO silent method substitution (missing MSVD/VidHalluc X-CLIP query bank -> BLOCKED_BY_ASSET;
+        P8-A `qfes_matched_low_red` executes genuine frozen QFES, never fixed-param consensus-only!)
+- P0-5: Real CUDA `fusion_train` visual tensor invariance probe (`run_p6_fusion_invariance_probe_server`)
+- P0-6: Strict `require_split_cider_x100` (never defaults missing metrics to 0.0!)
+- P1-1: Real `collect_and_analyze_v3_results` wired into every milestone delivery & final report
+        (real stats, real figures, real P6/P7/P9 scoring, P8-B observational downgrade isolation)
+- P1-2: Unconditional task-level shared GPU lock (`/home/bn/videoufo_research/gpu.lock`) acquired ONLY
+        for GPU tasks + periodic sample-level progress heartbeat!
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import time
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Iterator, Mapping
 
-from .adaptive_budget import build_adaptive_ext_payload, calibrate_adaptive_policy_on_dev300
+from .adaptive_budget import build_adaptive_ext_payload, calibrate_adaptive_policy_on_dev300, select_k_a3_joint_qfes
+from .analysis_pipeline import collect_and_analyze_v3_results
 from .asset_reuse import IdenticalInputPredictionRegistry, load_frozen_splits
 from .atomic_io import atomic_write_json, load_json, utc_now_iso
-from .capacity_estimator import estimate_gpu_capacity
 from .constants import (
     CONFIGS_DIR,
     P2_METHODS,
@@ -48,24 +41,26 @@ from .dag_builder import write_all_v3_frozen_artifacts
 from .dag_orchestrator import TaskOutcome, V3DAGOrchestrator
 from .eval_adapter import (
     ServerXClipSpanScorer,
+    require_split_cider_x100,
     run_decoupled_fusion_eval_server,
+    run_p6_fusion_invariance_probe_server,
     run_textonly_eval_server,
     run_vidhalluc_eval_server,
 )
-from .figures import generate_all_available_figures
 from .fusion_and_cross_dataset import (
     build_p9_vidhalluc_qfes_manifest,
     validate_msvd_authentic_config,
-    verify_decoupled_visual_invariance_cpu,
 )
-from .milestone_delivery import generate_final_summary_markdown, package_milestone_delivery
+from .milestone_delivery import package_milestone_delivery
 from .nested_manifests import generate_nested_chain, load_videoufo_metadata_rows
-from .preflight import run_preflight
+from .preflight import GATE_PASS, run_preflight
 from .qfes_filter import (
+    PromptTokenBudgetCounter,
     apply_qfes_method_to_query,
     decompose_caption_rule_based,
     decompose_caption_spacy,
     evaluate_qfes_four_tier_gates,
+    load_vicuna_prompt_token_counter,
 )
 from .relevance_consensus_control import (
     build_p8a_relevance_redundancy_subset,
@@ -79,11 +74,76 @@ from .reranking import (
 from .retrieval_nested_fixed import run_server_xclip_nested_retrieval
 
 
-def _write_heartbeat(runtime_root: Path, activity: str, task_id: str | None = None) -> None:
-    atomic_write_json(
-        runtime_root / "HEARTBEAT.json",
-        {"epoch": time.time(), "utc": utc_now_iso(), "pid": os.getpid(), "worker_activity": activity, "task_id": task_id},
-    )
+def _write_heartbeat(
+    runtime_root: Path,
+    activity: str,
+    task_id: str | None = None,
+    samples_done: int | None = None,
+    total_samples: int | None = None,
+    last_image_id: str | None = None,
+) -> None:
+    payload: dict[str, Any] = {
+        "epoch": time.time(),
+        "utc": utc_now_iso(),
+        "pid": os.getpid(),
+        "worker_activity": activity,
+        "task_id": task_id,
+    }
+    if samples_done is not None:
+        payload["samples_done"] = samples_done
+    if total_samples is not None:
+        payload["total_samples"] = total_samples
+    if last_image_id is not None:
+        payload["last_image_id"] = last_image_id
+    atomic_write_json(runtime_root / "HEARTBEAT.json", payload)
+
+
+@contextlib.contextmanager
+def acquire_shared_gpu_lock_unconditional(
+    lock_file_path: str | Path,
+    runtime_root: Path,
+    task_id: str,
+    timeout_sec: float = 7200.0,
+) -> Iterator[None]:
+    """Unconditionally honor shared `/home/bn/videoufo_research/gpu.lock` at task granularity (P1-2).
+
+    Opens the lock file in append mode (creating it if absent) and NEVER unlinks/deletes it.
+    Releases immediately upon exiting the GPU task so CPU reranking/stats/Git never hold the GPU lock!
+    """
+    lp = Path(lock_file_path)
+    lp.parent.mkdir(parents=True, exist_ok=True)
+    fh = open(lp, "a+", encoding="utf-8")
+    locked = False
+    try:
+        try:
+            import fcntl  # POSIX / Ubuntu server
+
+            _write_heartbeat(runtime_root, "WAITING_GPU_LOCK", task_id)
+            deadline = time.monotonic() + float(timeout_sec)
+            while True:
+                try:
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    locked = True
+                    break
+                except BlockingIOError:
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError(f"Timed out waiting {timeout_sec}s on shared GPU lock: {lp}")
+                    _write_heartbeat(runtime_root, "WAITING_GPU_LOCK", task_id)
+                    time.sleep(5.0)
+        except ImportError:
+            # Windows dry-run has no fcntl; no-op outside POSIX server
+            pass
+        _write_heartbeat(runtime_root, "GPU_INFERENCE_ACTIVE", task_id)
+        yield
+    finally:
+        if locked:
+            try:
+                import fcntl
+
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+            except Exception:
+                pass
+        fh.close()
 
 
 def _load_msrvtt_gt_refs(videodatainfo_path: str | Path) -> dict[str, list[str]]:
@@ -99,11 +159,30 @@ def _load_msrvtt_gt_refs(videodatainfo_path: str | Path) -> dict[str, list[str]]
     return refs
 
 
+def _load_msvd_gt_refs(msvd_gt_path: str | Path) -> dict[str, list[str]]:
+    p = Path(msvd_gt_path)
+    if not p.exists():
+        return {}
+    data = load_json(p)
+    refs: dict[str, list[str]] = {}
+    if isinstance(data, dict):
+        if "annotations" in data:
+            for a in data["annotations"]:
+                refs.setdefault(str(a["image_id"]), []).append(str(a["caption"]))
+        elif "sentences" in data:
+            for s in data["sentences"]:
+                refs.setdefault(str(s["video_id"]), []).append(str(s["caption"]))
+        else:
+            for k, v in data.items():
+                if isinstance(v, list):
+                    refs[str(k)] = [str(x) for x in v]
+    return refs
+
+
 def _build_sim_lookup_for_reranked(
     top20_entries: Mapping[str, list[dict[str, Any]]],
     reranked_payload: Mapping[str, list[Any]],
 ) -> dict[str, list[float]]:
-    """Map each reranked caption back to its raw X-CLIP query-video similarity score."""
     out: dict[str, list[float]] = {}
     for qid, payload in reranked_payload.items():
         cap2sim = {str(e["caption"]): float(e.get("score", 0.0)) for e in top20_entries.get(qid, [])}
@@ -138,12 +217,31 @@ class V3TaskDispatcher:
 
         self._xclip_scorer: ServerXClipSpanScorer | None = None
         self._msvd_xclip_scorer: ServerXClipSpanScorer | None = None
+        self._vidhalluc_xclip_scorer: ServerXClipSpanScorer | None = None
+        self._prompt_counter: PromptTokenBudgetCounter | None = None
         self._refs_msrvtt: dict[str, list[str]] | None = None
+        self._refs_msvd: dict[str, list[str]] | None = None
+        self._shard_resume_authorized: bool = False
+
+    def _get_prompt_counter(self) -> PromptTokenBudgetCounter:
+        """Load real Vicuna LlamaTokenizer full-prompt counter on server (P0-3: never regex fallback on server!)."""
+        if self._prompt_counter is None:
+            a = self.server_paths["original_assets"]
+            self._prompt_counter = load_vicuna_prompt_token_counter(
+                vicuna_tokenizer_dir=a["vicuna_tokenizer_dir"],
+                prompt_template_path=a["prompt_original"],
+            )
+        return self._prompt_counter
 
     def _get_msrvtt_refs(self) -> dict[str, list[str]]:
         if self._refs_msrvtt is None:
             self._refs_msrvtt = _load_msrvtt_gt_refs(self.server_paths["original_assets"]["msrvtt_test_videodatainfo"])
         return self._refs_msrvtt
+
+    def _get_msvd_refs(self) -> dict[str, list[str]]:
+        if self._refs_msvd is None:
+            self._refs_msvd = _load_msvd_gt_refs(self.server_paths["original_assets"].get("msvd_test_gt_json", ""))
+        return self._refs_msvd
 
     def _get_xclip_scorer(self) -> ServerXClipSpanScorer:
         if self._xclip_scorer is None:
@@ -172,6 +270,22 @@ class V3TaskDispatcher:
                 )
         return self._msvd_xclip_scorer
 
+    def _get_vidhalluc_xclip_scorer(self) -> ServerXClipSpanScorer | None:
+        if self._vidhalluc_xclip_scorer is None:
+            a = self.server_paths["original_assets"]
+            req = ("vidhalluc_query_video_emb_fp16", "vidhalluc_query_imgfeat_fp16", "vidhalluc_query_ids_txt")
+            if all(k in a and Path(a[k]).exists() for k in req):
+                self._vidhalluc_xclip_scorer = ServerXClipSpanScorer(
+                    xclip_dir=a["xclip_repo_dir"],
+                    xclip_ckpt=a["xclip_checkpoint"],
+                    qemb_path=a["vidhalluc_query_video_emb_fp16"],
+                    qimg_path=a["vidhalluc_query_imgfeat_fp16"],
+                    qids_path=a["vidhalluc_query_ids_txt"],
+                    key_prefix="",
+                    key_suffix="",
+                )
+        return self._vidhalluc_xclip_scorer
+
     def _get_decompose_fn(self) -> Any:
         if self.mode == "server":
             import spacy  # type: ignore
@@ -179,6 +293,11 @@ class V3TaskDispatcher:
             nlp = spacy.load("en_core_web_lg")
             return lambda c: decompose_caption_spacy(c, nlp)
         return decompose_caption_rule_based
+
+    def _make_sample_heartbeat_fn(self, tid: str) -> Any:
+        return lambda done, tot, img: _write_heartbeat(
+            self.runtime_root, "GPU_INFERENCE_ACTIVE", tid, samples_done=done, total_samples=tot, last_image_id=img
+        )
 
     def _resolve_ext_path_for_eval(self, task: Mapping[str, Any]) -> Path:
         cfg = task["config"]
@@ -218,9 +337,8 @@ class V3TaskDispatcher:
     def execute_task(self, task: dict[str, Any]) -> TaskOutcome:
         tid = task["task_id"]
         ttype = task["task_type"]
-        _write_heartbeat(self.runtime_root, f"EXECUTING:{ttype}", tid)
-
         if self.mode == "mock_dry_run":
+            _write_heartbeat(self.runtime_root, f"MOCK:{ttype}", tid)
             return TaskOutcome(
                 status=STATE_COMPLETE_VERIFIED,
                 actual_gpu_hours=0.0,
@@ -228,6 +346,26 @@ class V3TaskDispatcher:
                 scientific_validity_note="MOCK_LOCAL_CPU_DRY_RUN",
             )
 
+        needs_gpu = float(task.get("est_gpu_hours", 0.0)) > 0.0
+        lock_ctx = (
+            acquire_shared_gpu_lock_unconditional(
+                self.server_paths["gpu_lock_file"],
+                self.runtime_root,
+                tid,
+                timeout_sec=float(self.proto_cfg["gpu_budget"].get("gpu_lock_wait_sec", 7200)),
+            )
+            if needs_gpu
+            else contextlib.nullcontext()
+        )
+        if not needs_gpu:
+            _write_heartbeat(self.runtime_root, f"CPU:{ttype}", tid)
+
+        with lock_ctx:
+            return self._execute_task_server_inner(task)
+
+    def _execute_task_server_inner(self, task: dict[str, Any]) -> TaskOutcome:
+        tid = task["task_id"]
+        ttype = task["task_type"]
         t0 = time.monotonic()
         assets = self.server_paths["original_assets"]
         assets_root = self.runtime_root / "assets"
@@ -245,9 +383,14 @@ class V3TaskDispatcher:
                 server_paths_path=self.configs_dir / "server_paths.json",
                 out_receipt_path=self.runtime_root / "preflight" / "PREFLIGHT_RECEIPT.json",
             )
-            if not rec["overall_pass"]:
-                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=f"MISSING_CORE_ASSETS:{rec['missing_core_server_assets']}")
-            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, output_validation_result={"disk_free_gb": rec["disk_free_gb"]})
+            self._shard_resume_authorized = bool(rec.get("shard_resume_authorized", False))
+            if not rec["core_launch_gate_pass"]:
+                return TaskOutcome(
+                    status=STATE_BLOCKED_BY_ASSET,
+                    reason=f"CORE_PREFLIGHT_FAILED:{ {k: v['status'] for k, v in rec['per_check_status'].items()} }",
+                    output_validation_result=rec,
+                )
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, output_validation_result={"disk_free_gb": rec["disk_free_gb"], "shard_resume_authorized": self._shard_resume_authorized})
 
         if ttype == "prep_retrieval":
             scales = list(task["config"]["scales"])
@@ -289,17 +432,19 @@ class V3TaskDispatcher:
             return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_cpu_hours=(time.monotonic() - t0) / 3600.0)
 
         if ttype == "dev300_qfes_gate":
-            # Strictly bounded dev300 grid search + real dev300 CIDEr + 4-tier scientific gates (ZERO test2690 access!)
+            # P0-3: Real Vicuna tokenizer + exact full-prompt token budget; P0-6: strict require_split_cider_x100
+            prompt_counter = self._get_prompt_counter()
             scorer = self._get_xclip_scorer()
             decomp = self._get_decompose_fn()
             top20_full = load_json(assets_root / "retrieval" / "chain_a_full_top20.json")
             orig_full = load_json(assets_root / "reranked" / "chain_a_full_original.json")
             grid = self.qfes_cfg["finite_dev300_grid"]
+            seed_a = int(self.qfes_cfg["random_seeds"]["f2a_seed"])
+            seed_b = int(self.qfes_cfg["random_seeds"]["f2b_seed"])
             dev_dir = self.runtime_root / "runs" / "dev300_qfes_grid"
             dev_dir.mkdir(parents=True, exist_ok=True)
             dev_splits = {"dev300": self.splits["dev300"]}
 
-            # Evaluate Original k=7 anchor on dev300
             orig_dev_res = run_textonly_eval_server(
                 task_id="dev300__full__original__k7",
                 ext_path=assets_root / "reranked" / "chain_a_full_original.json",
@@ -311,18 +456,15 @@ class V3TaskDispatcher:
                 registry=self.registry,
                 refs_by_id=refs,
                 split_id_lists=dev_splits,
+                heartbeat_fn=self._make_sample_heartbeat_fn(tid),
             )
-            dev300_orig_cider = float(orig_dev_res.get("metrics_splits", {}).get("splits", {}).get("dev300", {}).get("CIDEr_x100", 0.0))
+            dev300_orig_cider = require_split_cider_x100(orig_dev_res, "dev300")
 
-            # Sweep finite 3 x 3 grid for F5 QFES strictly on dev300
-            seed_a = int(self.qfes_cfg["random_seeds"]["f2a_seed"])
-            seed_b = int(self.qfes_cfg["random_seeds"]["f2b_seed"])
-            alphas = grid["joint_visual_weights_alpha"]
             grid_history: list[dict[str, Any]] = []
             best_combo = {"deletion_ratio": float(grid["default_fallback_deletion_ratio"]), "alpha": float(grid["default_fallback_alpha"])}
             best_f5_cider = -1e9
             for dr in grid["deletion_ratios"]:
-                for al in alphas:
+                for al in grid["joint_visual_weights_alpha"]:
                     tag = f"f5_dr{int(round(dr * 100))}_a{int(round(al * 100))}"
                     ext_f5: dict[str, list[Any]] = {}
                     for qid in self.splits["dev300"]:
@@ -332,9 +474,8 @@ class V3TaskDispatcher:
                         rec = apply_qfes_method_to_query(
                             query_id=qid, pool_top20_captions=p_caps, original_topk_captions=orig_k7,
                             method="f5_qfes_joint", deletion_ratio=float(dr), alpha=float(al),
-                            seed_a=seed_a,
-                            seed_b=seed_b,
-                            decompose_fn=decomp, pool_clip_ids=p_cids, query_text_sim_fn=scorer.make_query_scorer(qid),
+                            seed_a=seed_a, seed_b=seed_b, decompose_fn=decomp, pool_clip_ids=p_cids,
+                            query_text_sim_fn=scorer.make_query_scorer(qid), prompt_counter=prompt_counter,
                         )
                         ext_f5[qid] = [rec["filtered_captions"], orig_full[qid][1][: len(rec["filtered_captions"])], orig_full[qid][2][: len(rec["filtered_captions"])]]
                     ep = dev_dir / f"{tag}_ext.json"
@@ -343,14 +484,14 @@ class V3TaskDispatcher:
                         task_id=f"dev300__{tag}", ext_path=ep, out_dir=dev_dir / tag, k=7,
                         server_paths=self.server_paths, expected_ids=self.splits["dev300_set"], ordered_ids=self.splits["dev300"],
                         registry=self.registry, refs_by_id=refs, split_id_lists=dev_splits,
+                        heartbeat_fn=self._make_sample_heartbeat_fn(tid),
                     )
-                    cider = float(ev.get("metrics_splits", {}).get("splits", {}).get("dev300", {}).get("CIDEr_x100", 0.0))
+                    cider = require_split_cider_x100(ev, "dev300")
                     grid_history.append({"deletion_ratio": float(dr), "alpha": float(al), "dev300_cider_x100": cider})
                     if cider > best_f5_cider:
                         best_f5_cider = cider
                         best_combo = {"deletion_ratio": float(dr), "alpha": float(al)}
 
-            # Evaluate all 6 methods at frozen best_combo on dev300 for complete 4-tier gate audit
             recs_by_m: dict[str, list[dict[str, Any]]] = {m: [] for m in P2_METHODS}
             dev_cider_by_m: dict[str, float] = {"f5_qfes_joint": best_f5_cider}
             for m in P2_METHODS:
@@ -362,10 +503,9 @@ class V3TaskDispatcher:
                     rec = apply_qfes_method_to_query(
                         query_id=qid, pool_top20_captions=p_caps, original_topk_captions=orig_k7,
                         method=m, deletion_ratio=best_combo["deletion_ratio"], alpha=best_combo["alpha"],
-                        seed_a=seed_a,
-                        seed_b=seed_b,
-                        decompose_fn=decomp, pool_clip_ids=p_cids,
+                        seed_a=seed_a, seed_b=seed_b, decompose_fn=decomp, pool_clip_ids=p_cids,
                         query_text_sim_fn=scorer.make_query_scorer(qid) if m in {"f4_visual_only", "f5_qfes_joint"} else None,
+                        prompt_counter=prompt_counter,
                     )
                     recs_by_m[m].append(rec)
                     ext_m[qid] = [rec["filtered_captions"], orig_full[qid][1][: len(rec["filtered_captions"])], orig_full[qid][2][: len(rec["filtered_captions"])]]
@@ -376,8 +516,9 @@ class V3TaskDispatcher:
                         task_id=f"dev300__frozen__{m}", ext_path=ep, out_dir=dev_dir / f"frozen_{m}", k=7,
                         server_paths=self.server_paths, expected_ids=self.splits["dev300_set"], ordered_ids=self.splits["dev300"],
                         registry=self.registry, refs_by_id=refs, split_id_lists=dev_splits,
+                        heartbeat_fn=self._make_sample_heartbeat_fn(tid),
                     )
-                    dev_cider_by_m[m] = float(ev.get("metrics_splits", {}).get("splits", {}).get("dev300", {}).get("CIDEr_x100", 0.0))
+                    dev_cider_by_m[m] = require_split_cider_x100(ev, "dev300")
 
             gate_res = evaluate_qfes_four_tier_gates(
                 recs_by_m,
@@ -387,6 +528,7 @@ class V3TaskDispatcher:
                 gate_cfg=self.qfes_cfg["scientific_gates"],
             )
             gate_res["frozen_hyperparams"] = best_combo
+            gate_res["tokenizer_provenance"] = prompt_counter.tokenizer_provenance
             gate_res["dev300_grid_history"] = grid_history
             gate_res["dev300_original_k7_cider_x100"] = dev300_orig_cider
             gate_res["dev300_cider_by_method_x100"] = dev_cider_by_m
@@ -405,10 +547,13 @@ class V3TaskDispatcher:
             return TaskOutcome(status=STATE_COMPLETE_VERIFIED, output_validation_result=g)
 
         if ttype == "prep_p2_assets":
+            prompt_counter = self._get_prompt_counter()
             g = load_json(self.runtime_root / "preflight" / "QFES_DEV300_GATE_REPORT.json")
             hp = g["frozen_hyperparams"]
             scorer = self._get_xclip_scorer()
             decomp = self._get_decompose_fn()
+            seed_a = int(self.qfes_cfg["random_seeds"]["f2a_seed"])
+            seed_b = int(self.qfes_cfg["random_seeds"]["f2b_seed"])
             q_out = assets_root / "qfes"
             q_out.mkdir(parents=True, exist_ok=True)
             for db in task["config"]["databases"]:
@@ -430,10 +575,9 @@ class V3TaskDispatcher:
                             rec = apply_qfes_method_to_query(
                                 query_id=qid, pool_top20_captions=p_caps, original_topk_captions=ok_caps,
                                 method=method, deletion_ratio=float(hp["deletion_ratio"]), alpha=float(hp["alpha"]),
-                                seed_a=int(self.qfes_cfg["random_seeds"]["f2a_seed"]),
-                                seed_b=int(self.qfes_cfg["random_seeds"]["f2b_seed"]),
-                                decompose_fn=decomp, pool_clip_ids=p_cids,
+                                seed_a=seed_a, seed_b=seed_b, decompose_fn=decomp, pool_clip_ids=p_cids,
                                 query_text_sim_fn=scorer.make_query_scorer(qid) if method in {"f4_visual_only", "f5_qfes_joint"} else None,
+                                prompt_counter=prompt_counter,
                             )
                             ext_m[qid] = [rec["filtered_captions"], orig_r[qid][1][: len(rec["filtered_captions"])], orig_r[qid][2][: len(rec["filtered_captions"])]]
                             if method == "f5_qfes_joint" and k == 7:
@@ -448,17 +592,18 @@ class V3TaskDispatcher:
             return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_gpu_hours=(time.monotonic() - t0) / 3600.0)
 
         if ttype == "prep_p5_adaptive":
+            prompt_counter = self._get_prompt_counter()
             a_out = assets_root / "adaptive"
             a_out.mkdir(parents=True, exist_ok=True)
             dev_dir = self.runtime_root / "runs" / "dev300_p5_calib"
             dev_splits = {"dev300": self.splits["dev300"]}
 
-            # Calibrate adaptive thresholds strictly on dev300 using videoufo_full
             top20_full = load_json(assets_root / "retrieval" / "chain_a_full_top20.json")
             orig_full = load_json(assets_root / "reranked" / "chain_a_full_original.json")
             sim_full = _build_sim_lookup_for_reranked(top20_full, orig_full)
             util_p = assets_root / "qfes" / "videoufo_full__f5_cap_utility__k7.json"
             util_full = load_json(util_p) if util_p.exists() else None
+            calib_pol = "a3_joint_qfes_adaptive" if util_full is not None else "a1_query_relevance_adaptive"
 
             cand_grid = [
                 {"a1_abstain_sim": 0.18, "a1_rel_drop_ratio": 0.85, "a2_novel_gain_min": 0.35, "a3_joint_stop": 0.20},
@@ -468,17 +613,18 @@ class V3TaskDispatcher:
             calib_rows: list[dict[str, Any]] = []
             for idx, cp in enumerate(cand_grid):
                 ext_d, diag_d = build_adaptive_ext_payload(
-                    self.splits["dev300"], orig_full, policy="a3_joint_qfes_adaptive", params=cp,
-                    sim_lookup=sim_full, qfes_cap_utility=util_full,
+                    self.splits["dev300"], orig_full, policy=calib_pol, params=cp,
+                    sim_lookup=sim_full, qfes_cap_utility=util_full, prompt_counter=prompt_counter,
                 )
-                ep = dev_dir / f"a3_cand_{idx}_ext.json"
+                ep = dev_dir / f"calib_cand_{idx}_ext.json"
                 atomic_write_json(ep, ext_d, indent=1, sort_keys=False)
                 ev = run_textonly_eval_server(
-                    task_id=f"dev300__p5_a3_cand_{idx}", ext_path=ep, out_dir=dev_dir / f"a3_cand_{idx}", k=7,
+                    task_id=f"dev300__p5_cand_{idx}", ext_path=ep, out_dir=dev_dir / f"calib_cand_{idx}", k=7,
                     server_paths=self.server_paths, expected_ids=self.splits["dev300_set"], ordered_ids=self.splits["dev300"],
                     registry=self.registry, refs_by_id=refs, split_id_lists=dev_splits,
+                    heartbeat_fn=self._make_sample_heartbeat_fn(tid),
                 )
-                cider = float(ev.get("metrics_splits", {}).get("splits", {}).get("dev300", {}).get("CIDEr_x100", 0.0))
+                cider = require_split_cider_x100(ev, "dev300")
                 calib_rows.append({"params": cp, "dev300_cider": cider, "mean_k": diag_d["mean_k"], "evaluated_query_ids": list(self.splits["dev300"])})
 
             frozen_cal = calibrate_adaptive_policy_on_dev300(calib_rows, self.splits["dev300_set"], cand_grid[1])
@@ -487,6 +633,8 @@ class V3TaskDispatcher:
 
             for db in task["config"]["databases"]:
                 if db == "msrvtt_orig":
+                    if not Path(assets["msrvtt_raw_top20_sim"]).exists():
+                        continue
                     top20_db = normalize_msrvtt_raw_top20_to_entries(load_json(assets["msrvtt_raw_top20_sim"]))
                     orig_r = load_json(assets["msrvtt_reranked_rouge"])
                 else:
@@ -496,33 +644,41 @@ class V3TaskDispatcher:
                 sim_db = _build_sim_lookup_for_reranked(top20_db, orig_r)
                 up = assets_root / "qfes" / f"{db}__f5_cap_utility__k7.json"
                 util_db = load_json(up) if up.exists() else None
-                # Determine dev300 mean token count of A3 for fair fixed_mean_token_matched_ctrl
-                _, a3_dev_diag = build_adaptive_ext_payload(
-                    self.splits["dev300"], orig_r, policy="a3_joint_qfes_adaptive", params=frozen_params,
-                    sim_lookup=sim_db, qfes_cap_utility=util_db,
+                ref_pol = "a3_joint_qfes_adaptive" if util_db is not None else "a1_query_relevance_adaptive"
+                _, ref_dev_diag = build_adaptive_ext_payload(
+                    self.splits["dev300"], orig_r, policy=ref_pol, params=frozen_params,
+                    sim_lookup=sim_db, qfes_cap_utility=util_db, prompt_counter=prompt_counter,
                 )
-                db_params = {**frozen_params, "frozen_mean_target_tokens": int(round(a3_dev_diag["mean_total_tokens"]))}
+                db_params = {**frozen_params, "frozen_mean_target_prompt_tokens": int(round(ref_dev_diag["mean_full_prompt_tokens"]))}
                 for pol in task["config"]["policies"]:
+                    if pol == "a3_joint_qfes_adaptive" and util_db is None:
+                        continue  # P0-4: never fabricate A3 without real QFES utility!
                     ext_p, diag_p = build_adaptive_ext_payload(
                         self.splits["test2990"], orig_r, policy=pol, params=db_params,
-                        sim_lookup=sim_db, qfes_cap_utility=util_db,
+                        sim_lookup=sim_db, qfes_cap_utility=util_db, prompt_counter=prompt_counter,
                     )
                     atomic_write_json(a_out / f"{db}__{pol}.json", ext_p, indent=1, sort_keys=False)
                     atomic_write_json(a_out / f"{db}__{pol}__diag.json", diag_p)
             return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_gpu_hours=(time.monotonic() - t0) / 3600.0, output_validation_result=frozen_cal)
 
         if ttype == "fusion_gate":
-            ok = all(Path(assets[k]).exists() for k in ("fusion_checkpoint", "fusion_prompt", "fusion_videoufo_feature_dir"))
+            # P0-5: REAL server GPU `fusion_train` tensor invariance verification (non-zero + max_abs_diff == 0.0!)
+            ok = all(Path(assets[k]).exists() for k in ("fusion_checkpoint", "fusion_prompt", "fusion_videoufo_feature_dir", "fusion_deploy_dir"))
             if not ok:
                 return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP08_P6_FUSION_ASSETS_MISSING")
-            vis_ext = load_json(assets_root / "reranked" / "chain_a_full_original.json")
-            vis_sims = load_json(assets_root / "reranked" / "chain_a_full_cf.json")
-            qfes_ext = load_json(assets_root / "qfes" / "videoufo_full__f5_qfes_joint__k7.json")
-            inv = verify_decoupled_visual_invariance_cpu(vis_ext, vis_sims, vis_ext, qfes_ext, visual_topn=7)
+            inv = run_p6_fusion_invariance_probe_server(
+                visual_ext_path=assets_root / "reranked" / "chain_a_full_original.json",
+                visual_sims_path=assets_root / "reranked" / "chain_a_full_cf.json",
+                qfes_text_ext_path=assets_root / "qfes" / "videoufo_full__f5_qfes_joint__k7.json",
+                video_feature_dir=assets["fusion_videoufo_feature_dir"],
+                server_paths=self.server_paths,
+                k=7,
+                n_probe_videos=10,
+            )
             atomic_write_json(self.runtime_root / "preflight" / "P6_FUSION_INVARIANCE_RECEIPT.json", inv)
             if not inv["passed"]:
-                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP08_P6_DECOUPLED_VISUAL_INVARIANCE_FAILED", output_validation_result=inv)
-            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, output_validation_result=inv)
+                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=f"SP08_P6_REAL_GPU_INVARIANCE_FAILED:{inv.get('reasons')}", output_validation_result=inv)
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_gpu_hours=(time.monotonic() - t0) / 3600.0, output_validation_result=inv)
 
         if ttype == "msvd_gate":
             ok = all(Path(assets[k]).exists() for k in ("msvd_checkpoint", "msvd_test_yaml", "msvd_indomain_rerank", "msvd_external_top20"))
@@ -531,9 +687,11 @@ class V3TaskDispatcher:
             auth = validate_msvd_authentic_config(assets["msvd_checkpoint"], trained_budget_k=3, eval_budgets=(1, 3, 5))
             if not auth["valid"]:
                 return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=auth["reason"])
-            # Build MSVD external reranked & zero-tuning QFES/Random packs using frozen dev300 MSR-VTT hyperparams
+            prompt_counter = self._get_prompt_counter()
             g = load_json(self.runtime_root / "preflight" / "QFES_DEV300_GATE_REPORT.json")
             hp = g["frozen_hyperparams"]
+            seed_a = int(self.qfes_cfg["random_seeds"]["f2a_seed"])
+            seed_b = int(self.qfes_cfg["random_seeds"]["f2b_seed"])
             decomp = self._get_decompose_fn()
             msvd_scorer = self._get_msvd_xclip_scorer()
             msvd_out = assets_root / "msvd"
@@ -550,43 +708,89 @@ class V3TaskDispatcher:
                 ("videoufo_full", msvd_ext_ranked["original"], ext_top20),
             ]:
                 for k in (3, 5):
-                    for m in ("f5_qfes_joint", "f2a_random_span_seedA"):
+                    # Always build genuine f2a_random_span_seedA; ONLY build f5_qfes_joint if REAL MSVD X-CLIP scorer exists! (P0-4)
+                    for m in ("f2a_random_span_seedA", "f5_qfes_joint"):
+                        if m == "f5_qfes_joint" and msvd_scorer is None:
+                            continue  # NEVER silently substitute f3_consensus_only!
                         ext_m: dict[str, list[Any]] = {}
+                        missing_q_xclip = False
                         for qid in sorted(base_orig.keys()):
                             ok_caps = [str(c) for c in base_orig[qid][0][:k]]
                             p_caps = [str(e["caption"]) for e in base_top20[qid][:20]] if base_top20 else [str(c) for c in base_orig[qid][0][:20]]
-                            q_fn = msvd_scorer.make_query_scorer(qid) if (m == "f5_qfes_joint" and msvd_scorer is not None and qid in msvd_scorer.key_to_idx) else None
-                            eff_m = m if (m != "f5_qfes_joint" or q_fn is not None) else "f3_consensus_only"
+                            q_fn = None
+                            if m == "f5_qfes_joint":
+                                if qid not in msvd_scorer.key_to_idx:
+                                    missing_q_xclip = True
+                                    break
+                                q_fn = msvd_scorer.make_query_scorer(qid)
                             rec = apply_qfes_method_to_query(
                                 query_id=qid, pool_top20_captions=p_caps, original_topk_captions=ok_caps,
-                                method=eff_m, deletion_ratio=float(hp["deletion_ratio"]), alpha=float(hp["alpha"]),
-                                seed_a=int(self.qfes_cfg["random_seeds"]["f2a_seed"]),
-                                seed_b=int(self.qfes_cfg["random_seeds"]["f2b_seed"]),
-                                decompose_fn=decomp, query_text_sim_fn=q_fn,
+                                method=m, deletion_ratio=float(hp["deletion_ratio"]), alpha=float(hp["alpha"]),
+                                seed_a=seed_a, seed_b=seed_b, decompose_fn=decomp, query_text_sim_fn=q_fn, prompt_counter=prompt_counter,
                             )
                             ext_m[qid] = [rec["filtered_captions"], base_orig[qid][1][: len(rec["filtered_captions"])], base_orig[qid][2][: len(rec["filtered_captions"])]]
-                        atomic_write_json(msvd_out / f"{db}__{m}__k{k}.json", ext_m, indent=1, sort_keys=False)
-            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_cpu_hours=(time.monotonic() - t0) / 3600.0, output_validation_result=auth)
+                        if not missing_q_xclip:
+                            atomic_write_json(msvd_out / f"{db}__{m}__k{k}.json", ext_m, indent=1, sort_keys=False)
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_cpu_hours=(time.monotonic() - t0) / 3600.0, output_validation_result={**auth, "msvd_real_qfes_ready": msvd_scorer is not None})
 
         if ttype == "vidhalluc_gate":
             ok = all(Path(assets[k]).exists() for k in ("vidhalluc_ach_mcq_json", "vidhalluc_base_manifest", "mistral_model_path", "qwen35_9b_model_path"))
             if not ok:
                 return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP10_P9_VIDHALLUC_ASSETS_MISSING")
+            prompt_counter = self._get_prompt_counter()
             base_man = load_json(assets["vidhalluc_base_manifest"])
             decomp = self._get_decompose_fn()
+            seed_a = int(self.qfes_cfg["random_seeds"]["f2a_seed"])
+            seed_b = int(self.qfes_cfg["random_seeds"]["f2b_seed"])
+            g = load_json(self.runtime_root / "preflight" / "QFES_DEV300_GATE_REPORT.json")
+            hp = g["frozen_hyperparams"]
+            p5_cal_p = assets_root / "adaptive" / "P5_DEV300_CALIBRATION_RECEIPT.json"
+            p5_params = load_json(p5_cal_p)["params"] if p5_cal_p.exists() else {"a1_abstain_sim": 0.20, "a3_joint_stop": 0.25}
+            vh_scorer = self._get_vidhalluc_xclip_scorer()
 
-            def _p9_filter(qid: str, caps: list[str], arm: str) -> list[str]:
-                if arm == "a3_joint_adaptive":
-                    return list(caps[:4])
-                m = "f3_consensus_only" if arm == "f5_qfes_span" else "f2a_random_span_seedA"
+            # P0-4: NEVER substitute f3_consensus_only for f5_qfes_span or caps[:4] for a3_joint_adaptive!
+            available_arms = ["f2a_random_span"]
+            if vh_scorer is not None:
+                available_arms.extend(["f5_qfes_span", "a3_joint_adaptive"])
+
+            def _p9_genuine_filter(qid: str, caps: list[str], arm: str) -> list[str]:
+                if arm == "f2a_random_span":
+                    rec = apply_qfes_method_to_query(
+                        qid, caps, caps, method="f2a_random_span_seedA", deletion_ratio=float(hp["deletion_ratio"]),
+                        alpha=float(hp["alpha"]), seed_a=seed_a, seed_b=seed_b, decompose_fn=decomp, prompt_counter=prompt_counter,
+                    )
+                    return rec["filtered_captions"]
+                assert vh_scorer is not None
+                q_fn = vh_scorer.make_query_scorer(qid)
                 rec = apply_qfes_method_to_query(
-                    qid, caps, caps, method=m, deletion_ratio=0.20, alpha=0.50,
-                    seed_a=int(self.qfes_cfg["random_seeds"]["f2a_seed"]), seed_b=int(self.qfes_cfg["random_seeds"]["f2b_seed"]), decompose_fn=decomp,
+                    qid, caps, caps, method="f5_qfes_joint", deletion_ratio=float(hp["deletion_ratio"]),
+                    alpha=float(hp["alpha"]), seed_a=seed_a, seed_b=seed_b, decompose_fn=decomp,
+                    query_text_sim_fn=q_fn, prompt_counter=prompt_counter,
                 )
-                return rec["filtered_captions"]
+                if arm == "f5_qfes_span":
+                    return rec["filtered_captions"]
+                if arm == "a3_joint_adaptive":
+                    cap_sims = q_fn(caps)
+                    cap_utils = [
+                        float(sum(v["joint_qfes_score"] for v in tr["span_scores"].values()) / len(tr["span_scores"])) if tr["span_scores"] else 0.0
+                        for tr in rec["traces"]
+                    ]
+                    k_sel = select_k_a3_joint_qfes(
+                        caps, cap_sims, cap_utils,
+                        abstain_sim_threshold=float(p5_params.get("a1_abstain_sim", 0.20)),
+                        joint_stop_threshold=float(p5_params.get("a3_joint_stop", 0.25)),
+                    )
+                    return list(caps[:k_sel])
+                raise ValueError(f"Unsupported P9 arm: {arm}")
 
-            build_p9_vidhalluc_qfes_manifest(base_man, _p9_filter, out_path=assets_root / "p9" / "p9_vidhalluc_qfes_manifest.json")
-            return TaskOutcome(status=STATE_COMPLETE_VERIFIED)
+            build_p9_vidhalluc_qfes_manifest(
+                base_man,
+                _p9_genuine_filter,
+                arms=available_arms,
+                method_authenticity_meta={"real_vidhalluc_xclip_scorer_used": vh_scorer is not None, "available_genuine_arms": available_arms},
+                out_path=assets_root / "p9" / "p9_vidhalluc_qfes_manifest.json",
+            )
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, output_validation_result={"available_genuine_arms": available_arms})
 
         if ttype == "prep_nested_chain":
             cid = str(task["config"]["chain_id"])
@@ -599,17 +803,10 @@ class V3TaskDispatcher:
             generate_nested_chain(rows, chain_id=cid, chain_seed=cseed, levels=levels, out_dir=chain_dir, source_csv_label=str(assets["videoufo_csv"]))
             scale_map = {s: chain_dir / f"clips_{cid}_{s}.tsv" for s in task["config"]["scales"]}
             run_server_xclip_nested_retrieval(
-                csv_path=assets["videoufo_csv"],
-                emb_path=assets["videoufo_text_emb_fp16"],
-                qemb_path=assets["msrvtt_query_video_emb_fp16"],
-                qimg_path=assets["msrvtt_query_imgfeat_fp16"],
-                qids_path=assets["msrvtt_query_ids_txt"],
-                xclip_dir=assets["xclip_repo_dir"],
-                xclip_ckpt=assets["xclip_checkpoint"],
-                full_manifest_path=m_dir / "clips_full.tsv",
-                scale_manifest_paths=scale_map,
-                out_dir=assets_root / "retrieval",
-                output_prefix=cid,
+                csv_path=assets["videoufo_csv"], emb_path=assets["videoufo_text_emb_fp16"],
+                qemb_path=assets["msrvtt_query_video_emb_fp16"], qimg_path=assets["msrvtt_query_imgfeat_fp16"],
+                qids_path=assets["msrvtt_query_ids_txt"], xclip_dir=assets["xclip_repo_dir"], xclip_ckpt=assets["xclip_checkpoint"],
+                full_manifest_path=m_dir / "clips_full.tsv", scale_manifest_paths=scale_map, out_dir=assets_root / "retrieval", output_prefix=cid,
             )
             extract_fn, seg_fn = load_server_original_segmenter(assets["original_simple_tokenizer_dir"])
             for sc in task["config"]["scales"]:
@@ -622,25 +819,38 @@ class V3TaskDispatcher:
             p8a_out = assets_root / "p8a"
             p8a_out.mkdir(parents=True, exist_ok=True)
             decomp = self._get_decompose_fn()
+            seed_a = int(self.qfes_cfg["random_seeds"]["f2a_seed"])
+            seed_b = int(self.qfes_cfg["random_seeds"]["f2b_seed"])
+            g_path = self.runtime_root / "preflight" / "QFES_DEV300_GATE_REPORT.json"
+            qfes_hp = load_json(g_path)["frozen_hyperparams"] if (g_path.exists() and load_json(g_path).get("p2_formal_authorized")) else None
+            prompt_counter = self._get_prompt_counter() if qfes_hp is not None else None
+
             for db in task["config"]["databases"]:
                 if db == "msrvtt_orig":
                     raw_p = Path(assets["msrvtt_raw_top20_sim"])
                     if not raw_p.exists():
-                        return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP05_MSRVTT_RAW_TOP20_MISSING_FOR_P8A")
+                        continue
                     top20 = normalize_msrvtt_raw_top20_to_entries(load_json(raw_p))
                 else:
                     top20 = load_json(assets_root / "retrieval" / f"chain_a_{db.replace('videoufo_', '')}_top20.json")
                 for k in task["config"]["budgets"]:
                     for arm in task["config"]["arms"]:
+                        if arm == "qfes_matched_low_red" and qfes_hp is None:
+                            continue  # P0-4: NEVER substitute fixed-param consensus-only for genuine frozen QFES!
                         ext_a = {}
+                        scorer = self._get_xclip_scorer() if arm == "qfes_matched_low_red" else None
                         for qid in self.splits["test2990"]:
                             sub = build_p8a_relevance_redundancy_subset(top20[qid], k=k, mode=arm)
                             caps_out = sub["captions"]
                             if arm == "qfes_matched_low_red":
+                                assert scorer is not None and qfes_hp is not None
                                 p_caps = [str(e["caption"]) for e in top20[qid][:20]]
+                                p_cids = [list(e.get("clip_ids", [])) for e in top20[qid][:20]]
                                 qrec = apply_qfes_method_to_query(
-                                    qid, p_caps, caps_out, method="f3_consensus_only",
-                                    deletion_ratio=0.20, alpha=0.50, seed_a=int(self.qfes_cfg["random_seeds"]["f2a_seed"]), seed_b=int(self.qfes_cfg["random_seeds"]["f2b_seed"]), decompose_fn=decomp,
+                                    qid, p_caps, caps_out, method="f5_qfes_joint",
+                                    deletion_ratio=float(qfes_hp["deletion_ratio"]), alpha=float(qfes_hp["alpha"]),
+                                    seed_a=seed_a, seed_b=seed_b, decompose_fn=decomp, pool_clip_ids=p_cids,
+                                    query_text_sim_fn=scorer.make_query_scorer(qid), prompt_counter=prompt_counter,
                                 )
                                 caps_out = qrec["filtered_captions"]
                             ext_a[qid] = [caps_out, sub["scores"][: len(caps_out)], sub["clip_ids"][: len(caps_out)]]
@@ -654,7 +864,7 @@ class V3TaskDispatcher:
                 if db == "msrvtt_orig":
                     raw_p = Path(assets["msrvtt_raw_top20_sim"])
                     if not raw_p.exists():
-                        return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP05_MSRVTT_RAW_TOP20_MISSING_FOR_P8B")
+                        continue
                     top20 = normalize_msrvtt_raw_top20_to_entries(load_json(raw_p))
                 else:
                     top20 = load_json(assets_root / "retrieval" / f"chain_a_{db.replace('videoufo_', '')}_top20.json")
@@ -667,12 +877,17 @@ class V3TaskDispatcher:
         if ttype == "eval_2990":
             ext_p = self._resolve_ext_path_for_eval(task)
             k = int(task["config"]["k"])
+            if k > 0 and not ext_p.exists():
+                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=f"EVIDENCE_PACK_NOT_BUILT_OR_BLOCKED:{ext_p.name}")
             prompt_ov = (self.configs_dir / "prompts" / task["config"]["prompt"]) if task["config"].get("prompt") else None
             res = run_textonly_eval_server(
                 task_id=tid, ext_path=ext_p, out_dir=self.runtime_root / "runs" / tid, k=k,
                 server_paths=self.server_paths, expected_ids=self.splits["test2990_set"], ordered_ids=self.splits["test2990"],
-                prompt_override_path=prompt_ov, registry=self.registry, refs_by_id=refs, split_id_lists=split_lists,
+                prompt_override_path=prompt_ov, shard_resume_enabled=self._shard_resume_authorized,
+                registry=self.registry, refs_by_id=refs, split_id_lists=split_lists,
+                heartbeat_fn=self._make_sample_heartbeat_fn(tid),
             )
+            require_split_cider_x100(res, "test2990")
             st = STATE_SKIPPED_VALIDATED if res["status"] == "SKIPPED_VALIDATED" else STATE_COMPLETE_VERIFIED
             return TaskOutcome(status=st, actual_gpu_hours=float(res["elapsed_h"]), output_validation_result=res.get("validation"))
 
@@ -686,9 +901,11 @@ class V3TaskDispatcher:
                 task_id=tid, visual_ext_path=vis_ext, visual_sims_path=vis_sims, text_ext_path=txt_ext,
                 out_dir=self.runtime_root / "runs" / tid, k=k, dataset_name="msrvtt", server_paths=self.server_paths,
                 expected_ids=self.splits["test2990_set"], ordered_ids=self.splits["test2990"],
-                refs_by_id=refs, split_id_lists=split_lists,
+                refs_by_id=refs, split_id_lists=split_lists, heartbeat_fn=self._make_sample_heartbeat_fn(tid),
             )
-            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_gpu_hours=float(res["elapsed_h"]), output_validation_result=res.get("validation"))
+            require_split_cider_x100(res, "test2990")
+            st = STATE_SKIPPED_VALIDATED if res["status"] == "SKIPPED_VALIDATED" else STATE_COMPLETE_VERIFIED
+            return TaskOutcome(status=st, actual_gpu_hours=float(res["elapsed_h"]), output_validation_result=res.get("validation"))
 
         if ttype == "eval_msvd_670":
             cfg = task["config"]
@@ -697,20 +914,32 @@ class V3TaskDispatcher:
             vis_ext = Path(assets["msvd_indomain_rerank"]) if db == "msvd_orig" else (msvd_out / "videoufo_full__original.json")
             vis_sims = vis_ext if db == "msvd_orig" else (msvd_out / "videoufo_full__cf.json")
             txt_ext = vis_ext if m == "original" else (msvd_out / f"{db}__{m}__k{k}.json")
+            if not txt_ext.exists():
+                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=f"SP09_MSVD_XCLIP_QUERY_SCORER_MISSING_FOR_REAL_QFES:{txt_ext.name}")
             ids670 = sorted(load_json(vis_ext).keys())
             res = run_decoupled_fusion_eval_server(
                 task_id=tid, visual_ext_path=vis_ext, visual_sims_path=vis_sims, text_ext_path=txt_ext,
                 out_dir=self.runtime_root / "runs" / tid, k=k, dataset_name="msvd", server_paths=self.server_paths,
                 expected_ids=set(ids670), ordered_ids=ids670,
+                refs_by_id=self._get_msvd_refs(), split_id_lists={"test670": ids670},
+                heartbeat_fn=self._make_sample_heartbeat_fn(tid),
             )
-            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_gpu_hours=float(res["elapsed_h"]), output_validation_result=res.get("validation"))
+            require_split_cider_x100(res, "test670")
+            st = STATE_SKIPPED_VALIDATED if res["status"] == "SKIPPED_VALIDATED" else STATE_COMPLETE_VERIFIED
+            return TaskOutcome(status=st, actual_gpu_hours=float(res["elapsed_h"]), output_validation_result=res.get("validation"))
 
         if ttype == "eval_vidhalluc":
             cfg = task["config"]
+            arm = str(cfg["evidence_arm"])
+            man_p = assets_root / "p9" / "p9_vidhalluc_qfes_manifest.json"
+            if not man_p.exists():
+                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP10_P9_MANIFEST_MISSING")
+            man = load_json(man_p)
+            if arm not in man.get("arms", []):
+                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=f"SP10_VIDHALLUC_XCLIP_QUERY_SCORER_MISSING_FOR_TRUE_QFES_AND_A3:{arm}")
             res = run_vidhalluc_eval_server(
-                task_id=tid, model_key=str(cfg["model_key"]), evidence_arm=str(cfg["evidence_arm"]),
-                manifest_path=assets_root / "p9" / "p9_vidhalluc_qfes_manifest.json",
-                out_dir=self.runtime_root / "runs" / tid, server_paths=self.server_paths,
+                task_id=tid, model_key=str(cfg["model_key"]), evidence_arm=arm,
+                manifest_path=man_p, out_dir=self.runtime_root / "runs" / tid, server_paths=self.server_paths,
             )
             if res["status"] == "BLOCKED_BY_ASSET":
                 return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=res.get("reason"))
@@ -718,6 +947,9 @@ class V3TaskDispatcher:
 
         if ttype == "milestone_delivery":
             stage = str(task["config"]["stage"])
+            dag_live = load_json(self.runtime_root / "TASK_DAG_LIVE.json")
+            # P1-1: Refresh real unified statistics & figures BEFORE packaging milestone delivery!
+            collect_and_analyze_v3_results(self.runtime_root, dag_live, repo_root=self.repo_root)
             res = package_milestone_delivery(
                 stage_name=stage, runtime_root=self.runtime_root,
                 delivery_root=self.repo_root / "research" / "uarcap_query_guided_selection" / "deliveries",
@@ -729,13 +961,13 @@ class V3TaskDispatcher:
 
         if ttype == "final_report":
             dag_live = load_json(self.runtime_root / "TASK_DAG_LIVE.json")
-            cap = estimate_gpu_capacity(dag_live["tasks"])
-            generate_all_available_figures({}, self.runtime_root / "figures")
-            generate_final_summary_markdown(
-                dag_state=dag_live, stats_report=None, capacity_report=cap,
-                out_md_path=self.runtime_root / "reports" / "FINAL_SCIENTIFIC_SUMMARY.md",
+            # P1-1: Full unified statistical suite + real figures + real summary report (ZERO empty dicts/None!)
+            analysis_res = collect_and_analyze_v3_results(self.runtime_root, dag_live, repo_root=self.repo_root)
+            return TaskOutcome(
+                status=STATE_COMPLETE_VERIFIED,
+                actual_cpu_hours=(time.monotonic() - t0) / 3600.0,
+                output_validation_result={"figures_generated": analysis_res["figures_generated"], "stats_report_path": analysis_res["stats_report_path"]},
             )
-            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_cpu_hours=(time.monotonic() - t0) / 3600.0)
 
         return TaskOutcome(status=STATE_FAILED, retryable=False, reason=f"UNSUPPORTED_TASK_TYPE:{ttype}")
 

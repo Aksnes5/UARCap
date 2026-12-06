@@ -289,10 +289,32 @@ def generate_final_summary_markdown(
     )
 
     if stats_report:
-        lines.append("## 3. Statistical Protocol Summary")
+        lines.append("## 3. Unified Statistical Protocol Summary")
+        lines.append(f"- Evaluated Split: `{stats_report.get('split_evaluated', 'test2990')}`")
+        lines.append(f"- Runs Collected: MSR-VTT=`{stats_report.get('n_msrvtt_runs_collected', 0)}`, MSVD=`{stats_report.get('n_msvd_runs_collected', 0)}`, VidHalluc=`{stats_report.get('n_vidhalluc_runs_collected', 0)}`")
         lines.append(f"- Confirmatory Family Size: `{stats_report.get('confirmatory_family_size', 0)}`")
         lines.append(f"- Exploratory Family Size: `{stats_report.get('exploratory_family_size', 0)}`")
         lines.append(f"- Multiple Testing Control: `{stats_report.get('multiple_testing_control')}`")
+        conf = stats_report.get("confirmatory_results", {})
+        if conf:
+            lines.extend(["", "| Confirmatory Hypothesis | Mean Diff (CIDEr x100) | 95% CI | Raw p | Holm p | Reject |", "|---|---:|---|---:|---:|:---:|"])
+            for hk, hv in sorted(conf.items()):
+                lines.append(
+                    f"| `{hk}` | `{hv.get('mean_diff', 'N/A')}` | `[{hv.get('ci95_low', 'N/A')}, {hv.get('ci95_high', 'N/A')}]` | "
+                    f"`{hv.get('raw_p', hv.get('p_two_sided', 'N/A'))}` | `{hv.get('adjusted_p_holm', 'N/A')}` | `{hv.get('reject_at_alpha', 'N/A')}` |"
+                )
+        obs = stats_report.get("observational_stratified_analyses", {})
+        if obs:
+            lines.append("")
+            lines.append("### Observational Stratified Analyses (Downgraded — Excluded from Controlled Claims)")
+            for ok, ov in sorted(obs.items()):
+                lines.append(f"- `{ok}` (`{ov.get('interpretation_level')}`): `{ov.get('state_cider_x100')}`")
+        p9 = stats_report.get("p9_vidhalluc_summary", {})
+        if p9:
+            lines.append("")
+            lines.append("### P9 VidHalluc Ground-Truth ACH-MCQ Summary (Cross-Task Generalization Only)")
+            for pk, pv in sorted(p9.items()):
+                lines.append(f"- `{pk}`: `overall_accuracy={pv.get('overall_accuracy')}` (`n={pv.get('n_scored')}`)")
         lines.append("")
 
     if capacity_report:
