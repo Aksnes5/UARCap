@@ -1,0 +1,28 @@
+{
+  "schema": "uarcap_v3.adaptive_budget_config.v1",
+  "version": "3.0.0",
+  "selection_split": "dev300",
+  "allowed_k_grid": [0, 1, 3, 5, 7],
+  "formal_databases": ["msrvtt_orig", "videoufo_100k", "videoufo_full"],
+  "historical_baseline_note": "Historical similarity-gap selector (scripts/oof_budget.py; largest adjacent X-CLIP drop s_i - s_{i+1}) achieved +1.03 n.s. on val497 fusion and failed to beat fixed D1 on MSVD (151.94 vs 156.39). It is re-implemented faithfully on the current Text-only model strictly as a fair historical baseline, NEVER repackaged as a new method.",
+  "policies": [
+    "hist_simgap_fair",
+    "a1_query_relevance_adaptive",
+    "a2_marginal_info_gain_adaptive",
+    "a3_joint_qfes_adaptive",
+    "fixed_mean_token_matched_ctrl"
+  ],
+  "finite_dev300_calibration_grid": {
+    "a1_abstain_sim_thresholds": [0.16, 0.20, 0.24],
+    "a1_marginal_rel_drop_ratios": [0.75, 0.85, 0.92],
+    "a2_novel_content_gain_thresholds": [0.25, 0.40, 0.55],
+    "a3_joint_stop_thresholds": [0.0, 0.25, 0.50],
+    "default_fallback": {
+      "a1_abstain_sim": 0.20,
+      "a1_rel_drop_ratio": 0.85,
+      "a2_novel_gain_min": 0.40,
+      "a3_joint_stop": 0.25
+    }
+  },
+  "oracle_policy": "Oracle per-query max_k CIDEr is computed strictly offline as an EXPLORATORY_UPPER_BOUND only; NEVER reported as a deployable adaptive algorithm."
+}

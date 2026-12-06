@@ -1,0 +1,17 @@
+{
+  "schema": "uarcap_v3.nested_chains_config.v1",
+  "inheritance_rule": "Inherits exact source-balanced per-topic round-robin and largest-remainder proportional topic allocation from scripts/build_manifests.py using seeded SHA-256(f'{chain_seed}:{id}').",
+  "scales": [10000, 100000, 500000],
+  "scale_names": ["10k", "100k", "500k"],
+  "ranking": "original",
+  "budgets": [5, 7],
+  "p4a_core_chains": [
+    {"chain_id": "chain_b", "chain_seed": "uarcap_v3_nested_chain_B_seed_20261206"},
+    {"chain_id": "chain_c", "chain_seed": "uarcap_v3_nested_chain_C_seed_20261206"}
+  ],
+  "p4b_extended_chains": [
+    {"chain_id": "chain_d", "chain_seed": "uarcap_v3_nested_chain_D_seed_20261206"},
+    {"chain_id": "chain_e", "chain_seed": "uarcap_v3_nested_chain_E_seed_20261206"}
+  ],
+  "generalization_caveat": "Finite independent chains within VideoUFO assess sensitivity to subsampling realization; they do NOT constitute asymptotic generalization across arbitrary unseen video corpora."
+}

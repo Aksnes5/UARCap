@@ -1,0 +1,83 @@
+{
+  "schema": "uarcap_v3.qfes_frozen_config.v1",
+  "method_codename": "QFES (Query-Guided Fine-Grained Evidence Selection)",
+  "version": "3.0.0",
+  "selection_split": "dev300",
+  "forbidden_selection_splits": ["test2690", "test2990"],
+  "formal_databases": ["msrvtt_orig", "videoufo_full"],
+  "formal_budgets": [5, 7],
+  "methods": [
+    "f1_whole_budget",
+    "f2a_random_span_seedA",
+    "f2b_random_span_seedB",
+    "f3_consensus_only",
+    "f4_visual_only",
+    "f5_qfes_joint"
+  ],
+  "finite_dev300_grid": {
+    "deletion_ratios": [0.10, 0.20, 0.30],
+    "joint_visual_weights_alpha": [0.35, 0.50, 0.65],
+    "default_fallback_deletion_ratio": 0.20,
+    "default_fallback_alpha": 0.50
+  },
+  "random_seeds": {
+    "f2a_seed": 2026120611,
+    "f2b_seed": 2026120629
+  },
+  "decomposition_and_protection": {
+    "protect_subject": true,
+    "protect_root_predicate": true,
+    "protect_negations": true,
+    "protect_essential_objects_and_arguments": true,
+    "forbid_generative_rewriting": true,
+    "forbid_arbitrary_noun_phrase_deletion": true,
+    "conservative_fallback_keep_original_if_unsafe": true,
+    "min_tokens_per_caption": 4,
+    "preserve_original_left_to_right_order": true,
+    "rule_check_caveat": "Rule-level grammatical protection is NOT human semantic invariance verification."
+  },
+  "signals": {
+    "query_relevance": {
+      "components": ["direct_span_xclip_sim", "leave_one_span_out_delta_sim"],
+      "within_query_zscore_calibration": true,
+      "zscore_clip": 3.0,
+      "direct_weight": 0.50,
+      "loo_delta_weight": 0.50,
+      "raw_scale_mixing_prohibited": true,
+      "disclaimer": "X-CLIP local similarity is NOT factual correctness probability."
+    },
+    "cross_caption_support": {
+      "exclude_host_caption_self_support": true,
+      "deduplicate_near_identical_support_sources": true,
+      "near_duplicate_jaccard_threshold": 0.85,
+      "rouge_weight": 0.55,
+      "idf_coverage_weight": 0.45,
+      "distinction_from_original_quality": "Original quality computes whole-caption phrase-ROUGE including j==i to rank whole sentences; QFES cross-caption support computes per-removable-span support strictly excluding host caption j==i and down-weighting near-duplicate/same-source captions.",
+      "disclaimer": "Cross-caption textual support is NOT factual ground truth or calibrated probability."
+    }
+  },
+  "scientific_gates": {
+    "gate_1_engineering": {
+      "max_invalid_or_empty_rate": 0.005,
+      "require_zero_order_violations": true,
+      "require_zero_negation_losses": true,
+      "require_zero_test_leakage": true
+    },
+    "gate_2_intervention_validity": {
+      "min_legal_deletion_coverage_queries": 0.65,
+      "min_mean_token_reduction_fraction": 0.08,
+      "max_conservative_fallback_rate": 0.40,
+      "min_signal_std": 0.001
+    },
+    "gate_3_budget_matching": {
+      "max_cross_method_token_gap_fraction": 0.06,
+      "report_exact_mismatch_and_fallback_rates": true
+    },
+    "gate_4_dev300_performance": {
+      "allow_p2_formal_negative_result_verify_if_gates_1_to_3_pass": true,
+      "extension_gate_p3_p6_min_dev300_gain_vs_original_k7": 0.0,
+      "extension_gate_p3_p6_min_dev300_gain_vs_random": 0.0,
+      "note": "If Gates 1-3 pass but Gate 4 extension threshold fails, P2 formal verification still executes as a scientifically valid negative-result test, while P3 and P6 QFES-dependent expansion tasks transition cleanly to SCIENTIFIC_FAIL / BLOCKED_BY_DEPENDENCY without blocking independent tasks."
+    }
+  }
+}

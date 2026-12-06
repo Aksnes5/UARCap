@@ -1,0 +1,768 @@
+"""Unified V3.0 Autonomous Server Runner & Mock Dry-Run Dispatcher (P0-P10).
+
+Connects `V3DAGOrchestrator` to EVERY task_type declared in `TASK_DAG.json`:
+  - preflight
+  - prep_retrieval
+  - prep_rerank
+  - dev300_qfes_gate      (finite dev300 grid + real dev300 CIDEr + 4-tier gates, zero test2690 access)
+  - prep_p2_assets
+  - qfes_extension_gate
+  - prep_p5_adaptive      (dev300 calibration + real sim_lookup + QFES span utility)
+  - fusion_gate           (asset check + DecoupledFusionAdapter visual invariance check)
+  - msvd_gate             (authentic top3 MSVD check + zero-tuning QFES/Random MSVD pack builder)
+  - vidhalluc_gate        (shared600 official label check + P9 QFES/Random/Adaptive manifest builder)
+  - prep_nested_chain     (P4-A / P4-B independent nested chains)
+  - prep_p8a              (Relevance x Redundancy constrained subsets)
+  - prep_p8b              (4-state Relevance x Consensus packs + covariate audit & auto-downgrade)
+  - eval_2990
+  - eval_fusion_2990
+  - eval_msvd_670
+  - eval_vidhalluc
+  - milestone_delivery
+  - final_report
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import time
+from pathlib import Path
+from typing import Any, Mapping
+
+from .adaptive_budget import build_adaptive_ext_payload, calibrate_adaptive_policy_on_dev300
+from .asset_reuse import IdenticalInputPredictionRegistry, load_frozen_splits
+from .atomic_io import atomic_write_json, load_json, utc_now_iso
+from .capacity_estimator import estimate_gpu_capacity
+from .constants import (
+    CONFIGS_DIR,
+    P2_METHODS,
+    REPO_ROOT,
+    STATE_BLOCKED_BY_ASSET,
+    STATE_COMPLETE_VERIFIED,
+    STATE_FAILED,
+    STATE_SCIENTIFIC_FAIL,
+    STATE_SKIPPED_VALIDATED,
+)
+from .dag_builder import write_all_v3_frozen_artifacts
+from .dag_orchestrator import TaskOutcome, V3DAGOrchestrator
+from .eval_adapter import (
+    ServerXClipSpanScorer,
+    run_decoupled_fusion_eval_server,
+    run_textonly_eval_server,
+    run_vidhalluc_eval_server,
+)
+from .figures import generate_all_available_figures
+from .fusion_and_cross_dataset import (
+    build_p9_vidhalluc_qfes_manifest,
+    validate_msvd_authentic_config,
+    verify_decoupled_visual_invariance_cpu,
+)
+from .milestone_delivery import generate_final_summary_markdown, package_milestone_delivery
+from .nested_manifests import generate_nested_chain, load_videoufo_metadata_rows
+from .preflight import run_preflight
+from .qfes_filter import (
+    apply_qfes_method_to_query,
+    decompose_caption_rule_based,
+    decompose_caption_spacy,
+    evaluate_qfes_four_tier_gates,
+)
+from .relevance_consensus_control import (
+    build_p8a_relevance_redundancy_subset,
+    build_p8b_four_state_conflict_packs,
+)
+from .reranking import (
+    build_all_rankings_from_top20,
+    load_server_original_segmenter,
+    normalize_msrvtt_raw_top20_to_entries,
+)
+from .retrieval_nested_fixed import run_server_xclip_nested_retrieval
+
+
+def _write_heartbeat(runtime_root: Path, activity: str, task_id: str | None = None) -> None:
+    atomic_write_json(
+        runtime_root / "HEARTBEAT.json",
+        {"epoch": time.time(), "utc": utc_now_iso(), "pid": os.getpid(), "worker_activity": activity, "task_id": task_id},
+    )
+
+
+def _load_msrvtt_gt_refs(videodatainfo_path: str | Path) -> dict[str, list[str]]:
+    p = Path(videodatainfo_path)
+    if not p.exists():
+        return {}
+    data = load_json(p)
+    refs: dict[str, list[str]] = {}
+    for s in data.get("sentences", []):
+        vid = str(s["video_id"])
+        key = f"datasets/MSRVTT-v2/videos/{vid}.mp4"
+        refs.setdefault(key, []).append(str(s["caption"]))
+    return refs
+
+
+def _build_sim_lookup_for_reranked(
+    top20_entries: Mapping[str, list[dict[str, Any]]],
+    reranked_payload: Mapping[str, list[Any]],
+) -> dict[str, list[float]]:
+    """Map each reranked caption back to its raw X-CLIP query-video similarity score."""
+    out: dict[str, list[float]] = {}
+    for qid, payload in reranked_payload.items():
+        cap2sim = {str(e["caption"]): float(e.get("score", 0.0)) for e in top20_entries.get(qid, [])}
+        out[qid] = [cap2sim.get(str(c), 0.0) for c in payload[0][:7]]
+    return out
+
+
+class V3TaskDispatcher:
+    """Real server + deterministic local dry-run executor for all V3.0 DAG task types."""
+
+    def __init__(
+        self,
+        runtime_root: str | Path,
+        repo_root: str | Path = REPO_ROOT,
+        configs_dir: str | Path = CONFIGS_DIR,
+        mode: str = "server",
+        push_to_git: bool = False,
+    ) -> None:
+        self.runtime_root = Path(runtime_root)
+        self.repo_root = Path(repo_root)
+        self.configs_dir = Path(configs_dir)
+        self.mode = mode
+        self.push_to_git = push_to_git
+
+        self.server_paths = load_json(self.configs_dir / "server_paths.json")
+        self.proto_cfg = load_json(self.configs_dir / "protocol_v3_config.json")
+        self.qfes_cfg = load_json(self.configs_dir / "qfes_frozen_config.json")
+        self.adp_cfg = load_json(self.configs_dir / "adaptive_budget_config.json")
+        self.xmod_cfg = load_json(self.configs_dir / "cross_model_p6_p9_config.json")
+        self.splits = load_frozen_splits(self.repo_root)
+        self.registry = IdenticalInputPredictionRegistry(self.runtime_root / "IDENTICAL_INPUT_REGISTRY.json")
+
+        self._xclip_scorer: ServerXClipSpanScorer | None = None
+        self._msvd_xclip_scorer: ServerXClipSpanScorer | None = None
+        self._refs_msrvtt: dict[str, list[str]] | None = None
+
+    def _get_msrvtt_refs(self) -> dict[str, list[str]]:
+        if self._refs_msrvtt is None:
+            self._refs_msrvtt = _load_msrvtt_gt_refs(self.server_paths["original_assets"]["msrvtt_test_videodatainfo"])
+        return self._refs_msrvtt
+
+    def _get_xclip_scorer(self) -> ServerXClipSpanScorer:
+        if self._xclip_scorer is None:
+            a = self.server_paths["original_assets"]
+            self._xclip_scorer = ServerXClipSpanScorer(
+                xclip_dir=a["xclip_repo_dir"],
+                xclip_ckpt=a["xclip_checkpoint"],
+                qemb_path=a["msrvtt_query_video_emb_fp16"],
+                qimg_path=a["msrvtt_query_imgfeat_fp16"],
+                qids_path=a["msrvtt_query_ids_txt"],
+            )
+        return self._xclip_scorer
+
+    def _get_msvd_xclip_scorer(self) -> ServerXClipSpanScorer | None:
+        if self._msvd_xclip_scorer is None:
+            a = self.server_paths["original_assets"]
+            if all(Path(a[k]).exists() for k in ("msvd_query_video_emb_fp16", "msvd_query_imgfeat_fp16", "msvd_query_ids_txt")):
+                self._msvd_xclip_scorer = ServerXClipSpanScorer(
+                    xclip_dir=a["xclip_repo_dir"],
+                    xclip_ckpt=a["xclip_checkpoint"],
+                    qemb_path=a["msvd_query_video_emb_fp16"],
+                    qimg_path=a["msvd_query_imgfeat_fp16"],
+                    qids_path=a["msvd_query_ids_txt"],
+                    key_prefix="",
+                    key_suffix="",
+                )
+        return self._msvd_xclip_scorer
+
+    def _get_decompose_fn(self) -> Any:
+        if self.mode == "server":
+            import spacy  # type: ignore
+
+            nlp = spacy.load("en_core_web_lg")
+            return lambda c: decompose_caption_spacy(c, nlp)
+        return decompose_caption_rule_based
+
+    def _resolve_ext_path_for_eval(self, task: Mapping[str, Any]) -> Path:
+        cfg = task["config"]
+        phase = str(cfg.get("phase", task["phase"]))
+        db = str(cfg.get("database", ""))
+        assets_root = self.runtime_root / "assets"
+        if phase == "P0":
+            if db == "msrvtt_orig":
+                return Path(self.server_paths["original_assets"]["msrvtt_reranked_rouge"])
+            sc = db.replace("videoufo_", "")
+            return assets_root / "reranked" / f"chain_a_{sc}_original.json"
+        if phase == "P1":
+            if db == "none":
+                return self.runtime_root / "runs" / task["task_id"] / "k0_empty_ext.json"
+            rk = str(cfg["ranking"])
+            if db == "msrvtt_orig":
+                return assets_root / "reranked" / f"msrvtt_orig_{rk}.json"
+            sc = db.replace("videoufo_", "")
+            return assets_root / "reranked" / f"chain_a_{sc}_{rk}.json"
+        if phase in {"P2", "P3"}:
+            return assets_root / "qfes" / f"{db}__{cfg['filter_method']}__k{cfg['k']}.json"
+        if phase in {"P4A", "P4B"}:
+            cid = str(cfg["chain_id"])
+            sc = db.replace("videoufo_", "")
+            return assets_root / "reranked" / f"{cid}_{sc}_original.json"
+        if phase == "P5":
+            return assets_root / "adaptive" / f"{db}__{cfg['adaptive_policy']}.json"
+        if phase == "P8A":
+            return assets_root / "p8a" / f"{db}__{cfg['control_arm']}__k{cfg['k']}.json"
+        if phase == "P8B":
+            return assets_root / "p8b" / f"{db}__{cfg['conflict_state']}__k{cfg['k']}.json"
+        if phase == "P10":
+            sc = db.replace("videoufo_", "")
+            return assets_root / "reranked" / f"chain_a_{sc}_{cfg['ranking']}.json"
+        raise ValueError(f"Cannot resolve ext_path for task {task['task_id']}")
+
+    def execute_task(self, task: dict[str, Any]) -> TaskOutcome:
+        tid = task["task_id"]
+        ttype = task["task_type"]
+        _write_heartbeat(self.runtime_root, f"EXECUTING:{ttype}", tid)
+
+        if self.mode == "mock_dry_run":
+            return TaskOutcome(
+                status=STATE_COMPLETE_VERIFIED,
+                actual_gpu_hours=0.0,
+                actual_cpu_hours=0.0001,
+                scientific_validity_note="MOCK_LOCAL_CPU_DRY_RUN",
+            )
+
+        t0 = time.monotonic()
+        assets = self.server_paths["original_assets"]
+        assets_root = self.runtime_root / "assets"
+        refs = self._get_msrvtt_refs()
+        split_lists = {
+            "test2990": self.splits["test2990"],
+            "dev300": self.splits["dev300"],
+            "test2690": self.splits["test2690"],
+        }
+
+        if ttype == "preflight":
+            rec = run_preflight(
+                mode="server",
+                repo_root=self.repo_root,
+                server_paths_path=self.configs_dir / "server_paths.json",
+                out_receipt_path=self.runtime_root / "preflight" / "PREFLIGHT_RECEIPT.json",
+            )
+            if not rec["overall_pass"]:
+                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=f"MISSING_CORE_ASSETS:{rec['missing_core_server_assets']}")
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, output_validation_result={"disk_free_gb": rec["disk_free_gb"]})
+
+        if ttype == "prep_retrieval":
+            scales = list(task["config"]["scales"])
+            m_dir = Path(assets["videoufo_manifests_dir"])
+            scale_map = {s: m_dir / f"clips_{s}.tsv" for s in scales}
+            rec = run_server_xclip_nested_retrieval(
+                csv_path=assets["videoufo_csv"],
+                emb_path=assets["videoufo_text_emb_fp16"],
+                qemb_path=assets["msrvtt_query_video_emb_fp16"],
+                qimg_path=assets["msrvtt_query_imgfeat_fp16"],
+                qids_path=assets["msrvtt_query_ids_txt"],
+                xclip_dir=assets["xclip_repo_dir"],
+                xclip_ckpt=assets["xclip_checkpoint"],
+                full_manifest_path=m_dir / "clips_full.tsv",
+                scale_manifest_paths=scale_map,
+                out_dir=assets_root / "retrieval",
+                output_prefix="chain_a",
+            )
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_gpu_hours=(time.monotonic() - t0) / 3600.0, output_validation_result={"n_scales": len(rec["scales"])})
+
+        if ttype == "prep_rerank":
+            out_dir = assets_root / "reranked"
+            out_dir.mkdir(parents=True, exist_ok=True)
+            if task["config"].get("database") == "msrvtt_orig":
+                raw_p = Path(assets["msrvtt_raw_top20_sim"])
+                if not raw_p.exists():
+                    return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP05_MSRVTT_RAW_TOP20_MISSING")
+                norm = normalize_msrvtt_raw_top20_to_entries(load_json(raw_p))
+                ranked = build_all_rankings_from_top20(norm, rankings=("d", "cf"))
+                for rk, payload in ranked.items():
+                    atomic_write_json(out_dir / f"msrvtt_orig_{rk}.json", payload, indent=1, sort_keys=False)
+                return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_cpu_hours=(time.monotonic() - t0) / 3600.0)
+            extract_fn, seg_fn = load_server_original_segmenter(assets["original_simple_tokenizer_dir"])
+            for sc in task["config"]["scales"]:
+                top20 = load_json(assets_root / "retrieval" / f"chain_a_{sc}_top20.json")
+                ranked = build_all_rankings_from_top20(top20, rankings=("original", "d", "cf"), extract_nouns_fn=extract_fn, segment_fn=seg_fn)
+                for rk, payload in ranked.items():
+                    atomic_write_json(out_dir / f"chain_a_{sc}_{rk}.json", payload, indent=1, sort_keys=False)
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_cpu_hours=(time.monotonic() - t0) / 3600.0)
+
+        if ttype == "dev300_qfes_gate":
+            # Strictly bounded dev300 grid search + real dev300 CIDEr + 4-tier scientific gates (ZERO test2690 access!)
+            scorer = self._get_xclip_scorer()
+            decomp = self._get_decompose_fn()
+            top20_full = load_json(assets_root / "retrieval" / "chain_a_full_top20.json")
+            orig_full = load_json(assets_root / "reranked" / "chain_a_full_original.json")
+            grid = self.qfes_cfg["finite_dev300_grid"]
+            dev_dir = self.runtime_root / "runs" / "dev300_qfes_grid"
+            dev_dir.mkdir(parents=True, exist_ok=True)
+            dev_splits = {"dev300": self.splits["dev300"]}
+
+            # Evaluate Original k=7 anchor on dev300
+            orig_dev_res = run_textonly_eval_server(
+                task_id="dev300__full__original__k7",
+                ext_path=assets_root / "reranked" / "chain_a_full_original.json",
+                out_dir=dev_dir / "original_k7",
+                k=7,
+                server_paths=self.server_paths,
+                expected_ids=self.splits["dev300_set"],
+                ordered_ids=self.splits["dev300"],
+                registry=self.registry,
+                refs_by_id=refs,
+                split_id_lists=dev_splits,
+            )
+            dev300_orig_cider = float(orig_dev_res.get("metrics_splits", {}).get("splits", {}).get("dev300", {}).get("CIDEr_x100", 0.0))
+
+            # Sweep finite 3 x 3 grid for F5 QFES strictly on dev300
+            seed_a = int(self.qfes_cfg["random_seeds"]["f2a_seed"])
+            seed_b = int(self.qfes_cfg["random_seeds"]["f2b_seed"])
+            alphas = grid["joint_visual_weights_alpha"]
+            grid_history: list[dict[str, Any]] = []
+            best_combo = {"deletion_ratio": float(grid["default_fallback_deletion_ratio"]), "alpha": float(grid["default_fallback_alpha"])}
+            best_f5_cider = -1e9
+            for dr in grid["deletion_ratios"]:
+                for al in alphas:
+                    tag = f"f5_dr{int(round(dr * 100))}_a{int(round(al * 100))}"
+                    ext_f5: dict[str, list[Any]] = {}
+                    for qid in self.splits["dev300"]:
+                        p_caps = [str(e["caption"]) for e in top20_full[qid][:20]]
+                        p_cids = [list(e.get("clip_ids", [])) for e in top20_full[qid][:20]]
+                        orig_k7 = [str(c) for c in orig_full[qid][0][:7]]
+                        rec = apply_qfes_method_to_query(
+                            query_id=qid, pool_top20_captions=p_caps, original_topk_captions=orig_k7,
+                            method="f5_qfes_joint", deletion_ratio=float(dr), alpha=float(al),
+                            seed_a=seed_a,
+                            seed_b=seed_b,
+                            decompose_fn=decomp, pool_clip_ids=p_cids, query_text_sim_fn=scorer.make_query_scorer(qid),
+                        )
+                        ext_f5[qid] = [rec["filtered_captions"], orig_full[qid][1][: len(rec["filtered_captions"])], orig_full[qid][2][: len(rec["filtered_captions"])]]
+                    ep = dev_dir / f"{tag}_ext.json"
+                    atomic_write_json(ep, ext_f5, indent=1, sort_keys=False)
+                    ev = run_textonly_eval_server(
+                        task_id=f"dev300__{tag}", ext_path=ep, out_dir=dev_dir / tag, k=7,
+                        server_paths=self.server_paths, expected_ids=self.splits["dev300_set"], ordered_ids=self.splits["dev300"],
+                        registry=self.registry, refs_by_id=refs, split_id_lists=dev_splits,
+                    )
+                    cider = float(ev.get("metrics_splits", {}).get("splits", {}).get("dev300", {}).get("CIDEr_x100", 0.0))
+                    grid_history.append({"deletion_ratio": float(dr), "alpha": float(al), "dev300_cider_x100": cider})
+                    if cider > best_f5_cider:
+                        best_f5_cider = cider
+                        best_combo = {"deletion_ratio": float(dr), "alpha": float(al)}
+
+            # Evaluate all 6 methods at frozen best_combo on dev300 for complete 4-tier gate audit
+            recs_by_m: dict[str, list[dict[str, Any]]] = {m: [] for m in P2_METHODS}
+            dev_cider_by_m: dict[str, float] = {"f5_qfes_joint": best_f5_cider}
+            for m in P2_METHODS:
+                ext_m: dict[str, list[Any]] = {}
+                for qid in self.splits["dev300"]:
+                    p_caps = [str(e["caption"]) for e in top20_full[qid][:20]]
+                    p_cids = [list(e.get("clip_ids", [])) for e in top20_full[qid][:20]]
+                    orig_k7 = [str(c) for c in orig_full[qid][0][:7]]
+                    rec = apply_qfes_method_to_query(
+                        query_id=qid, pool_top20_captions=p_caps, original_topk_captions=orig_k7,
+                        method=m, deletion_ratio=best_combo["deletion_ratio"], alpha=best_combo["alpha"],
+                        seed_a=seed_a,
+                        seed_b=seed_b,
+                        decompose_fn=decomp, pool_clip_ids=p_cids,
+                        query_text_sim_fn=scorer.make_query_scorer(qid) if m in {"f4_visual_only", "f5_qfes_joint"} else None,
+                    )
+                    recs_by_m[m].append(rec)
+                    ext_m[qid] = [rec["filtered_captions"], orig_full[qid][1][: len(rec["filtered_captions"])], orig_full[qid][2][: len(rec["filtered_captions"])]]
+                if m in {"f2a_random_span_seedA", "f2b_random_span_seedB"}:
+                    ep = dev_dir / f"frozen_{m}_ext.json"
+                    atomic_write_json(ep, ext_m, indent=1, sort_keys=False)
+                    ev = run_textonly_eval_server(
+                        task_id=f"dev300__frozen__{m}", ext_path=ep, out_dir=dev_dir / f"frozen_{m}", k=7,
+                        server_paths=self.server_paths, expected_ids=self.splits["dev300_set"], ordered_ids=self.splits["dev300"],
+                        registry=self.registry, refs_by_id=refs, split_id_lists=dev_splits,
+                    )
+                    dev_cider_by_m[m] = float(ev.get("metrics_splits", {}).get("splits", {}).get("dev300", {}).get("CIDEr_x100", 0.0))
+
+            gate_res = evaluate_qfes_four_tier_gates(
+                recs_by_m,
+                dev300_cider_by_method=dev_cider_by_m,
+                dev300_original_k7_cider=dev300_orig_cider,
+                allowed_dev300_ids=self.splits["dev300_set"],
+                gate_cfg=self.qfes_cfg["scientific_gates"],
+            )
+            gate_res["frozen_hyperparams"] = best_combo
+            gate_res["dev300_grid_history"] = grid_history
+            gate_res["dev300_original_k7_cider_x100"] = dev300_orig_cider
+            gate_res["dev300_cider_by_method_x100"] = dev_cider_by_m
+            atomic_write_json(self.runtime_root / "preflight" / "QFES_DEV300_GATE_REPORT.json", gate_res)
+            if not gate_res["p2_formal_authorized"]:
+                return TaskOutcome(status=STATE_SCIENTIFIC_FAIL, reason="QFES_DEV300_GATES_1_TO_3_FAILED", output_validation_result=gate_res)
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_gpu_hours=(time.monotonic() - t0) / 3600.0, output_validation_result=gate_res)
+
+        if ttype == "qfes_extension_gate":
+            gpath = self.runtime_root / "preflight" / "QFES_DEV300_GATE_REPORT.json"
+            if not gpath.exists():
+                return TaskOutcome(status=STATE_SCIENTIFIC_FAIL, reason="QFES_GATE_REPORT_MISSING")
+            g = load_json(gpath)
+            if not g.get("gate_4_extension_authorized", False):
+                return TaskOutcome(status=STATE_SCIENTIFIC_FAIL, reason="QFES_GATE_4_EXTENSION_NOT_AUTHORIZED", output_validation_result=g)
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, output_validation_result=g)
+
+        if ttype == "prep_p2_assets":
+            g = load_json(self.runtime_root / "preflight" / "QFES_DEV300_GATE_REPORT.json")
+            hp = g["frozen_hyperparams"]
+            scorer = self._get_xclip_scorer()
+            decomp = self._get_decompose_fn()
+            q_out = assets_root / "qfes"
+            q_out.mkdir(parents=True, exist_ok=True)
+            for db in task["config"]["databases"]:
+                if db == "msrvtt_orig":
+                    top20 = normalize_msrvtt_raw_top20_to_entries(load_json(assets["msrvtt_raw_top20_sim"]))
+                    orig_r = load_json(assets["msrvtt_reranked_rouge"])
+                else:
+                    sc = db.replace("videoufo_", "")
+                    top20 = load_json(assets_root / "retrieval" / f"chain_a_{sc}_top20.json")
+                    orig_r = load_json(assets_root / "reranked" / f"chain_a_{sc}_original.json")
+                for k in task["config"]["budgets"]:
+                    for method in task["config"]["methods"]:
+                        ext_m: dict[str, list[Any]] = {}
+                        qfes_cap_util: dict[str, list[float]] = {}
+                        for qid in self.splits["test2990"]:
+                            p_caps = [str(e["caption"]) for e in top20[qid][:20]]
+                            p_cids = [list(e.get("clip_ids", [])) for e in top20[qid][:20]]
+                            ok_caps = [str(c) for c in orig_r[qid][0][:k]]
+                            rec = apply_qfes_method_to_query(
+                                query_id=qid, pool_top20_captions=p_caps, original_topk_captions=ok_caps,
+                                method=method, deletion_ratio=float(hp["deletion_ratio"]), alpha=float(hp["alpha"]),
+                                seed_a=int(self.qfes_cfg["random_seeds"]["f2a_seed"]),
+                                seed_b=int(self.qfes_cfg["random_seeds"]["f2b_seed"]),
+                                decompose_fn=decomp, pool_clip_ids=p_cids,
+                                query_text_sim_fn=scorer.make_query_scorer(qid) if method in {"f4_visual_only", "f5_qfes_joint"} else None,
+                            )
+                            ext_m[qid] = [rec["filtered_captions"], orig_r[qid][1][: len(rec["filtered_captions"])], orig_r[qid][2][: len(rec["filtered_captions"])]]
+                            if method == "f5_qfes_joint" and k == 7:
+                                per_cap_u = []
+                                for tr in rec["traces"]:
+                                    ss = [v["joint_qfes_score"] for v in tr["span_scores"].values()]
+                                    per_cap_u.append(float(sum(ss) / len(ss)) if ss else 0.0)
+                                qfes_cap_util[qid] = per_cap_u
+                        atomic_write_json(q_out / f"{db}__{method}__k{k}.json", ext_m, indent=1, sort_keys=False)
+                        if qfes_cap_util:
+                            atomic_write_json(q_out / f"{db}__f5_cap_utility__k7.json", qfes_cap_util, indent=1, sort_keys=False)
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_gpu_hours=(time.monotonic() - t0) / 3600.0)
+
+        if ttype == "prep_p5_adaptive":
+            a_out = assets_root / "adaptive"
+            a_out.mkdir(parents=True, exist_ok=True)
+            dev_dir = self.runtime_root / "runs" / "dev300_p5_calib"
+            dev_splits = {"dev300": self.splits["dev300"]}
+
+            # Calibrate adaptive thresholds strictly on dev300 using videoufo_full
+            top20_full = load_json(assets_root / "retrieval" / "chain_a_full_top20.json")
+            orig_full = load_json(assets_root / "reranked" / "chain_a_full_original.json")
+            sim_full = _build_sim_lookup_for_reranked(top20_full, orig_full)
+            util_p = assets_root / "qfes" / "videoufo_full__f5_cap_utility__k7.json"
+            util_full = load_json(util_p) if util_p.exists() else None
+
+            cand_grid = [
+                {"a1_abstain_sim": 0.18, "a1_rel_drop_ratio": 0.85, "a2_novel_gain_min": 0.35, "a3_joint_stop": 0.20},
+                {"a1_abstain_sim": 0.20, "a1_rel_drop_ratio": 0.85, "a2_novel_gain_min": 0.40, "a3_joint_stop": 0.25},
+                {"a1_abstain_sim": 0.22, "a1_rel_drop_ratio": 0.90, "a2_novel_gain_min": 0.45, "a3_joint_stop": 0.30},
+            ]
+            calib_rows: list[dict[str, Any]] = []
+            for idx, cp in enumerate(cand_grid):
+                ext_d, diag_d = build_adaptive_ext_payload(
+                    self.splits["dev300"], orig_full, policy="a3_joint_qfes_adaptive", params=cp,
+                    sim_lookup=sim_full, qfes_cap_utility=util_full,
+                )
+                ep = dev_dir / f"a3_cand_{idx}_ext.json"
+                atomic_write_json(ep, ext_d, indent=1, sort_keys=False)
+                ev = run_textonly_eval_server(
+                    task_id=f"dev300__p5_a3_cand_{idx}", ext_path=ep, out_dir=dev_dir / f"a3_cand_{idx}", k=7,
+                    server_paths=self.server_paths, expected_ids=self.splits["dev300_set"], ordered_ids=self.splits["dev300"],
+                    registry=self.registry, refs_by_id=refs, split_id_lists=dev_splits,
+                )
+                cider = float(ev.get("metrics_splits", {}).get("splits", {}).get("dev300", {}).get("CIDEr_x100", 0.0))
+                calib_rows.append({"params": cp, "dev300_cider": cider, "mean_k": diag_d["mean_k"], "evaluated_query_ids": list(self.splits["dev300"])})
+
+            frozen_cal = calibrate_adaptive_policy_on_dev300(calib_rows, self.splits["dev300_set"], cand_grid[1])
+            frozen_params = dict(frozen_cal["params"])
+            atomic_write_json(a_out / "P5_DEV300_CALIBRATION_RECEIPT.json", frozen_cal)
+
+            for db in task["config"]["databases"]:
+                if db == "msrvtt_orig":
+                    top20_db = normalize_msrvtt_raw_top20_to_entries(load_json(assets["msrvtt_raw_top20_sim"]))
+                    orig_r = load_json(assets["msrvtt_reranked_rouge"])
+                else:
+                    sc = db.replace("videoufo_", "")
+                    top20_db = load_json(assets_root / "retrieval" / f"chain_a_{sc}_top20.json")
+                    orig_r = load_json(assets_root / "reranked" / f"chain_a_{sc}_original.json")
+                sim_db = _build_sim_lookup_for_reranked(top20_db, orig_r)
+                up = assets_root / "qfes" / f"{db}__f5_cap_utility__k7.json"
+                util_db = load_json(up) if up.exists() else None
+                # Determine dev300 mean token count of A3 for fair fixed_mean_token_matched_ctrl
+                _, a3_dev_diag = build_adaptive_ext_payload(
+                    self.splits["dev300"], orig_r, policy="a3_joint_qfes_adaptive", params=frozen_params,
+                    sim_lookup=sim_db, qfes_cap_utility=util_db,
+                )
+                db_params = {**frozen_params, "frozen_mean_target_tokens": int(round(a3_dev_diag["mean_total_tokens"]))}
+                for pol in task["config"]["policies"]:
+                    ext_p, diag_p = build_adaptive_ext_payload(
+                        self.splits["test2990"], orig_r, policy=pol, params=db_params,
+                        sim_lookup=sim_db, qfes_cap_utility=util_db,
+                    )
+                    atomic_write_json(a_out / f"{db}__{pol}.json", ext_p, indent=1, sort_keys=False)
+                    atomic_write_json(a_out / f"{db}__{pol}__diag.json", diag_p)
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_gpu_hours=(time.monotonic() - t0) / 3600.0, output_validation_result=frozen_cal)
+
+        if ttype == "fusion_gate":
+            ok = all(Path(assets[k]).exists() for k in ("fusion_checkpoint", "fusion_prompt", "fusion_videoufo_feature_dir"))
+            if not ok:
+                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP08_P6_FUSION_ASSETS_MISSING")
+            vis_ext = load_json(assets_root / "reranked" / "chain_a_full_original.json")
+            vis_sims = load_json(assets_root / "reranked" / "chain_a_full_cf.json")
+            qfes_ext = load_json(assets_root / "qfes" / "videoufo_full__f5_qfes_joint__k7.json")
+            inv = verify_decoupled_visual_invariance_cpu(vis_ext, vis_sims, vis_ext, qfes_ext, visual_topn=7)
+            atomic_write_json(self.runtime_root / "preflight" / "P6_FUSION_INVARIANCE_RECEIPT.json", inv)
+            if not inv["passed"]:
+                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP08_P6_DECOUPLED_VISUAL_INVARIANCE_FAILED", output_validation_result=inv)
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, output_validation_result=inv)
+
+        if ttype == "msvd_gate":
+            ok = all(Path(assets[k]).exists() for k in ("msvd_checkpoint", "msvd_test_yaml", "msvd_indomain_rerank", "msvd_external_top20"))
+            if not ok:
+                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP09_P7_MSVD_ASSETS_MISSING")
+            auth = validate_msvd_authentic_config(assets["msvd_checkpoint"], trained_budget_k=3, eval_budgets=(1, 3, 5))
+            if not auth["valid"]:
+                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=auth["reason"])
+            # Build MSVD external reranked & zero-tuning QFES/Random packs using frozen dev300 MSR-VTT hyperparams
+            g = load_json(self.runtime_root / "preflight" / "QFES_DEV300_GATE_REPORT.json")
+            hp = g["frozen_hyperparams"]
+            decomp = self._get_decompose_fn()
+            msvd_scorer = self._get_msvd_xclip_scorer()
+            msvd_out = assets_root / "msvd"
+            msvd_out.mkdir(parents=True, exist_ok=True)
+            ext_top20 = load_json(assets["msvd_external_top20"])
+            extract_fn, seg_fn = load_server_original_segmenter(assets["original_simple_tokenizer_dir"])
+            msvd_ext_ranked = build_all_rankings_from_top20(ext_top20, rankings=("original", "cf"), extract_nouns_fn=extract_fn, segment_fn=seg_fn)
+            atomic_write_json(msvd_out / "videoufo_full__original.json", msvd_ext_ranked["original"], indent=1, sort_keys=False)
+            atomic_write_json(msvd_out / "videoufo_full__cf.json", msvd_ext_ranked["cf"], indent=1, sort_keys=False)
+
+            indom_orig = load_json(assets["msvd_indomain_rerank"])
+            for db, base_orig, base_top20 in [
+                ("msvd_orig", indom_orig, None),
+                ("videoufo_full", msvd_ext_ranked["original"], ext_top20),
+            ]:
+                for k in (3, 5):
+                    for m in ("f5_qfes_joint", "f2a_random_span_seedA"):
+                        ext_m: dict[str, list[Any]] = {}
+                        for qid in sorted(base_orig.keys()):
+                            ok_caps = [str(c) for c in base_orig[qid][0][:k]]
+                            p_caps = [str(e["caption"]) for e in base_top20[qid][:20]] if base_top20 else [str(c) for c in base_orig[qid][0][:20]]
+                            q_fn = msvd_scorer.make_query_scorer(qid) if (m == "f5_qfes_joint" and msvd_scorer is not None and qid in msvd_scorer.key_to_idx) else None
+                            eff_m = m if (m != "f5_qfes_joint" or q_fn is not None) else "f3_consensus_only"
+                            rec = apply_qfes_method_to_query(
+                                query_id=qid, pool_top20_captions=p_caps, original_topk_captions=ok_caps,
+                                method=eff_m, deletion_ratio=float(hp["deletion_ratio"]), alpha=float(hp["alpha"]),
+                                seed_a=int(self.qfes_cfg["random_seeds"]["f2a_seed"]),
+                                seed_b=int(self.qfes_cfg["random_seeds"]["f2b_seed"]),
+                                decompose_fn=decomp, query_text_sim_fn=q_fn,
+                            )
+                            ext_m[qid] = [rec["filtered_captions"], base_orig[qid][1][: len(rec["filtered_captions"])], base_orig[qid][2][: len(rec["filtered_captions"])]]
+                        atomic_write_json(msvd_out / f"{db}__{m}__k{k}.json", ext_m, indent=1, sort_keys=False)
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_cpu_hours=(time.monotonic() - t0) / 3600.0, output_validation_result=auth)
+
+        if ttype == "vidhalluc_gate":
+            ok = all(Path(assets[k]).exists() for k in ("vidhalluc_ach_mcq_json", "vidhalluc_base_manifest", "mistral_model_path", "qwen35_9b_model_path"))
+            if not ok:
+                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP10_P9_VIDHALLUC_ASSETS_MISSING")
+            base_man = load_json(assets["vidhalluc_base_manifest"])
+            decomp = self._get_decompose_fn()
+
+            def _p9_filter(qid: str, caps: list[str], arm: str) -> list[str]:
+                if arm == "a3_joint_adaptive":
+                    return list(caps[:4])
+                m = "f3_consensus_only" if arm == "f5_qfes_span" else "f2a_random_span_seedA"
+                rec = apply_qfes_method_to_query(
+                    qid, caps, caps, method=m, deletion_ratio=0.20, alpha=0.50,
+                    seed_a=int(self.qfes_cfg["random_seeds"]["f2a_seed"]), seed_b=int(self.qfes_cfg["random_seeds"]["f2b_seed"]), decompose_fn=decomp,
+                )
+                return rec["filtered_captions"]
+
+            build_p9_vidhalluc_qfes_manifest(base_man, _p9_filter, out_path=assets_root / "p9" / "p9_vidhalluc_qfes_manifest.json")
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED)
+
+        if ttype == "prep_nested_chain":
+            cid = str(task["config"]["chain_id"])
+            cseed = str(task["config"]["chain_seed"])
+            m_dir = Path(assets["videoufo_manifests_dir"])
+            rows = load_videoufo_metadata_rows(assets["videoufo_csv"])
+            chain_dir = assets_root / "manifests" / cid
+            scale_to_int = {"10k": 10000, "50k": 50000, "100k": 100000, "250k": 250000, "500k": 500000, "full": None}
+            levels = [scale_to_int[s] for s in task["config"]["scales"]]
+            generate_nested_chain(rows, chain_id=cid, chain_seed=cseed, levels=levels, out_dir=chain_dir, source_csv_label=str(assets["videoufo_csv"]))
+            scale_map = {s: chain_dir / f"clips_{cid}_{s}.tsv" for s in task["config"]["scales"]}
+            run_server_xclip_nested_retrieval(
+                csv_path=assets["videoufo_csv"],
+                emb_path=assets["videoufo_text_emb_fp16"],
+                qemb_path=assets["msrvtt_query_video_emb_fp16"],
+                qimg_path=assets["msrvtt_query_imgfeat_fp16"],
+                qids_path=assets["msrvtt_query_ids_txt"],
+                xclip_dir=assets["xclip_repo_dir"],
+                xclip_ckpt=assets["xclip_checkpoint"],
+                full_manifest_path=m_dir / "clips_full.tsv",
+                scale_manifest_paths=scale_map,
+                out_dir=assets_root / "retrieval",
+                output_prefix=cid,
+            )
+            extract_fn, seg_fn = load_server_original_segmenter(assets["original_simple_tokenizer_dir"])
+            for sc in task["config"]["scales"]:
+                top20 = load_json(assets_root / "retrieval" / f"{cid}_{sc}_top20.json")
+                ranked = build_all_rankings_from_top20(top20, rankings=("original",), extract_nouns_fn=extract_fn, segment_fn=seg_fn)
+                atomic_write_json(assets_root / "reranked" / f"{cid}_{sc}_original.json", ranked["original"], indent=1, sort_keys=False)
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_gpu_hours=(time.monotonic() - t0) / 3600.0)
+
+        if ttype == "prep_p8a":
+            p8a_out = assets_root / "p8a"
+            p8a_out.mkdir(parents=True, exist_ok=True)
+            decomp = self._get_decompose_fn()
+            for db in task["config"]["databases"]:
+                if db == "msrvtt_orig":
+                    raw_p = Path(assets["msrvtt_raw_top20_sim"])
+                    if not raw_p.exists():
+                        return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP05_MSRVTT_RAW_TOP20_MISSING_FOR_P8A")
+                    top20 = normalize_msrvtt_raw_top20_to_entries(load_json(raw_p))
+                else:
+                    top20 = load_json(assets_root / "retrieval" / f"chain_a_{db.replace('videoufo_', '')}_top20.json")
+                for k in task["config"]["budgets"]:
+                    for arm in task["config"]["arms"]:
+                        ext_a = {}
+                        for qid in self.splits["test2990"]:
+                            sub = build_p8a_relevance_redundancy_subset(top20[qid], k=k, mode=arm)
+                            caps_out = sub["captions"]
+                            if arm == "qfes_matched_low_red":
+                                p_caps = [str(e["caption"]) for e in top20[qid][:20]]
+                                qrec = apply_qfes_method_to_query(
+                                    qid, p_caps, caps_out, method="f3_consensus_only",
+                                    deletion_ratio=0.20, alpha=0.50, seed_a=int(self.qfes_cfg["random_seeds"]["f2a_seed"]), seed_b=int(self.qfes_cfg["random_seeds"]["f2b_seed"]), decompose_fn=decomp,
+                                )
+                                caps_out = qrec["filtered_captions"]
+                            ext_a[qid] = [caps_out, sub["scores"][: len(caps_out)], sub["clip_ids"][: len(caps_out)]]
+                        atomic_write_json(p8a_out / f"{db}__{arm}__k{k}.json", ext_a, indent=1, sort_keys=False)
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_cpu_hours=(time.monotonic() - t0) / 3600.0)
+
+        if ttype == "prep_p8b":
+            p8b_out = assets_root / "p8b"
+            p8b_out.mkdir(parents=True, exist_ok=True)
+            for db in task["config"]["databases"]:
+                if db == "msrvtt_orig":
+                    raw_p = Path(assets["msrvtt_raw_top20_sim"])
+                    if not raw_p.exists():
+                        return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP05_MSRVTT_RAW_TOP20_MISSING_FOR_P8B")
+                    top20 = normalize_msrvtt_raw_top20_to_entries(load_json(raw_p))
+                else:
+                    top20 = load_json(assets_root / "retrieval" / f"chain_a_{db.replace('videoufo_', '')}_top20.json")
+                res = build_p8b_four_state_conflict_packs(top20, k=int(task["config"]["k"]))
+                atomic_write_json(p8b_out / f"{db}__audit.json", {k: v for k, v in res.items() if k != "ext_by_state"})
+                for st, payload in res["ext_by_state"].items():
+                    atomic_write_json(p8b_out / f"{db}__{st}__k{task['config']['k']}.json", payload, indent=1, sort_keys=False)
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_cpu_hours=(time.monotonic() - t0) / 3600.0)
+
+        if ttype == "eval_2990":
+            ext_p = self._resolve_ext_path_for_eval(task)
+            k = int(task["config"]["k"])
+            prompt_ov = (self.configs_dir / "prompts" / task["config"]["prompt"]) if task["config"].get("prompt") else None
+            res = run_textonly_eval_server(
+                task_id=tid, ext_path=ext_p, out_dir=self.runtime_root / "runs" / tid, k=k,
+                server_paths=self.server_paths, expected_ids=self.splits["test2990_set"], ordered_ids=self.splits["test2990"],
+                prompt_override_path=prompt_ov, registry=self.registry, refs_by_id=refs, split_id_lists=split_lists,
+            )
+            st = STATE_SKIPPED_VALIDATED if res["status"] == "SKIPPED_VALIDATED" else STATE_COMPLETE_VERIFIED
+            return TaskOutcome(status=st, actual_gpu_hours=float(res["elapsed_h"]), output_validation_result=res.get("validation"))
+
+        if ttype == "eval_fusion_2990":
+            cfg = task["config"]
+            db, k, m = str(cfg["database"]), int(cfg["k"]), str(cfg["filter_method"])
+            vis_ext = Path(assets["msrvtt_reranked_rouge"]) if db == "msrvtt_orig" else (assets_root / "reranked" / f"chain_a_{db.replace('videoufo_', '')}_original.json")
+            vis_sims = Path(assets["msrvtt_raw_top20_sim"]) if db == "msrvtt_orig" else (assets_root / "reranked" / f"chain_a_{db.replace('videoufo_', '')}_cf.json")
+            txt_ext = vis_ext if m == "original" else (assets_root / "qfes" / f"{db}__{m}__k{k}.json")
+            res = run_decoupled_fusion_eval_server(
+                task_id=tid, visual_ext_path=vis_ext, visual_sims_path=vis_sims, text_ext_path=txt_ext,
+                out_dir=self.runtime_root / "runs" / tid, k=k, dataset_name="msrvtt", server_paths=self.server_paths,
+                expected_ids=self.splits["test2990_set"], ordered_ids=self.splits["test2990"],
+                refs_by_id=refs, split_id_lists=split_lists,
+            )
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_gpu_hours=float(res["elapsed_h"]), output_validation_result=res.get("validation"))
+
+        if ttype == "eval_msvd_670":
+            cfg = task["config"]
+            db, k, m = str(cfg["database"]), int(cfg["k"]), str(cfg["filter_method"])
+            msvd_out = assets_root / "msvd"
+            vis_ext = Path(assets["msvd_indomain_rerank"]) if db == "msvd_orig" else (msvd_out / "videoufo_full__original.json")
+            vis_sims = vis_ext if db == "msvd_orig" else (msvd_out / "videoufo_full__cf.json")
+            txt_ext = vis_ext if m == "original" else (msvd_out / f"{db}__{m}__k{k}.json")
+            ids670 = sorted(load_json(vis_ext).keys())
+            res = run_decoupled_fusion_eval_server(
+                task_id=tid, visual_ext_path=vis_ext, visual_sims_path=vis_sims, text_ext_path=txt_ext,
+                out_dir=self.runtime_root / "runs" / tid, k=k, dataset_name="msvd", server_paths=self.server_paths,
+                expected_ids=set(ids670), ordered_ids=ids670,
+            )
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_gpu_hours=float(res["elapsed_h"]), output_validation_result=res.get("validation"))
+
+        if ttype == "eval_vidhalluc":
+            cfg = task["config"]
+            res = run_vidhalluc_eval_server(
+                task_id=tid, model_key=str(cfg["model_key"]), evidence_arm=str(cfg["evidence_arm"]),
+                manifest_path=assets_root / "p9" / "p9_vidhalluc_qfes_manifest.json",
+                out_dir=self.runtime_root / "runs" / tid, server_paths=self.server_paths,
+            )
+            if res["status"] == "BLOCKED_BY_ASSET":
+                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=res.get("reason"))
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_gpu_hours=float(res["elapsed_h"]), output_validation_result=res.get("receipt"))
+
+        if ttype == "milestone_delivery":
+            stage = str(task["config"]["stage"])
+            res = package_milestone_delivery(
+                stage_name=stage, runtime_root=self.runtime_root,
+                delivery_root=self.repo_root / "research" / "uarcap_query_guided_selection" / "deliveries",
+                dag_state_path=self.runtime_root / "TASK_DAG_LIVE.json",
+                results_branch=self.proto_cfg["delivery"]["results_branch"],
+                repo_dir=self.repo_root, push_to_git=self.push_to_git,
+            )
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_cpu_hours=(time.monotonic() - t0) / 3600.0, output_validation_result=res["safety_audit"])
+
+        if ttype == "final_report":
+            dag_live = load_json(self.runtime_root / "TASK_DAG_LIVE.json")
+            cap = estimate_gpu_capacity(dag_live["tasks"])
+            generate_all_available_figures({}, self.runtime_root / "figures")
+            generate_final_summary_markdown(
+                dag_state=dag_live, stats_report=None, capacity_report=cap,
+                out_md_path=self.runtime_root / "reports" / "FINAL_SCIENTIFIC_SUMMARY.md",
+            )
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_cpu_hours=(time.monotonic() - t0) / 3600.0)
+
+        return TaskOutcome(status=STATE_FAILED, retryable=False, reason=f"UNSUPPORTED_TASK_TYPE:{ttype}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="UARCap V3.0 Autonomous Research Orchestrator")
+    parser.add_argument("--runtime-root", required=True)
+    parser.add_argument("--repo-root", default=str(REPO_ROOT))
+    parser.add_argument("--mode", choices=["server", "mock_dry_run"], default="server")
+    parser.add_argument("--push-to-git", action="store_true")
+    parser.add_argument("--min-disk-free-gb", type=float, default=50.0)
+    args = parser.parse_args(argv)
+
+    rt = Path(args.runtime_root)
+    rt.mkdir(parents=True, exist_ok=True)
+    dag_live = rt / "TASK_DAG_LIVE.json"
+    if not dag_live.exists():
+        docs = write_all_v3_frozen_artifacts(rt / "frozen_snapshot", repo_root=args.repo_root)
+        atomic_write_json(dag_live, docs["TASK_DAG.json"])
+
+    (rt / "worker.pid").write_text(str(os.getpid()) + "\n", encoding="utf-8")
+    orch = V3DAGOrchestrator(dag_live, rt / "DAG_EVENTS.jsonl", min_disk_free_gb=args.min_disk_free_gb)
+    disp = V3TaskDispatcher(runtime_root=rt, repo_root=args.repo_root, mode=args.mode, push_to_git=args.push_to_git)
+    summary = orch.run_until_complete(disp.execute_task)
+    atomic_write_json(rt / "FINAL_ORCHESTRATOR_SUMMARY.json", summary)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

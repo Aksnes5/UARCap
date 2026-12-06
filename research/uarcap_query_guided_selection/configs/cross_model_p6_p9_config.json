@@ -1,0 +1,45 @@
+{
+  "schema": "uarcap_v3.cross_model_p6_p9_config.v1",
+  "p6_fusion_migration": {
+    "checkpoint_name": "train_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review.pt",
+    "prompt_name": "prompt_evcap_msrvtt_detail_smallcap_prompt5.txt",
+    "databases": ["msrvtt_orig", "videoufo_full"],
+    "budgets": [5, 7],
+    "methods": ["original", "f5_qfes_joint", "f2a_random_span_seedA"],
+    "decoupled_visual_invariant": "DecoupledFusionAdapter strictly isolates external visual retrieval (fixed Original clip_ids + original sim_scores) from filtered text captions, preventing the silent empty visual_features lookup bug in EVCap.fusion_train and asserting bit-identical [B,32,768] fused_external tensors.",
+    "no_cross_model_attribution_mixing": true
+  },
+  "p7_msvd_cross_dataset": {
+    "authentic_checkpoint_name": "train_evcap_top3_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_msvd.pt",
+    "forbid_msrvtt_checkpoint_substitution": true,
+    "paper_trained_budget_anchor": 3,
+    "budgets_original": [1, 3, 5],
+    "budgets_filtered": [3, 5],
+    "databases": ["msvd_orig", "videoufo_full"],
+    "zero_tuning_transfer_primary": true,
+    "isolated_calibration_split_optional": "val100",
+    "evaluation_split": "test670"
+  },
+  "p8_relevance_consensus_control": {
+    "p8a_databases": ["msrvtt_orig", "videoufo_full"],
+    "p8a_budgets": [5, 7],
+    "p8a_arms": ["high_rel_low_red", "high_rel_high_red", "qfes_matched_low_red"],
+    "p8b_databases": ["msrvtt_orig", "videoufo_full"],
+    "p8b_budget": 5,
+    "p8b_states": ["high_rel_high_sup", "high_rel_low_sup", "low_rel_high_sup", "low_rel_low_sup"],
+    "matching_audit_thresholds": {
+      "max_token_mean_diff_frac": 0.10,
+      "min_queries_per_cell_fraction": 0.70,
+      "downgrade_to_observational_if_unmatched": true
+    },
+    "disclaimer": "Low X-CLIP similarity MUST NOT be equated with factual error. Natural 4-cell stratification is NOT a strict orthogonal factorial experiment."
+  },
+  "p9_vidhalluc_factuality": {
+    "dataset": "VidHalluc ACH-MCQ shared600 (official ground-truth action labels; zero new human annotation)",
+    "representative_models": ["mistral", "qwen35_9b"],
+    "excluded_ceiling_models": ["qwen35_27b", "qwen38_27b"],
+    "reused_historical_arms": ["A0_no_text", "REAL_original"],
+    "new_evidence_arms": ["f5_qfes_span", "f2a_random_span", "a3_joint_adaptive"],
+    "cross_task_caveat": "Action-MCQ accuracy changes on VLMs MUST NOT be directly equated with captioning model factual accuracy."
+  }
+}

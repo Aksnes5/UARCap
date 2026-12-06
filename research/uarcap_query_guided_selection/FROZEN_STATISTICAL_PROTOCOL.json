@@ -1,0 +1,68 @@
+{
+  "aggregation_policy": {
+    "corpus_level_cluster_resampled_metrics": [
+      "Bleu_1",
+      "Bleu_2",
+      "Bleu_3",
+      "Bleu_4",
+      "CIDEr_corpus_idf"
+    ],
+    "note": "Corpus-level metrics such as BLEU-1..4 and corpus-IDF CIDEr are NEVER erroneously treated as independent per-sample averages; cluster resampling recomputes corpus-level aggregates on each cluster bootstrap draw.",
+    "per_sample_cluster_bootstrap_metrics": [
+      "CIDEr_per_sample",
+      "ROUGE_L",
+      "METEOR"
+    ]
+  },
+  "confirmatory_family": [
+    {
+      "desc": "FULL vs MSR-VTT Original at k=7 (Original reranking)",
+      "id": "CONF_1_FULL_VS_ORIG_K7"
+    },
+    {
+      "desc": "(FULL_k7 - FULL_k5) - (ORIG_k7 - ORIG_k5)",
+      "id": "CONF_2_DB_X_K5_TO_K7"
+    },
+    {
+      "desc": "Original vs D and Original vs CF interaction on k=1 -> k=7",
+      "id": "CONF_3_RANK_X_K1_TO_K7"
+    },
+    {
+      "desc": "QFES (F5) vs Original full captions (FULL & ORIG, k=5,7)",
+      "id": "CONF_4_QFES_VS_ORIGINAL"
+    },
+    {
+      "desc": "QFES (F5) vs pooled F2-A/F2-B matched-budget random span deletion",
+      "id": "CONF_5_QFES_VS_RANDOM_POOLED"
+    },
+    {
+      "desc": "QFES (F5) vs F1 whole-caption token-budget control",
+      "id": "CONF_6_QFES_VS_F1_WHOLE_BUDGET"
+    },
+    {
+      "desc": "QFES (F5) vs F3 (consensus-only) and F4 (visual-only)",
+      "id": "CONF_7_QFES_VS_SINGLE_SIGNAL_F3_F4"
+    },
+    {
+      "desc": "Adaptive A3 vs dev300-selected strongest fixed budget baseline",
+      "id": "CONF_8_ADAPTIVE_A3_VS_BEST_FIXED"
+    }
+  ],
+  "generated_utc": "2026-12-06T03:58:39.489531+00:00",
+  "interaction_discipline": "All interactions (Database x Budget, Ranking x Budget) are tested directly via paired difference-in-differences (A-B)-(C-D). Never infer a significant difference between two effects merely because one is significant and the other is not.",
+  "multiple_testing": "Holm-Bonferroni strictly separated between Confirmatory Family and Exploratory Family (A-K).",
+  "non_factuality_disclaimer": "CIDEr, BLEU, METEOR, ROUGE-L, SPICE, and surface lexical adoption are NOT factual correctness.",
+  "primary_metric": "CIDEr (x100)",
+  "protocol_version": "3.0.0-frozen-20261206",
+  "random_seed_pooling_rule": "F2-A and F2-B random deletion seeds are reported individually AND averaged per query BEFORE paired inference (never stacked as 2N independent video samples).",
+  "schema": "uarcap_v3.frozen_statistical_protocol.v1",
+  "secondary_metrics": [
+    "Bleu_1",
+    "Bleu_2",
+    "Bleu_3",
+    "Bleu_4",
+    "METEOR",
+    "ROUGE_L",
+    "SPICE"
+  ]
+}

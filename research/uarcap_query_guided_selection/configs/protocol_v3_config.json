@@ -1,0 +1,65 @@
+{
+  "schema": "uarcap_v3.protocol_config.v1",
+  "protocol_version": "3.0.0-frozen-20261206",
+  "base_baseline_branch": "baseline/original-paper-faithful-retrieval-20261205",
+  "base_baseline_sha": "b0957b75e965d849399635087d3bdf3a27a8cc37",
+  "diagnostic_v310_branch": "codex/uarcap-v3.1.0-direction-d-integrated",
+  "diagnostic_v310_sha": "baf29d851635081849dc249a8905bb103aca6674",
+  "model_contract": {
+    "primary_checkpoint_name": "train_evcap_top7_bs1_prompt.pt",
+    "primary_prompt_name": "prompt_evcap_msrvtt_detail_smallcap.txt",
+    "prompt_k0_name": "prompt_evcap_msrvtt_k0_notext.txt",
+    "architecture_mode": "text_only_no_txtQFormer_smallcap_quality",
+    "external_visual_retrieval_enabled": false,
+    "query_video_visual_enabled": true,
+    "batch_size": 1,
+    "beam_width": 5,
+    "max_num_frames": 16,
+    "random_seed": 42,
+    "inference_config_id": "textonly_orig_v2_faithful",
+    "audit_evalmode_config_id": "textonly_evalmode_audit",
+    "historical_paper_ref_cider_k7": 70.75,
+    "harness_baseline_cider_k7": 70.792,
+    "prohibited_fusion_ref_cider": 72.20
+  },
+  "splits": {
+    "test2990_count": 2990,
+    "dev300_count": 300,
+    "test2690_count": 2690,
+    "dev300_file": "dev300_queries.txt",
+    "test2990_manifest": "manifests/msrvtt_test2990.tsv",
+    "test2690_manifest": "manifests/msrvtt_untouched2690.tsv",
+    "policy": "Evaluate full 2990 once per frozen configuration (or reuse verified dev300 + run remaining 2690 under identical config). Never use test2690 for method selection, parameter tuning, or threshold adjustment. Never describe test2690 as an unseen benchmark untouched by prior history."
+  },
+  "priority_schedule": {
+    "0": "P0_ADVISOR_STRICT_SCALING (all k=7 FIRST, then k=5,3,1)",
+    "1": "P1_CORE_RANKING_AND_K0 + P2_QFES_DEV300_GATE_AND_ABLATIONS",
+    "2": "P3_QFES_CROSS_SCALE + P5_ADAPTIVE_BUDGET + P6_FUSION_MIGRATION (gate-controlled)",
+    "3": "P7_MSVD_CROSS_DATASET + P9_VIDHALLUC_FACTUALITY + P4A_CORE_INDEPENDENT_CHAINS",
+    "4": "P10_REMAINING_CFD_40 + P4B_EXTENDED_INDEPENDENT_CHAINS + P8A_RELEVANCE_REDUNDANCY + P8B_RELEVANCE_CONSENSUS_CONFLICT"
+  },
+  "gpu_budget": {
+    "primary_window_hours": [120.0, 168.0],
+    "extended_pool_target_hours": [220.0, 250.0],
+    "est_hours_textonly_2990": 1.375,
+    "est_hours_fusion_2990": 1.67,
+    "est_hours_msvd_670": 0.35,
+    "est_hours_dev300_eval": 0.14,
+    "est_hours_vidhalluc_arm": 2.50,
+    "est_hours_retrieval_6scales": 0.45,
+    "est_hours_qfes_span_xclip": 0.45,
+    "max_retries_per_task": 2,
+    "min_disk_free_gb": 50.0,
+    "gpu_lock_wait_sec": 7200,
+    "watchdog_interval_minutes": 30
+  },
+  "delivery": {
+    "results_branch": "bn/uarcap-v3-results-20261206",
+    "max_git_push_retries": 3,
+    "max_single_file_mb": 45.0,
+    "prohibited_patterns": [
+      "*.pt", "*.pth", "*.bin", "*.safetensors", "*.mp4", "*.avi", "*.mkv",
+      "*.npy", "*.npz", "*secret*", "*credential*", "*token*", "*id_rsa*", "*EVCapCode*"
+    ]
+  }
+}
