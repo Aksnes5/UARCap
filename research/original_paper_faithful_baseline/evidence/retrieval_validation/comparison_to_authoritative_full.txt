@@ -1,0 +1,8 @@
+Optimized batched retrieval vs authoritative external_test_top20 (full):
+  keys=300  top1=294/300  top5_overlap=1500/1500  top20_overlap=6000/6000  set_equal=300/300
+
+Old diagnostic retrieval/top20_full_exact_dedup vs authoritative external_test_top20:
+  keys=300  top1=148/300  top5_overlap=855/1500  top20_overlap=3733/6000  set_equal=0/300
+Conclusion: the old per-scale diagnostic assets use a different retrieval pipeline;
+the authoritative full asset (used in the formal experiments) is the correct
+equivalence reference. Our optimized code matches it exactly at the set level.

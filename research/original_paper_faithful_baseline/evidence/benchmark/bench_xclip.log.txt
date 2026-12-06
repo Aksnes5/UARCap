@@ -1,0 +1,15 @@
+/home/bn/uarcap_original_baseline_runtime/harness/bench_xclip.py:16: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  E=np.load(EMB,mmap_mode='r'); X=torch.from_numpy(np.asarray(E)).cuda().half()
+candidates 1091712 queries 2990
+B=1 C=50000 q=5 time=2.29s per_q=0.459s
+B=2 C=50000 q=5 time=2.24s per_q=0.447s
+B=4 C=50000 q=5 time=2.23s per_q=0.445s
+B=8 C=50000 q=5 time=2.22s per_q=0.445s
+B=1 C=100000 q=5 time=2.21s per_q=0.443s
+B=2 C=100000 q=5 time=2.22s per_q=0.444s
+B=4 C=100000 q=5 time=2.22s per_q=0.443s
+B=8 C=100000 q=5 time=2.22s per_q=0.444s
+B=1 C=200000 q=5 time=2.20s per_q=0.441s
+B=2 C=200000 q=5 time=2.22s per_q=0.444s
+B=4 C=200000 q=5 time=2.22s per_q=0.444s
+B=8 C=200000 q=5 time=2.23s per_q=0.445s
