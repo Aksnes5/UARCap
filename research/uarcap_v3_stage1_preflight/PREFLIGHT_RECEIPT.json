@@ -9,7 +9,7 @@
     "p9_vidhalluc": false
   },
   "core_launch_gate_pass": false,
-  "disk_free_gb": 1589.39,
+  "disk_free_gb": 1589.3,
   "eval_script_audit": {
     "calls_model_eval": false,
     "finding": "eval_textonly_original.py uses make_data_loader + encode_img + prompt_wrap + BOS concat + beam_search, omits model.eval(), and does not log load_state_dict(strict=False) keys. V3.0 eval_adapter restores the exact original decoding loop, logs all load keys, and isolates eval() parity into SP01 textonly_evalmode_audit.",
@@ -19,7 +19,7 @@
     "uses_make_data_loader": true,
     "uses_strict_false": true
   },
-  "generated_utc": "2026-12-06T05:20:49.797403+00:00",
+  "generated_utc": "2026-12-06T13:29:02.561696+00:00",
   "legacy_10k_clip_leakage_audit": {
     "audit": {
       "duplicate_caption_queries": 0,
@@ -98,13 +98,13 @@
     },
     "SP01_TEXTONLY_CKPT_AND_EVALMODE": {
       "evidence": {},
-      "status": "NOT_RUN",
-      "summary": "run_gpu_probes=False"
+      "status": "FAIL",
+      "summary": "SP01 CUDA load/decode failed: 'Namespace' object has no attribute 'random_seed'"
     },
     "SP02_SHARD_INVARIANCE_GATE": {
       "evidence": {},
-      "status": "NOT_RUN",
-      "summary": "run_gpu_probes=False"
+      "status": "BLOCKED",
+      "summary": "Blocked by SP01 failure."
     },
     "SP03_VIDEOUFO_DUP_EMBEDDING_EQUIV_AND_NESTED_RETRIEVAL": {
       "evidence": {
