@@ -1,0 +1,6 @@
+[Unit]
+Description=UARCap V3 auto takeover: wait for GPU, run DAG stage0 preflight, start formal queue
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env bash /home/bn/uarcap_v3_runtime/scripts/auto_takeover.sh
+TimeoutStartSec=600

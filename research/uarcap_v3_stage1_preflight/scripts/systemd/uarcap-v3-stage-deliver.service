@@ -1,0 +1,5 @@
+[Unit]
+Description=UARCap V3 staged Git delivery of preflight/run artifacts
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env bash /home/bn/uarcap_v3_runtime/scripts/stage_deliver.sh

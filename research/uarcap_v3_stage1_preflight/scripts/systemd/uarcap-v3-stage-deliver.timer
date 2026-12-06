@@ -1,0 +1,9 @@
+[Unit]
+Description=Push UARCap V3 stage artifacts every 30 minutes
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=30min
+Persistent=true
+Unit=uarcap-v3-stage-deliver.service
+[Install]
+WantedBy=timers.target

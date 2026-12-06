@@ -1,0 +1,9 @@
+[Unit]
+Description=Check for free GPU and run V3 Stage 1 GPU preflight every 30 minutes
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=30min
+Persistent=true
+Unit=uarcap-v3-stage1-gpu-preflight.service
+[Install]
+WantedBy=timers.target

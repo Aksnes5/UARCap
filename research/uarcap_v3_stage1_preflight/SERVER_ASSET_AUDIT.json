@@ -1,6 +1,6 @@
 {
-  "schema": "uarcap_v3.server_asset_audit.v1",
-  "generated_utc": "2026-12-06T05:14:33.595439+00:00",
+  "schema": "uarcap_v3.server_asset_audit.v2",
+  "generated_utc": "2026-12-06T05:26:13.000304+00:00",
   "pinned_commit": "29ec97deb49b3c355c80f11ad2577b68957b7358",
   "assets": {
     "textonly_checkpoint": {
@@ -64,8 +64,10 @@
       "sha256": "f3f5082a961dfdb167dd8549fce67df5e25104691ae78c7570e5666a1fdda2b6"
     },
     "msvd_indomain_rerank": {
-      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/ext_data/msvd_rerank_sentence_by_sentence_as_inference_rouge_quality_no_duplicate_with_video_ids.json",
-      "exists": false
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/ext_data/msvd_rerank_sentence_by_sentence_as_inference_rouge_quality_with_video_ids.json",
+      "exists": true,
+      "bytes": 7387253,
+      "sha256": "1fa4bd8c1809c09efbf569c3e0647893054ad34a1ad590eeffb907921feb4756"
     },
     "msvd_indomain_feature_dir": {
       "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/ext_data/msvd_video_query",
@@ -243,7 +245,6 @@
     }
   },
   "missing_assets": [
-    "msvd_indomain_rerank",
     "vidhalluc_ach_mcq_json",
     "vidhalluc_base_manifest",
     "vidhalluc_query_video_emb_fp16",
@@ -267,54 +268,52 @@
       "sha256": "6caa6eec5344f267bbe74f727a3b7f53227dd62912f5f787eb8865b4dc8de221"
     }
   },
-  "expected_split_sha256": {
-    "test2990": "d826647b1f2ca16c75b117287d9a0b23bd7359753f987f6a7022f769a890ef8d",
-    "test2690": "fce00da1d10e6e80fa7c0ee9932042e4ab608946f2039887c830a778d96acae2",
-    "dev300": "6caa6eec5344f267bbe74f727a3b7f53227dd62912f5f787eb8865b4dc8de221"
-  },
   "split_sha_match": true,
   "nested_manifests": {
     "levels": [
       {
         "n_clips": 10000,
         "nested_from_prev": true,
-        "path": "/home/bn/uarcap_v3_preflight_root/manifests/clips_10k.tsv"
+        "path": "/home/bn/UARCap_v3_repo/manifests/clips_10k.tsv"
       },
       {
         "n_clips": 50000,
         "nested_from_prev": true,
-        "path": "/home/bn/uarcap_v3_preflight_root/manifests/clips_50k.tsv"
+        "path": "/home/bn/UARCap_v3_repo/manifests/clips_50k.tsv"
       },
       {
         "n_clips": 100000,
         "nested_from_prev": true,
-        "path": "/home/bn/uarcap_v3_preflight_root/manifests/clips_100k.tsv"
+        "path": "/home/bn/UARCap_v3_repo/manifests/clips_100k.tsv"
       },
       {
         "n_clips": 250000,
         "nested_from_prev": true,
-        "path": "/home/bn/uarcap_v3_preflight_root/manifests/clips_250k.tsv"
+        "path": "/home/bn/UARCap_v3_repo/manifests/clips_250k.tsv"
       },
       {
         "n_clips": 500000,
         "nested_from_prev": true,
-        "path": "/home/bn/uarcap_v3_preflight_root/manifests/clips_500k.tsv"
+        "path": "/home/bn/UARCap_v3_repo/manifests/clips_500k.tsv"
       },
       {
         "n_clips": 1091712,
         "nested_from_prev": true,
-        "path": "/home/bn/uarcap_v3_preflight_root/manifests/clips_full.tsv"
+        "path": "/home/bn/UARCap_v3_repo/manifests/clips_full.tsv"
       }
     ],
     "strictly_nested": true
   },
   "reusable_baseline_count": 8,
+  "msvd_verification": "MSVD_ASSET_VERIFICATION.json",
   "path_adaptations": [
-    "python_bin_modern_vlm -> frozen200 venv (vllm 0.29.0 present)",
-    "mistral_model_path -> Jnh_rag model dir",
-    "qwen35_9b_model_path -> uarcap_q2_runtime model dir",
+    "python_bin_modern_vlm -> frozen200 venv (vllm 0.29.0)",
+    "mistral/qwen model dirs -> actual Jnh_rag and uarcap_q2_runtime paths",
     "msvd_test_gt_json -> test.caption_coco_format.json (670 images)",
-    "v3_mistral/qwen scripts -> v3_clean eval scripts"
+    "msvd_indomain_rerank -> historical msvd_rerank_sentence_by_sentence_as_inference_rouge_quality_with_video_ids.json (verified original config)",
+    "v3 mistral/qwen scripts -> v3_clean scripts"
   ],
-  "genuinely_missing": "SP09 MSVD in-domain rerank (only non-no_duplicate variant exists); SP10 VidHalluc shared600 manifest/GT/X-CLIP query bank; v3_clean runtime dir (scripts found elsewhere)"
+  "genuine_blockers": [
+    "SP10 VidHalluc shared600 manifest/GT/X-CLIP query bank missing (P9 isolated)"
+  ]
 }

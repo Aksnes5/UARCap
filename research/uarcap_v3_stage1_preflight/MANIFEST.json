@@ -1,8 +1,8 @@
 {
   "schema": "uarcap_v3.stage1_preflight_bundle.v1",
-  "generated_utc": "2026-12-06T05:22:54.755034+00:00",
+  "generated_utc": "2026-12-06T05:26:25.952307+00:00",
   "pinned_commit": "29ec97deb49b3c355c80f11ad2577b68957b7358",
-  "n_files": 10,
+  "n_files": 20,
   "files": [
     {
       "path": "BASELINE_REPLAY_AUDIT.json",
@@ -13,6 +13,11 @@
       "path": "GPU_CAPACITY_REAL_ESTIMATE.json",
       "bytes": 8754,
       "sha256": "364198ab18d77eabf19b90f3de0a3a58e66092635f86687315ba250ba4aba2b4"
+    },
+    {
+      "path": "MSVD_ASSET_VERIFICATION.json",
+      "bytes": 1107,
+      "sha256": "6de8ad9e63c5483778eabfb014c70788c4422564e72a1204f17e69094f340031"
     },
     {
       "path": "NEW_PREDICTION_REUSE_AUDIT.json",
@@ -26,18 +31,18 @@
     },
     {
       "path": "SERVER_ASSET_AUDIT.json",
-      "bytes": 13617,
-      "sha256": "b5190b2abd5a401af60d2593cd7a21a401cd39a38b5ad1a547d6e0b9e54ed2a2"
+      "bytes": 13418,
+      "sha256": "398207acdd6aff89bb649ce58d4dbf7f090b586bb3222041001dc33006b176a4"
     },
     {
       "path": "SERVER_PREFLIGHT_SUMMARY.md",
-      "bytes": 4435,
-      "sha256": "8e61fe8f84194c2e1266ae6f95c1a685de31bd4cadb00c32bb67d394f084452e"
+      "bytes": 4831,
+      "sha256": "e404227c9166fe2810d297d5d1bd586382652286b2f15b474b9ff69e4e74fe42"
     },
     {
       "path": "SERVER_RUNTIME_STATUS.json",
       "bytes": 609,
-      "sha256": "5b293daf28e28c3784af919d253df87d7e20620ffd55e0244fc2dce0a4e60ce1"
+      "sha256": "6fde9c2f9881e6a62e582e362ba3746704901121cd0aa9342abd13ee47274aaa"
     },
     {
       "path": "STATISTICAL_ANALYSIS_PENDING_CORRECTION.json",
@@ -47,7 +52,52 @@
     {
       "path": "TIMER_STATUS.json",
       "bytes": 2881,
-      "sha256": "17a1b5f7cd362989ec25ca47ce42d4f3eee0b1f6b56d801021a4c329ac64d0cc"
+      "sha256": "09f0ea85ebd9b7905ddf77f6e2bf95305d4e077c664162bcc830b183c85e5ea6"
+    },
+    {
+      "path": "scripts/audit_new_predictions.py",
+      "bytes": 2380,
+      "sha256": "37aeb7845b461bfa2e27cd3c55281a5663ae6aab2de3c98265e844f1aa51100f"
+    },
+    {
+      "path": "scripts/auto_takeover.sh",
+      "bytes": 2973,
+      "sha256": "822a517ea4ac65706afd86e07de4a1c6330a84a9fab82046de6e70bd75a4d694"
+    },
+    {
+      "path": "scripts/post_stage0_replay_audit.sh",
+      "bytes": 2354,
+      "sha256": "3d7ea2ca777b946a1a76703acffaee6cd070055bac56b86752226ca53d6b1334"
+    },
+    {
+      "path": "scripts/run_gpu_preflight_when_free.sh",
+      "bytes": 1644,
+      "sha256": "cdbed870cde46933869f8e94313244b101a1d03d4983bdd52773ddded0a25d35"
+    },
+    {
+      "path": "scripts/stage_deliver.sh",
+      "bytes": 3642,
+      "sha256": "3df145e03e077c56ee6ec204baa06213a3085a109d6ad0d4cbb8d75b97cee421"
+    },
+    {
+      "path": "scripts/systemd/uarcap-v3-stage-deliver.service",
+      "bytes": 179,
+      "sha256": "7d7f335da4e8a5790379bc0a77afbc5e2a3a4c139ecf35342f44e5c67913d470"
+    },
+    {
+      "path": "scripts/systemd/uarcap-v3-stage-deliver.timer",
+      "bytes": 198,
+      "sha256": "b11e2aa3ec8aacf21121ec9224b88e68bca532074d1181206e95e13d1a597799"
+    },
+    {
+      "path": "scripts/systemd/uarcap-v3-stage1-gpu-preflight.service",
+      "bytes": 226,
+      "sha256": "694ada3ce7a77020b7c7044b3b381f24212c9025b4a201a5025e97ee0ad41c88"
+    },
+    {
+      "path": "scripts/systemd/uarcap-v3-stage1-gpu-preflight.timer",
+      "bytes": 226,
+      "sha256": "d43ff4badbeb1fb2e43daaf36aa3ee27110ea2796f4aac21bae8c4a8305bb0af"
     },
     {
       "path": "server_paths.path_adaptation.diff",

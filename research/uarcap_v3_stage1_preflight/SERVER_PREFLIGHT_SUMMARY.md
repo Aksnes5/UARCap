@@ -1,74 +1,77 @@
-# UARCap V3.0 — Stage 1 Server Preflight Summary (partial: GPU gates deferred)
+# UARCap V3.0 — Stage 1 Server Preflight Summary
 
 - Pinned commit: `29ec97deb49b3c355c80f11ad2577b68957b7358` (verified)
-- Deploy: `/home/bn/UARCap_v3_repo` (sparse checkout of `research/uarcap_query_guided_selection`)
+- Deploy: `/home/bn/UARCap_v3_repo` (sparse checkout; manifests + baseline linked to verified local assets)
 - Runtime: `/home/bn/uarcap_v3_runtime`
-- Date: 2026-12-06 (CST)
-- Result: **core_launch_gate_pass = false** — because GPU gates SP01/SP02/SP06 are NOT_RUN.
-  CPU/asset gates SP00, SP03, SP04, SP05 PASS. No gate was bypassed or fabricated.
+- Status: CPU/asset gates PASS; GPU gates NOT_RUN because an authorized legacy expansion
+  experiment currently occupies the A6000. No gate was bypassed or fabricated.
+- `core_launch_gate_pass=false` only because SP01/SP02/SP06 have not executed yet.
 
 ## Gate table
 
 | Gate | Status | Evidence |
 |---|---|---|
-| SP00 Vicuna tokenizer | **PASS** | Real offline LlamaTokenizer; full prompt 22 → 31 tokens with 1 caption |
-| SP01 text-only CKPT + eval parity | **NOT_RUN** | GPU occupied by authorized legacy experiment (18.3 GB); must not force |
-| SP02 shard invariance | **NOT_RUN** | Depends on SP01 GPU execution |
-| SP03 duplicate embedding + nesting | **PASS** | 5,000 groups, max_abs_diff = 0.0; strict nested 10k⊂50k⊂100k⊂250k⊂500k⊂full |
-| SP04 original phrase-ROUGE parity | **PASS** | Real spaCy en_core_web_lg + SimpleTokenizer, **50/50 exact Top-7** |
-| SP05 MSR-VTT raw Top-20 | **PASS** | All 2,990 queries with ≥20 candidates |
-| SP06 k=0 AST + 5-video smoke | **NOT_RUN** (AST static_ast_compatible=true) | GPU smoke deferred |
-| SP07 dev300 X-CLIP/4-tier gates | **DEFERRED_TO_DAG** | X-CLIP checkpoint/repo present; deferred by frozen design |
-| SP08 P6 fusion invariance | **DEFERRED_TO_DAG** | Fusion checkpoint/prompt/features present; probe deferred |
-| SP09 MSVD authentic assets | **BLOCKED** | `msvd_indomain_rerank` declared path missing (only non-`no_duplicate` variant exists); checkpoint/yaml/query X-CLIP present |
-| SP10 VidHalluc shared600 | **BLOCKED** | Missing shared600 manifest/GT and VidHalluc X-CLIP query bank; vLLM (0.29.0) and models found at adapted paths |
+| SP00 Vicuna tokenizer | **PASS** | Real offline LlamaTokenizer; 22 → 31 tokens with 1 caption |
+| SP01 text-only CKPT + eval parity | **NOT_RUN** | GPU busy (legacy experiment, 18.3 GB); not forced |
+| SP02 shard invariance | **NOT_RUN** | Depends on SP01 |
+| SP03 duplicate embeddings + nesting | **PASS** | 5,000 groups, max_abs_diff = 0.0; strict six-level nesting |
+| SP04 original phrase-ROUGE parity | **PASS** | Real spaCy en_core_web_lg + SimpleTokenizer, 50/50 exact Top-7 |
+| SP05 MSR-VTT raw Top-20 | **PASS** | 2,990/2,990 queries with ≥20 candidates |
+| SP06 k=0 AST + smoke | **NOT_RUN** (AST compatible) | GPU smoke deferred |
+| SP07 dev300 X-CLIP/4-tier gates | **DEFERRED_TO_DAG** | Assets present; frozen design defers |
+| SP08 P6 fusion invariance | **DEFERRED_TO_DAG** | Fusion assets present; DAG probe |
+| SP09 MSVD authentic assets | **PASS (verified)** | See below |
+| SP10 VidHalluc shared600 | **BLOCKED** | shared600 manifest/GT and VidHalluc X-CLIP query bank missing; P9 isolated |
 
-Branch launch authorization: core and P0/P1/P4/P8/P10 false (blocked only by NOT_RUN GPU
-gates); P6 true (deferred probe); P7/P9 false (missing assets).
+Branch authorization: P6 and P7 true; P9 false; core false pending GPU gates.
 
-## Why GPU gates are NOT_RUN (not FAIL)
+## MSVD asset verification (SP09)
 
-An authorized legacy Original-paper expansion experiment is actively running on the
-A6000 (18.3 GB used, 99% util). Server rules forbid forcing model loads while another
-scientific process occupies the GPU. The reproduction queue is valid and was not
-interrupted. A 30-minute systemd check will run the full Stage 1 preflight (SP01/SP02/
-SP06) with the shared `gpu.lock` once that queue finishes; the receipt will be replaced
-with the full result and re-pushed.
+- Declared `..._no_duplicate_...` file does not exist; the historical MSVD scripts and the
+  exact checkpoint training log use
+  `msvd_rerank_sentence_by_sentence_as_inference_rouge_quality_with_video_ids.json`.
+- Verified beyond filename: the training log for
+  `train_evcap_top3_...prompt5_msvd.pt` records this exact `ext_path`; raw MSVD Top-20 and
+  reranked keys overlap 1,870/1,870; recomputing the original phrase-level ROUGE quality
+  (spaCy noun chunks + SimpleTokenizer + pycocoevalcap Rouge) reproduces the Top-7 order
+  and every quality score exactly (10/10 sampled videos, max_abs_diff = 0.0).
+- Evidence: `MSVD_ASSET_VERIFICATION.json`. P7 is authorized; no substitution was made.
 
-## Real asset audit (see SERVER_ASSET_AUDIT.json)
+## Autonomous takeover (installed, waiting for GPU)
 
-- Frozen splits verified by SHA-256: test2990 `d826647b…`, test2690 `fce00da1…`,
-  dev300 `6caa6eec…`.
-- 249 DAG tasks / 221 GPU tasks confirmed; frozen capacity 289.84 h, strictly independent
-  181.0 h (129 new eval runs), QFES-conditional 43.09 h.
-- Missing assets isolate only P7/P9 branches; independent tasks remain runnable after the
-  core GPU gate passes.
+- 30-minute `uarcap-v3-stage1-gpu-preflight.timer` (active) runs `auto_takeover.sh`.
+  It starts only when: legacy k=7 queue has `SCALES_K7_DONE`, no legacy eval process,
+  and GPU memory ≤5 GB on two checks 30 s apart (never relying on `flock` alone).
+- It then launches **one** DAG worker directly with `venv_preflight` (videollama2 CUDA +
+  spaCy) and installs the 30-minute `uarcap-v3-watchdog.timer`. The startup launcher is
+  intentionally not used: **DAG stage0 is the single GPU preflight** (no duplicate probes).
+- Worker liveness is checked 60 s after launch; bounded retry (3 tries), then evidence is
+  kept and the timer disables. After SP01, a post-stage0 audit compares the 30 probe
+  captions against verified historical same-ID predictions and records exact-match rate;
+  differences are flagged as not comparable.
+- SP02 failure disables shard resume only; SP06 failure blocks only k=0 tasks; P7/P9
+  branches are isolated by frozen branch authorization. Other independent tasks continue.
+- 30-minute `uarcap-v3-stage-deliver.timer` (active) regenerates `MANIFEST.json` and
+  `SHA256SUMS.txt` and pushes stage artifacts to the results branch.
 
-## Authorized engineering adaptations (no scientific change)
+## Real capacity (measured, not the development theoretical figure)
 
-1. `python_bin_modern_vlm` → `/home/bn/frozen200_venv_20261108/bin/python` (vLLM 0.29.0).
-2. Mistral/Qwen3.5-9B model paths → actual `/media/.../xyl/Jnh_rag/models` and
-   `/home/bn/uarcap_q2_runtime/models` locations.
-3. MSVD GT → `datasets/MSVD/test.caption_coco_format.json` (670 images / 27,763 annotations).
-4. VidHalluc v3 eval scripts → existing `v3_clean` scripts.
-5. Dedicated preflight venv with spaCy 3.5 + en_core_web_lg to execute SP04 without
-   modifying the shared conda environment.
-
-The path diff is saved at `server_paths.path_adaptation.diff`. No QFES formula, adaptive
-policy, model inference logic, or scientific gate was changed.
+- Frozen theoretical: 289.84 GPU-hours — **not** measured capacity.
+- Measured text-only throughput: 1.59 s/video (2,990 videos in 79 min).
+- Strictly independent runnable: 181.0 GPU-hours / 129 new runs; QFES-conditional 43.09 h;
+  base/ext conditional 100.14 h; P9 blocked 15.1 h (P7 now authorized after MSVD verification).
+- V3 actual completed GPU hours: 0.0. Frozen reuse map contains 8 verified predictions;
+  new five-scale k=7 predictions are audited but not auto-skipped without exact V3
+  chain_a asset-SHA equality (no frozen-source modification).
 
 ## Statistical risk register
 
-`STATISTICAL_ANALYSIS_PENDING_CORRECTION`: analysis_pipeline test2990 default and CONF_8
-evaluation-set best-k selection are registered as pending corrections. No statistical
-source was modified; raw predictions/dev300 outputs will be preserved for later CPU-only
-statistical repair.
+`STATISTICAL_ANALYSIS_PENDING_CORRECTION`: test2990 default and CONF_8 evaluation-set
+best-k selection remain registered. No statistical source was modified; per-sample
+test2990/dev300/test2690 outputs are preserved for later CPU-only repair.
 
-## Next steps
+## Authorized engineering adaptations
 
-1. When the legacy queue ends: run full SP01/SP02/SP06 GPU probes under `gpu.lock`,
-   archive baseline replay audit (faithful vs `model.eval()` and historical same-ID
-   comparison), update this receipt and summary, re-push.
-2. Resolve SP09/SP10 assets (or keep those branches BLOCKED; do not substitute).
-3. Only after core gate PASS and independent review sign-off: start the 208-formal-run
-   queue via `start_v3_research.sh`. Not started.
+Path-only changes are recorded in `server_paths.path_adaptation.diff` (modern-vLLM
+interpreter, model directories, MSVD GT, verified MSVD rerank asset, v3_clean scripts).
+No QFES formula, adaptive policy, model inference logic, or scientific gate was changed.
