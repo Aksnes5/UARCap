@@ -1,0 +1,463 @@
+{
+  "frozen_splits": {
+    "dev300_count": 300,
+    "dev300_sha256": "b257af60be8270b5952e65c52adafe909d075485c0c7a8ae98f13e886c1fe93b",
+    "test2690_count": 2690,
+    "test2690_sha256": "a4ef04358ccccdc214fd92e5a1df77bd6f39018e8b64ac6e2cad232d5ff3d303",
+    "test2990_count": 2990,
+    "test2990_sha256": "9066094ab8d9ef4cb3cf2b003bacb4fe9357e69918712d738f889a23c433fd87"
+  },
+  "generated_utc": "2026-12-06T03:29:06.697563+00:00",
+  "n_reusable_verified_locally": 8,
+  "protocol_version": "1.0.0-frozen-20261206",
+  "repo_manifest_checks": [
+    {
+      "actual_sha256_lf": "1436e5ff2ae0e77cb1f77d00fc90d75e72c914bd450f6daa89e0d74402937ddb",
+      "exists": true,
+      "expected_sha256": "1436e5ff2ae0e77cb1f77d00fc90d75e72c914bd450f6daa89e0d74402937ddb",
+      "path_rel": "manifests/clips_100k.tsv",
+      "sha_verified": true
+    },
+    {
+      "actual_sha256_lf": "141e775bd36263b40463adcf38880a66297c5b342de20fffcc08e390787d4579",
+      "exists": true,
+      "expected_sha256": "141e775bd36263b40463adcf38880a66297c5b342de20fffcc08e390787d4579",
+      "path_rel": "manifests/clips_10k.tsv",
+      "sha_verified": true
+    },
+    {
+      "actual_sha256_lf": "77ad43769d75fd5e52e52f9c50d173644c56ef14e283b6677013db42d3910a02",
+      "exists": true,
+      "expected_sha256": "77ad43769d75fd5e52e52f9c50d173644c56ef14e283b6677013db42d3910a02",
+      "path_rel": "manifests/clips_250k.tsv",
+      "sha_verified": true
+    },
+    {
+      "actual_sha256_lf": "aac9401d0481a634341a9832754166ac39af2ffa8623df452639b53a5c989ed9",
+      "exists": true,
+      "expected_sha256": "aac9401d0481a634341a9832754166ac39af2ffa8623df452639b53a5c989ed9",
+      "path_rel": "manifests/clips_500k.tsv",
+      "sha_verified": true
+    },
+    {
+      "actual_sha256_lf": "b89fe74a52e23b1f5c3423df103b88d534ba24a0cf847c6db9f24b9030a74c81",
+      "exists": true,
+      "expected_sha256": "b89fe74a52e23b1f5c3423df103b88d534ba24a0cf847c6db9f24b9030a74c81",
+      "path_rel": "manifests/clips_50k.tsv",
+      "sha_verified": true
+    },
+    {
+      "actual_sha256_lf": "f2bacf23ecb4803feb4cc585f24b149a49493f0c5f0d6882f43482a1e6ee4b5a",
+      "exists": true,
+      "expected_sha256": "f2bacf23ecb4803feb4cc585f24b149a49493f0c5f0d6882f43482a1e6ee4b5a",
+      "path_rel": "manifests/clips_full.tsv",
+      "sha_verified": true
+    },
+    {
+      "actual_sha256_lf": "23ea63377d491ff56815e1949bc32d6e775cb5df6f54ed3accdf72c6c19a206c",
+      "exists": true,
+      "expected_sha256": "23ea63377d491ff56815e1949bc32d6e775cb5df6f54ed3accdf72c6c19a206c",
+      "path_rel": "manifests/manifest_stats.json",
+      "sha_verified": true
+    }
+  ],
+  "reusable_completed_predictions": [
+    {
+      "algorithm_version": "original_phrase_rouge_v1",
+      "checkpoint_name": "train_evcap_top7_bs1_prompt.pt",
+      "database": "msrvtt_orig",
+      "eligible_for_skip_validated": true,
+      "expected_cider_100": 69.25,
+      "inference_config_id": "textonly_orig_v2_faithful",
+      "k": 1,
+      "local_sha256_lf": "14bb620fdbc8ccd1052751c2b5960eb9a9611e50bf8af7145519822755cd19b2",
+      "manifest_expected_sha256": "14bb620fdbc8ccd1052751c2b5960eb9a9611e50bf8af7145519822755cd19b2",
+      "metrics_file_rel": "research/original_paper_faithful_baseline/results/textonly_baseline_top1/METRICS.json",
+      "metrics_key": "baseline_k1",
+      "prediction_file_rel": "research/original_paper_faithful_baseline/results/textonly_baseline_top1/generated_captions.json",
+      "prediction_integrity": {
+        "n_empty_preds": 0,
+        "n_extra_ids": 0,
+        "n_missing_ids": 0,
+        "n_rows": 2990,
+        "n_unique_ids": 2990,
+        "path": "D:\\Antigravity\\UARCap_120h_Controlled_Research\\research\\original_paper_faithful_baseline\\results\\textonly_baseline_top1\\generated_captions.json",
+        "reasons": [],
+        "sha256": "1ed77d9fe680d9c84fced68260afe7f64cfce26c372f580f8397d28880a42e4b",
+        "valid": true
+      },
+      "prompt_name": "prompt_evcap_msrvtt_detail_smallcap.txt",
+      "ranking": "original",
+      "reported_cider_100": 69.25,
+      "result_dir_rel": "research/original_paper_faithful_baseline/results/textonly_baseline_top1",
+      "server_additional_check_required": "Confirm checkpoint_sha256 & prompt_sha256 match server originals in Stage 1 preflight.",
+      "sha256_verified_against_baseline_manifest": true,
+      "task_key": "p0__msrvtt_orig__original__k1"
+    },
+    {
+      "algorithm_version": "original_phrase_rouge_v1",
+      "checkpoint_name": "train_evcap_top7_bs1_prompt.pt",
+      "database": "msrvtt_orig",
+      "eligible_for_skip_validated": true,
+      "expected_cider_100": 70.098,
+      "inference_config_id": "textonly_orig_v2_faithful",
+      "k": 3,
+      "local_sha256_lf": "082ba44db5bf3d213f69f6d3c67a2f641fe44c551ae51c84b213b9119802d170",
+      "manifest_expected_sha256": "082ba44db5bf3d213f69f6d3c67a2f641fe44c551ae51c84b213b9119802d170",
+      "metrics_file_rel": "research/original_paper_faithful_baseline/results/textonly_baseline_top3/METRICS.json",
+      "metrics_key": "baseline_k3",
+      "prediction_file_rel": "research/original_paper_faithful_baseline/results/textonly_baseline_top3/generated_captions.json",
+      "prediction_integrity": {
+        "n_empty_preds": 0,
+        "n_extra_ids": 0,
+        "n_missing_ids": 0,
+        "n_rows": 2990,
+        "n_unique_ids": 2990,
+        "path": "D:\\Antigravity\\UARCap_120h_Controlled_Research\\research\\original_paper_faithful_baseline\\results\\textonly_baseline_top3\\generated_captions.json",
+        "reasons": [],
+        "sha256": "0791cf3f023dd1d11389e6af3bd23a31a8e418bd869dcfd83d101b0c1848064a",
+        "valid": true
+      },
+      "prompt_name": "prompt_evcap_msrvtt_detail_smallcap.txt",
+      "ranking": "original",
+      "reported_cider_100": 70.098,
+      "result_dir_rel": "research/original_paper_faithful_baseline/results/textonly_baseline_top3",
+      "server_additional_check_required": "Confirm checkpoint_sha256 & prompt_sha256 match server originals in Stage 1 preflight.",
+      "sha256_verified_against_baseline_manifest": true,
+      "task_key": "p0__msrvtt_orig__original__k3"
+    },
+    {
+      "algorithm_version": "original_phrase_rouge_v1",
+      "checkpoint_name": "train_evcap_top7_bs1_prompt.pt",
+      "database": "msrvtt_orig",
+      "eligible_for_skip_validated": true,
+      "expected_cider_100": 70.863,
+      "inference_config_id": "textonly_orig_v2_faithful",
+      "k": 5,
+      "local_sha256_lf": "279d5230b2cc89650787bed7378dac5bf3cbb84b0be1667ba21238e0fa555646",
+      "manifest_expected_sha256": "279d5230b2cc89650787bed7378dac5bf3cbb84b0be1667ba21238e0fa555646",
+      "metrics_file_rel": "research/original_paper_faithful_baseline/results/textonly_baseline_top5/METRICS.json",
+      "metrics_key": "baseline_k5",
+      "prediction_file_rel": "research/original_paper_faithful_baseline/results/textonly_baseline_top5/generated_captions.json",
+      "prediction_integrity": {
+        "n_empty_preds": 0,
+        "n_extra_ids": 0,
+        "n_missing_ids": 0,
+        "n_rows": 2990,
+        "n_unique_ids": 2990,
+        "path": "D:\\Antigravity\\UARCap_120h_Controlled_Research\\research\\original_paper_faithful_baseline\\results\\textonly_baseline_top5\\generated_captions.json",
+        "reasons": [],
+        "sha256": "c204e0d1933d31799f3ca270d1c17287478c4dc33b83998aaae8e582051f2ca5",
+        "valid": true
+      },
+      "prompt_name": "prompt_evcap_msrvtt_detail_smallcap.txt",
+      "ranking": "original",
+      "reported_cider_100": 70.863,
+      "result_dir_rel": "research/original_paper_faithful_baseline/results/textonly_baseline_top5",
+      "server_additional_check_required": "Confirm checkpoint_sha256 & prompt_sha256 match server originals in Stage 1 preflight.",
+      "sha256_verified_against_baseline_manifest": true,
+      "task_key": "p0__msrvtt_orig__original__k5"
+    },
+    {
+      "algorithm_version": "original_phrase_rouge_v1",
+      "checkpoint_name": "train_evcap_top7_bs1_prompt.pt",
+      "database": "msrvtt_orig",
+      "eligible_for_skip_validated": true,
+      "expected_cider_100": 70.792,
+      "inference_config_id": "textonly_orig_v2_faithful",
+      "k": 7,
+      "local_sha256_lf": "492dc8f49caaf15a0b2c36a12cd7c7fccbe0dbf3db2cf42447d8ea5bc3725267",
+      "manifest_expected_sha256": "492dc8f49caaf15a0b2c36a12cd7c7fccbe0dbf3db2cf42447d8ea5bc3725267",
+      "metrics_file_rel": "research/original_paper_faithful_baseline/results/textonly_probe/METRICS.json",
+      "metrics_key": "probe_k7",
+      "prediction_file_rel": "research/original_paper_faithful_baseline/results/textonly_probe/generated_captions.json",
+      "prediction_integrity": {
+        "n_empty_preds": 0,
+        "n_extra_ids": 0,
+        "n_missing_ids": 0,
+        "n_rows": 2990,
+        "n_unique_ids": 2990,
+        "path": "D:\\Antigravity\\UARCap_120h_Controlled_Research\\research\\original_paper_faithful_baseline\\results\\textonly_probe\\generated_captions.json",
+        "reasons": [],
+        "sha256": "ca67c2ac13968616ce3a32f11ae915de54939471606d03b16e7a5fe2830f3a51",
+        "valid": true
+      },
+      "prompt_name": "prompt_evcap_msrvtt_detail_smallcap.txt",
+      "ranking": "original",
+      "reported_cider_100": 70.792,
+      "result_dir_rel": "research/original_paper_faithful_baseline/results/textonly_probe",
+      "server_additional_check_required": "Confirm checkpoint_sha256 & prompt_sha256 match server originals in Stage 1 preflight.",
+      "sha256_verified_against_baseline_manifest": true,
+      "task_key": "p0__msrvtt_orig__original__k7"
+    },
+    {
+      "algorithm_version": "original_phrase_rouge_v1",
+      "checkpoint_name": "train_evcap_top7_bs1_prompt.pt",
+      "database": "videoufo_full",
+      "eligible_for_skip_validated": true,
+      "expected_cider_100": 68.41,
+      "inference_config_id": "textonly_orig_v2_faithful",
+      "k": 1,
+      "local_sha256_lf": "17009f0299937ebf2b59e6431dcd90a93563f3a127f4e8686a3ff43019905dcc",
+      "manifest_expected_sha256": "17009f0299937ebf2b59e6431dcd90a93563f3a127f4e8686a3ff43019905dcc",
+      "metrics_file_rel": "research/original_paper_faithful_baseline/results/textonly_full_top1/METRICS.json",
+      "metrics_key": "full_k1",
+      "prediction_file_rel": "research/original_paper_faithful_baseline/results/textonly_full_top1/generated_captions.json",
+      "prediction_integrity": {
+        "n_empty_preds": 0,
+        "n_extra_ids": 0,
+        "n_missing_ids": 0,
+        "n_rows": 2990,
+        "n_unique_ids": 2990,
+        "path": "D:\\Antigravity\\UARCap_120h_Controlled_Research\\research\\original_paper_faithful_baseline\\results\\textonly_full_top1\\generated_captions.json",
+        "reasons": [],
+        "sha256": "8a158e0616c52aff7c2ad3b6278edb08acad26f11b23ea5d01e1adc827359b92",
+        "valid": true
+      },
+      "prompt_name": "prompt_evcap_msrvtt_detail_smallcap.txt",
+      "ranking": "original",
+      "reported_cider_100": 68.41,
+      "result_dir_rel": "research/original_paper_faithful_baseline/results/textonly_full_top1",
+      "server_additional_check_required": "Confirm checkpoint_sha256 & prompt_sha256 match server originals in Stage 1 preflight.",
+      "sha256_verified_against_baseline_manifest": true,
+      "task_key": "p0__videoufo_full__original__k1"
+    },
+    {
+      "algorithm_version": "original_phrase_rouge_v1",
+      "checkpoint_name": "train_evcap_top7_bs1_prompt.pt",
+      "database": "videoufo_full",
+      "eligible_for_skip_validated": true,
+      "expected_cider_100": 69.605,
+      "inference_config_id": "textonly_orig_v2_faithful",
+      "k": 3,
+      "local_sha256_lf": "588b8fe18bbc74b732903c5e245482c892a9a3e74ade5de239485e05bb6950c7",
+      "manifest_expected_sha256": "588b8fe18bbc74b732903c5e245482c892a9a3e74ade5de239485e05bb6950c7",
+      "metrics_file_rel": "research/original_paper_faithful_baseline/results/textonly_full_top3/METRICS.json",
+      "metrics_key": "full_k3",
+      "prediction_file_rel": "research/original_paper_faithful_baseline/results/textonly_full_top3/generated_captions.json",
+      "prediction_integrity": {
+        "n_empty_preds": 0,
+        "n_extra_ids": 0,
+        "n_missing_ids": 0,
+        "n_rows": 2990,
+        "n_unique_ids": 2990,
+        "path": "D:\\Antigravity\\UARCap_120h_Controlled_Research\\research\\original_paper_faithful_baseline\\results\\textonly_full_top3\\generated_captions.json",
+        "reasons": [],
+        "sha256": "01b9479a8a55fcc79d7a5fc04c93433f64783709bfc758b6f46a4ecb6ba72b95",
+        "valid": true
+      },
+      "prompt_name": "prompt_evcap_msrvtt_detail_smallcap.txt",
+      "ranking": "original",
+      "reported_cider_100": 69.605,
+      "result_dir_rel": "research/original_paper_faithful_baseline/results/textonly_full_top3",
+      "server_additional_check_required": "Confirm checkpoint_sha256 & prompt_sha256 match server originals in Stage 1 preflight.",
+      "sha256_verified_against_baseline_manifest": true,
+      "task_key": "p0__videoufo_full__original__k3"
+    },
+    {
+      "algorithm_version": "original_phrase_rouge_v1",
+      "checkpoint_name": "train_evcap_top7_bs1_prompt.pt",
+      "database": "videoufo_full",
+      "eligible_for_skip_validated": true,
+      "expected_cider_100": 69.729,
+      "inference_config_id": "textonly_orig_v2_faithful",
+      "k": 5,
+      "local_sha256_lf": "c56a8580581615e26fcf189d24b75504c1342d2973908da31560c3427fbf05d4",
+      "manifest_expected_sha256": "c56a8580581615e26fcf189d24b75504c1342d2973908da31560c3427fbf05d4",
+      "metrics_file_rel": "research/original_paper_faithful_baseline/results/textonly_full_top5/METRICS.json",
+      "metrics_key": "full_k5",
+      "prediction_file_rel": "research/original_paper_faithful_baseline/results/textonly_full_top5/generated_captions.json",
+      "prediction_integrity": {
+        "n_empty_preds": 0,
+        "n_extra_ids": 0,
+        "n_missing_ids": 0,
+        "n_rows": 2990,
+        "n_unique_ids": 2990,
+        "path": "D:\\Antigravity\\UARCap_120h_Controlled_Research\\research\\original_paper_faithful_baseline\\results\\textonly_full_top5\\generated_captions.json",
+        "reasons": [],
+        "sha256": "5b65d965ca906b03432d40b806dec6cb68605ee467eef2b51f12116960cf1068",
+        "valid": true
+      },
+      "prompt_name": "prompt_evcap_msrvtt_detail_smallcap.txt",
+      "ranking": "original",
+      "reported_cider_100": 69.729,
+      "result_dir_rel": "research/original_paper_faithful_baseline/results/textonly_full_top5",
+      "server_additional_check_required": "Confirm checkpoint_sha256 & prompt_sha256 match server originals in Stage 1 preflight.",
+      "sha256_verified_against_baseline_manifest": true,
+      "task_key": "p0__videoufo_full__original__k5"
+    },
+    {
+      "algorithm_version": "original_phrase_rouge_v1",
+      "checkpoint_name": "train_evcap_top7_bs1_prompt.pt",
+      "database": "videoufo_full",
+      "eligible_for_skip_validated": true,
+      "expected_cider_100": 68.517,
+      "inference_config_id": "textonly_orig_v2_faithful",
+      "k": 7,
+      "local_sha256_lf": "678de059a1cea4a46343ab6ac0dbb8b1d8b7f7913713db35f03936a88e7c0836",
+      "manifest_expected_sha256": "678de059a1cea4a46343ab6ac0dbb8b1d8b7f7913713db35f03936a88e7c0836",
+      "metrics_file_rel": "research/original_paper_faithful_baseline/results/textonly_full_top7/METRICS.json",
+      "metrics_key": "full_k7",
+      "prediction_file_rel": "research/original_paper_faithful_baseline/results/textonly_full_top7/generated_captions.json",
+      "prediction_integrity": {
+        "n_empty_preds": 0,
+        "n_extra_ids": 0,
+        "n_missing_ids": 0,
+        "n_rows": 2990,
+        "n_unique_ids": 2990,
+        "path": "D:\\Antigravity\\UARCap_120h_Controlled_Research\\research\\original_paper_faithful_baseline\\results\\textonly_full_top7\\generated_captions.json",
+        "reasons": [],
+        "sha256": "8d5afc7dcc3f10d3676f94a36a3a5a875f3309d03c7a0228a670e0750c7461c8",
+        "valid": true
+      },
+      "prompt_name": "prompt_evcap_msrvtt_detail_smallcap.txt",
+      "ranking": "original",
+      "reported_cider_100": 68.517,
+      "result_dir_rel": "research/original_paper_faithful_baseline/results/textonly_full_top7",
+      "server_additional_check_required": "Confirm checkpoint_sha256 & prompt_sha256 match server originals in Stage 1 preflight.",
+      "sha256_verified_against_baseline_manifest": true,
+      "task_key": "p0__videoufo_full__original__k7"
+    }
+  ],
+  "schema": "uarcap_120h.asset_reuse_manifest.v1",
+  "server_only_assets_inventory": [
+    {
+      "asset_key": "authoritative_full_top20",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/home/bn/videoufo_research/external/external_test_top20.json"
+    },
+    {
+      "asset_key": "cocoeval_script",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/home/bn/uarcap_original_baseline_deploy/evaluation/cocoeval.py"
+    },
+    {
+      "asset_key": "msrvtt_noun_phrases",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/EVCapCode/ext_data/pre/phrase/msrvtt_xclip_retrieve_20_captions_no_duplicate_noun_phrases.json"
+    },
+    {
+      "asset_key": "msrvtt_query_ids_txt",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/home/bn/videoufo_research/embeddings/msrvtt_test_video_xclip_faithful_v2_ids.txt"
+    },
+    {
+      "asset_key": "msrvtt_query_imgfeat_fp16",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/home/bn/videoufo_research/embeddings/msrvtt_test_video_xclip_faithful_v2_imgfeat_fp16.npy"
+    },
+    {
+      "asset_key": "msrvtt_query_video_emb_fp16",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/home/bn/videoufo_research/embeddings/msrvtt_test_video_xclip_faithful_v2_video_fp16.npy"
+    },
+    {
+      "asset_key": "msrvtt_raw_top20_sim",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/ext_data/msrvtt_train_allGT_avg_frames_xclip_retrieve_20_captions_no_duplicate_sim_scores_with_video_ids.json"
+    },
+    {
+      "asset_key": "msrvtt_reranked_rouge",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/ext_data/rerank_sentence_by_sentence_as_inference_rouge_quality_no_duplicate_with_video_ids.json"
+    },
+    {
+      "asset_key": "msrvtt_test_videodatainfo",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/datasets/MSRVTT-v2/test_videodatainfo.json"
+    },
+    {
+      "asset_key": "msvd_candidate_ckpt_dir",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/old/train_evcap_msrvtt_quality"
+    },
+    {
+      "asset_key": "msvd_test_yaml",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/home/bn/uarcap_original_baseline_deploy/datasets/MSVD/test_16frames.yaml"
+    },
+    {
+      "asset_key": "original_phrase_code_dir",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/EVCapCode/ext_data/pre/phrase"
+    },
+    {
+      "asset_key": "original_simple_tokenizer_dir",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/EVCapCode/ext_data/pre/phrase/compute_word_weight"
+    },
+    {
+      "asset_key": "prompt_original",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/home/bn/uarcap_original_baseline_deploy/prompts/prompt_evcap_msrvtt_detail_smallcap.txt"
+    },
+    {
+      "asset_key": "test_yaml_16frames",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/home/bn/uarcap_original_baseline_deploy/datasets/MSRVTT-v2/test_16frames.yaml"
+    },
+    {
+      "asset_key": "textonly_checkpoint",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/old/train_evcap_msrvtt_quality/train_evcap_top7_bs1_prompt.pt"
+    },
+    {
+      "asset_key": "textonly_model_py",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/home/bn/uarcap_original_baseline_deploy/models/evcap_fix_video_llama_xclip_msrvtt_no_txtQFormer_smallcap_quality.py"
+    },
+    {
+      "asset_key": "vicuna_tokenizer_dir",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3"
+    },
+    {
+      "asset_key": "videoufo_csv",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/home/bn/datasets/VideoUFO/metadata/VideoUFO.csv"
+    },
+    {
+      "asset_key": "videoufo_manifests_dir",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/home/bn/videoufo_research/manifests"
+    },
+    {
+      "asset_key": "videoufo_text_emb_fp16",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/home/bn/videoufo_research/embeddings/videoufo_brief_text_fp16.npy"
+    },
+    {
+      "asset_key": "xclip_checkpoint",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP/modelpth/k600_16_16.pth"
+    },
+    {
+      "asset_key": "xclip_repo_dir",
+      "local_status": "SERVER_PREFLIGHT_REQUIRED",
+      "redistribution_policy": "NEVER_UPLOAD_TO_PUBLIC_REPO",
+      "server_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP"
+    }
+  ]
+}

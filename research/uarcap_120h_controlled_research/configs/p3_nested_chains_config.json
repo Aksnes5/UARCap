@@ -1,0 +1,33 @@
+{
+  "schema": "uarcap_120h.p3_nested_chains_config.v1",
+  "inheritance_rule": "Inherits exact source-balanced per-topic round-robin and largest-remainder proportional allocation from scripts/build_manifests.py, replacing unseeded sha256(x) with sha256(f'{chain_seed}:{x}').",
+  "scales": [10000, 100000, 500000],
+  "scale_names": ["10k", "100k", "500k"],
+  "rankings": ["original", "d"],
+  "budgets": [3, 7],
+  "p3_primary_chains": [
+    {
+      "chain_id": "chain_b",
+      "chain_seed": "uarcap_120h_nested_chain_B_seed_20261206_v1",
+      "description": "Independent nested VideoUFO sampling chain B (10k subset 100k subset 500k subset full)"
+    },
+    {
+      "chain_id": "chain_c",
+      "chain_seed": "uarcap_120h_nested_chain_C_seed_20261206_v1",
+      "description": "Independent nested VideoUFO sampling chain C (10k subset 100k subset 500k subset full)"
+    }
+  ],
+  "reserve_a_chains": [
+    {
+      "chain_id": "chain_d",
+      "chain_seed": "uarcap_120h_nested_chain_D_seed_20261206_v1",
+      "description": "Pre-frozen Reserve A independent nested VideoUFO sampling chain D"
+    },
+    {
+      "chain_id": "chain_e",
+      "chain_seed": "uarcap_120h_nested_chain_E_seed_20261206_v1",
+      "description": "Pre-frozen Reserve A independent nested VideoUFO sampling chain E"
+    }
+  ],
+  "generalization_caveat": "Two primary independent chains (plus optional two Reserve A chains) evaluate sensitivity to corpus subsampling realization within VideoUFO, and do NOT constitute an asymptotic distribution over arbitrary unseen video corpora."
+}

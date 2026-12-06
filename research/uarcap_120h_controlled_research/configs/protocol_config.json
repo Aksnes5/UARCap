@@ -1,0 +1,119 @@
+{
+  "schema": "uarcap_120h.protocol_config.v1",
+  "protocol_version": "1.0.0-frozen-20261206",
+  "base_baseline_branch": "baseline/original-paper-faithful-retrieval-20261205",
+  "base_baseline_sha": "b0957b75e965d849399635087d3bdf3a27a8cc37",
+  "diagnostic_v310_branch": "codex/uarcap-v3.1.0-direction-d-integrated",
+  "diagnostic_v310_sha": "baf29d851635081849dc249a8905bb103aca6674",
+  "model_contract": {
+    "checkpoint_name": "train_evcap_top7_bs1_prompt.pt",
+    "prompt_name": "prompt_evcap_msrvtt_detail_smallcap.txt",
+    "prompt_k0_name": "prompt_evcap_msrvtt_k0_notext.txt",
+    "architecture_mode": "text_only_no_txtQFormer_smallcap_quality",
+    "external_visual_retrieval_enabled": false,
+    "query_video_visual_enabled": true,
+    "batch_size": 1,
+    "beam_width": 5,
+    "max_num_frames": 16,
+    "random_seed": 42,
+    "inference_config_id": "textonly_orig_v2_faithful",
+    "audit_evalmode_config_id": "textonly_evalmode_audit",
+    "historical_paper_ref_cider_k7": 70.75,
+    "harness_baseline_cider_k7": 70.792,
+    "prohibited_fusion_ref_cider": 72.20
+  },
+  "splits": {
+    "test2990_count": 2990,
+    "dev300_count": 300,
+    "test2690_count": 2690,
+    "dev300_file": "dev300_queries.txt",
+    "test2990_manifest": "manifests/msrvtt_test2990.tsv",
+    "test2690_manifest": "manifests/msrvtt_untouched2690.tsv",
+    "test2990_sha256": "d826647b1f2ca16c75b117287d9a0b23bd7359753f987f6a7022f769a890ef8d",
+    "test2690_sha256": "fce00da1d10e6e80fa7c0ee9932042e4ab608946f2039887c830a778d96acae2",
+    "policy": "Evaluate full 2990 once per configuration; derive dev300 and test2690 metrics by exact ID filtering without re-running GPU inference. Never tune parameters or select methods using test2690. Do not claim test2690 is a brand-new unseen benchmark."
+  },
+  "gpu_budget": {
+    "target_min_hours": 120.0,
+    "target_max_hours": 168.0,
+    "est_hours_per_2990_eval": 1.37,
+    "est_hours_per_dev300_eval": 0.14,
+    "est_hours_per_retrieval_pass_6scales": 0.45,
+    "est_hours_per_p2_span_xclip_pass": 0.40,
+    "activate_reserve_if_projected_total_hours_below": 120.0,
+    "max_retries_per_task": 2,
+    "min_disk_free_gb": 50.0,
+    "gpu_lock_wait_sec": 7200,
+    "stale_log_timeout_sec_inference": 2400,
+    "stale_log_timeout_sec_prep": 3600,
+    "watchdog_interval_minutes": 30
+  },
+  "statistics": {
+    "primary_metric": "CIDEr",
+    "secondary_metrics": ["Bleu_1", "Bleu_4", "METEOR", "ROUGE_L"],
+    "bootstrap_replicates": 10000,
+    "bootstrap_seed": 20261206,
+    "alpha": 0.05,
+    "multiple_testing_correction": "holm_bonferroni",
+    "confirmatory_contrasts": [
+      {
+        "id": "CONF_1_FULL_VS_ORIG_K7",
+        "label": "VideoUFO-FULL vs MSR-VTT Original at k=7 (Original reranking)",
+        "split": "test2690",
+        "type": "paired_diff"
+      },
+      {
+        "id": "CONF_2_DB_X_K5_TO_K7",
+        "label": "Database x Budget interaction: (FULL_k7 - FULL_k5) - (ORIG_k7 - ORIG_k5)",
+        "split": "test2690",
+        "type": "interaction"
+      },
+      {
+        "id": "CONF_3_RANKING_X_K1_TO_K7",
+        "label": "Ranking x Budget interaction across Original, D, CF on k=1 -> k=7 (FULL & ORIG)",
+        "split": "test2690",
+        "type": "interaction_family"
+      },
+      {
+        "id": "CONF_4_F5_JOINT_VS_ORIGINAL",
+        "label": "F5 Joint Fine-Grained Filter vs Original full captions (FULL & ORIG, k=5,7)",
+        "split": "test2690",
+        "type": "paired_diff"
+      },
+      {
+        "id": "CONF_5_F5_JOINT_VS_F2_RANDOM",
+        "label": "F5 Joint Fine-Grained Filter vs F2 Matched-Budget Random Legal Span Deletion",
+        "split": "test2690",
+        "type": "paired_diff"
+      }
+    ]
+  },
+  "delivery": {
+    "results_branch_prefix": "bn/uarcap-120h-results-20261206",
+    "milestone_stages": [
+      "M0_PREFLIGHT_AND_REUSE",
+      "M1_P0_K7_CURVE",
+      "M2_P0_COMPLETE_28",
+      "M3_P1_FULL_AND_MSRVTT_RANKING",
+      "M4_P1_COMPLETE_85",
+      "M5_P2_DEV300_FREEZE",
+      "M6_P2_FORMAL_20",
+      "M7_P3_NESTED_STABILITY_24",
+      "M8_RESERVE_AND_TERMINAL"
+    ],
+    "prohibited_upload_patterns": [
+      "*.pt",
+      "*.pth",
+      "*.bin",
+      "*.safetensors",
+      "*.mp4",
+      "*.avi",
+      "*.npy",
+      "*.npz",
+      "*secret*",
+      "*token*",
+      "*key*",
+      "EVCapCode/*"
+    ]
+  }
+}

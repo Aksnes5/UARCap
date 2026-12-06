@@ -1,0 +1,58 @@
+{
+  "schema": "uarcap_120h.p2_filter_frozen_config.v1",
+  "version": "1.0.0",
+  "selection_split": "dev300",
+  "forbidden_selection_splits": ["test2690", "test2990"],
+  "formal_databases": ["msrvtt_orig", "videoufo_full"],
+  "formal_budgets": [5, 7],
+  "methods": [
+    "f1_whole_budget",
+    "f2_random_span",
+    "f3_consensus_span",
+    "f4_visual_span",
+    "f5_joint_span"
+  ],
+  "finite_dev300_grid": {
+    "retention_ratios": [0.65, 0.75],
+    "f5_visual_weights_alpha": [0.40, 0.50, 0.60],
+    "default_fallback_retention_ratio": 0.75,
+    "default_fallback_alpha": 0.50
+  },
+  "span_protection": {
+    "protect_subject_verb_core": true,
+    "protect_negations": true,
+    "protect_essential_arguments": true,
+    "min_tokens_per_caption": 3,
+    "preserve_original_order": true,
+    "forbid_generative_rewriting": true,
+    "prompt_format_mode": "natural_clause",
+    "alternative_phrase_mode_logged_separately": "original_phrase_list"
+  },
+  "signals": {
+    "consensus": {
+      "rouge_weight": 0.60,
+      "idf_coverage_weight": 0.40,
+      "scope": "retrieved_top20_pool_excluding_host_caption",
+      "disclaimer": "Candidate consensus support is NOT factual ground truth or true model confidence."
+    },
+    "visual": {
+      "direct_span_weight": 0.50,
+      "leave_one_out_delta_weight": 0.50,
+      "zscore_clip": 3.0,
+      "uses_prompt_conditioned_xclip": true,
+      "disclaimer": "X-CLIP local span similarity is NOT factual correctness."
+    }
+  },
+  "random_seeds": {
+    "f2_random_span_seed": 2026120602
+  },
+  "dev300_integrity_and_stability_gates": {
+    "max_invalid_or_empty_caption_rate": 0.01,
+    "min_token_reduction_fraction": 0.10,
+    "max_cross_method_token_gap_fraction": 0.08,
+    "min_visual_signal_std": 0.001,
+    "min_non_degenerate_query_fraction": 0.90,
+    "require_zero_gt_and_prediction_access": true
+  },
+  "dev300_selection_rule": "Evaluate the finite grid on dev300 only. Filter configurations passing all integrity and stability gates. Select retention_ratio r* maximizing mean dev300 CIDEr of F4/F5 across (msrvtt_orig, videoufo_full) x k=7 (tie-break: 0.75), then select alpha* maximizing dev300 CIDEr of F5 (tie-break: 0.50). Freeze parameters in P2_DEV300_FREEZE_RECEIPT.json prior to any test2690 scoring or formal 2990 inference. Never tune on test2690."
+}

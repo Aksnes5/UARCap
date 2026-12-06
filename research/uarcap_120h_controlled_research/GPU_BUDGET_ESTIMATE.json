@@ -1,0 +1,38 @@
+{
+  "generated_utc": "2026-12-06T03:29:07.083129+00:00",
+  "main_pool_breakdown": {
+    "p0_new_20_runs_gpu_h": 27.4,
+    "p1_new_56_d_cf_runs_gpu_h": 76.72,
+    "p1_zero_retrieval_1_run_gpu_h": 1.37,
+    "p2_formal_20_runs_gpu_h": 27.4,
+    "p3_independent_24_runs_gpu_h": 32.88,
+    "prep_preflight_retrieval_dev300_gpu_h": 3.59,
+    "total_main_est_gpu_hours": 169.36,
+    "total_main_new_eval_runs": 121
+  },
+  "protocol_version": "1.0.0-frozen-20261206",
+  "reserve_pool_capacity": {
+    "activation_rule": "Only execute P4 reserves in priority order (A -> B -> C) if main pool verified+projected GPU time falls below 120.0h; stop cleanly once all valid scientific tasks finish.",
+    "reserve_a_24_runs_plus_prep_gpu_h": 33.78,
+    "reserve_b_12_runs_plus_prep_gpu_h": 17.24,
+    "reserve_c_msvd": "CONDITIONAL_ON_AUTHENTIC_MSVD_TEXTONLY_CKPT"
+  },
+  "schema": "uarcap_120h.gpu_budget_estimate.v1",
+  "sensitivity_scenarios_main_pool_gpu_hours": {
+    "conservative_1.45h_per_eval": 179.04,
+    "fast_1.05h_per_eval": 130.64,
+    "nominal_1.37h_per_eval": 169.36
+  },
+  "target_window_hours": [
+    120.0,
+    168.0
+  ],
+  "unit_assumptions": {
+    "assumed_textonly_2990_hours": 1.37,
+    "historical_msrvtt_2990_fusion_hours": 1.67,
+    "p2_dev300_pilot_and_span_hours": 2.04,
+    "retrieval_6scales_hours": 0.45,
+    "sensitivity_conservative_textonly_hours": 1.45,
+    "sensitivity_fast_textonly_hours": 1.05
+  }
+}
