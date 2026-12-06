@@ -1,0 +1,30 @@
+{
+  "schema": "uarcap_v3.new_prediction_reuse_audit.v1",
+  "generated_utc": "2026-12-06T05:22:48.808968+00:00",
+  "frozen_split_size": 2990,
+  "entries": [
+    {
+      "database": "videoufo_10k",
+      "status": "MISSING"
+    },
+    {
+      "database": "videoufo_50k",
+      "status": "MISSING"
+    },
+    {
+      "database": "videoufo_100k",
+      "status": "MISSING"
+    },
+    {
+      "database": "videoufo_250k",
+      "status": "MISSING"
+    },
+    {
+      "database": "videoufo_500k",
+      "status": "MISSING"
+    }
+  ],
+  "notes": [
+    "Frozen REUSED_BASELINE_TASK_MAP covers only msrvtt_orig and videoufo_full; smaller-scale predictions are audited here but are not auto-skipped without exact V3 retrieval-asset SHA equivalence and explicit frozen-map support."
+  ]
+}
