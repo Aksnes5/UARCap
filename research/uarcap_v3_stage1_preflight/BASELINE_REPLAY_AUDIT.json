@@ -1,0 +1,19 @@
+{
+  "schema": "uarcap_v3.baseline_replay_audit.v1",
+  "generated_utc": "2026-12-06T05:14:33.648548+00:00",
+  "status": "NOT_RUN",
+  "reason": "GPU_IN_USE_BY_AUTHORIZED_LEGACY_EXPERIMENT",
+  "gpu": "100 %, 18346 MiB, 49140 MiB",
+  "sp01_requirement": "30 dev300 videos, faithful original loop vs model.eval() parity, compare historical same-ID predictions",
+  "eval_script_audit": {
+    "calls_model_eval": false,
+    "finding": "eval_textonly_original.py uses make_data_loader + encode_img + prompt_wrap + BOS concat + beam_search, omits model.eval(), and does not log load_state_dict(strict=False) keys. V3.0 eval_adapter restores the exact original decoding loop, logs all load keys, and isolates eval() parity into SP01 textonly_evalmode_audit.",
+    "logs_load_keys": false,
+    "status": "AUDITED",
+    "uses_beam_search": true,
+    "uses_make_data_loader": true,
+    "uses_strict_false": true
+  },
+  "historical_comparison": "Pending GPU probe; will compare to available historical same-ID predictions and record exact-match rate and differences.",
+  "note": "Per server rules, GPU probes must not be forced while another authorized experiment occupies the GPU. CPU gates SP00/03/04/05 already PASS."
+}

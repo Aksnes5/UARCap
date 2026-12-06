@@ -1,0 +1,320 @@
+{
+  "schema": "uarcap_v3.server_asset_audit.v1",
+  "generated_utc": "2026-12-06T05:14:33.595439+00:00",
+  "pinned_commit": "29ec97deb49b3c355c80f11ad2577b68957b7358",
+  "assets": {
+    "textonly_checkpoint": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/old/train_evcap_msrvtt_quality/train_evcap_top7_bs1_prompt.pt",
+      "exists": true,
+      "bytes": 38666108,
+      "sha256": "0bb883f88db8a9292e27e19e000a7cd06b37d9fabc728d65568e2d19d851673e"
+    },
+    "textonly_model_py": {
+      "path": "/home/bn/uarcap_original_baseline_deploy/models/evcap_fix_video_llama_xclip_msrvtt_no_txtQFormer_smallcap_quality.py",
+      "exists": true,
+      "bytes": 17981,
+      "sha256": "2ce5757fdaa1024e109cc92bddc98801f5048c459245d9014bf13c35da185277"
+    },
+    "prompt_original": {
+      "path": "/home/bn/uarcap_original_baseline_deploy/prompts/prompt_evcap_msrvtt_detail_smallcap.txt",
+      "exists": true,
+      "bytes": 70,
+      "sha256": "119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc"
+    },
+    "fusion_checkpoint": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/train_evcap_msrvtt_quality_text/train_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review.pt",
+      "exists": true,
+      "bytes": 147337150,
+      "sha256": "a8b5af79d55a2c7e684771475d645be6373208bdaae5a4211bee556581eb8002"
+    },
+    "fusion_prompt": {
+      "path": "/home/bn/videoufo_research/evcap_external/prompts/prompt_evcap_msrvtt_detail_smallcap_prompt5.txt",
+      "exists": true,
+      "bytes": 97,
+      "sha256": "8e618c6957f3f20352002a3a7213b13c1485a733fa4ab67f560f82c3f4b7ee80"
+    },
+    "fusion_deploy_dir": {
+      "path": "/home/bn/videoufo_research/evcap_external",
+      "exists": true
+    },
+    "fusion_videoufo_feature_dir": {
+      "path": "/home/bn/videoufo_research/features/videollama_faithful_v2",
+      "exists": true
+    },
+    "fusion_msrvtt_feature_dir": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/ext_data/video_query",
+      "exists": true
+    },
+    "msvd_checkpoint": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/old/train_evcap_msrvtt_quality/train_evcap_top3_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_msvd.pt",
+      "exists": true,
+      "bytes": 147336938,
+      "sha256": "93e3665b3bf1a0db7ec247c7b640ab0294b8a44785b54050e1ced5efb9031b16"
+    },
+    "msvd_test_yaml": {
+      "path": "/home/bn/videoufo_research/evcap_external/datasets/MSVD/test_16frames.yaml",
+      "exists": true,
+      "bytes": 148,
+      "sha256": "ac93657fd7b3fc5ea1b495eab2f738c6ac5f4c807e8d5cb9ee7110eb279b84b1"
+    },
+    "msvd_val_yaml": {
+      "path": "/home/bn/videoufo_research/evcap_external/datasets/MSVD/val_16frames.yaml",
+      "exists": true,
+      "bytes": 144,
+      "sha256": "f3f5082a961dfdb167dd8549fce67df5e25104691ae78c7570e5666a1fdda2b6"
+    },
+    "msvd_indomain_rerank": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/ext_data/msvd_rerank_sentence_by_sentence_as_inference_rouge_quality_no_duplicate_with_video_ids.json",
+      "exists": false
+    },
+    "msvd_indomain_feature_dir": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/ext_data/msvd_video_query",
+      "exists": true
+    },
+    "msvd_external_top20": {
+      "path": "/home/bn/videoufo_research/external/external_msvd_top20.json",
+      "exists": true,
+      "bytes": 2902554,
+      "sha256": "164606113bd550bbc4f2839ba2f601d26bec8d1284a8541433c769a0d1693739"
+    },
+    "msvd_query_video_emb_fp16": {
+      "path": "/home/bn/videoufo_research/embeddings/msvd_test_video_xclip_faithful_v2_video_fp16.npy",
+      "exists": true,
+      "bytes": 686208,
+      "sha256": "4b74e0b4eab3e52f02fda495cffecd60bfdbb89a930f6ce041d137fe3740ff02"
+    },
+    "msvd_query_imgfeat_fp16": {
+      "path": "/home/bn/videoufo_research/embeddings/msvd_test_video_xclip_faithful_v2_imgfeat_fp16.npy",
+      "exists": true,
+      "bytes": 134471808,
+      "sha256": "1d35afc53615b994afc8eba8c4961524284ef08dc3e7b113ed9b859dc0c6dcfe"
+    },
+    "msvd_query_ids_txt": {
+      "path": "/home/bn/videoufo_research/embeddings/msvd_test_video_xclip_faithful_v2_ids.txt",
+      "exists": true,
+      "bytes": 12186,
+      "sha256": "95eacd1fddb1d88cd7144267913ef02d0ecb8cc94a88bc484035433a2d8f9c7a"
+    },
+    "msvd_test_gt_json": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/datasets/MSVD/test.caption_coco_format.json",
+      "exists": true,
+      "bytes": 3451074,
+      "sha256": "ded8908ad87baf0570ba4b862c48f5010a23497ce71f6e60484e9379eaea9fce"
+    },
+    "test_yaml_16frames": {
+      "path": "/home/bn/uarcap_original_baseline_deploy/datasets/MSRVTT-v2/test_16frames.yaml",
+      "exists": true,
+      "bytes": 238,
+      "sha256": "6e4fc9437fb14a60f96686e735d2f9ebc15e308f4fbdc76344ce63f28c15c7d8"
+    },
+    "msrvtt_test_videodatainfo": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/datasets/MSRVTT-v2/test_videodatainfo.json",
+      "exists": true,
+      "bytes": 6961944,
+      "sha256": "1d09999f3d32311063889e8a5f351988a116d58b9dc3c1ed5a5ce90a4ff8d95d"
+    },
+    "msrvtt_raw_top20_sim": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/ext_data/msrvtt_train_allGT_avg_frames_xclip_retrieve_20_captions_no_duplicate_sim_scores_with_video_ids.json",
+      "exists": true,
+      "bytes": 37935420,
+      "sha256": "f350ca9604cd3209e2c0a076d4e571eaf5f99ff26475305f657380bebd97d944"
+    },
+    "msrvtt_reranked_rouge": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/ext_data/rerank_sentence_by_sentence_as_inference_rouge_quality_no_duplicate_with_video_ids.json",
+      "exists": true,
+      "bytes": 38121899,
+      "sha256": "31dd8bbfd93ad0fc82dff1bedb258bac9a93d83e362748e31222e9547ee344b9"
+    },
+    "msrvtt_noun_phrases": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/EVCapCode/ext_data/pre/phrase/msrvtt_xclip_retrieve_20_captions_no_duplicate_noun_phrases.json",
+      "exists": true,
+      "bytes": 18348738,
+      "sha256": "3453f50d88ff3750a7161a75f9338bf6cf825a5c505b6cba7bc4f8efb582e14c"
+    },
+    "original_phrase_code_dir": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/EVCapCode/ext_data/pre/phrase",
+      "exists": true
+    },
+    "original_simple_tokenizer_dir": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/EVCapCode/ext_data/pre/phrase/compute_word_weight",
+      "exists": true
+    },
+    "xclip_repo_dir": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP",
+      "exists": true
+    },
+    "xclip_checkpoint": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP/modelpth/k600_16_16.pth",
+      "exists": true,
+      "bytes": 779893259
+    },
+    "vicuna_tokenizer_dir": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
+      "exists": true
+    },
+    "videoufo_csv": {
+      "path": "/home/bn/datasets/VideoUFO/metadata/VideoUFO.csv",
+      "exists": true,
+      "bytes": 1234455730
+    },
+    "videoufo_text_emb_fp16": {
+      "path": "/home/bn/videoufo_research/embeddings/videoufo_brief_text_fp16.npy",
+      "exists": true,
+      "bytes": 1117913216
+    },
+    "msrvtt_query_video_emb_fp16": {
+      "path": "/home/bn/videoufo_research/embeddings/msrvtt_test_video_xclip_faithful_v2_video_fp16.npy",
+      "exists": true,
+      "bytes": 3061888,
+      "sha256": "e4c589e617b3719b2862e5ccb0d98e4baabb2bac25a2fe0689c6a997a97f740b"
+    },
+    "msrvtt_query_imgfeat_fp16": {
+      "path": "/home/bn/videoufo_research/embeddings/msrvtt_test_video_xclip_faithful_v2_imgfeat_fp16.npy",
+      "exists": true,
+      "bytes": 600105088
+    },
+    "msrvtt_query_ids_txt": {
+      "path": "/home/bn/videoufo_research/embeddings/msrvtt_test_video_xclip_faithful_v2_ids.txt",
+      "exists": true,
+      "bytes": 29900,
+      "sha256": "e033df45731e025a1b7b4731ee3eddc400b6040c93fffd4ab3eb45a551f0526e"
+    },
+    "videoufo_manifests_dir": {
+      "path": "/home/bn/videoufo_research/manifests",
+      "exists": true
+    },
+    "authoritative_full_top20": {
+      "path": "/home/bn/videoufo_research/external/external_test_top20.json",
+      "exists": true,
+      "bytes": 13124819,
+      "sha256": "d857bcda93890ae2e5398b69de91080cdd0e5e767249c3f0bd93853f8779e7b2"
+    },
+    "cocoeval_script": {
+      "path": "/home/bn/uarcap_original_baseline_deploy/evaluation/cocoeval.py",
+      "exists": true,
+      "bytes": 865,
+      "sha256": "b327bb7eca63ba55ff8f2d13828200ead4f10702a1143cb127d3100c375fe815"
+    },
+    "vidhalluc_ach_mcq_json": {
+      "path": "/home/bn/uarcap_q2_runtime/vidhalluc/ach_mcq_shared600.json",
+      "exists": false
+    },
+    "vidhalluc_base_manifest": {
+      "path": "/home/bn/uarcap_direction_d_runtime/manifests/track_b_shared600_manifest.json",
+      "exists": false
+    },
+    "vidhalluc_query_video_emb_fp16": {
+      "path": "/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_video_fp16.npy",
+      "exists": false
+    },
+    "vidhalluc_query_imgfeat_fp16": {
+      "path": "/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_imgfeat_fp16.npy",
+      "exists": false
+    },
+    "vidhalluc_query_ids_txt": {
+      "path": "/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_ids.txt",
+      "exists": false
+    },
+    "v3_mistral_script": {
+      "path": "/home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/scripts/run_vidhalluc_mcq_mistral_clean.py",
+      "exists": true,
+      "bytes": 31133,
+      "sha256": "21a2a554e14c40310e950ddc43df88aeabff6c407cd30e00d3705ad7e1e41958"
+    },
+    "v3_qwen_script": {
+      "path": "/home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/scripts/run_vidhalluc_mcq_qwen_clean.py",
+      "exists": true,
+      "bytes": 30248,
+      "sha256": "72975f6a962ab71631166e9e8e209b897d917df8dc60e348967b751de73b4f46"
+    },
+    "mistral_model_path": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Jnh_rag/models/Mistral-Small-3.2-24B-Instruct-2506-FP8",
+      "exists": true
+    },
+    "qwen35_9b_model_path": {
+      "path": "/home/bn/uarcap_q2_runtime/models/Qwen3.5-9B",
+      "exists": true
+    },
+    "python_bin_modern_vlm": {
+      "path": "/home/bn/frozen200_venv_20261108/bin/python",
+      "exists": true,
+      "bytes": 32882744,
+      "sha256": "f8624287ae1c0c3fbb923b233517e8bba28e851f25a41e1104c1e9e8b1e0c6b8"
+    }
+  },
+  "missing_assets": [
+    "msvd_indomain_rerank",
+    "vidhalluc_ach_mcq_json",
+    "vidhalluc_base_manifest",
+    "vidhalluc_query_video_emb_fp16",
+    "vidhalluc_query_imgfeat_fp16",
+    "vidhalluc_query_ids_txt"
+  ],
+  "frozen_splits": {
+    "test2990": {
+      "path": "/home/bn/videoufo_research/manifests/msrvtt_test2990.tsv",
+      "exists": true,
+      "sha256": "d826647b1f2ca16c75b117287d9a0b23bd7359753f987f6a7022f769a890ef8d"
+    },
+    "test2690": {
+      "path": "/home/bn/videoufo_research/manifests/msrvtt_untouched2690.tsv",
+      "exists": true,
+      "sha256": "fce00da1d10e6e80fa7c0ee9932042e4ab608946f2039887c830a778d96acae2"
+    },
+    "dev300": {
+      "path": "/home/bn/videoufo_research/dev300_queries.txt",
+      "exists": true,
+      "sha256": "6caa6eec5344f267bbe74f727a3b7f53227dd62912f5f787eb8865b4dc8de221"
+    }
+  },
+  "expected_split_sha256": {
+    "test2990": "d826647b1f2ca16c75b117287d9a0b23bd7359753f987f6a7022f769a890ef8d",
+    "test2690": "fce00da1d10e6e80fa7c0ee9932042e4ab608946f2039887c830a778d96acae2",
+    "dev300": "6caa6eec5344f267bbe74f727a3b7f53227dd62912f5f787eb8865b4dc8de221"
+  },
+  "split_sha_match": true,
+  "nested_manifests": {
+    "levels": [
+      {
+        "n_clips": 10000,
+        "nested_from_prev": true,
+        "path": "/home/bn/uarcap_v3_preflight_root/manifests/clips_10k.tsv"
+      },
+      {
+        "n_clips": 50000,
+        "nested_from_prev": true,
+        "path": "/home/bn/uarcap_v3_preflight_root/manifests/clips_50k.tsv"
+      },
+      {
+        "n_clips": 100000,
+        "nested_from_prev": true,
+        "path": "/home/bn/uarcap_v3_preflight_root/manifests/clips_100k.tsv"
+      },
+      {
+        "n_clips": 250000,
+        "nested_from_prev": true,
+        "path": "/home/bn/uarcap_v3_preflight_root/manifests/clips_250k.tsv"
+      },
+      {
+        "n_clips": 500000,
+        "nested_from_prev": true,
+        "path": "/home/bn/uarcap_v3_preflight_root/manifests/clips_500k.tsv"
+      },
+      {
+        "n_clips": 1091712,
+        "nested_from_prev": true,
+        "path": "/home/bn/uarcap_v3_preflight_root/manifests/clips_full.tsv"
+      }
+    ],
+    "strictly_nested": true
+  },
+  "reusable_baseline_count": 8,
+  "path_adaptations": [
+    "python_bin_modern_vlm -> frozen200 venv (vllm 0.29.0 present)",
+    "mistral_model_path -> Jnh_rag model dir",
+    "qwen35_9b_model_path -> uarcap_q2_runtime model dir",
+    "msvd_test_gt_json -> test.caption_coco_format.json (670 images)",
+    "v3_mistral/qwen scripts -> v3_clean eval scripts"
+  ],
+  "genuinely_missing": "SP09 MSVD in-domain rerank (only non-no_duplicate variant exists); SP10 VidHalluc shared600 manifest/GT/X-CLIP query bank; v3_clean runtime dir (scripts found elsewhere)"
+}
