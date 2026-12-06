@@ -72,13 +72,3 @@ statistical repair.
 2. Resolve SP09/SP10 assets (or keep those branches BLOCKED; do not substitute).
 3. Only after core gate PASS and independent review sign-off: start the 208-formal-run
    queue via `start_v3_research.sh`. Not started.
-
-## Preflight execution root note
-
-The pinned repo clone is a blob-filtered sparse checkout. To avoid a long lazy-blob fetch
-of the large manifest/results trees, preflight was executed against
-`/home/bn/uarcap_v3_preflight_root`, which symlinks the package checkout and the frozen
-split/baseline assets. The split SHA-256 values were verified against the frozen expected
-values (`test2990 d826647b…`, `test2690 fce00da1…`, `dev300 6caa6eec…`), and the package
-source is the pinned checkout. This affects only file materialization, not any check logic
-or scientific input.

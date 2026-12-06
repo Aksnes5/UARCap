@@ -1,8 +1,15 @@
 diff --git a/research/uarcap_query_guided_selection/configs/server_paths.json b/research/uarcap_query_guided_selection/configs/server_paths.json
-index b8ccb51..edf7cc5 100644
+index b8ccb51..561dbef 100644
 --- a/research/uarcap_query_guided_selection/configs/server_paths.json
 +++ b/research/uarcap_query_guided_selection/configs/server_paths.json
-@@ -38,7 +38,7 @@
+@@ -32,13 +32,13 @@
+     "msvd_checkpoint": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/old/train_evcap_msrvtt_quality/train_evcap_top3_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_msvd.pt",
+     "msvd_test_yaml": "/home/bn/videoufo_research/evcap_external/datasets/MSVD/test_16frames.yaml",
+     "msvd_val_yaml": "/home/bn/videoufo_research/evcap_external/datasets/MSVD/val_16frames.yaml",
+-    "msvd_indomain_rerank": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/ext_data/msvd_rerank_sentence_by_sentence_as_inference_rouge_quality_no_duplicate_with_video_ids.json",
++    "msvd_indomain_rerank": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/ext_data/msvd_rerank_sentence_by_sentence_as_inference_rouge_quality_with_video_ids.json",
+     "msvd_indomain_feature_dir": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/ext_data/msvd_video_query",
+     "msvd_external_top20": "/home/bn/videoufo_research/external/external_msvd_top20.json",
      "msvd_query_video_emb_fp16": "/home/bn/videoufo_research/embeddings/msvd_test_video_xclip_faithful_v2_video_fp16.npy",
      "msvd_query_imgfeat_fp16": "/home/bn/videoufo_research/embeddings/msvd_test_video_xclip_faithful_v2_imgfeat_fp16.npy",
      "msvd_query_ids_txt": "/home/bn/videoufo_research/embeddings/msvd_test_video_xclip_faithful_v2_ids.txt",
