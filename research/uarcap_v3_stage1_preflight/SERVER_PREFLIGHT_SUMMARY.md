@@ -3,21 +3,24 @@
 - Pinned commit: `29ec97deb49b3c355c80f11ad2577b68957b7358` (verified)
 - Deploy: `/home/bn/UARCap_v3_repo` (sparse checkout; manifests + baseline linked to verified local assets)
 - Runtime: `/home/bn/uarcap_v3_runtime`
-- Status: CPU/asset gates PASS; GPU gates NOT_RUN because an authorized legacy expansion
-  experiment currently occupies the A6000. No gate was bypassed or fabricated.
-- `core_launch_gate_pass=false` only because SP01/SP02/SP06 have not executed yet.
+- Status: CPU/asset gates PASS; core GPU gates (SP01/SP02/SP06) executed on the real
+  A6000 on 2026-12-07 14:09–14:12 UTC after the legacy expansion queue released the GPU.
+  Receipt `PREFLIGHT_RECEIPT.json` generated 2026-12-07T14:12:46Z reports
+  **`core_launch_gate_pass=true`** with `reusable_baseline_count=0`.
+- No gate was bypassed or fabricated. SP02 is BLOCKED at 27/30 (shard resume disabled);
+  SP10 is BLOCKED (P9 isolated). SP07/SP08 remain deferred to DAG by the frozen design.
 
 ## Gate table
 
 | Gate | Status | Evidence |
 |---|---|---|
 | SP00 Vicuna tokenizer | **PASS** | Real offline LlamaTokenizer; 22 → 31 tokens with 1 caption |
-| SP01 text-only CKPT + eval parity | **NOT_RUN** | GPU busy (legacy experiment, 18.3 GB); not forced |
-| SP02 shard invariance | **NOT_RUN** | Depends on SP01 |
+| SP01 text-only CKPT + eval parity | **PASS** | 30/30 captions; faithful vs `model.eval()` 25/30; same-ID historical 23/30 → reuse disabled |
+| SP02 shard invariance | **BLOCKED** | 27/30 (TASK_LEVEL_ATOMIC_ONLY); shard resume disabled, core unaffected |
 | SP03 duplicate embeddings + nesting | **PASS** | 5,000 groups, max_abs_diff = 0.0; strict six-level nesting |
 | SP04 original phrase-ROUGE parity | **PASS** | Real spaCy en_core_web_lg + SimpleTokenizer, 50/50 exact Top-7 |
 | SP05 MSR-VTT raw Top-20 | **PASS** | 2,990/2,990 queries with ≥20 candidates |
-| SP06 k=0 AST + smoke | **NOT_RUN** (AST compatible) | GPU smoke deferred |
+| SP06 k=0 AST + smoke | **PASS** | AST compatible AND 5/5 real CUDA smoke captions |
 | SP07 dev300 X-CLIP/4-tier gates | **DEFERRED_TO_DAG** | Assets present; frozen design defers |
 | SP08 P6 fusion invariance | **DEFERRED_TO_DAG** | Fusion assets present; DAG probe |
 | SP09 MSVD authentic assets | **PASS (verified)** | See below |
@@ -37,7 +40,7 @@ Branch authorization: P6 and P7 true; P9 false; core false pending GPU gates.
   and every quality score exactly (10/10 sampled videos, max_abs_diff = 0.0).
 - Evidence: `MSVD_ASSET_VERIFICATION.json`. P7 is authorized; no substitution was made.
 
-## Autonomous takeover (installed, waiting for GPU)
+## Autonomous takeover (executed 2026-12-07)
 
 - 30-minute `uarcap-v3-stage1-gpu-preflight.timer` (active) runs `auto_takeover.sh`.
   It starts only when: legacy k=7 queue has `SCALES_K7_DONE`, no legacy eval process,
@@ -60,9 +63,14 @@ Branch authorization: P6 and P7 true; P9 false; core false pending GPU gates.
 - Measured text-only throughput: 1.59 s/video (2,990 videos in 79 min).
 - Strictly independent runnable: 181.0 GPU-hours / 129 new runs; QFES-conditional 43.09 h;
   base/ext conditional 100.14 h; P9 blocked 15.1 h (P7 now authorized after MSVD verification).
-- V3 actual completed GPU hours: 0.0. Frozen reuse map contains 8 verified predictions;
-  new five-scale k=7 predictions are audited but not auto-skipped without exact V3
-  chain_a asset-SHA equality (no frozen-source modification).
+- V3 actual completed formal GPU hours: 0.0 (fresh stage0 probes and the prep retrieval
+  task are startup work, not formal DAG results). The frozen reuse map now reports
+  **0 eligible predictions** for this run; the eight P0 tasks are executed by the V3
+  worker itself. New five-scale k=7 predictions are audited but not auto-skipped without
+  exact V3 chain_a asset-SHA equality (no frozen-source modification).
+- Fresh DAG state: `stage0__scientific_preflight` → `COMPLETE_VERIFIED` at
+  2026-12-07T14:12:46Z; `prep__retrieval_chain_a_6scales` started at 14:12:46Z and is
+  running on the GPU. No `SKIPPED_VALIDATED` event exists for any P0 task.
 
 ## Statistical risk register
 
@@ -78,7 +86,8 @@ No QFES formula, adaptive policy, model inference logic, or scientific gate was 
 
 ## Historical comparability and reuse policy (updated 2026-12-07)
 
-SP01 generated 30/30 captions, but faithful vs `model.eval()` matched only 25/30 and the
+The fresh stage0 receipt (2026-12-07T14:12:46Z) records `reusable_baseline_count=0` and
+no P0 reuse. SP01 generated 30/30 captions, but faithful vs `model.eval()` matched only 25/30 and the
 same-ID comparison with the earlier reproduction predictions matched 23/30. The original
 loop omits `model.eval()`, so exact string replay across different processes is not
 provable. Per the server rule, historical predictions are **not mixed** into this run:
