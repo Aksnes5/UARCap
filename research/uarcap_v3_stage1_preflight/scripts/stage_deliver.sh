@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 RT=/home/bn/uarcap_v3_runtime
+export LD_LIBRARY_PATH="$RT/nvidia_580_178_libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 WT=/home/bn/uarcap_v3_stage1_wt
 DEST="$WT/research/uarcap_v3_stage1_preflight"
 BR=bn/uarcap-v3-stage1-preflight-20261206

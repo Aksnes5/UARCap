@@ -5,6 +5,7 @@ REPO=/home/bn/UARCap_v3_repo
 PKG="$REPO/research/uarcap_query_guided_selection"
 PY=/home/bn/uarcap_v3_runtime/venv_preflight/bin/python
 LOG="$RT/logs/auto_takeover.log"
+export LD_LIBRARY_PATH="$RT/nvidia_580_178_libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 MARK="$RT/TAKEOVER_STARTED"
 LEGACY_LOG=/home/bn/uarcap_original_baseline_runtime/logs/queue_scales_k7.log
 log(){ echo "[$(date -u +%FT%TZ)] $*" >> "$LOG"; }
@@ -28,9 +29,16 @@ for f in manifests/msrvtt_test2990.tsv manifests/msrvtt_untouched2690.tsv dev300
 done
 /home/bn/uarcap_v3_runtime/venv_preflight/bin/python /home/bn/uarcap_v3_runtime/scripts/audit_new_predictions.py >> "$LOG" 2>&1 || log "new prediction audit failed"
 cd "$PKG"
-nohup bash scripts/run_task_worker.sh "$RT" "$REPO" "$PY" 1 > "$RT/logs/worker_stdout.log" 2>&1 &
-log "v3 worker launched (pid $!); venv=$PY"
+systemctl --user reset-failed uarcap-v3-worker.service 2>/dev/null || true
+systemd-run --user --collect --unit=uarcap-v3-worker --property=WorkingDirectory="$PKG"   --setenv=LD_LIBRARY_PATH="$RT/nvidia_580_178_libs"   /usr/bin/env bash "$PKG/scripts/run_task_worker.sh" "$RT" "$REPO" "$PY" 1 >> "$LOG" 2>&1
+log "v3 worker launched via transient unit uarcap-v3-worker; venv=$PY"
 bash scripts/install_watchdog_systemd.sh "$RT" "$REPO" "$PY" >> "$LOG" 2>&1 || log "watchdog install failed"
+mkdir -p "$HOME/.config/systemd/user/uarcap-v3-watchdog.service.d"
+cat > "$HOME/.config/systemd/user/uarcap-v3-watchdog.service.d/nvidia.conf" <<EOF2
+[Service]
+Environment=LD_LIBRARY_PATH=$RT/nvidia_580_178_libs
+EOF2
+systemctl --user daemon-reload >> "$LOG" 2>&1 || true
 sleep 60
 alive=0
 if [ -f "$RT/worker.pid" ]; then
