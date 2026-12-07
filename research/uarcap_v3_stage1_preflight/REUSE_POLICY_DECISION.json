@@ -1,0 +1,18 @@
+{
+  "schema": "uarcap_v3.reuse_policy_decision.v1",
+  "generated_utc": "2026-12-07T14:04:00+00:00",
+  "decision": "DISABLE_HISTORICAL_PREDICTION_REUSE_FOR_V3_FORMAL_RUN",
+  "evidence": {
+    "sp01_faithful_vs_historical_same_id": "23/30 exact string match",
+    "sp01_faithful_vs_model_eval": "25/30 exact string match",
+    "model_eval_called": false,
+    "interpretation": "The original inference loop omits model.eval(); outputs depend on RNG/dropout state. The V3 faithful loop and the earlier reproduction harness are code-equivalent but not bitwise-comparable across processes. Exact historical replay cannot be proven."
+  },
+  "action": [
+    "Historical baseline predictions were removed from the repo-root reuse source (scripts + MANIFEST retained).",
+    "build_asset_reuse_manifest will report 0 eligible predictions for this run.",
+    "The eight previously skipped P0 tasks will be re-executed by the V3 worker under its own audited inference loop.",
+    "No frozen algorithm, protocol, or statistical rule was modified."
+  ],
+  "rule_reference": "Server instruction item 5: if formal model configuration cannot be proven comparable to the historical baseline, do not mix them."
+}

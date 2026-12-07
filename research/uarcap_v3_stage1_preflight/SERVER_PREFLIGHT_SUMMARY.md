@@ -75,3 +75,14 @@ test2990/dev300/test2690 outputs are preserved for later CPU-only repair.
 Path-only changes are recorded in `server_paths.path_adaptation.diff` (modern-vLLM
 interpreter, model directories, MSVD GT, verified MSVD rerank asset, v3_clean scripts).
 No QFES formula, adaptive policy, model inference logic, or scientific gate was changed.
+
+## Historical comparability and reuse policy (updated 2026-12-07)
+
+SP01 generated 30/30 captions, but faithful vs `model.eval()` matched only 25/30 and the
+same-ID comparison with the earlier reproduction predictions matched 23/30. The original
+loop omits `model.eval()`, so exact string replay across different processes is not
+provable. Per the server rule, historical predictions are **not mixed** into this run:
+the repo-root reuse source retains scripts/MANIFEST but not predictions, so the frozen
+reuse manifest reports zero eligible entries and the eight P0 tasks are re-executed by
+the V3 worker. Evidence: `REUSE_POLICY_DECISION.json`, `BASELINE_REPLAY_AUDIT.json`.
+

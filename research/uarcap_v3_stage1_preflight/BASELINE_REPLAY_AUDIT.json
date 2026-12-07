@@ -1,19 +1,41 @@
 {
-  "schema": "uarcap_v3.baseline_replay_audit.v1",
-  "generated_utc": "2026-12-06T05:14:33.648548+00:00",
-  "status": "NOT_RUN",
-  "reason": "GPU_IN_USE_BY_AUTHORIZED_LEGACY_EXPERIMENT",
-  "gpu": "100 %, 18346 MiB, 49140 MiB",
-  "sp01_requirement": "30 dev300 videos, faithful original loop vs model.eval() parity, compare historical same-ID predictions",
-  "eval_script_audit": {
-    "calls_model_eval": false,
-    "finding": "eval_textonly_original.py uses make_data_loader + encode_img + prompt_wrap + BOS concat + beam_search, omits model.eval(), and does not log load_state_dict(strict=False) keys. V3.0 eval_adapter restores the exact original decoding loop, logs all load keys, and isolates eval() parity into SP01 textonly_evalmode_audit.",
-    "logs_load_keys": false,
-    "status": "AUDITED",
-    "uses_beam_search": true,
-    "uses_make_data_loader": true,
-    "uses_strict_false": true
-  },
-  "historical_comparison": "Pending GPU probe; will compare to available historical same-ID predictions and record exact-match rate and differences.",
-  "note": "Per server rules, GPU probes must not be forced while another authorized experiment occupies the GPU. CPU gates SP00/03/04/05 already PASS."
+  "schema": "uarcap_v3.baseline_replay_audit.v2",
+  "generated_utc": "2026-12-07T14:02:32.152369+00:00",
+  "sp01_status": "PASS",
+  "sp02_status": "BLOCKED",
+  "sp06_status": "PASS",
+  "core_launch_gate_pass": true,
+  "shard_resume_authorized": false,
+  "n_probe": 30,
+  "n_exact_match": 23,
+  "exact_match_rate": 0.766667,
+  "historical_source": "/home/bn/uarcap_v3_runtime/../uarcap_original_baseline_results_wt/research/original_paper_faithful_baseline/results/textonly_probe/generated_captions.json",
+  "diff_sample": [
+    {
+      "image_name": "datasets/MSRVTT-v2/videos/video7019.mp4",
+      "current": "a man is talking about the nervous system",
+      "historical": "a man is talking to the camera"
+    },
+    {
+      "image_name": "datasets/MSRVTT-v2/videos/video7059.mp4",
+      "current": "a parrot is in a cage",
+      "historical": "a parrot is sitting on a perch"
+    },
+    {
+      "image_name": "datasets/MSRVTT-v2/videos/video7119.mp4",
+      "current": "a woman is talking on the news",
+      "historical": "a woman is talking about the weather"
+    },
+    {
+      "image_name": "datasets/MSRVTT-v2/videos/video7139.mp4",
+      "current": "a woman is talking to the camera",
+      "historical": "a woman is talking"
+    },
+    {
+      "image_name": "datasets/MSRVTT-v2/videos/video7179.mp4",
+      "current": "a cartoon girl is talking to another cartoon girl",
+      "historical": "cartoon characters are talking to each other"
+    }
+  ],
+  "comparability": "DIFFERENCES_PRESENT_DO_NOT_MIX_WITHOUT_REVIEW"
 }

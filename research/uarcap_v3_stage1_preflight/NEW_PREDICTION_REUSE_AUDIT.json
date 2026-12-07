@@ -1,27 +1,137 @@
 {
   "schema": "uarcap_v3.new_prediction_reuse_audit.v1",
-  "generated_utc": "2026-12-07T13:58:08.285880+00:00",
+  "generated_utc": "2026-12-07T14:03:36.423563+00:00",
   "frozen_split_size": 2990,
   "entries": [
     {
       "database": "videoufo_10k",
-      "status": "MISSING"
+      "k": 7,
+      "ranking": "original",
+      "task_id": "p0__videoufo_10k__original__k7",
+      "task_in_dag": true,
+      "task_config_matches": true,
+      "prediction_path": "/home/bn/uarcap_original_baseline_runtime/textonly_10k_top7/eval_evcap_top7_bs1_prompt_generated_captions.json",
+      "n_rows": 2990,
+      "n_unique_ids": 2990,
+      "ids_match_test2990": true,
+      "sha256": "0086d67461e71fb1a8a8e4c0d71019517bc7c59c37393e7734aee97653f6da6b",
+      "metrics": {
+        "Bleu_1": 0.8647759227915546,
+        "Bleu_2": 0.7401553688121812,
+        "Bleu_3": 0.6056093229726989,
+        "Bleu_4": 0.4778901143748977,
+        "METEOR": 0.3232136215428108,
+        "ROUGE_L": 0.6548220772782151,
+        "CIDEr": 0.673742971746921,
+        "SPICE": 0.08914930410708831
+      },
+      "frozen_reuse_map_status": "NOT_PRESENT_FOR_SMALL_SCALES",
+      "auto_skip_authorized": false,
+      "reason_if_not": "Requires exact V3 chain_a retrieval-asset SHA equality and frozen reuse-map entry; server does not modify frozen reuse constants."
     },
     {
       "database": "videoufo_50k",
-      "status": "MISSING"
+      "k": 7,
+      "ranking": "original",
+      "task_id": "p0__videoufo_50k__original__k7",
+      "task_in_dag": true,
+      "task_config_matches": true,
+      "prediction_path": "/home/bn/uarcap_original_baseline_runtime/textonly_50k_top7/eval_evcap_top7_bs1_prompt_generated_captions.json",
+      "n_rows": 2990,
+      "n_unique_ids": 2990,
+      "ids_match_test2990": true,
+      "sha256": "5328279804b48d0ec943a1aed41ec8422d11f9a84908988004d613e617c5792d",
+      "metrics": {
+        "Bleu_1": 0.8667366146943343,
+        "Bleu_2": 0.7413382520686881,
+        "Bleu_3": 0.6072618239400802,
+        "Bleu_4": 0.4800503577288379,
+        "METEOR": 0.3246747465732721,
+        "ROUGE_L": 0.6575510398757327,
+        "CIDEr": 0.6886238411909971,
+        "SPICE": 0.08908835642918699
+      },
+      "frozen_reuse_map_status": "NOT_PRESENT_FOR_SMALL_SCALES",
+      "auto_skip_authorized": false,
+      "reason_if_not": "Requires exact V3 chain_a retrieval-asset SHA equality and frozen reuse-map entry; server does not modify frozen reuse constants."
     },
     {
       "database": "videoufo_100k",
-      "status": "MISSING"
+      "k": 7,
+      "ranking": "original",
+      "task_id": "p0__videoufo_100k__original__k7",
+      "task_in_dag": true,
+      "task_config_matches": true,
+      "prediction_path": "/home/bn/uarcap_original_baseline_runtime/textonly_100k_top7/eval_evcap_top7_bs1_prompt_generated_captions.json",
+      "n_rows": 2990,
+      "n_unique_ids": 2990,
+      "ids_match_test2990": true,
+      "sha256": "dd849f23c9b284f9bac96fc91b78ff68256888acb5553ce219e6aaad87c13b0c",
+      "metrics": {
+        "Bleu_1": 0.8671893902970188,
+        "Bleu_2": 0.7410414560980572,
+        "Bleu_3": 0.6050048305124365,
+        "Bleu_4": 0.4763199410525793,
+        "METEOR": 0.32365634435452495,
+        "ROUGE_L": 0.654650869022071,
+        "CIDEr": 0.683917195705549,
+        "SPICE": 0.08910602668121628
+      },
+      "frozen_reuse_map_status": "NOT_PRESENT_FOR_SMALL_SCALES",
+      "auto_skip_authorized": false,
+      "reason_if_not": "Requires exact V3 chain_a retrieval-asset SHA equality and frozen reuse-map entry; server does not modify frozen reuse constants."
     },
     {
       "database": "videoufo_250k",
-      "status": "MISSING"
+      "k": 7,
+      "ranking": "original",
+      "task_id": "p0__videoufo_250k__original__k7",
+      "task_in_dag": true,
+      "task_config_matches": true,
+      "prediction_path": "/home/bn/uarcap_original_baseline_runtime/textonly_250k_top7/eval_evcap_top7_bs1_prompt_generated_captions.json",
+      "n_rows": 2990,
+      "n_unique_ids": 2990,
+      "ids_match_test2990": true,
+      "sha256": "2fee75c30fa1453e653c79b184c12b152af3e67605b4771964148ddf128d2e49",
+      "metrics": {
+        "Bleu_1": 0.8633114568225876,
+        "Bleu_2": 0.7400900383200326,
+        "Bleu_3": 0.6056372602253133,
+        "Bleu_4": 0.47819148508154147,
+        "METEOR": 0.3254981398518031,
+        "ROUGE_L": 0.657650423765805,
+        "CIDEr": 0.6852880910256399,
+        "SPICE": 0.0896505351294271
+      },
+      "frozen_reuse_map_status": "NOT_PRESENT_FOR_SMALL_SCALES",
+      "auto_skip_authorized": false,
+      "reason_if_not": "Requires exact V3 chain_a retrieval-asset SHA equality and frozen reuse-map entry; server does not modify frozen reuse constants."
     },
     {
       "database": "videoufo_500k",
-      "status": "MISSING"
+      "k": 7,
+      "ranking": "original",
+      "task_id": "p0__videoufo_500k__original__k7",
+      "task_in_dag": true,
+      "task_config_matches": true,
+      "prediction_path": "/home/bn/uarcap_original_baseline_runtime/textonly_500k_top7/eval_evcap_top7_bs1_prompt_generated_captions.json",
+      "n_rows": 2990,
+      "n_unique_ids": 2990,
+      "ids_match_test2990": true,
+      "sha256": "8ca51c77a79a9fd40409d4a15ca77ee3b662ae410d41dfdb942f5e67c3df9a9c",
+      "metrics": {
+        "Bleu_1": 0.8641781519841973,
+        "Bleu_2": 0.7381858511925048,
+        "Bleu_3": 0.6040642364056511,
+        "Bleu_4": 0.4770037331903763,
+        "METEOR": 0.32388389091888253,
+        "ROUGE_L": 0.655192428381204,
+        "CIDEr": 0.6802641214702296,
+        "SPICE": 0.09002695785407264
+      },
+      "frozen_reuse_map_status": "NOT_PRESENT_FOR_SMALL_SCALES",
+      "auto_skip_authorized": false,
+      "reason_if_not": "Requires exact V3 chain_a retrieval-asset SHA equality and frozen reuse-map entry; server does not modify frozen reuse constants."
     }
   ],
   "notes": [
