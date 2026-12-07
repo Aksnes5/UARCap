@@ -1,5 +1,5 @@
 {
-  "schema": "uarcap_v3.server_asset_audit.v2",
+  "schema": "uarcap_v3.server_asset_audit.v3",
   "generated_utc": "2026-12-06T05:26:13.000304+00:00",
   "pinned_commit": "29ec97deb49b3c355c80f11ad2577b68957b7358",
   "assets": {
@@ -314,6 +314,37 @@
     "v3 mistral/qwen scripts -> v3_clean scripts"
   ],
   "genuine_blockers": [
-    "SP10 VidHalluc shared600 manifest/GT/X-CLIP query bank missing (P9 isolated)"
-  ]
+    "SP10 VidHalluc shared600 manifest/GT/X-CLIP query bank missing (P9 isolated)",
+    "SP02 shard invariance 27/30 (BLOCKED) -> shard resume disabled only; core tasks unaffected"
+  ],
+  "updated_utc": "2026-12-07T14:15:59.084137+00:00",
+  "preflight_receipt_sha256": "3b5eb365db563f2cb071ac6ff88faff36553935f959fb6438f2fb465d442204d",
+  "preflight_receipt_utc": "2026-12-07T14:12:46.009995+00:00",
+  "core_launch_gate_pass": true,
+  "gate_status_per_check": {
+    "SP00_VICUNA_TOKENIZER_GATE": "PASS",
+    "SP01_TEXTONLY_CKPT_AND_EVALMODE": "PASS",
+    "SP02_SHARD_INVARIANCE_GATE": "BLOCKED",
+    "SP03_VIDEOUFO_DUP_EMBEDDING_EQUIV_AND_NESTED_RETRIEVAL": "PASS",
+    "SP04_ORIGINAL_PHRASE_ROUGE_SERVER_PARITY": "PASS",
+    "SP05_MSRVTT_RAW_TOP20_PROVENANCE": "PASS",
+    "SP06_K0_PROMPT_INTERFACE_AST_AND_SMOKE_CHECK": "PASS",
+    "SP07_P2_DEV300_XCLIP_SIGNAL_AND_4TIER_GATES": "DEFERRED_TO_DAG",
+    "SP08_P6_FUSION_DECOUPLED_VISUAL_INVARIANCE": "DEFERRED_TO_DAG",
+    "SP09_P7_MSVD_AUTHENTIC_ASSET_GATE": "PASS",
+    "SP10_P9_VIDHALLUC_SHARED600_ASSET_GATE": "BLOCKED"
+  },
+  "branch_launch_authorization": {
+    "core_p0_p1_p4_p8_p10": true,
+    "p1_k0": true,
+    "p1_msrvtt_d_cf": true,
+    "p2_qfes_dev300": true,
+    "p6_fusion": true,
+    "p7_msvd": true,
+    "p9_vidhalluc": false
+  },
+  "reusable_baseline_count_historical_map": 8,
+  "reusable_baseline_count_effective": 0,
+  "reuse_policy": "DISABLE_HISTORICAL_PREDICTION_REUSE_FOR_V3_FORMAL_RUN",
+  "reuse_policy_evidence": "REUSE_POLICY_DECISION.json; SP01 same-ID historical 23/30, faithful-vs-eval 25/30; no P0 SKIPPED_VALIDATED events"
 }
