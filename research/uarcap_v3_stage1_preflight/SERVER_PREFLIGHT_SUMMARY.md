@@ -63,17 +63,23 @@ Branch authorization: P6 and P7 true; P9 false; core false pending GPU gates.
 - Measured text-only throughput: 1.59 s/video (2,990 videos in 79 min).
 - Strictly independent runnable: 181.0 GPU-hours / 129 new runs; QFES-conditional 43.09 h;
   base/ext conditional 100.14 h; P9 blocked 15.1 h (P7 now authorized after MSVD verification).
-- V3 actual completed formal GPU hours: 0.0 (fresh stage0 probes and the prep retrieval
-  task are startup work, not formal DAG results). The frozen reuse map now reports
-  **0 eligible predictions** for this run; the eight P0 tasks are executed by the V3
-  worker itself. New five-scale k=7 predictions are audited but not auto-skipped without
-  exact V3 chain_a asset-SHA equality (no frozen-source modification).
+- V3 actual completed formal GPU hours: 1.314 h for the first P0 task
+  (`p0__msrvtt_orig__original__k7`, 2,990 videos); prep retrieval adds 0.285 h. The frozen
+  reuse map now reports **0 eligible predictions** for this run; the eight P0 tasks are
+  executed by the V3 worker itself. New five-scale k=7 predictions are audited but not
+  auto-skipped without exact V3 chain_a asset-SHA equality (no frozen-source modification).
+- Reuse-takeover verification: V3's fresh k=7 output is content-identical to the historical
+  harness probe (2,990/2,990 caption lists; predictions identical after stripping the
+  probe's trailing newline) but has a different file SHA, so it was not copied. test2990
+  CIDEr reproduces at 70.792 both times (original eval-script baseline 70.75).
+  Evidence: `V3_REUSE_TAKEOVER_VERIFICATION.json`.
 - Fresh DAG state: `stage0__scientific_preflight` → `COMPLETE_VERIFIED` (14:12:46Z);
   `prep__retrieval_chain_a_6scales` → `COMPLETE_VERIFIED` (14:29:51Z, 6 scales × 2,990
   queries × Top-20, embedding equivalence `max_abs_diff=0.0`);
-  `prep__rerank_chain_a_6scales` → `COMPLETE_VERIFIED` (14:49:37Z). The first P0 task,
-  `p0__msrvtt_orig__original__k7`, started at 14:49:37Z and is executing on the GPU —
-  this is one of the eight historical reuse candidates, now re-run by V3 itself.
+  `prep__rerank_chain_a_6scales` → `COMPLETE_VERIFIED` (14:49:37Z).
+  `p0__msrvtt_orig__original__k7` → `COMPLETE_VERIFIED` (16:08:51Z, 1.314 GPU-h, 2,990
+  valid rows) — one of the eight historical reuse candidates, re-run by V3 itself.
+  `p0__videoufo_10k__original__k7` started at 16:08:51Z.
   No `SKIPPED_VALIDATED` event exists for any P0 task.
 
 ## Statistical risk register

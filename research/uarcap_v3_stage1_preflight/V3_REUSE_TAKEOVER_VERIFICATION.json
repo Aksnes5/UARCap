@@ -1,0 +1,47 @@
+{
+  "schema": "uarcap_v3.reuse_takeover_verification.v1",
+  "generated_utc": "2026-12-07T16:10:03.661013+00:00",
+  "task_id": "p0__msrvtt_orig__original__k7",
+  "claim": "First historical-reuse candidate was executed by the V3 worker itself; its prediction SHA differs from the historical file, so no prediction was copied.",
+  "v3_run": {
+    "started_utc": "2026-12-07T14:49:37.427803+00:00",
+    "completed_utc": "2026-12-07T16:08:51.726336+00:00",
+    "actual_gpu_hours": 1.31388,
+    "prediction_path": "/home/bn/uarcap_v3_runtime/runs/p0__msrvtt_orig__original__k7/generated_captions.json",
+    "prediction_sha256": "585648853b5802db0507abb0c68a88424bc92ede829473dd6839b881a3108b9e",
+    "n_rows": 2990,
+    "n_unique_ids": 2990,
+    "content_vs_candidate": {
+      "captions_identical": "2990/2990",
+      "predictions_identical_after_strip": "2990/2990",
+      "sha_differs_due_to": "trailing newline + JSON indentation only"
+    }
+  },
+  "historical_reuse_candidate": {
+    "prediction_path": "/home/bn/uarcap_original_baseline_results_wt/research/original_paper_faithful_baseline/results/textonly_probe/generated_captions.json",
+    "prediction_sha256": "492dc8f49caaf15a0b2c36a12cd7c7fccbe0dbf3db2cf42447d8ea5bc3725267",
+    "n_rows": 2990,
+    "reported_cider_100": 70.7923,
+    "probe_vs_v3_exact_caption_matches": "2990/2990"
+  },
+  "test2990_metrics_v3": {
+    "Bleu_4": 49.8513,
+    "METEOR": 32.3547,
+    "ROUGE_L": 66.4872,
+    "CIDEr": 70.7923
+  },
+  "metric_comparison": {
+    "historical_harness_probe_cider_100": 70.7923,
+    "v3_cider_100": 70.7923,
+    "absolute_delta": -0.0,
+    "original_eval_script_cider_100": 70.75,
+    "note": "V3 reproduced the historical harness probe exactly at content level: 2,990/2,990 caption lists identical and 2,990/2,990 predictions identical after stripping whitespace (2,989 historical predictions carry a trailing newline that V3 strips). The prediction-file SHA differs only because of that whitespace and JSON indentation, so no file was copied. CIDEr is identical to <1e-3 absolute. The original eval-script baseline (70.75) differs slightly because it omits model.eval(), as audited in SP01. No files were mixed; the formal run uses only V3 outputs."
+  },
+  "reuse_policy": "DISABLE_HISTORICAL_PREDICTION_REUSE_FOR_V3_FORMAL_RUN",
+  "evidence": [
+    "preflight/REUSE_POLICY_DECISION.json",
+    "preflight/BASELINE_REPLAY_AUDIT.json",
+    "/home/bn/uarcap_v3_runtime/runs/p0__msrvtt_orig__original__k7/RUN_RECEIPT.json",
+    "/home/bn/uarcap_v3_runtime/runs/p0__msrvtt_orig__original__k7/METRICS_SPLITS.json"
+  ]
+}
