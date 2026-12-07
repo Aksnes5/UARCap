@@ -59,3 +59,16 @@
 - Controller process detection originally used an unanchored `pgrep -f` pattern that
   matched the controller's own shell command text, producing a false "legacy eval still
   running" skip. It now uses an anchored interpreter pattern.
+
+## 7. Fresh run reaches real P0 execution (2026-12-07 14:49Z)
+
+- Worker `uarcap-v3-worker.service` relaunched at 14:09:12Z as an independent transient
+  unit; the fresh stage0 completed at 14:12:46Z with `core_launch_gate_pass=true`,
+  `reusable_baseline_count=0` and `SKIPPED_VALIDATED=0`.
+- `prep__retrieval_chain_a_6scales` completed at 14:29:51Z (6 nested scales, 2,990
+  queries each, Top-20, embedding equivalence `max_abs_diff=0.0`);
+  `prep__rerank_chain_a_6scales` completed at 14:49:37Z.
+- The first formal task, `p0__msrvtt_orig__original__k7` (one of the eight historical
+  reuse candidates), started at 14:49:37Z and is running on the GPU. The worker is
+  executing it under the V3 inference loop; no historical prediction was copied.
+- No algorithm, frozen threshold, or statistical rule was changed.

@@ -68,9 +68,13 @@ Branch authorization: P6 and P7 true; P9 false; core false pending GPU gates.
   **0 eligible predictions** for this run; the eight P0 tasks are executed by the V3
   worker itself. New five-scale k=7 predictions are audited but not auto-skipped without
   exact V3 chain_a asset-SHA equality (no frozen-source modification).
-- Fresh DAG state: `stage0__scientific_preflight` → `COMPLETE_VERIFIED` at
-  2026-12-07T14:12:46Z; `prep__retrieval_chain_a_6scales` started at 14:12:46Z and is
-  running on the GPU. No `SKIPPED_VALIDATED` event exists for any P0 task.
+- Fresh DAG state: `stage0__scientific_preflight` → `COMPLETE_VERIFIED` (14:12:46Z);
+  `prep__retrieval_chain_a_6scales` → `COMPLETE_VERIFIED` (14:29:51Z, 6 scales × 2,990
+  queries × Top-20, embedding equivalence `max_abs_diff=0.0`);
+  `prep__rerank_chain_a_6scales` → `COMPLETE_VERIFIED` (14:49:37Z). The first P0 task,
+  `p0__msrvtt_orig__original__k7`, started at 14:49:37Z and is executing on the GPU —
+  this is one of the eight historical reuse candidates, now re-run by V3 itself.
+  No `SKIPPED_VALIDATED` event exists for any P0 task.
 
 ## Statistical risk register
 
