@@ -1,6 +1,6 @@
 {
   "schema": "uarcap_v3.reuse_takeover_verification.v1",
-  "generated_utc": "2026-12-07T16:10:03.661013+00:00",
+  "generated_utc": "2026-12-07T17:54:58.357501+00:00",
   "task_id": "p0__msrvtt_orig__original__k7",
   "claim": "First historical-reuse candidate was executed by the V3 worker itself; its prediction SHA differs from the historical file, so no prediction was copied.",
   "v3_run": {
@@ -43,5 +43,25 @@
     "preflight/BASELINE_REPLAY_AUDIT.json",
     "/home/bn/uarcap_v3_runtime/runs/p0__msrvtt_orig__original__k7/RUN_RECEIPT.json",
     "/home/bn/uarcap_v3_runtime/runs/p0__msrvtt_orig__original__k7/METRICS_SPLITS.json"
+  ],
+  "subsequent_tasks": [
+    {
+      "task_id": "p0__videoufo_10k__original__k7",
+      "started_utc": "2026-12-07T16:08:51.752796+00:00",
+      "completed_utc": "2026-12-07T17:54:45.188128+00:00",
+      "actual_gpu_hours": 1.75788,
+      "n_rows": 2990,
+      "v3_prediction_sha256": "6656825fc6d122f0aee6e431bf4a0438e3523ab3d88c8d4af19849a7f0d0e523",
+      "legacy_prediction_path": "/home/bn/uarcap_original_baseline_runtime/textonly_10k_top7/eval_evcap_top7_bs1_prompt_generated_captions.json",
+      "legacy_prediction_sha256": "0086d67461e71fb1a8a8e4c0d71019517bc7c59c37393e7734aee97653f6da6b",
+      "legacy_reported_cider_100": 67.374,
+      "v3_test2990_cider_100": 67.3743,
+      "content_comparison": {
+        "captions_identical": "2990/2990",
+        "predictions_identical_after_strip": "2990/2990",
+        "sha_differs_due_to": "trailing newline + JSON indentation only"
+      },
+      "conclusion": "V3 re-executed the 10k task; output content and CIDEr match the legacy harness exactly while the file SHA differs, so no prediction was copied."
+    }
   ]
 }
