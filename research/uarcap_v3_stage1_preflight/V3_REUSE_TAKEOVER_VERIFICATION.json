@@ -1,6 +1,6 @@
 {
   "schema": "uarcap_v3.reuse_takeover_verification.v1",
-  "generated_utc": "2026-12-08T03:04:02.664167+00:00",
+  "generated_utc": "2026-12-08T04:11:43.624870+00:00",
   "task_id": "p0__msrvtt_orig__original__k7",
   "claim": "First historical-reuse candidate was executed by the V3 worker itself; its prediction SHA differs from the historical file, so no prediction was copied.",
   "v3_run": {
@@ -151,6 +151,23 @@
         "difference_detail": "video8377: identical 20-caption candidate list, but V3 selected a different caption from it (legacy chose a longer caption). This is a candidate-selection tie/ordering effect, not a missing or approximated retrieval candidate."
       },
       "conclusion": "V3 re-executed the full k7 task. 2989/2990 predictions match the legacy harness; one sample selected a different caption from an identical candidate list. CIDEr 68.5313 vs legacy 68.5174 (+0.0139 absolute)."
+    },
+    {
+      "task_id": "p0__msrvtt_orig__original__k5",
+      "started_utc": "2026-12-08T03:02:54.258726+00:00",
+      "completed_utc": "2026-12-08T04:10:59.899256+00:00",
+      "actual_gpu_hours": 1.1282,
+      "n_rows": 2990,
+      "v3_prediction_sha256": "78ee9823581ffbafa44be88c24d14c7aa4ab0cc9497ee5097eeb3dda515b6e5c",
+      "legacy_prediction_path": "/home/bn/uarcap_original_baseline_results_wt/research/original_paper_faithful_baseline/results/textonly_baseline_top5/generated_captions.json",
+      "legacy_prediction_sha256": "279d5230b2cc89650787bed7378dac5bf3cbb84b0be1667ba21238e0fa555646",
+      "legacy_reported_cider_100": 70.8629,
+      "v3_test2990_cider_100": 70.8629,
+      "content_comparison": {
+        "captions_identical": "2990/2990",
+        "predictions_identical_after_strip": "2990/2990"
+      },
+      "conclusion": "V3 re-executed the msrvtt k5 task; content and CIDEr match the legacy harness; file SHA differs."
     }
   ]
 }
