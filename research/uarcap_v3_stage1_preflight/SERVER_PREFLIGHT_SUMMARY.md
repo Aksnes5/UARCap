@@ -63,9 +63,9 @@ Branch authorization: P6 and P7 true; P9 false; core false pending GPU gates.
 - Measured text-only throughput: 1.59 s/video (2,990 videos in 79 min).
 - Strictly independent runnable: 181.0 GPU-hours / 129 new runs; QFES-conditional 43.09 h;
   base/ext conditional 100.14 h; P9 blocked 15.1 h (P7 now authorized after MSVD verification).
-- V3 actual completed formal GPU hours: 8.473 h (msrvtt k7 1.314 h + videoufo_10k k7
+- V3 actual completed formal GPU hours: 10.318 h (msrvtt k7 1.314 h + videoufo_10k k7
   1.758 h + videoufo_50k k7 1.779 h + videoufo_100k k7 1.797 h + videoufo_250k k7
-  1.825 h; 2,990 videos each); prep retrieval adds 0.285 h. The frozen
+  1.825 h + videoufo_500k k7 1.846 h; 2,990 videos each); prep retrieval adds 0.285 h. The frozen
   reuse map now reports **0 eligible predictions** for this run; the eight P0 tasks are
   executed by the V3 worker itself. New five-scale k=7 predictions are audited but not
   auto-skipped without exact V3 chain_a asset-SHA equality (no frozen-source modification).
@@ -88,7 +88,10 @@ Branch authorization: P6 and P7 true; P9 false; core false pending GPU gates.
   CIDEr 68.392, identical to the legacy 100k output).
   `p0__videoufo_250k__original__k7` → `COMPLETE_VERIFIED` (23:20:05Z, 1.825 GPU-h,
   CIDEr 68.529, identical to the legacy 250k output).
-  `p0__videoufo_500k__original__k7` started at 23:20:05Z.
+  `p0__videoufo_500k__original__k7` → `COMPLETE_VERIFIED` (2026-12-08T01:11:14Z, 1.846
+  GPU-h, CIDEr 68.026, identical to the legacy 500k output).
+  `p0__videoufo_full__original__k7` started at 01:11:14Z — the last of the eight
+  historical reuse candidates.
   No `SKIPPED_VALIDATED` event exists for any P0 task.
 
 ## Statistical risk register
