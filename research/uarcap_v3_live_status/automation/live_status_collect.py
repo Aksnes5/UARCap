@@ -74,7 +74,7 @@ def write_json(name: str, obj: Any):
 def write_csv(name: str, rows: list[dict], fields: list[str]):
     tmp = OUT / (name + ".tmp")
     with tmp.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+        w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore", lineterminator="\n")
         w.writeheader()
         for r in rows:
             w.writerow({k: r.get(k) for k in fields})
