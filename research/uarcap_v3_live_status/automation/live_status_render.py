@@ -177,6 +177,12 @@ engineering failures. Nothing in this directory is inferred from GPU utilization
 - 依赖阻塞: {states.get('BLOCKED_BY_DEPENDENCY',0)}
 - 主要根因见 `FAILURE_AND_BLOCKER_REPORT.md`。
 
+## 最近一次故障与恢复
+
+- Worker 退出/恢复详情: `WORKER_EXIT_ROOT_CAUSE.md`、`WORKER_RECOVERY_RECEIPT.json`。
+- Watchdog 修复与测试: `WATCHDOG_ROOT_CAUSE.md`、`WATCHDOG_FIX.diff`、`WATCHDOG_TEST_REPORT.json`（5 分钟巡检 + CPU 进度守卫 + systemd-run 独立重启 + 退避/CRITICAL）。
+- 当前 Worker: PID `{running.get('worker_pid')}`，alive=`{running.get('worker_alive')}`，任务状态 `{running.get('task_status') or '—'}`。
+
 ## 预计剩余时间(仅当前可运行任务)
 
 - 乐观(实测吞吐): {fmt((eta.get('scenarios') or {}).get('optimistic_measured_throughput',{}).get('hours'),2)} h
@@ -458,65 +464,54 @@ delivered compressed with SHA-256 in `public_artifacts/metrics/`.
     # ---------- FAILURE AND BLOCKER ----------
     failed = blockers.get("failed_tasks", [])
     f_lines = "\n".join(f"| `{f['task_id']}` | {f.get('failure_reason')} | {f.get('attempts_events')} | "
-                        f"{fmt(f.get('actual_gpu_hours'),3)} | {f.get('last_event_utc')} |" for f in failed)
+                        f"{fmt(f.get('actual_gpu_hours'),3)} | {f.get('last_event_utc')} |" for f in failed) or "| — | — | — | — | — |"
     bcounts = blockers.get("blocked_counts_by_reason", {})
-    b_summ = "\n".join(f"- {v} tasks: `{k}`" for k, v in sorted(bcounts.items(), key=lambda kv: -kv[1])[:8])
+    b_summ = "\n".join(f"- {v} tasks: `{k}`" for k, v in sorted(bcounts.items(), key=lambda kv: -kv[1])[:8]) or "- none"
+    watch = load(RT / "WATCHDOG_LATEST.json", {}) or {}
+    gpu = watch.get("gpu", {}) or {}
     (LS / "FAILURE_AND_BLOCKER_REPORT.md").write_text(f"""# Failure and Blocker Report
 
-Generated (UTC): `{UTC()}`
+Generated (UTC): `{UTC()}` — **current snapshot only**. Historical incidents are in section 4.
 
-## 1. Engineering failure (real, unresolved)
+## 1. Current engineering failures
 
 | task | failure | attempts | GPU h | last event |
 |---|---|---:|---:|---|
 {f_lines}
 
-Root cause (code path, not a scientific result): the frozen execution adapter calls
-`self._clip_tokenize(chunk, truncate=True)` in
-`src/uarcap_qfes/eval_adapter.py:503`, but the tokenizer installed in the frozen server
-environment does not accept the `truncate` keyword. The P2 gate exhausted its retries
-(3 attempts) on 2026-12-10T02:16:38Z and is now `FAILED`.
+- DAG state counts: `{dict(states)}`.
+- FAILED tasks: **{len(failed)}**; BLOCKED_BY_DEPENDENCY: **{states.get('BLOCKED_BY_DEPENDENCY',0)}**; BLOCKED_BY_ASSET: **{states.get('BLOCKED_BY_ASSET',0)}**.
+- P2 tokenizer engineering failure currently blocks **0** tasks.
 
-Consequence: **93 tasks are `BLOCKED_BY_DEPENDENCY`**, including the entire P2 QFES grid,
-P3 cross-scale QFES, P5 A3, P6 fusion, P7 MSVD, P8, and P9. No GPU work was lost; the
-gate failed before any 2,990-video run started (0.0 GPU-h).
-
-A safe repair would be a compatibility wrapper around the tokenizer call (accepting
-`truncate` and forwarding the supported arguments) in the runtime adapter, followed by a
-fresh P2 gate attempt. It is **not applied here** because the running worker must not be
-modified or restarted, and the frozen scientific code/protocol must not be changed
-without authorization.
-
-## 2. Blocked groups by upstream
+## 2. Current blocked groups by reason
 
 {b_summ}
 
-## 3. Delivery failure (fixed in this audit)
+- {p9_asset_note}
 
-The worker's milestone-delivery push used a malformed refspec
-(`HEAD:bn/uarcap-v3-results-20261206`), so M1/M2/M3 stayed in
-`GIT_DELIVERY_QUEUE.json` as `PENDING_RETRY` and never reached GitHub. This report's
-delivery pipeline now pushes with the full refname
-`HEAD:refs/heads/bn/uarcap-v3-results-20261206`, verifies the remote SHA, and only then
-marks queued milestones delivered.
+## 3. Worker health (from this snapshot)
 
-## 4. Asset blockers
+- Worker PID `{running.get('worker_pid')}`; alive=`{running.get('worker_alive')}`; heartbeat age `{fmt(running.get('heartbeat_age_sec'),1)}` s; current task `{running.get('running_task')}`; task status `{running.get('task_status')}`.
+- GPU util `{fmt(gpu.get('gpu_util_pct'),1)}`%; memory `{fmt(gpu.get('mem_used_mb'),1)}` / `{fmt(gpu.get('mem_total_mb'),1)}` MiB.
+- {'**CRITICAL: worker is not alive; the DAG task is an orphan RUNNING and the GPU is idle since `' + str(running.get('gpu_idle_since_utc')) + '`. Automatic recovery must be verified.**' if not running.get('worker_alive') else 'Worker is alive; no false-alive anomaly detected by the deterministic checks.'}
+- A task that is legitimately long (e.g. `prep__p2_formal_qfes_assets`) is NOT declared stalled while its process keeps consuming CPU; see `watchdog.py` CPU-progress guard.
 
-- P9 VidHalluc shared600 manifest/GT/X-CLIP query bank are absent (SP10 blocked).
-- SP02 shard-invariance gate was 27/30, so shard resume is disabled; this does not block
-  core tasks.
+## 4. Historical incidents (resolved; audit only, NOT current status)
 
-## 5. Worker health
+1. **P2 tokenizer `TypeError` (2026-12-10T02:16:38Z).** RESOLVED: compatibility fix on branch `fix/uarcap-v3-p2-tokenizer-compat-20261211` (`ac3bd52`); the real dev300 four-tier gate PASSED on 2026-12-11T08:03:30Z (QFES 65.5384 vs original k7 64.1653, +1.3731). See `P2_TOKENIZER_ROOT_CAUSE.md`, `P2_GATE_RESULT.json`.
+2. **Worker exit (2026-12-11T08:54:10Z).** RESOLVED: watchdog classified a legitimate long prep task as a stall (no sample heartbeat, momentary GPU 0%) and sent SIGTERM; the `nohup` restart was then killed by systemd `KillMode=control-group`. Recovery completed 2026-12-11T12:51:58Z. See `WORKER_EXIT_ROOT_CAUSE.md`, `WORKER_RECOVERY_RECEIPT.json`.
+3. **Watchdog recovery mechanism failure (2026-12-11).** RESOLVED: restart now uses a detached `systemd-run` transient unit, 5-minute patrol, CPU-progress guard, verified fixed-code preflight, GPU-lock preflight, backoff and CRITICAL. See `WATCHDOG_ROOT_CAUSE.md`, `WATCHDOG_FIX.diff`, `WATCHDOG_TEST_REPORT.json`.
+4. **Milestone-delivery refspec bug.** RESOLVED earlier: `stage_deliver.sh` pushes with the full refname and verifies the remote SHA.
 
-- Worker PID `{running.get('worker_pid')}` alive; heartbeat age
-  `{fmt(running.get('heartbeat_age_sec'),1)}` s; current task
-  `{running.get('running_task')}`.
-- No worker restart, kill, or duplicate launch was performed during this audit.
-- No anomaly indicating a false-alive worker was found by the deterministic checks.
-- Two PIDs can show the same `server_runner` argv: `2911202` (orchestrator) and a
-  forked child (e.g. dataloader helper). The child's PPID is the orchestrator, it holds
-  no DAG/event/heartbeat descriptors, and only one task is RUNNING in the DAG; it is not
-  a second scheduler and no duplicate task execution was observed.
+## 5. Asset blockers
+
+- {p9_asset_note}
+- SP02 shard-invariance gate was 27/30, so shard resume remains disabled by the frozen protocol; this does not block the current core prep task.
+
+## 6. Delivery
+
+- Live-status branch `bn/uarcap-v3-stage1-preflight-20261206` is pushed every 30 minutes by `uarcap-v3-stage-deliver.timer`.
+- Automatic research recovery is independent of any LLM: `uarcap-v3-watchdog.timer` (5 min) + deterministic Python policy.
 """ , encoding="utf-8")
 
     # snapshot for next run

@@ -55,23 +55,51 @@ cp -a "$LS" "$DEST"
 
 # Runtime status snapshot (GPU query is read-only and does not create work).
 "$PY" - "$RT" "$DEST" <<'PY'
-import json,subprocess,datetime,os,sys
+import json,subprocess,datetime,os,sys,time
 rt,dest=sys.argv[1:3]
 def out(cmd):
     try: return subprocess.check_output(cmd,text=True,env=os.environ).strip()
     except Exception: return ''
+def load(p,d=None):
+    try: return json.load(open(p))
+    except Exception: return d or {}
+pid=None
+try: pid=int(open(f'{rt}/worker.pid').read().strip())
+except Exception: pid=None
+alive=bool(pid and os.path.exists(f'/proc/{pid}'))
+hb=load(f'{rt}/HEARTBEAT.json')
+hb_epoch=float(hb.get('epoch') or 0)
+watch=load(f'{rt}/WATCHDOG_LATEST.json')
+dag=load(f'{rt}/TASK_DAG_LIVE.json')
+run=next((t for t in dag.get('tasks',[]) if t.get('state')=='RUNNING'),None)
 st={"schema":"uarcap_v3.server_runtime_status.v1",
     "generated_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),
     "gpu":out(['nvidia-smi','--query-gpu=utilization.gpu,memory.used,memory.total','--format=csv,noheader']),
-    "v3_worker_pid":int(open(f'{rt}/worker.pid').read().strip()) if os.path.exists(f'{rt}/worker.pid') else None,
+    "gpu_util_pct":watch.get('gpu',{}).get('gpu_util_pct'),
+    "gpu_mem_used_mb":watch.get('gpu',{}).get('mem_used_mb'),
+    "v3_worker_pid":pid,
+    "worker_alive":alive,
+    "task_status":("RUNNING" if alive else "ORPHAN_RUNNING") if run else None,
+    "current_task":run.get('task_id') if run else None,
+    "heartbeat_utc":hb.get('utc'),
+    "heartbeat_age_sec":round(time.time()-hb_epoch,1) if hb_epoch else None,
+    "gpu_idle_since_utc":(hb.get('utc') if not alive else None),
+    "watchdog_health_status":watch.get('health_status'),
+    "watchdog_recommended_action":watch.get('recommended_action'),
     "pinned_commit":"29ec97deb49b3c355c80f11ad2577b68957b7358",
-    "notes":"CPU-only status collection; the GPU worker was neither signaled nor restarted."}
+    "deployed_tokenizer_fix":"ac3bd52818f05a0385189dba1e0f7bc2a8c99591",
+    "notes":"CPU-only status collection. Worker/GPU state is from /proc, HEARTBEAT.json and WATCHDOG_LATEST.json; ORPHAN_RUNNING means the DAG task outlived its worker."}
 json.dump(st,open(f'{dest}/SERVER_RUNTIME_STATUS.json','w'),indent=2)
 timers=out(['systemctl','--user','list-timers','uarcap-v3-*','--all','--no-pager'])
 json.dump({"schema":"uarcap_v3.timer_status.v1",
            "generated_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),
            "watchdog_active":out(['systemctl','--user','is-active','uarcap-v3-watchdog.timer']),
            "deliver_active":out(['systemctl','--user','is-active','uarcap-v3-stage-deliver.timer']),
+           "watchdog_service_active":out(['systemctl','--user','is-active','uarcap-v3-watchdog.service']),
+           "watchdog_last_health_status":watch.get('health_status'),
+           "watchdog_last_recommended_action":watch.get('recommended_action'),
+           "watchdog_recovery_state":load(f'{rt}/WATCHDOG_RECOVERY_STATE.json'),
+           "watchdog_next_elapse":out(['systemctl','--user','show','uarcap-v3-watchdog.timer','-p','NextElapseUSecRealtime','--value']),
            "list_timers":timers},open(f'{dest}/TIMER_STATUS.json','w'),indent=2)
 PY
 
