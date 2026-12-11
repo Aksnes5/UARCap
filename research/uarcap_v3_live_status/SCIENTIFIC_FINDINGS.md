@@ -1,6 +1,6 @@
 # UARCap V3.0 Scientific Findings (interim, data-derived)
 
-Generated (UTC): `2026-12-11T12:32:11.372711+00:00` · split: `test2990` (point estimates) · inference: frozen
+Generated (UTC): `2026-12-11T13:02:11.586724+00:00` · split: `test2990` (point estimates) · inference: frozen
 paired cluster bootstrap, 2,000 draws, seed 42, Holm within each declared family.
 
 > **Non-factuality warning.** CIDEr, BLEU, METEOR and ROUGE-L are lexical/matching
@@ -96,10 +96,10 @@ chain is a separate retrieval replica and is not pooled with P0.
 3. "Adaptive evidence budgeting beats the original fixed-k result" — no Holm-significant
    evidence yet.
 
-**Not yet testable (missing evidence, not negative results):**
-- QFES formal grid (P2), cross-scale QFES (P3), fusion (P6), MSVD (P7), redundancy
-  P8, VidHalluc P9, extended D/CF P10, and the final unified report.
-- The P2 gate failure (tokenizer API mismatch) blocks 93 downstream tasks.
+**Not yet testable / not yet complete (current snapshot):**
+- 122 tasks PENDING and 52 READY; see section 6 for the per-phase breakdown.
+- The P2 tokenizer gate is **PASSED** (`PASS_P2_FORMAL_AUTHORIZED`) and no longer blocks any task.
+- P9 VidHalluc remains independently asset-blocked (missing shared600 assets); this is not a scientific negative result.
 
 ## 8. Provenance
 

@@ -1,7 +1,9 @@
 # UARCap V3.0 当前真实状态(自动生成)
 
-- 生成时间(UTC): `2026-12-11T12:32:11.372554+00:00`
-- Worker PID: `1922161`,alive=`False`,心跳年龄 `16120.6` s
+- 生成时间(UTC): `2026-12-11T13:02:11.586569+00:00`
+- Worker PID: `2210664`,alive=`True`,心跳年龄 `612.3` s
+- 任务状态: `RUNNING`
+- GPU 空闲起点(最后心跳): `—`
 - 当前任务: `prep__p2_formal_qfes_assets` None/None (— samples/s, ETA — h)
 - 累计有效 GPU 工时: **88.816 h**
 - DAG 状态计数: `{'COMPLETE_VERIFIED': 74, 'RUNNING': 1, 'PENDING': 122, 'READY': 52}`
@@ -30,8 +32,7 @@
 
 ## 异常检查
 
-- CRITICAL: worker process is not alive
-- heartbeat stale: 16120.6 s
+- heartbeat stale: 612.3 s
 
 ## 阻塞与失败
 

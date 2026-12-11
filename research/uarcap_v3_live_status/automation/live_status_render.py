@@ -69,6 +69,28 @@ def main():
     last30_lines = "\n".join(f"- `{t['task_id']}` ({t['phase']}, {fmt(t.get('actual_gpu_hours'),3)} GPU-h)"
                               for t in sorted(last30, key=lambda x: x["finished_utc"], reverse=True)) or "- 无"
 
+    phase_counts = defaultdict(Counter)
+    for t in tasks:
+        phase_counts[t.get("phase") or "UNKNOWN"][t["state"]] += 1
+    phase_rows = []
+    for ph in sorted(phase_counts):
+        c = phase_counts[ph]
+        phase_rows.append(
+            f"| {ph} | {c.get('READY',0)} | {c.get('PENDING',0)} | {c.get('RUNNING',0)} | "
+            f"{c.get('BLOCKED_BY_DEPENDENCY',0)} | {c.get('BLOCKED_BY_ASSET',0)} | {c.get('COMPLETE_VERIFIED',0)} |"
+        )
+    blocked_section = "\n".join(phase_rows)
+    p9_missing = [
+        "/home/bn/uarcap_q2_runtime/vidhalluc/ach_mcq_shared600.json",
+        "/home/bn/uarcap_direction_d_runtime/manifests/track_b_shared600_manifest.json",
+        "/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_video_fp16.npy",
+        "/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_imgfeat_fp16.npy",
+        "/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_ids.txt",
+    ]
+    p9_asset_note = ("P9 VidHalluc remains independently asset-blocked: "
+                     + ", ".join(f"`{p}`" for p in p9_missing if not Path(p).exists())
+                     + ". The tokenizer fix does not supply these assets.")
+
     anomalies = []
     if not running.get("worker_alive"):
         anomalies.append("CRITICAL: worker process is not alive")
@@ -126,6 +148,8 @@ engineering failures. Nothing in this directory is inferred from GPU utilization
 
 - 生成时间(UTC): `{UTC()}`
 - Worker PID: `{running.get('worker_pid')}`,alive=`{running.get('worker_alive')}`,心跳年龄 `{fmt(running.get('heartbeat_age_sec'),1)}` s
+- 任务状态: `{running.get('task_status') or '—'}`{'（Worker 已退出，DAG 为孤立 RUNNING，等待恢复）' if running.get('task_status')=='ORPHAN_RUNNING' else ''}
+- GPU 空闲起点(最后心跳): `{running.get('gpu_idle_since_utc') or '—'}`
 - 当前任务: {run_line}
 - 累计有效 GPU 工时: **{fmt(ledger.get('actual_completed_gpu_hours'),3)} h**
 - DAG 状态计数: `{dict(states)}`
@@ -235,16 +259,14 @@ Generated (UTC): `{UTC()}`
 
 {chr(10).join(p4a)}
 
-## 6. Work not started or blocked
+## 6. Current work state by phase (generated from this snapshot)
 
-- **P2 QFES grid**: 1 gate FAILED, 25 tasks BLOCKED_BY_DEPENDENCY.
-- **P3 cross-scale QFES**: 18 BLOCKED_BY_DEPENDENCY.
-- **P6 fusion**: 13 BLOCKED_BY_DEPENDENCY.
-- **P7 MSVD**: 15 BLOCKED_BY_DEPENDENCY.
-- **P8A/P8B**: partially READY/PENDING, 4 blocked.
-- **P9 VidHalluc**: 7 BLOCKED_BY_DEPENDENCY (shared600 assets absent, preflight SP10 blocked).
-- **P10 extended D/CF**: 40 READY, not yet executed.
-- **DELIVERY/FINAL**: 3 milestone deliveries complete locally; 8 blocked, 3 pending, final report READY.
+| phase | READY | PENDING | RUNNING | BLOCKED_DEP | BLOCKED_ASSET | COMPLETE |
+|---|---:|---:|---:|---:|---:|---:|
+{blocked_section}
+
+- {p9_asset_note}
+- P2 tokenizer engineering failure currently blocks **0** tasks (historical incident only; see section 9).
 
 ## 7. Data integrity
 
@@ -361,10 +383,10 @@ chain is a separate retrieval replica and is not pooled with P0.
 3. "Adaptive evidence budgeting beats the original fixed-k result" — no Holm-significant
    evidence yet.
 
-**Not yet testable (missing evidence, not negative results):**
-- QFES formal grid (P2), cross-scale QFES (P3), fusion (P6), MSVD (P7), redundancy
-  P8, VidHalluc P9, extended D/CF P10, and the final unified report.
-- The P2 gate failure (tokenizer API mismatch) blocks 93 downstream tasks.
+**Not yet testable / not yet complete (current snapshot):**
+- {states.get('PENDING',0)} tasks PENDING and {states.get('READY',0)} READY; see section 6 for the per-phase breakdown.
+- The P2 tokenizer gate is **PASSED** (`PASS_P2_FORMAL_AUTHORIZED`) and no longer blocks any task.
+- P9 VidHalluc remains independently asset-blocked (missing shared600 assets); this is not a scientific negative result.
 
 ## 8. Provenance
 

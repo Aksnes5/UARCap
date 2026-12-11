@@ -443,10 +443,18 @@ def current_running(tasks: list[dict]) -> dict:
             eta_h = rem / rate / 3600 if rate > 0 else None
         except Exception:
             pass
+    try:
+        pid = int((RT / "worker.pid").read_text().strip())
+        alive = Path(f"/proc/{pid}").exists()
+    except Exception:
+        pid, alive = None, False
     return {
         "generated_utc": UTC(),
-        "worker_pid": int((RT / "worker.pid").read_text().strip()) if (RT / "worker.pid").exists() else None,
-        "worker_alive": Path(f"/proc/{int((RT / 'worker.pid').read_text().strip())}").exists() if (RT / "worker.pid").exists() else False,
+        "worker_pid": pid,
+        "worker_alive": alive,
+        "task_status": ("RUNNING" if alive else "ORPHAN_RUNNING") if run else None,
+        "recovery_status": None if alive else ("ORPHAN_RUNNING_AWAITING_RECOVERY" if run else "NO_RUNNING_TASK"),
+        "gpu_idle_since_utc": (hb.get("utc") if (not alive) else None),
         "heartbeat": hb, "heartbeat_age_sec": round(age, 1) if age is not None else None,
         "running_task": run["task_id"] if run else None,
         "running_config": run.get("config") if run else None,
@@ -455,6 +463,32 @@ def current_running(tasks: list[dict]) -> dict:
         "observed_s_per_sample": round(1 / rate, 4) if rate else None,
         "task_eta_hours_at_current_rate": round(eta_h, 3) if eta_h else None,
     }
+
+
+def _eta_notes(running: dict, n_blocked: int) -> list[str]:
+    notes = [
+        "ETA covers only currently runnable tasks (READY/PENDING/RUNNING); blocked tasks are reported separately.",
+        "GPU is assumed dedicated and serial, as observed.",
+    ]
+    gp = RT / "preflight/QFES_DEV300_GATE_REPORT.json"
+    g = load(gp, {}) if gp.exists() else {}
+    if g.get("p2_formal_authorized"):
+        notes.append(
+            "P2 tokenizer gate PASSED (real dev300 four-tier gate); QFES formal runs are authorized "
+            f"(gain vs original k7 = {g.get('dev300_gain_vs_original_k7')}, "
+            f"vs random mean = {g.get('dev300_gain_vs_random_mean')})."
+        )
+    elif g:
+        notes.append("P2 gate report exists but p2_formal_authorized is false; see P2_GATE_RESULT.json.")
+    else:
+        notes.append("P2 gate report not found; QFES formal tasks remain gated by the frozen protocol.")
+    notes.append(
+        f"Blocked tasks now: {n_blocked}. P9 VidHalluc remains independently asset-blocked "
+        "(missing ACH-MCQ/GT/manifest and X-CLIP query bank); the tokenizer fix does not supply them."
+    )
+    if not running.get("worker_alive"):
+        notes.append("WARNING: worker is not alive; ETA is conditional on recovery. See WORKER_RECOVERY_RECEIPT.json.")
+    return notes
 
 
 def eta_estimate(rows: list[dict], dag: dict, running: dict) -> dict:
@@ -497,11 +531,7 @@ def eta_estimate(rows: list[dict], dag: dict, running: dict) -> dict:
             "baseline_dag_estimate": {"hours": round(rem_h, 3), "eta_utc": iso(ts(rem_h))},
             "conservative_estimate_plus_25pct": {"hours": round(base_h * 1.25, 3), "eta_utc": iso(ts(base_h * 1.25))},
         },
-        "notes": [
-            "ETA covers only currently runnable tasks (READY/PENDING/RUNNING); blocked tasks are reported separately.",
-            "GPU is assumed dedicated and serial, as observed.",
-            "The P2 gate failure blocks QFES P2/P3 and downstream P5 A3/P6/P7/P8/P9 tasks; fixing it is not part of this audit.",
-        ],
+        "notes": _eta_notes(running, len(blocked)),
     }
 
 

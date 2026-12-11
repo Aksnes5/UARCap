@@ -1,6 +1,6 @@
 # UARCap V3.0 Full Research Status
 
-Generated (UTC): `2026-12-11T12:32:11.372651+00:00`
+Generated (UTC): `2026-12-11T13:02:11.586665+00:00`
 
 ## 1. Phase accounting
 
@@ -77,16 +77,30 @@ Generated (UTC): `2026-12-11T12:32:11.372651+00:00`
 | chain_b | videoufo_500k | 5 | 69.408 |
 | chain_b | videoufo_500k | 7 | 68.131 |
 
-## 6. Work not started or blocked
+## 6. Current work state by phase (generated from this snapshot)
 
-- **P2 QFES grid**: 1 gate FAILED, 25 tasks BLOCKED_BY_DEPENDENCY.
-- **P3 cross-scale QFES**: 18 BLOCKED_BY_DEPENDENCY.
-- **P6 fusion**: 13 BLOCKED_BY_DEPENDENCY.
-- **P7 MSVD**: 15 BLOCKED_BY_DEPENDENCY.
-- **P8A/P8B**: partially READY/PENDING, 4 blocked.
-- **P9 VidHalluc**: 7 BLOCKED_BY_DEPENDENCY (shared600 assets absent, preflight SP10 blocked).
-- **P10 extended D/CF**: 40 READY, not yet executed.
-- **DELIVERY/FINAL**: 3 milestone deliveries complete locally; 8 blocked, 3 pending, final report READY.
+| phase | READY | PENDING | RUNNING | BLOCKED_DEP | BLOCKED_ASSET | COMPLETE |
+|---|---:|---:|---:|---:|---:|---:|
+| DELIVERY | 0 | 11 | 0 | 0 | 0 | 3 |
+| FINAL | 1 | 0 | 0 | 0 | 0 | 0 |
+| P0 | 0 | 0 | 0 | 0 | 0 | 28 |
+| P1 | 0 | 0 | 0 | 0 | 0 | 17 |
+| P10 | 40 | 0 | 0 | 0 | 0 | 0 |
+| P2 | 0 | 24 | 1 | 0 | 0 | 1 |
+| P3 | 1 | 17 | 0 | 0 | 0 | 0 |
+| P4A | 6 | 0 | 0 | 0 | 0 | 8 |
+| P4B | 2 | 12 | 0 | 0 | 0 | 0 |
+| P5 | 0 | 3 | 0 | 0 | 0 | 13 |
+| P6 | 0 | 13 | 0 | 0 | 0 | 0 |
+| P7 | 0 | 15 | 0 | 0 | 0 | 0 |
+| P8A | 1 | 12 | 0 | 0 | 0 | 0 |
+| P8B | 1 | 8 | 0 | 0 | 0 | 0 |
+| P9 | 0 | 7 | 0 | 0 | 0 | 0 |
+| PREP | 0 | 0 | 0 | 0 | 0 | 3 |
+| STAGE0 | 0 | 0 | 0 | 0 | 0 | 1 |
+
+- P9 VidHalluc remains independently asset-blocked: `/home/bn/uarcap_q2_runtime/vidhalluc/ach_mcq_shared600.json`, `/home/bn/uarcap_direction_d_runtime/manifests/track_b_shared600_manifest.json`, `/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_video_fp16.npy`, `/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_imgfeat_fp16.npy`, `/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_ids.txt`. The tokenizer fix does not supply these assets.
+- P2 tokenizer engineering failure currently blocks **0** tasks (historical incident only; see section 9).
 
 ## 7. Data integrity
 

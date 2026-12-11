@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-11T12:32:11.113289+00:00",
+  "generated_utc": "2026-12-11T13:02:11.315659+00:00",
   "completed_groups_total": 74,
   "completed_eval_groups": 63,
   "running_groups": 1,
@@ -15,20 +15,21 @@
   "scenarios": {
     "optimistic_measured_throughput": {
       "hours": 185.668,
-      "eta_utc": "2026-12-19T06:12:15.026531+00:00"
+      "eta_utc": "2026-12-19T06:42:15.228901+00:00"
     },
     "baseline_dag_estimate": {
       "hours": 208.465,
-      "eta_utc": "2026-12-20T05:00:05.113287+00:00"
+      "eta_utc": "2026-12-20T05:30:05.315657+00:00"
     },
     "conservative_estimate_plus_25pct": {
       "hours": 260.581,
-      "eta_utc": "2026-12-22T09:07:03.613287+00:00"
+      "eta_utc": "2026-12-22T09:37:03.815657+00:00"
     }
   },
   "notes": [
     "ETA covers only currently runnable tasks (READY/PENDING/RUNNING); blocked tasks are reported separately.",
     "GPU is assumed dedicated and serial, as observed.",
-    "The P2 gate failure blocks QFES P2/P3 and downstream P5 A3/P6/P7/P8/P9 tasks; fixing it is not part of this audit."
+    "P2 tokenizer gate PASSED (real dev300 four-tier gate); QFES formal runs are authorized (gain vs original k7 = 1.3731, vs random mean = 0.9791).",
+    "Blocked tasks now: 0. P9 VidHalluc remains independently asset-blocked (missing ACH-MCQ/GT/manifest and X-CLIP query bank); the tokenizer fix does not supply them."
   ]
 }
