@@ -1,36 +1,34 @@
 {
- "generated_utc": "2026-12-11T08:04:20.148614+00:00",
- "completed_groups_total": 74,
- "completed_eval_groups": 63,
- "running_groups": 1,
- "runnable_remaining_groups": 174,
- "runnable_remaining_eval_samples": 421450,
- "runnable_remaining_est_gpu_hours": 208.465,
- "blocked_groups": 0,
- "blocked_est_gpu_hours_if_unblocked": 0,
- "measured_median_s_per_sample": 1.586,
- "measured_mean_s_per_sample": 1.6276,
- "measured_remaining_hours": 185.668,
- "current_task_eta_hours": null,
- "scenarios": {
-  "optimistic_measured_throughput": {
-   "hours": 185.668,
-   "eta_utc": "2026-12-19T01:44:24.061855+00:00"
+  "generated_utc": "2026-12-11T08:29:11.074042+00:00",
+  "completed_groups_total": 74,
+  "completed_eval_groups": 63,
+  "running_groups": 1,
+  "runnable_remaining_groups": 174,
+  "runnable_remaining_eval_samples": 421450,
+  "runnable_remaining_est_gpu_hours": 208.465,
+  "blocked_groups": 0,
+  "blocked_est_gpu_hours_if_unblocked": 0,
+  "measured_median_s_per_sample": 1.586,
+  "measured_mean_s_per_sample": 1.6276,
+  "measured_remaining_hours": 185.668,
+  "current_task_eta_hours": null,
+  "scenarios": {
+    "optimistic_measured_throughput": {
+      "hours": 185.668,
+      "eta_utc": "2026-12-19T02:09:14.987285+00:00"
+    },
+    "baseline_dag_estimate": {
+      "hours": 208.465,
+      "eta_utc": "2026-12-20T00:57:05.074041+00:00"
+    },
+    "conservative_estimate_plus_25pct": {
+      "hours": 260.581,
+      "eta_utc": "2026-12-22T05:04:03.574041+00:00"
+    }
   },
-  "baseline_dag_estimate": {
-   "hours": 208.465,
-   "eta_utc": "2026-12-20T00:32:14.148611+00:00"
-  },
-  "conservative_estimate_plus_25pct": {
-   "hours": 260.581,
-   "eta_utc": "2026-12-22T04:39:12.648611+00:00"
-  }
- },
- "notes": [
-  "ETA covers only currently runnable tasks (READY/PENDING/RUNNING); P9 VidHalluc tasks remain independently asset-blocked and are excluded.",
-  "GPU is assumed dedicated and serial, as observed.",
-  "P2 tokenizer gate PASSED 2026-12-11T08:03Z (QFES dev300 65.5384 vs in-run original k7 64.1653, +1.3731; vs random-span mean +0.9791).",
-  "The 30-minute status renderer may regenerate this file; the P2 gate fact is also recorded in P2_GATE_RESULT.json."
- ],
- "p2_gate_status": "PASS_P2_FORMAL_AUTHORIZED"
+  "notes": [
+    "ETA covers only currently runnable tasks (READY/PENDING/RUNNING); blocked tasks are reported separately.",
+    "GPU is assumed dedicated and serial, as observed.",
+    "The P2 gate failure blocks QFES P2/P3 and downstream P5 A3/P6/P7/P8/P9 tasks; fixing it is not part of this audit."
+  ]
 }
