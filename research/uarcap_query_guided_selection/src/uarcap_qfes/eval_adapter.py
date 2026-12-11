@@ -23,6 +23,7 @@ Fixes implemented per independent review (P0-1, P0-5, P0-6, P1-1, P1-2):
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import os
 import subprocess
@@ -442,6 +443,69 @@ def score_vidhalluc_predictions(
 # Server Prompt-Conditioned X-CLIP Local Span Scorer (P2 / P3 / P7 / P9)
 # ---------------------------------------------------------------------------
 
+def make_clip_tokenize_compat(tokenize_fn: Callable[..., Any]) -> Callable[..., Any]:
+    """Adapt the frozen X-CLIP tokenizer to the ``truncate=`` contract used by QFES.
+
+    The X-CLIP fork shipped with the frozen baseline (``X-CLIP/clip/clip.py``) exposes::
+
+        tokenize(texts, context_length=77, cut=False)
+
+    while the QFES adapter (and upstream OpenAI CLIP, from which the call was written)
+    uses ``truncate=``.  Calling the X-CLIP function with ``truncate=True`` therefore
+    raises ``TypeError``.  A plain ``cut=True`` is NOT a faithful substitute: it drops
+    ``<|endoftext|>`` from truncated sequences, and ``XCLIP.encode_text`` pools at
+    ``text.argmax(dim=-1)`` (the EOT id is the largest vocab id), so a truncated
+    sequence would be pooled at an arbitrary high-id token instead of the sequence end.
+
+    This wrapper reproduces the exact semantics of OpenAI CLIP ``truncate=True``:
+    keep the first ``context_length`` tokens (BOS included) and force the final
+    position to ``<|endoftext|>``.  Sequences at or below the limit are untouched, so
+    the wrapper is bit-identical to the project's frozen X-CLIP text-embedding
+    pipeline (``context_length=77, cut=True``) for all non-truncated evidence spans.
+    """
+    try:
+        params = inspect.signature(tokenize_fn).parameters
+    except (TypeError, ValueError):
+        params = {}
+
+    if "truncate" in params:
+        # Native OpenAI-CLIP-style signature: delegate unchanged.
+        return tokenize_fn
+    if "cut" not in params:
+        raise TypeError(
+            "Unsupported CLIP tokenizer signature: neither 'truncate' nor 'cut' is "
+            f"accepted by {tokenize_fn!r}"
+        )
+
+    # EOT is the second token of the empty-text encoding: [SOT, EOT, 0, ...].
+    eot_id = int(tokenize_fn([""], context_length=77)[0, 1])
+
+    def _compat_tokenize(
+        texts: Any,
+        context_length: int = 77,
+        truncate: bool = False,
+        **kwargs: Any,
+    ) -> Any:
+        if isinstance(texts, str):
+            texts = [texts]
+        text_list = list(texts)
+        if not truncate:
+            # Identical to OpenAI CLIP truncate=False: overlong input raises.
+            return tokenize_fn(text_list, context_length=context_length, **kwargs)
+        out = tokenize_fn(text_list, context_length=context_length, cut=True, **kwargs)
+        for i, text in enumerate(text_list):
+            try:
+                # Probe the untruncated length; overlong input raises RuntimeError.
+                tokenize_fn([text], context_length=context_length, **kwargs)
+            except RuntimeError:
+                # OpenAI truncate=True keeps BOS and forces the final slot to EOT.
+                out[i, -1] = eot_id
+        return out
+
+    _compat_tokenize.__wrapped__ = tokenize_fn  # type: ignore[attr-defined]
+    return _compat_tokenize
+
+
 class ServerXClipSpanScorer:
     """Prompt-conditioned X-CLIP local span relevance scorer running on Ubuntu GPU."""
 
@@ -484,8 +548,11 @@ class ServerXClipSpanScorer:
             import clip  # type: ignore
             from models import xclip_all as xclip  # type: ignore
 
-            self._clip_tokenize = clip.tokenize
+            self._clip_tokenize = make_clip_tokenize_compat(clip.tokenize)
             sd = torch.load(str(xclip_ckpt), map_location="cpu")["model"]
+            # Source of truth for the frozen X-CLIP text context length (77). Read before
+            # build_model(), which deletes this key from the state dict.
+            self._clip_context_length = int(sd["positional_embedding"].shape[0])
             self.model = xclip.build_model(
                 sd, T=16, droppath=0.0, use_checkpoint=False, logger=_NullLog(),
                 prompts_alpha=0.1, prompts_layers=2, use_cache=True, mit_layers=1, text_batch_size=0,
@@ -500,7 +567,9 @@ class ServerXClipSpanScorer:
         if missing:
             for st in range(0, len(missing), batch_size):
                 chunk = missing[st : st + batch_size]
-                toks = self._clip_tokenize(chunk, truncate=True).to(self.device)
+                toks = self._clip_tokenize(
+                    chunk, context_length=self._clip_context_length, truncate=True
+                ).to(self.device)
                 with torch.no_grad(), torch.cuda.amp.autocast():
                     emb = self.model.encode_text(toks)
                 for txt, vec in zip(chunk, emb):
