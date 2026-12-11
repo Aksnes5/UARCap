@@ -1,39 +1,37 @@
 {
-  "generated_utc": "2026-12-11T07:58:11.066691+00:00",
+  "generated_utc": "2026-12-11T08:04:20.147316+00:00",
   "worker_pid": 1922161,
   "worker_alive": true,
   "heartbeat": {
-    "epoch": 1796975881.6749582,
-    "last_image_id": "datasets/MSRVTT-v2/videos/video8649.mp4",
+    "epoch": 1796976210.505224,
     "pid": 1922161,
-    "samples_done": 165,
-    "task_id": "p2__dev300_qfes_gate_and_freeze",
-    "total_samples": 300,
-    "utc": "2026-12-11T07:58:01.674961+00:00",
+    "task_id": "prep__p2_formal_qfes_assets",
+    "utc": "2026-12-11T08:03:30.505227+00:00",
     "worker_activity": "GPU_INFERENCE_ACTIVE"
   },
-  "heartbeat_age_sec": 9.4,
-  "running_task": "p2__dev300_qfes_gate_and_freeze",
+  "heartbeat_age_sec": 49.6,
+  "running_task": "prep__p2_formal_qfes_assets",
   "running_config": {
-    "forbid_test2690": true,
-    "grid": {
-      "default_fallback_alpha": 0.5,
-      "default_fallback_deletion_ratio": 0.2,
-      "deletion_ratios": [
-        0.1,
-        0.2,
-        0.3
-      ],
-      "joint_visual_weights_alpha": [
-        0.35,
-        0.5,
-        0.65
-      ]
-    }
+    "budgets": [
+      5,
+      7
+    ],
+    "databases": [
+      "msrvtt_orig",
+      "videoufo_full"
+    ],
+    "methods": [
+      "f1_whole_budget",
+      "f2a_random_span_seedA",
+      "f2b_random_span_seedB",
+      "f3_consensus_only",
+      "f4_visual_only",
+      "f5_qfes_joint"
+    ]
   },
-  "samples_done": 165,
-  "total_samples": 300,
-  "observed_samples_per_sec": 0.02487,
-  "observed_s_per_sample": 40.2084,
-  "task_eta_hours_at_current_rate": 1.508
+  "samples_done": null,
+  "total_samples": null,
+  "observed_samples_per_sec": null,
+  "observed_s_per_sample": null,
+  "task_eta_hours_at_current_rate": null
 }

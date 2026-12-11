@@ -1,6 +1,6 @@
 # UARCap V3.0 Full Research Status
 
-Generated (UTC): `2026-12-11T07:58:11.325992+00:00`
+Generated (UTC): `2026-12-11T08:04:20.187861+00:00`
 
 ## 1. Phase accounting
 
@@ -11,8 +11,8 @@ Generated (UTC): `2026-12-11T07:58:11.325992+00:00`
 | P0 | 28 | {'COMPLETE_VERIFIED': 28} | 28 | 0 | 36.204 |
 | P1 | 17 | {'COMPLETE_VERIFIED': 17} | 17 | 0 | 22.724 |
 | P10 | 40 | {'READY': 40} | 0 | 0 | 0.000 |
-| P2 | 26 | {'RUNNING': 1, 'PENDING': 25} | 0 | 0 | 0.000 |
-| P3 | 18 | {'PENDING': 18} | 0 | 0 | 0.000 |
+| P2 | 26 | {'COMPLETE_VERIFIED': 1, 'RUNNING': 1, 'PENDING': 24} | 0 | 0 | 1.929 |
+| P3 | 18 | {'READY': 1, 'PENDING': 17} | 0 | 0 | 0.000 |
 | P4A | 14 | {'COMPLETE_VERIFIED': 8, 'READY': 6} | 6 | 0 | 10.479 |
 | P4B | 14 | {'READY': 2, 'PENDING': 12} | 0 | 0 | 0.000 |
 | P5 | 16 | {'COMPLETE_VERIFIED': 13, 'PENDING': 3} | 12 | 0 | 17.194 |

@@ -1,7 +1,7 @@
 {
  "schema": "uarcap_v3.p2_recovery_receipt.v1",
  "generated_utc": "2026-12-11T05:56:48.159061+00:00",
- "status": "ENGINEERING_FIX_APPLIED__P2_RUNNING__GATE_PENDING",
+ "status": "P2_FINISHED__PASS_P2_FORMAL_AUTHORIZED",
  "task_id": "p2__dev300_qfes_gate_and_freeze",
  "task_type": "dev300_qfes_gate",
  "frozen_code_sha": "29ec97deb49b3c355c80f11ad2577b68957b7358",
@@ -71,14 +71,14 @@
  },
  "dag_state": {
   "modified_by_this_receipt": true,
-  "p2_state": "RUNNING",
+  "p2_state": "COMPLETE_VERIFIED",
   "state_counts": {
    "BLOCKED_BY_ASSET": 0,
    "BLOCKED_BY_DEPENDENCY": 0,
-   "COMPLETE_VERIFIED": 73,
+   "COMPLETE_VERIFIED": 74,
    "FAILED": 0,
-   "PENDING": 124,
-   "READY": 51,
+   "PENDING": 122,
+   "READY": 52,
    "RUNNING": 1,
    "SCIENTIFIC_FAIL": 0,
    "SKIPPED_VALIDATED": 0
@@ -90,10 +90,8 @@
   }
  },
  "p2_gate": {
-  "status": "PENDING_P2_RUNNING",
-  "result_path": "/home/bn/uarcap_v3_runtime/live_status/P2_GATE_RESULT.json",
-  "p2_state": "RUNNING",
-  "p2_started_utc": "2026-12-11T06:07:36.686116+00:00"
+  "status": "PASS_P2_FORMAL_AUTHORIZED",
+  "result_path": "/home/bn/uarcap_v3_runtime/live_status/P2_GATE_RESULT.json"
  },
  "worker_handover": {
   "status": "EXECUTED",
@@ -110,5 +108,14 @@
   "prediction_sha256_preserved_in_run_receipts": true,
   "original_failed_event_preserved": true,
   "original_logs_preserved": true
+ },
+ "downstream_actual": {
+  "n_originally_blocked": 93,
+  "state_counts": {
+   "RUNNING": 1,
+   "PENDING": 91,
+   "READY": 1
+  },
+  "report": "/home/bn/uarcap_v3_runtime/live_status/BLOCKED_TASK_RECOVERY_REPORT.json"
  }
 }

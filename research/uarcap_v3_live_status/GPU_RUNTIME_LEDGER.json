@@ -1,14 +1,14 @@
 {
-  "generated_utc": "2026-12-11T07:58:11.066791+00:00",
-  "actual_completed_gpu_hours": 86.8867,
-  "n_tasks_with_gpu_hours": 67,
+  "generated_utc": "2026-12-11T08:04:20.147522+00:00",
+  "actual_completed_gpu_hours": 88.8155,
+  "n_tasks_with_gpu_hours": 68,
   "by_phase": {
     "DELIVERY": 0.0,
     "FINAL": 0.0,
     "P0": 36.204,
     "P1": 22.724,
     "P10": 0.0,
-    "P2": 0.0,
+    "P2": 1.9288,
     "P3": 0.0,
     "P4A": 10.4795,
     "P4B": 0.0,
@@ -481,6 +481,16 @@
       "actual_gpu_hours": 0.926794,
       "n_eval_samples": 2990,
       "n_rows": 2990
+    },
+    {
+      "task_id": "p2__dev300_qfes_gate_and_freeze",
+      "phase": "P2",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-11T06:07:36.686116+00:00",
+      "finished_utc": "2026-12-11T08:03:30.456963+00:00",
+      "actual_gpu_hours": 1.92881,
+      "n_eval_samples": 0,
+      "n_rows": null
     },
     {
       "task_id": "p5__dev300_adaptive_calibrate_and_prep",
