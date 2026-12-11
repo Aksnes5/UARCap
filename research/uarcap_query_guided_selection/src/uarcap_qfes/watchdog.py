@@ -68,6 +68,23 @@ def verify_own_worker_process(
     return ("uarcap_qfes.server_runner" in cmd) and (rt_str in cmd or Path(runtime_root).name in cmd)
 
 
+def _default_read_proc_cpu_ticks(pid: int) -> int | None:
+    """Return utime+stime clock ticks for a live PID, or None if unreadable.
+
+    Used as a deadlock discriminator: a legitimately long prep task keeps consuming
+    CPU between patrols even when it does not emit sample heartbeats and GPU
+    utilization momentarily drops to 0.  A hung process consumes ~0 CPU.
+    """
+    if pid <= 0:
+        return None
+    try:
+        raw = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace")
+        rest = raw.rsplit(")", 1)[1].split()
+        return int(rest[11]) + int(rest[12])  # utime (field 14), stime (field 15)
+    except Exception:
+        return None
+
+
 def _default_query_gpu_util() -> dict[str, Any]:
     try:
         proc = subprocess.run(
@@ -94,11 +111,13 @@ def inspect_runtime_health(
     dag_state_path: str | Path,
     runtime_root: str | Path,
     min_disk_free_gb: float = 50.0,
-    stall_timeout_sec: float = 2400.0,
+    stall_timeout_sec: float = 5400.0,
     max_stall_recoveries_per_task: int = 2,
     proc_alive_fn: Callable[[int], bool] = _default_pid_alive,
     read_cmdline_fn: Callable[[int], str] = _default_read_proc_cmdline,
     gpu_util_fn: Callable[[], Mapping[str, Any]] = _default_query_gpu_util,
+    proc_cpu_ticks_fn: Callable[[int], int | None] = _default_read_proc_cpu_ticks,
+    cpu_progress_min_ticks_sec: float = 1.0,
     now_epoch: float | None = None,
     auto_stop_systemd_fn: Callable[[str], bool] | None = None,
     systemd_timer_unit: str = "uarcap-v3-watchdog.timer",
@@ -133,6 +152,28 @@ def inspect_runtime_health(
 
     gpu = dict(gpu_util_fn())
     free_gb = round(disk_free_gb(rt), 2)
+
+    # Deterministic CPU-progress evidence: distinguishes a legitimate long prep task
+    # (heartbeat stale because prep tasks do not emit sample heartbeats; CPU keeps
+    # advancing) from a true deadlock (CPU flat). Never kills based on GPU util alone.
+    tracker_path = rt / "WATCHDOG_PROC_TRACKER.json"
+    tracker = load_json(tracker_path) if tracker_path.exists() else {}
+    cpu_ticks = proc_cpu_ticks_fn(worker_pid) if (worker_alive and worker_pid > 0) else None
+    try:
+        clk_tck = float(os.sysconf("SC_CLK_TCK"))
+    except Exception:
+        clk_tck = 100.0
+    cpu_delta_sec: float | None = None
+    cpu_progress = False
+    if cpu_ticks is not None and int(tracker.get("pid", -1)) == worker_pid and tracker.get("cpu_ticks") is not None:
+        cpu_delta_sec = max(0.0, (float(cpu_ticks) - float(tracker["cpu_ticks"])) / clk_tck)
+        cpu_progress = cpu_delta_sec >= float(cpu_progress_min_ticks_sec)
+    if cpu_ticks is not None:
+        atomic_write_json(tracker_path, {
+            "pid": worker_pid, "cpu_ticks": int(cpu_ticks),
+            "cpu_delta_sec_since_last_patrol": round(cpu_delta_sec, 3) if cpu_delta_sec is not None else None,
+            "cpu_progress": cpu_progress, "utc": utc_now_iso(), "epoch": now_ts,
+        })
 
     git_q_path = rt / "GIT_DELIVERY_QUEUE.json"
     git_q = load_json(git_q_path) if git_q_path.exists() else {"entries": {}}
@@ -188,6 +229,20 @@ def inspect_runtime_health(
     elif hb_age_sec < stall_timeout_sec:
         health_status = "MODEL_LOADING_OR_IO"
         recommended_action = "WAIT_NO_INTERVENTION"
+    elif worker_alive and cpu_progress:
+        # Legitimate long computation (e.g. prep__p2_formal_qfes_assets): the process
+        # is still consuming CPU between patrols even though no sample heartbeat is
+        # emitted.  This is the exact false-positive that killed the worker at
+        # 2026-12-11T08:54Z; never terminate this case.
+        health_status = "ACTIVE_PROCESS_COMPUTE"
+        recommended_action = "WAIT_NO_INTERVENTION"
+    elif worker_alive and cpu_ticks is not None and (
+        int(tracker.get("pid", -1)) != worker_pid or tracker.get("cpu_ticks") is None
+    ):
+        # First observation of a live worker: record the CPU baseline and wait for the
+        # next patrol instead of terminating on a single stale-heartbeat sample.
+        health_status = "CPU_BASELINE_PENDING"
+        recommended_action = "WAIT_NO_INTERVENTION"
     else:
         # True stall candidate: heartbeat expired AND not waiting on GPU lock AND not CPU task
         health_status = "STALLED_OR_DEADLOCK"
@@ -219,6 +274,13 @@ def inspect_runtime_health(
         "heartbeat_age_sec": round(hb_age_sec, 1) if hb_age_sec < 1e8 else None,
         "heartbeat_activity": hb_phase,
         "heartbeat_samples_done": samples_done,
+        "stall_timeout_sec": float(stall_timeout_sec),
+        "cpu_progress_guard": True,
+        "cpu_ticks": cpu_ticks,
+        "cpu_delta_sec_since_last_patrol": round(cpu_delta_sec, 3) if cpu_delta_sec is not None else None,
+        "cpu_progress": cpu_progress,
+        "orphan_running_task": active_tid if (active_tid is not None and not worker_alive) else None,
+        "gpu_idle_since_utc": hb.get("utc") if (not worker_alive and float(gpu.get("gpu_util_pct", 0.0)) < 5.0) else None,
         "gpu": gpu,
         "disk_free_gb": free_gb,
         "pending_git_retry_stages": pending_git,
