@@ -1,0 +1,34 @@
+{
+  "generated_utc": "2026-12-11T04:45:28.097720+00:00",
+  "completed_groups_total": 71,
+  "completed_eval_groups": 62,
+  "running_groups": 1,
+  "runnable_remaining_groups": 83,
+  "runnable_remaining_eval_samples": 221260,
+  "runnable_remaining_est_gpu_hours": 103.1,
+  "blocked_groups": 93,
+  "blocked_est_gpu_hours_if_unblocked": 106.715,
+  "measured_median_s_per_sample": 1.586,
+  "measured_mean_s_per_sample": 1.6257,
+  "measured_remaining_hours": 97.475,
+  "current_task_eta_hours": 0.879,
+  "scenarios": {
+    "optimistic_measured_throughput": {
+      "hours": 97.475,
+      "eta_utc": "2026-12-15T06:13:58.169719+00:00"
+    },
+    "baseline_dag_estimate": {
+      "hours": 103.1,
+      "eta_utc": "2026-12-15T11:51:28.097719+00:00"
+    },
+    "conservative_estimate_plus_25pct": {
+      "hours": 128.875,
+      "eta_utc": "2026-12-16T13:37:58.097719+00:00"
+    }
+  },
+  "notes": [
+    "ETA covers only currently runnable tasks (READY/PENDING/RUNNING); blocked tasks are reported separately.",
+    "GPU is assumed dedicated and serial, as observed.",
+    "The P2 gate failure blocks QFES P2/P3 and downstream P5 A3/P6/P7/P8/P9 tasks; fixing it is not part of this audit."
+  ]
+}

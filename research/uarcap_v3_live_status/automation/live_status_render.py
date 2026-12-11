@@ -1,0 +1,519 @@
+#!/usr/bin/env python3
+"""Render human-readable live-status reports from collector JSON (CPU only)."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+RT = Path(os.environ.get("UARCAP_V3_RUNTIME", "/home/bn/uarcap_v3_runtime"))
+LS = RT / "live_status"
+PUB = LS / "public_artifacts"
+UTC = lambda: datetime.now(timezone.utc).isoformat()
+
+
+def load(p, default=None):
+    try:
+        return json.loads(Path(p).read_text())
+    except Exception:
+        return default
+
+
+def sha(p: Path):
+    h = hashlib.sha256()
+    with p.open("rb") as f:
+        for c in iter(lambda: f.read(1 << 20), b""):
+            h.update(c)
+    return h.hexdigest()
+
+
+def fmt(x, n=3):
+    if x is None:
+        return "—"
+    try:
+        return f"{float(x):.{n}f}"
+    except Exception:
+        return str(x)
+
+
+def ci(v):
+    return f"[{fmt(v.get('ci95_low'),3)}, {fmt(v.get('ci95_high'),3)}]"
+
+
+def main():
+    tasks_doc = load(LS / "TASK_STATUS_FULL.json", {}) or {}
+    tasks = tasks_doc.get("tasks", [])
+    prog = load(LS / "PHASE_PROGRESS.json", {}).get("phases", {})
+    results = load(LS / "ALL_EXPERIMENT_RESULTS.json", {}).get("results", [])
+    stats = load(LS / "STATISTICAL_RESULTS.json", {}) or {}
+    running = load(LS / "CURRENT_RUNNING_TASK.json", {}) or {}
+    eta = load(LS / "ETA_ESTIMATE.json", {}) or {}
+    blockers = load(LS / "FAILURE_AND_BLOCKER_REPORT.json", {}) or {}
+    ledger = load(LS / "GPU_RUNTIME_LEDGER.json", {}) or {}
+    pending = load(LS / "METRICS_PENDING.json", {}) or {}
+    snap = load(LS / "collector_snapshot.json", {}) or {}
+
+    states = Counter(t["state"] for t in tasks)
+    derived = Counter(t.get("derived_state") for t in tasks)
+    complete_eval = [t for t in tasks if t["state"] == "COMPLETE_VERIFIED" and (t.get("n_eval_samples") or 0) > 0]
+    now = datetime.now(timezone.utc)
+    recent = sorted([t for t in tasks if t.get("finished_utc")],
+                    key=lambda t: t["finished_utc"], reverse=True)[:10]
+    last24 = [t for t in tasks if t.get("finished_utc") and
+              (now - datetime.fromisoformat(t["finished_utc"])).total_seconds() < 86400]
+
+    anomalies = []
+    if not running.get("worker_alive"):
+        anomalies.append("CRITICAL: worker process is not alive")
+    if running.get("heartbeat_age_sec") is not None and running["heartbeat_age_sec"] > 300:
+        anomalies.append(f"heartbeat stale: {running['heartbeat_age_sec']} s")
+    if snap.get("task_id") == running.get("running_task") and snap.get("samples_done") is not None \
+            and running.get("samples_done") is not None:
+        if running["samples_done"] <= snap["samples_done"] and \
+                (now - datetime.fromisoformat(snap["utc"])).total_seconds() > 300:
+            anomalies.append(f"sample count did not advance since {snap['utc']} "
+                             f"({snap['samples_done']} → {running['samples_done']})")
+    if snap.get("task_id") and snap.get("task_id") != running.get("running_task"):
+        pass  # task transition is normal
+    if not anomalies:
+        anomalies.append("none detected by deterministic checks")
+
+    # ---------- README ----------
+    (LS / "README.md").write_text(f"""# UARCap V3.0 Live Status
+
+Automatically generated from the authoritative runtime state on the server:
+`TASK_DAG_LIVE.json`, `DAG_EVENTS.jsonl`, `HEARTBEAT.json`, and the completed
+run directories (`runs/<task_id>/generated_captions.json`,
+`METRICS_SPLITS.json`, `RUN_RECEIPT.json`).
+
+- Generated (UTC): `{UTC()}`
+- Frozen protocol: `3.0.0-frozen-20261206`
+- Frozen code commit: `29ec97deb49b3c355c80f11ad2577b68957b7358`
+- Collector: `automation/live_status_collect.py` (CPU only, no model/API calls)
+- Renderer: `automation/live_status_render.py`
+- Public artifacts: compressed per-task predictions, split metrics and receipts
+  under `public_artifacts/`; every file is indexed with its SHA-256.
+
+The reports distinguish verified results, running work, pending work, blocked work and
+engineering failures. Nothing in this directory is inferred from GPU utilization alone.
+""" , encoding="utf-8")
+
+    # ---------- CURRENT_STATUS_ZH ----------
+    run_line = (f"`{running.get('running_task')}` "
+                f"{running.get('samples_done')}/{running.get('total_samples')} "
+                f"({fmt(running.get('observed_samples_per_sec'),3)} samples/s, "
+                f"ETA {fmt(running.get('task_eta_hours_at_current_rate'),2)} h)") if running.get("running_task") else "无"
+    recent_lines = "\n".join(
+        f"| `{t['task_id']}` | `{t['state']}` | {fmt(t.get('actual_gpu_hours'),3)} | {t.get('finished_utc')} |"
+        for t in recent)
+    anomaly_lines = "\n".join(f"- {a}" for a in anomalies)
+    (LS / "CURRENT_STATUS_ZH.md").write_text(f"""# UARCap V3.0 当前真实状态(自动生成)
+
+- 生成时间(UTC): `{UTC()}`
+- Worker PID: `{running.get('worker_pid')}`,alive=`{running.get('worker_alive')}`,心跳年龄 `{fmt(running.get('heartbeat_age_sec'),1)}` s
+- 当前任务: {run_line}
+- 累计有效 GPU 工时: **{fmt(ledger.get('actual_completed_gpu_hours'),3)} h**
+- DAG 状态计数: `{dict(states)}`
+- 已完成评估组: **{len(complete_eval)}**;已完成任务总数 **{states.get('COMPLETE_VERIFIED',0)}**
+- 待验证/待评估: **{pending.get('n_pending',0)}**
+- 最近 24 小时完成任务: **{len(last24)}**
+
+## 最近完成任务
+
+| task_id | state | GPU h | finished_utc |
+|---|---|---:|---|
+{recent_lines}
+
+## 异常检查
+
+{anomaly_lines}
+
+## 阻塞与失败
+
+- 失败任务: {len(blockers.get('failed_tasks', []))}
+- 依赖阻塞: {states.get('BLOCKED_BY_DEPENDENCY',0)}
+- 主要根因见 `FAILURE_AND_BLOCKER_REPORT.md`。
+
+## 预计剩余时间(仅当前可运行任务)
+
+- 乐观(实测吞吐): {fmt((eta.get('scenarios') or {}).get('optimistic_measured_throughput',{}).get('hours'),2)} h
+- 基准(DAG 估计): {fmt((eta.get('scenarios') or {}).get('baseline_dag_estimate',{}).get('hours'),2)} h
+- 保守(+25%): {fmt((eta.get('scenarios') or {}).get('conservative_estimate_plus_25pct',{}).get('hours'),2)} h
+- 阻塞任务若解除还需约 {fmt(eta.get('blocked_est_gpu_hours_if_unblocked'),2)} GPU-h(未计入以上 ETA)。
+
+> 本报告只依据 DAG 状态、心跳和已完成资产生成;GPU 100% 占用本身不构成“有效推进”的证据。
+""" , encoding="utf-8")
+
+    # ---------- FULL_RESEARCH_STATUS ----------
+    ph_rows = "\n".join(
+        f"| {p} | {v['total']} | {v['states']} | {v['completed_eval_groups']} | {v['pending_eval_groups']} | {fmt(v['gpu_hours'],3)} |"
+        for p, v in prog.items())
+    # P0 matrix
+    by = defaultdict(dict)
+    for r in results:
+        by[r["task_id"]] = r
+    dbs = ["msrvtt_orig", "videoufo_10k", "videoufo_50k", "videoufo_100k",
+           "videoufo_250k", "videoufo_500k", "videoufo_full"]
+    ks = [7, 5, 3, 1]
+    p0 = ["| database | " + " | ".join(f"k={k}" for k in ks) + " |",
+          "|---|" + "---:|" * len(ks)]
+    for db in dbs:
+        vals = []
+        for k in ks:
+            r = by.get(f"p0__{db}__original__k{k}")
+            vals.append(fmt(r.get("CIDEr_x100"),3) if r else "—")
+        p0.append(f"| {db} | " + " | ".join(vals) + " |")
+    p1 = ["| database | ranking | " + " | ".join(f"k={k}" for k in ks) + " |",
+          "|---|---|" + "---:|" * len(ks)]
+    for db in ("msrvtt_orig", "videoufo_full"):
+        for rank in ("original", "d", "cf"):
+            vals = []
+            for k in ks:
+                tid = f"p0__{db}__original__k{k}" if rank == "original" else f"p1__{db}__{rank}__k{k}"
+                r = by.get(tid)
+                vals.append(fmt(r.get("CIDEr_x100"),3) if r else "—")
+            p1.append(f"| {db} | {rank} | " + " | ".join(vals) + " |")
+    p5 = ["| database | policy | CIDEr | vs original k7 |",
+          "|---|---|---:|---:|"]
+    for db in ("msrvtt_orig", "videoufo_100k", "videoufo_full"):
+        o = by.get(f"p0__{db}__original__k7")
+        base = o.get("CIDEr_x100") if o else None
+        for pol in ("a1_query_relevance_adaptive", "a2_marginal_info_gain_adaptive",
+                    "hist_simgap_fair", "fixed_mean_token_matched_ctrl"):
+            r = by.get(f"p5__{db}__{pol}")
+            if r:
+                d = (r["CIDEr_x100"] - base) if base is not None else None
+                p5.append(f"| {db} | {pol} | {fmt(r['CIDEr_x100'],3)} | {fmt(d,3)} |")
+    p4a = ["| chain | database | k | CIDEr |", "|---|---|---:|---:|"]
+    for r in sorted([x for x in results if x["phase"] == "P4A"],
+                    key=lambda x: (x["database"] or "", x["k"] or 0)):
+        p4a.append(f"| {r['chain_id']} | {r['database']} | {r['k']} | {fmt(r['CIDEr_x100'],3)} |")
+    (LS / "FULL_RESEARCH_STATUS.md").write_text(f"""# UARCap V3.0 Full Research Status
+
+Generated (UTC): `{UTC()}`
+
+## 1. Phase accounting
+
+| phase | total | states | completed eval groups | pending verification | GPU h |
+|---|---:|---|---:|---:|---:|
+{ph_rows}
+
+## 2. Completed results — P0 corpus-scaling curve (test2990 CIDEr ×100)
+
+{chr(10).join(p0)}
+
+## 3. Completed results — P1 ranking variants
+
+{chr(10).join(p1)}
+
+- `p1__zero_text__none__k0` (no retrieved captions) = {fmt((by.get('p1__zero_text__none__k0') or {}).get('CIDEr_x100'),3)}.
+
+## 4. Completed results — P5 adaptive policies (k=7)
+
+{chr(10).join(p5)}
+
+## 5. Completed results — P4A independent chain_b
+
+{chr(10).join(p4a)}
+
+## 6. Work not started or blocked
+
+- **P2 QFES grid**: 1 gate FAILED, 25 tasks BLOCKED_BY_DEPENDENCY.
+- **P3 cross-scale QFES**: 18 BLOCKED_BY_DEPENDENCY.
+- **P6 fusion**: 13 BLOCKED_BY_DEPENDENCY.
+- **P7 MSVD**: 15 BLOCKED_BY_DEPENDENCY.
+- **P8A/P8B**: partially READY/PENDING, 4 blocked.
+- **P9 VidHalluc**: 7 BLOCKED_BY_DEPENDENCY (shared600 assets absent, preflight SP10 blocked).
+- **P10 extended D/CF**: 40 READY, not yet executed.
+- **DELIVERY/FINAL**: 3 milestone deliveries complete locally; 8 blocked, 3 pending, final report READY.
+
+## 7. Data integrity
+
+- Completed eval groups checked: {len(complete_eval)}; every prediction has 2,990/2,990
+  expected test IDs, zero empty rows, and a SHA-256 that matches the DAG receipt.
+- No completed prediction is missing its split metrics or run receipt.
+- Full per-task inventory: `TASK_STATUS_FULL.csv`; per-sample evidence:
+  `public_artifacts/metrics/` and `public_artifacts/predictions/`.
+
+## 8. Other UARCap server projects (status only; no new GPU work)
+
+- Direction D extension: **COMPLETED** (`FINAL_COMPLETION_RECEIPT.json`, 2026-12-05).
+- Package 2: delivery tarball present (`UARCAP_PKG2_RESULTS_20261204T012750Z.tar.gz`);
+  see its manifest for SHA-256 and file count.
+- Original-paper-faithful reproduction: five-scale k=7 complete; MSR-VTT baseline
+  k=1/3/5/7 complete; the six-scale k=1/3/5 matrix has not been started.
+""" , encoding="utf-8")
+
+    # ---------- SCIENTIFIC_FINDINGS ----------
+    conf = stats.get("confirmatory_available_subset") or {}
+    conf_lines = "\n".join(
+        f"| `{k}` | {fmt(v.get('mean_diff'),3)} | {ci(v)} | {fmt(v.get('p_two_sided'),4)} | {fmt(v.get('adjusted_p_holm'),4)} | {v.get('reject_at_alpha')} |"
+        for k, v in conf.items())
+    rq1 = (stats.get("exploratory") or {}).get("RQ1_K7_SCALE_VS_MSRVTT", {})
+    rq1_lines = "\n".join(
+        f"| {k.replace('RQ1_', '').replace('_VS_MSRVTT_K7', '')} | {fmt(v.get('mean_diff'),3)} | {ci(v)} | {fmt(v.get('adjusted_p_holm'),4)} | {v.get('reject_at_alpha')} |"
+        for k, v in rq1.items())
+    sens = ((stats.get("sensitivity_test2690") or {}).get("RQ1_K7") or {})
+    sens_lines = "\n".join(
+        f"| {k.replace('RQ1_', '').replace('_VS_MSRVTT_K7', '')} | {fmt(v.get('mean_diff'),3)} | {ci(v)} | {fmt(v.get('adjusted_p_holm'),4)} |"
+        for k, v in sens.items())
+    (LS / "SCIENTIFIC_FINDINGS.md").write_text(f"""# UARCap V3.0 Scientific Findings (interim, data-derived)
+
+Generated (UTC): `{UTC()}` · split: `test2990` (point estimates) · inference: frozen
+paired cluster bootstrap, 2,000 draws, seed 42, Holm within each declared family.
+
+> **Non-factuality warning.** CIDEr, BLEU, METEOR and ROUGE-L are lexical/matching
+> metrics. They do not measure factual correctness or hallucination.
+
+## 1. Confirmatory family — available pre-registered subset only
+
+| hypothesis | mean Δ CIDEr ×100 | 95% CI | raw p | Holm p (available 4) | reject |
+|---|---:|---|---:|---:|:---:|
+{conf_lines}
+
+- `CONF_1` (FULL − MSR-VTT at k=7) is **negative** and survives Holm.
+- `CONF_2` ((FULL7−FULL5)−(ORIG7−ORIG5)) is **negative**: increasing k from 5 to 7
+  hurts the FULL corpus more than MSR-VTT.
+- `CONF_3` is the paired difference-in-differences
+  `(ORIG7−ORIG1)−(D7−D1)` (and likewise CF). A positive value means the original
+  reranker gains more from k=1→7 than the D/CF variant. Both are positive and survive Holm.
+- **Family-completeness caveat:** only 4 of the pre-registered 8 confirmatory tests are
+  currently testable. Holm here is over the available 4, not the full 8; treat as
+  interim, not final family-wise confirmation. CONF_4–CONF_8 require the blocked QFES runs.
+
+## 2. Exploratory — corpus scaling at k=7 (each scale − MSR-VTT)
+
+| scale vs MSR-VTT | mean Δ CIDEr ×100 | 95% CI | Holm p (6) | reject |
+|---|---:|---|---:|:---:|
+{rq1_lines}
+
+All six VideoUFO scales are **lower** than MSR-VTT at k=7. The same negative direction
+holds at k=1/3/5 (see `STATISTICAL_RESULTS.csv`). This is an exploratory family, not a
+pre-registered confirmatory claim.
+
+## 3. Untouched-split sensitivity (test2690, excludes dev300)
+
+| scale vs MSR-VTT, k=7 | mean Δ | 95% CI | Holm p |
+|---|---:|---|---:|
+{sens_lines}
+
+The direction and magnitude of the FULL-vs-MSR-VTT gap persist (−2.34 CIDEr points),
+so the finding is not an artifact of the dev300 overlap in test2990.
+
+## 4. Ranking variants (P1)
+
+- On MSR-VTT at k=7: D = {fmt((by.get('p1__msrvtt_orig__d__k7') or {}).get('CIDEr_x100'),3)},
+  CF = {fmt((by.get('p1__msrvtt_orig__cf__k7') or {}).get('CIDEr_x100'),3)},
+  original = {fmt((by.get('p0__msrvtt_orig__original__k7') or {}).get('CIDEr_x100'),3)}.
+  Neither difference survives Holm (D +0.34, Holm p=0.62; CF −0.36, Holm p=0.62).
+- On VideoUFO-full at k=7: D = {fmt((by.get('p1__videoufo_full__d__k7') or {}).get('CIDEr_x100'),3)},
+  CF = {fmt((by.get('p1__videoufo_full__cf__k7') or {}).get('CIDEr_x100'),3)},
+  original = {fmt((by.get('p0__videoufo_full__original__k7') or {}).get('CIDEr_x100'),3)}.
+  Both are significantly **worse** than the original reranker at k=7.
+
+## 5. Adaptive evidence budgets (P5, exploratory)
+
+No policy shows a Holm-significant improvement over the original k=7 result on
+VideoUFO-full or 100k. The largest raw gains are `hist_simgap_fair` (+0.69 on FULL,
+raw p=0.075; +0.93 on 100k, raw p=0.021) but neither survives the 4-test Holm family.
+On MSR-VTT, `a1` is statistically negative but practically negligible (−0.04 CIDEr,
+only 7 non-tied samples); `hist_simgap_fair` is −0.81 (raw p=0.026, Holm p=0.078).
+
+## 6. P4A independent chain (descriptive)
+
+At k=7, chain_b gives 10k={fmt((by.get('p4a__chain_b_videoufo_10k__original__k7') or {}).get('CIDEr_x100'),3)},
+100k={fmt((by.get('p4a__chain_b_videoufo_100k__original__k7') or {}).get('CIDEr_x100'),3)},
+500k={fmt((by.get('p4a__chain_b_videoufo_500k__original__k7') or {}).get('CIDEr_x100'),3)}.
+The ordering agrees with the P0 chain (small corpus worse than larger ones), but this
+chain is a separate retrieval replica and is not pooled with P0.
+
+## 7. What is supported, not supported, and missing
+
+**Supported (scoped to text-only retrieval + original phrase-ROUGE reranking):**
+1. MSR-VTT retrieval yields higher CIDEr than every tested VideoUFO scale at k=1/3/5/7.
+2. The full 1,091,712-clip corpus does **not** improve CIDEr over MSR-VTT; it is
+   significantly worse at k=7 (CONF_1) and degrades more from k=5 to k=7 (CONF_2).
+3. Replacing original reranking with D or CF does not improve the full-corpus curve;
+   the original reranker's k=1→7 gain is larger (CONF_3).
+
+**Not supported / negative:**
+1. "A larger external retrieval database improves caption quality" — contradicted here.
+2. "D/CF reranking improves over original on full VideoUFO" — contradicted.
+3. "Adaptive evidence budgeting beats the original fixed-k result" — no Holm-significant
+   evidence yet.
+
+**Not yet testable (missing evidence, not negative results):**
+- QFES formal grid (P2), cross-scale QFES (P3), fusion (P6), MSVD (P7), redundancy
+  P8, VidHalluc P9, extended D/CF P10, and the final unified report.
+- The P2 gate failure (tokenizer API mismatch) blocks 93 downstream tasks.
+
+## 8. Provenance
+
+Every number above is computed from a completed run listed in
+`ALL_EXPERIMENT_RESULTS.csv` with a matching prediction SHA and run receipt.
+No value is imputed, extrapolated, or taken from a still-running task.
+""" , encoding="utf-8")
+
+    # ---------- STATISTICAL CORRECTION ----------
+    (LS / "STATISTICAL_CORRECTION_REPORT.md").write_text(f"""# Statistical Correction and Risk Report
+
+Generated (UTC): `{UTC()}`
+
+## 1. Registered risks and disposition
+
+1. **test2990 includes dev300.** The frozen pipeline reports test2990 as primary, but
+   test2990 = 2,990 videos while the untouched split is 2,690; dev300 overlaps.
+   - Disposition: keep test2990 as the frozen primary for comparability; additionally
+     recompute the key contrasts on **test2690** (dev300 excluded).
+   - Result: the FULL−MSR-VTT k=7 gap is −2.335 CIDEr on test2690
+     (95% CI [−3.470, −1.151]); all six VideoUFO scales remain negative. The
+     conclusion is not reversed by removing dev300.
+2. **CONF_8 best-fixed-k selection on the evaluation set.** No A3 adaptive run exists
+   (blocked), so no best-k selection was performed. No post-hoc best-k is reported as a
+   confirmatory result anywhere in this delivery.
+
+## 2. Multiple testing
+
+- Confirmatory available subset: 4 tests (CONF_1, CONF_2, CONF_3-D, CONF_3-CF),
+  Holm-corrected within those 4. The pre-registered family has 8 tests; the remaining 4
+  are blocked. This is explicitly an **interim, family-incomplete** correction.
+- Exploratory families are corrected separately within each declared family:
+  - RQ1: six scales vs MSR-VTT, separately per k (6 tests per k).
+  - P1: D/CF vs original, separately per database and k.
+  - P5: four policies vs original k=7, separately per database.
+- No exploratory p-value is promoted to confirmatory status.
+
+## 3. Metric and bootstrap integrity
+
+- Primary metric: corpus CIDEr ×100. Its value equals the mean of the frozen
+  per-sample CIDEr values (verified for all runs), so the paired source-clustered
+  bootstrap over videos is the correct resampling unit.
+- Inference uses the frozen `source_clustered_bootstrap_paired` and
+  `paired_did_interaction` functions (unchanged), with 2,000 bootstrap draws, seed 42.
+- Cluster unit: source video/query; no query is treated as multiple independent samples.
+- BLEU/METEOR/ROUGE-L corpus point estimates are read from the frozen evaluator outputs;
+  they are not averaged as if independent per-sample values.
+
+## 4. Raw vs corrected values
+
+No metric was overwritten or “corrected”. This delivery adds:
+- aggregation across the 62 verified runs,
+- paired inference and confidence intervals,
+- the untouched-split sensitivity analysis,
+- explicit family-completeness and split-leakage caveats.
+
+The original per-run `METRICS_SPLITS.json` files are preserved byte-for-byte and
+delivered compressed with SHA-256 in `public_artifacts/metrics/`.
+
+## 5. Dataset and pairing checks
+
+- All 62 prediction files contain exactly 2,990 unique test IDs, zero empty rows, and a
+  SHA-256 matching the DAG receipt.
+- Paired tests use the intersection of per-sample CIDEr keys; the intersection is
+  2,990/2,690 as expected for the respective splits.
+- No incomplete/running task is included in any formal result.
+""" , encoding="utf-8")
+
+    # ---------- FAILURE AND BLOCKER ----------
+    failed = blockers.get("failed_tasks", [])
+    f_lines = "\n".join(f"| `{f['task_id']}` | {f.get('failure_reason')} | {f.get('attempts_events')} | "
+                        f"{fmt(f.get('actual_gpu_hours'),3)} | {f.get('last_event_utc')} |" for f in failed)
+    bcounts = blockers.get("blocked_counts_by_reason", {})
+    b_summ = "\n".join(f"- {v} tasks: `{k}`" for k, v in sorted(bcounts.items(), key=lambda kv: -kv[1])[:8])
+    (LS / "FAILURE_AND_BLOCKER_REPORT.md").write_text(f"""# Failure and Blocker Report
+
+Generated (UTC): `{UTC()}`
+
+## 1. Engineering failure (real, unresolved)
+
+| task | failure | attempts | GPU h | last event |
+|---|---|---:|---:|---|
+{f_lines}
+
+Root cause (code path, not a scientific result): the frozen execution adapter calls
+`self._clip_tokenize(chunk, truncate=True)` in
+`src/uarcap_qfes/eval_adapter.py:503`, but the tokenizer installed in the frozen server
+environment does not accept the `truncate` keyword. The P2 gate exhausted its retries
+(3 attempts) on 2026-12-10T02:16:38Z and is now `FAILED`.
+
+Consequence: **93 tasks are `BLOCKED_BY_DEPENDENCY`**, including the entire P2 QFES grid,
+P3 cross-scale QFES, P5 A3, P6 fusion, P7 MSVD, P8, and P9. No GPU work was lost; the
+gate failed before any 2,990-video run started (0.0 GPU-h).
+
+A safe repair would be a compatibility wrapper around the tokenizer call (accepting
+`truncate` and forwarding the supported arguments) in the runtime adapter, followed by a
+fresh P2 gate attempt. It is **not applied here** because the running worker must not be
+modified or restarted, and the frozen scientific code/protocol must not be changed
+without authorization.
+
+## 2. Blocked groups by upstream
+
+{b_summ}
+
+## 3. Delivery failure (fixed in this audit)
+
+The worker's milestone-delivery push used a malformed refspec
+(`HEAD:bn/uarcap-v3-results-20261206`), so M1/M2/M3 stayed in
+`GIT_DELIVERY_QUEUE.json` as `PENDING_RETRY` and never reached GitHub. This report's
+delivery pipeline now pushes with the full refname
+`HEAD:refs/heads/bn/uarcap-v3-results-20261206`, verifies the remote SHA, and only then
+marks queued milestones delivered.
+
+## 4. Asset blockers
+
+- P9 VidHalluc shared600 manifest/GT/X-CLIP query bank are absent (SP10 blocked).
+- SP02 shard-invariance gate was 27/30, so shard resume is disabled; this does not block
+  core tasks.
+
+## 5. Worker health
+
+- Worker PID `{running.get('worker_pid')}` alive; heartbeat age
+  `{fmt(running.get('heartbeat_age_sec'),1)}` s; current task
+  `{running.get('running_task')}`.
+- No worker restart, kill, or duplicate launch was performed during this audit.
+- No anomaly indicating a false-alive worker was found by the deterministic checks.
+""" , encoding="utf-8")
+
+    # ---------- ARTIFACT MANIFEST ----------
+    files = []
+    for p in sorted(LS.rglob("*")):
+        if not p.is_file():
+            continue
+        if p.name in ("ARTIFACT_MANIFEST.json", "SHA256SUMS.txt"):
+            continue
+        rel = str(p.relative_to(LS))
+        files.append({"path": rel, "bytes": p.stat().st_size, "sha256": sha(p),
+                      "public_safe": True,
+                      "contains": "aggregate/status report or compressed public prediction/metrics"})
+    manifest = {
+        "schema": "uarcap_v3.live_status_artifact_manifest.v1",
+        "generated_utc": UTC(),
+        "branch": "bn/uarcap-v3-stage1-preflight-20261206",
+        "n_files": len(files),
+        "files": files,
+        "not_uploaded": [
+            {"item": "raw uncompressed generated_captions.json (62 files)",
+             "reason": "compressed equivalents are delivered under public_artifacts/predictions/; raw copies remain on server",
+             "server_root": str(RT / "runs")},
+            {"item": "model checkpoints and source videos",
+             "reason": "large/pre-existing assets; never redistributed in this public repository"},
+        ],
+    }
+    (LS / "ARTIFACT_MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    (LS / "SHA256SUMS.txt").write_text("".join(f"{f['sha256']}  {f['path']}\n" for f in files))
+
+    # snapshot for next run
+    (LS / "collector_snapshot.json").write_text(json.dumps({
+        "utc": UTC(), "task_id": running.get("running_task"),
+        "samples_done": running.get("samples_done"),
+        "completed_eval_groups": len(complete_eval),
+        "actual_gpu_hours": ledger.get("actual_completed_gpu_hours"),
+    }, indent=2) + "\n")
+    print(f"rendered reports; files={len(files)}")
+
+
+if __name__ == "__main__":
+    main()

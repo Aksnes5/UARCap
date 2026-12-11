@@ -1,0 +1,676 @@
+{
+  "generated_utc": "2026-12-11T04:45:28.097238+00:00",
+  "actual_completed_gpu_hours": 84.9982,
+  "n_tasks_with_gpu_hours": 65,
+  "by_phase": {
+    "DELIVERY": 0.0,
+    "FINAL": 0.0,
+    "P0": 36.204,
+    "P1": 22.724,
+    "P10": 0.0,
+    "P2": 0.0,
+    "P3": 0.0,
+    "P4A": 8.591,
+    "P4B": 0.0,
+    "P5": 17.1942,
+    "P6": 0.0,
+    "P7": 0.0,
+    "P8A": 0.0,
+    "P8B": 0.0,
+    "P9": 0.0,
+    "PREP": 0.285,
+    "STAGE0": 0.0
+  },
+  "tasks": [
+    {
+      "task_id": "prep__retrieval_chain_a_6scales",
+      "phase": "PREP",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-07T14:12:46.044280+00:00",
+      "finished_utc": "2026-12-07T14:29:51.980464+00:00",
+      "actual_gpu_hours": 0.284972,
+      "n_eval_samples": 0,
+      "n_rows": null
+    },
+    {
+      "task_id": "p0__msrvtt_orig__original__k7",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-07T14:49:37.417632+00:00",
+      "finished_utc": "2026-12-07T16:08:51.726326+00:00",
+      "actual_gpu_hours": 1.313882,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_10k__original__k7",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-07T16:08:51.743073+00:00",
+      "finished_utc": "2026-12-07T17:54:45.188118+00:00",
+      "actual_gpu_hours": 1.757883,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_50k__original__k7",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-07T17:54:45.206900+00:00",
+      "finished_utc": "2026-12-07T19:41:54.878134+00:00",
+      "actual_gpu_hours": 1.779115,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_100k__original__k7",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-07T19:41:54.894158+00:00",
+      "finished_utc": "2026-12-07T21:30:09.995767+00:00",
+      "actual_gpu_hours": 1.797285,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_250k__original__k7",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-07T21:30:10.011306+00:00",
+      "finished_utc": "2026-12-07T23:20:04.892468+00:00",
+      "actual_gpu_hours": 1.82502,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_500k__original__k7",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-07T23:20:04.909402+00:00",
+      "finished_utc": "2026-12-08T01:11:14.425067+00:00",
+      "actual_gpu_hours": 1.845604,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_full__original__k7",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T01:11:14.444232+00:00",
+      "finished_utc": "2026-12-08T03:02:54.233085+00:00",
+      "actual_gpu_hours": 1.854047,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__msrvtt_orig__original__k5",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T03:02:54.248977+00:00",
+      "finished_utc": "2026-12-08T04:10:59.899244+00:00",
+      "actual_gpu_hours": 1.128197,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_10k__original__k5",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T04:10:59.914661+00:00",
+      "finished_utc": "2026-12-08T05:35:11.098597+00:00",
+      "actual_gpu_hours": 1.396256,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_50k__original__k5",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T05:35:11.113816+00:00",
+      "finished_utc": "2026-12-08T07:00:06.247966+00:00",
+      "actual_gpu_hours": 1.408473,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_100k__original__k5",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T07:00:06.263278+00:00",
+      "finished_utc": "2026-12-08T08:26:06.954052+00:00",
+      "actual_gpu_hours": 1.426765,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_250k__original__k5",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T08:26:06.971486+00:00",
+      "finished_utc": "2026-12-08T09:53:09.785892+00:00",
+      "actual_gpu_hours": 1.443922,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_500k__original__k5",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T09:53:09.800823+00:00",
+      "finished_utc": "2026-12-08T11:20:50.506093+00:00",
+      "actual_gpu_hours": 1.454568,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_full__original__k5",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T11:20:50.525151+00:00",
+      "finished_utc": "2026-12-08T12:49:03.548937+00:00",
+      "actual_gpu_hours": 1.463498,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__msrvtt_orig__original__k3",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T12:49:03.568232+00:00",
+      "finished_utc": "2026-12-08T13:47:51.570586+00:00",
+      "actual_gpu_hours": 0.97328,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_10k__original__k3",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T13:47:51.589333+00:00",
+      "finished_utc": "2026-12-08T14:56:13.053768+00:00",
+      "actual_gpu_hours": 1.132467,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_50k__original__k3",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T14:56:13.070069+00:00",
+      "finished_utc": "2026-12-08T16:05:00.581709+00:00",
+      "actual_gpu_hours": 1.139752,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_100k__original__k3",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T16:05:00.597642+00:00",
+      "finished_utc": "2026-12-08T17:14:22.115694+00:00",
+      "actual_gpu_hours": 1.149123,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_250k__original__k3",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T17:14:22.134455+00:00",
+      "finished_utc": "2026-12-08T18:24:04.505532+00:00",
+      "actual_gpu_hours": 1.155079,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_500k__original__k3",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T18:24:04.522098+00:00",
+      "finished_utc": "2026-12-08T19:34:09.401991+00:00",
+      "actual_gpu_hours": 1.16122,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_full__original__k3",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T19:34:09.420219+00:00",
+      "finished_utc": "2026-12-08T20:44:13.176414+00:00",
+      "actual_gpu_hours": 1.160859,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__msrvtt_orig__original__k1",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T20:44:13.194204+00:00",
+      "finished_utc": "2026-12-08T21:36:12.670464+00:00",
+      "actual_gpu_hours": 0.859819,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_10k__original__k1",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T21:36:12.686229+00:00",
+      "finished_utc": "2026-12-08T22:31:54.275180+00:00",
+      "actual_gpu_hours": 0.921384,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_50k__original__k1",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T22:31:54.290704+00:00",
+      "finished_utc": "2026-12-08T23:27:49.506338+00:00",
+      "actual_gpu_hours": 0.925277,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_100k__original__k1",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-08T23:27:49.523764+00:00",
+      "finished_utc": "2026-12-09T00:23:51.908206+00:00",
+      "actual_gpu_hours": 0.927325,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_250k__original__k1",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T00:23:51.924086+00:00",
+      "finished_utc": "2026-12-09T01:20:15.301968+00:00",
+      "actual_gpu_hours": 0.933035,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_500k__original__k1",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T01:20:15.321532+00:00",
+      "finished_utc": "2026-12-09T02:16:49.497499+00:00",
+      "actual_gpu_hours": 0.93596,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p0__videoufo_full__original__k1",
+      "phase": "P0",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T02:16:49.516099+00:00",
+      "finished_utc": "2026-12-09T03:13:19.594830+00:00",
+      "actual_gpu_hours": 0.934928,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p1__zero_text__none__k0",
+      "phase": "P1",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T03:14:11.300993+00:00",
+      "finished_utc": "2026-12-09T04:02:21.095798+00:00",
+      "actual_gpu_hours": 0.795873,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p1__videoufo_full__d__k7",
+      "phase": "P1",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T04:02:21.117684+00:00",
+      "finished_utc": "2026-12-09T06:12:45.098547+00:00",
+      "actual_gpu_hours": 2.166247,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p1__videoufo_full__d__k5",
+      "phase": "P1",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T06:12:45.113817+00:00",
+      "finished_utc": "2026-12-09T07:55:54.210531+00:00",
+      "actual_gpu_hours": 1.712152,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p1__videoufo_full__d__k3",
+      "phase": "P1",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T07:55:54.230023+00:00",
+      "finished_utc": "2026-12-09T09:13:43.304897+00:00",
+      "actual_gpu_hours": 1.290039,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p1__videoufo_full__d__k1",
+      "phase": "P1",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T09:13:43.323111+00:00",
+      "finished_utc": "2026-12-09T10:13:09.875143+00:00",
+      "actual_gpu_hours": 0.983924,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p1__videoufo_full__cf__k7",
+      "phase": "P1",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T10:13:09.893426+00:00",
+      "finished_utc": "2026-12-09T12:27:09.109658+00:00",
+      "actual_gpu_hours": 2.226044,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p1__videoufo_full__cf__k5",
+      "phase": "P1",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T12:27:09.128451+00:00",
+      "finished_utc": "2026-12-09T14:14:11.392401+00:00",
+      "actual_gpu_hours": 1.776908,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p1__videoufo_full__cf__k3",
+      "phase": "P1",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T14:14:11.407986+00:00",
+      "finished_utc": "2026-12-09T15:33:38.853468+00:00",
+      "actual_gpu_hours": 1.31723,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p1__videoufo_full__cf__k1",
+      "phase": "P1",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T15:33:38.869050+00:00",
+      "finished_utc": "2026-12-09T16:33:42.926172+00:00",
+      "actual_gpu_hours": 0.994282,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p1__msrvtt_orig__d__k7",
+      "phase": "P1",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T16:33:42.941782+00:00",
+      "finished_utc": "2026-12-09T18:00:46.618613+00:00",
+      "actual_gpu_hours": 1.444288,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p1__msrvtt_orig__d__k5",
+      "phase": "P1",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T18:00:46.637886+00:00",
+      "finished_utc": "2026-12-09T19:14:01.920430+00:00",
+      "actual_gpu_hours": 1.214104,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p1__msrvtt_orig__d__k3",
+      "phase": "P1",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T19:14:01.937806+00:00",
+      "finished_utc": "2026-12-09T20:16:13.644829+00:00",
+      "actual_gpu_hours": 1.029803,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p1__msrvtt_orig__d__k1",
+      "phase": "P1",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T20:16:13.661356+00:00",
+      "finished_utc": "2026-12-09T21:09:49.463197+00:00",
+      "actual_gpu_hours": 0.886559,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p1__msrvtt_orig__cf__k7",
+      "phase": "P1",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T21:09:49.482741+00:00",
+      "finished_utc": "2026-12-09T22:43:58.329691+00:00",
+      "actual_gpu_hours": 1.562312,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p1__msrvtt_orig__cf__k5",
+      "phase": "P1",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-09T22:43:58.346044+00:00",
+      "finished_utc": "2026-12-10T00:02:30.579446+00:00",
+      "actual_gpu_hours": 1.302105,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p1__msrvtt_orig__cf__k3",
+      "phase": "P1",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T00:02:30.595412+00:00",
+      "finished_utc": "2026-12-10T01:08:38.567265+00:00",
+      "actual_gpu_hours": 1.09536,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p1__msrvtt_orig__cf__k1",
+      "phase": "P1",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T01:08:38.586761+00:00",
+      "finished_utc": "2026-12-10T02:04:39.402915+00:00",
+      "actual_gpu_hours": 0.926794,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p5__dev300_adaptive_calibrate_and_prep",
+      "phase": "P5",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T02:16:38.541136+00:00",
+      "finished_utc": "2026-12-10T02:50:15.816812+00:00",
+      "actual_gpu_hours": 0.560338,
+      "n_eval_samples": 0,
+      "n_rows": null
+    },
+    {
+      "task_id": "p5__msrvtt_orig__hist_simgap_fair",
+      "phase": "P5",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T02:50:15.836261+00:00",
+      "finished_utc": "2026-12-10T03:54:18.211422+00:00",
+      "actual_gpu_hours": 1.060539,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p5__msrvtt_orig__a1_query_relevance_adaptive",
+      "phase": "P5",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T03:54:18.228026+00:00",
+      "finished_utc": "2026-12-10T05:12:57.897678+00:00",
+      "actual_gpu_hours": 1.304258,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p5__msrvtt_orig__a2_marginal_info_gain_adaptive",
+      "phase": "P5",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T05:12:57.917976+00:00",
+      "finished_utc": "2026-12-10T06:25:13.816105+00:00",
+      "actual_gpu_hours": 1.197591,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p5__msrvtt_orig__fixed_mean_token_matched_ctrl",
+      "phase": "P5",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T06:25:13.832063+00:00",
+      "finished_utc": "2026-12-10T07:41:29.108969+00:00",
+      "actual_gpu_hours": 1.264073,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p5__videoufo_100k__hist_simgap_fair",
+      "phase": "P5",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T07:41:29.124779+00:00",
+      "finished_utc": "2026-12-10T08:59:42.517336+00:00",
+      "actual_gpu_hours": 1.296751,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p5__videoufo_100k__a1_query_relevance_adaptive",
+      "phase": "P5",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T08:59:42.540742+00:00",
+      "finished_utc": "2026-12-10T10:32:39.663815+00:00",
+      "actual_gpu_hours": 1.542258,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p5__videoufo_100k__a2_marginal_info_gain_adaptive",
+      "phase": "P5",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T10:32:39.682686+00:00",
+      "finished_utc": "2026-12-10T11:59:44.071785+00:00",
+      "actual_gpu_hours": 1.444202,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p5__videoufo_100k__fixed_mean_token_matched_ctrl",
+      "phase": "P5",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T11:59:44.088221+00:00",
+      "finished_utc": "2026-12-10T13:29:47.891914+00:00",
+      "actual_gpu_hours": 1.494082,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p5__videoufo_full__hist_simgap_fair",
+      "phase": "P5",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T13:29:47.911313+00:00",
+      "finished_utc": "2026-12-10T14:49:50.269027+00:00",
+      "actual_gpu_hours": 1.327054,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p5__videoufo_full__a1_query_relevance_adaptive",
+      "phase": "P5",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T14:49:50.286275+00:00",
+      "finished_utc": "2026-12-10T16:31:38.604713+00:00",
+      "actual_gpu_hours": 1.689912,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p5__videoufo_full__a2_marginal_info_gain_adaptive",
+      "phase": "P5",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T16:31:38.621257+00:00",
+      "finished_utc": "2026-12-10T17:54:49.336515+00:00",
+      "actual_gpu_hours": 1.379414,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p5__videoufo_full__fixed_mean_token_matched_ctrl",
+      "phase": "P5",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T17:54:49.361531+00:00",
+      "finished_utc": "2026-12-10T19:33:15.811150+00:00",
+      "actual_gpu_hours": 1.6337,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "prep__p4a__chain_b_manifests_retrieval_rerank",
+      "phase": "P4A",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T19:33:15.828367+00:00",
+      "finished_utc": "2026-12-10T19:59:34.181462+00:00",
+      "actual_gpu_hours": 0.438407,
+      "n_eval_samples": 0,
+      "n_rows": null
+    },
+    {
+      "task_id": "p4a__chain_b_videoufo_10k__original__k7",
+      "phase": "P4A",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T19:59:34.197557+00:00",
+      "finished_utc": "2026-12-10T21:43:47.578605+00:00",
+      "actual_gpu_hours": 1.730021,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p4a__chain_b_videoufo_10k__original__k5",
+      "phase": "P4A",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T21:43:47.595014+00:00",
+      "finished_utc": "2026-12-10T23:07:02.001848+00:00",
+      "actual_gpu_hours": 1.380446,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p4a__chain_b_videoufo_100k__original__k7",
+      "phase": "P4A",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-10T23:07:02.018303+00:00",
+      "finished_utc": "2026-12-11T00:54:56.293025+00:00",
+      "actual_gpu_hours": 1.791473,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p4a__chain_b_videoufo_100k__original__k5",
+      "phase": "P4A",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-11T00:54:56.309827+00:00",
+      "finished_utc": "2026-12-11T02:20:09.368001+00:00",
+      "actual_gpu_hours": 1.413399,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    },
+    {
+      "task_id": "p4a__chain_b_videoufo_500k__original__k7",
+      "phase": "P4A",
+      "state": "COMPLETE_VERIFIED",
+      "started_utc": "2026-12-11T02:20:09.387149+00:00",
+      "finished_utc": "2026-12-11T04:10:50.023507+00:00",
+      "actual_gpu_hours": 1.837262,
+      "n_eval_samples": 2990,
+      "n_rows": 2990
+    }
+  ]
+}

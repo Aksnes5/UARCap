@@ -1,0 +1,1337 @@
+{
+  "failed_tasks": [
+    {
+      "task_id": "p2__dev300_qfes_gate_and_freeze",
+      "phase": "P2",
+      "failure_reason": "UNHANDLED_EXCEPTION:TypeError:tokenize() got an unexpected keyword argument 'truncate'",
+      "attempts_events": 3,
+      "actual_cpu_hours": 0.195964,
+      "actual_gpu_hours": 0.0,
+      "last_event_utc": "2026-12-10T02:16:38.000613+00:00"
+    }
+  ],
+  "blocked_counts_by_reason": {
+    "UPSTREAM_NON_RUNNABLE:p2__dev300_qfes_gate_and_freeze": 2,
+    "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets": 34,
+    "UPSTREAM_NON_RUNNABLE:p2__videoufo_full__f1_whole_budget__k7,p2__videoufo_full__f2a_random_span_seedA__k7,p2__videoufo_full__f2b_random_span_seedB__k7,p2__videoufo_full__f3_consensus_only__k7,p2__videoufo_full__f4_visual_only__k7,p2__videoufo_full__f5_qfes_joint__k7,p2__videoufo_full__f1_whole_budget__k5,p2__videoufo_full__f2a_random_span_seedA__k5,p2__videoufo_full__f2b_random_span_seedB__k5,p2__videoufo_full__f3_consensus_only__k5,p2__videoufo_full__f4_visual_only__k5,p2__videoufo_full__f5_qfes_joint__k5,p2__msrvtt_orig__f1_whole_budget__k7,p2__msrvtt_orig__f2a_random_span_seedA__k7,p2__msrvtt_orig__f2b_random_span_seedB__k7,p2__msrvtt_orig__f3_consensus_only__k7,p2__msrvtt_orig__f4_visual_only__k7,p2__msrvtt_orig__f5_qfes_joint__k7,p2__msrvtt_orig__f1_whole_budget__k5,p2__msrvtt_orig__f2a_random_span_seedA__k5,p2__msrvtt_orig__f2b_random_span_seedB__k5,p2__msrvtt_orig__f3_consensus_only__k5,p2__msrvtt_orig__f4_visual_only__k5,p2__msrvtt_orig__f5_qfes_joint__k5": 1,
+    "UPSTREAM_NON_RUNNABLE:gate__qfes_extension_authorized": 1,
+    "UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets": 16,
+    "UPSTREAM_NON_RUNNABLE:p3__videoufo_10k__f5_qfes_joint__k7,p3__videoufo_10k__f2a_random_span_seedA__k7,p3__videoufo_10k__f5_qfes_joint__k5,p3__videoufo_10k__f2a_random_span_seedA__k5,p3__videoufo_100k__f5_qfes_joint__k7,p3__videoufo_100k__f2a_random_span_seedA__k7,p3__videoufo_100k__f5_qfes_joint__k5,p3__videoufo_100k__f2a_random_span_seedA__k5,p3__videoufo_250k__f5_qfes_joint__k7,p3__videoufo_250k__f2a_random_span_seedA__k7,p3__videoufo_250k__f5_qfes_joint__k5,p3__videoufo_250k__f2a_random_span_seedA__k5,p3__videoufo_500k__f5_qfes_joint__k7,p3__videoufo_500k__f2a_random_span_seedA__k7,p3__videoufo_500k__f5_qfes_joint__k5,p3__videoufo_500k__f2a_random_span_seedA__k5": 1,
+    "UPSTREAM_NON_RUNNABLE:p5__msrvtt_orig__a3_joint_qfes_adaptive,p5__videoufo_100k__a3_joint_qfes_adaptive,p5__videoufo_full__a3_joint_qfes_adaptive": 1,
+    "UPSTREAM_NON_RUNNABLE:gate__qfes_extension_authorized,prep__p2_formal_qfes_assets": 1,
+    "UPSTREAM_NON_RUNNABLE:gate__p6_fusion_decoupled_invariance": 12,
+    "UPSTREAM_NON_RUNNABLE:p6__msrvtt_orig__original__k7,p6__msrvtt_orig__f5_qfes_joint__k7,p6__msrvtt_orig__f2a_random_span_seedA__k7,p6__msrvtt_orig__original__k5,p6__msrvtt_orig__f5_qfes_joint__k5,p6__msrvtt_orig__f2a_random_span_seedA__k5,p6__videoufo_full__original__k7,p6__videoufo_full__f5_qfes_joint__k7,p6__videoufo_full__f2a_random_span_seedA__k7,p6__videoufo_full__original__k5,p6__videoufo_full__f5_qfes_joint__k5,p6__videoufo_full__f2a_random_span_seedA__k5": 1,
+    "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets": 14,
+    "UPSTREAM_NON_RUNNABLE:p7__msvd_orig__original__k3,p7__msvd_orig__original__k1,p7__msvd_orig__original__k5,p7__msvd_orig__f5_qfes_joint__k3,p7__msvd_orig__f2a_random_span_seedA__k3,p7__msvd_orig__f5_qfes_joint__k5,p7__msvd_orig__f2a_random_span_seedA__k5,p7__videoufo_full__original__k3,p7__videoufo_full__original__k1,p7__videoufo_full__original__k5,p7__videoufo_full__f5_qfes_joint__k3,p7__videoufo_full__f2a_random_span_seedA__k3,p7__videoufo_full__f5_qfes_joint__k5,p7__videoufo_full__f2a_random_span_seedA__k5": 1,
+    "UPSTREAM_NON_RUNNABLE:gate__p9_vidhalluc_assets_and_manifest": 6,
+    "UPSTREAM_NON_RUNNABLE:p9__vidhalluc__mistral__f5_qfes_span,p9__vidhalluc__mistral__f2a_random_span,p9__vidhalluc__mistral__a3_joint_adaptive,p9__vidhalluc__qwen35_9b__f5_qfes_span,p9__vidhalluc__qwen35_9b__f2a_random_span,p9__vidhalluc__qwen35_9b__a3_joint_adaptive": 1,
+    "UPSTREAM_NON_RUNNABLE:p8a__msrvtt_orig__qfes_matched_low_red__k7,p8a__msrvtt_orig__qfes_matched_low_red__k5,p8a__videoufo_full__qfes_matched_low_red__k7,p8a__videoufo_full__qfes_matched_low_red__k5": 1
+  },
+  "blocked_tasks": [
+    {
+      "task_id": "prep__p2_formal_qfes_assets",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:p2__dev300_qfes_gate_and_freeze",
+      "depends_on": "p2__dev300_qfes_gate_and_freeze"
+    },
+    {
+      "task_id": "milestone__M4_P2_QFES_FREEZE",
+      "phase": "DELIVERY",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__videoufo_full__f1_whole_budget__k7",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__videoufo_full__f2a_random_span_seedA__k7",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__videoufo_full__f2b_random_span_seedB__k7",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__videoufo_full__f3_consensus_only__k7",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__videoufo_full__f4_visual_only__k7",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__videoufo_full__f5_qfes_joint__k7",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__videoufo_full__f1_whole_budget__k5",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__videoufo_full__f2a_random_span_seedA__k5",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__videoufo_full__f2b_random_span_seedB__k5",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__videoufo_full__f3_consensus_only__k5",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__videoufo_full__f4_visual_only__k5",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__videoufo_full__f5_qfes_joint__k5",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__msrvtt_orig__f1_whole_budget__k7",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__msrvtt_orig__f2a_random_span_seedA__k7",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__msrvtt_orig__f2b_random_span_seedB__k7",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__msrvtt_orig__f3_consensus_only__k7",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__msrvtt_orig__f4_visual_only__k7",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__msrvtt_orig__f5_qfes_joint__k7",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__msrvtt_orig__f1_whole_budget__k5",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__msrvtt_orig__f2a_random_span_seedA__k5",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__msrvtt_orig__f2b_random_span_seedB__k5",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__msrvtt_orig__f3_consensus_only__k5",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__msrvtt_orig__f4_visual_only__k5",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p2__msrvtt_orig__f5_qfes_joint__k5",
+      "phase": "P2",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "milestone__M5_P2_QFES_CORE_24",
+      "phase": "DELIVERY",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:p2__videoufo_full__f1_whole_budget__k7,p2__videoufo_full__f2a_random_span_seedA__k7,p2__videoufo_full__f2b_random_span_seedB__k7,p2__videoufo_full__f3_consensus_only__k7,p2__videoufo_full__f4_visual_only__k7,p2__videoufo_full__f5_qfes_joint__k7,p2__videoufo_full__f1_whole_budget__k5,p2__videoufo_full__f2a_random_span_seedA__k5,p2__videoufo_full__f2b_random_span_seedB__k5,p2__videoufo_full__f3_consensus_only__k5,p2__videoufo_full__f4_visual_only__k5,p2__videoufo_full__f5_qfes_joint__k5,p2__msrvtt_orig__f1_whole_budget__k7,p2__msrvtt_orig__f2a_random_span_seedA__k7,p2__msrvtt_orig__f2b_random_span_seedB__k7,p2__msrvtt_orig__f3_consensus_only__k7,p2__msrvtt_orig__f4_visual_only__k7,p2__msrvtt_orig__f5_qfes_joint__k7,p2__msrvtt_orig__f1_whole_budget__k5,p2__msrvtt_orig__f2a_random_span_seedA__k5,p2__msrvtt_orig__f2b_random_span_seedB__k5,p2__msrvtt_orig__f3_consensus_only__k5,p2__msrvtt_orig__f4_visual_only__k5,p2__msrvtt_orig__f5_qfes_joint__k5",
+      "depends_on": "p2__videoufo_full__f1_whole_budget__k7;p2__videoufo_full__f2a_random_span_seedA__k7;p2__videoufo_full__f2b_random_span_seedB__k7;p2__videoufo_full__f3_consensus_only__k7;p2__videoufo_full__f4_visual_only__k7;p2__videoufo_full__f5_qfes_joint__k7;p2__videoufo_full__f1_whole_budget__k5;p2__videoufo_full__f2a_random_span_seedA__k5;p2__videoufo_full__f2b_random_span_seedB__k5;p2__videoufo_full__f3_consensus_only__k5;p2__videoufo_full__f4_visual_only__k5;p2__videoufo_full__f5_qfes_joint__k5;p2__msrvtt_orig__f1_whole_budget__k7;p2__msrvtt_orig__f2a_random_span_seedA__k7;p2__msrvtt_orig__f2b_random_span_seedB__k7;p2__msrvtt_orig__f3_consensus_only__k7;p2__msrvtt_orig__f4_visual_only__k7;p2__msrvtt_orig__f5_qfes_joint__k7;p2__msrvtt_orig__f1_whole_budget__k5;p2__msrvtt_orig__f2a_random_span_seedA__k5;p2__msrvtt_orig__f2b_random_span_seedB__k5;p2__msrvtt_orig__f3_consensus_only__k5;p2__msrvtt_orig__f4_visual_only__k5;p2__msrvtt_orig__f5_qfes_joint__k5"
+    },
+    {
+      "task_id": "gate__qfes_extension_authorized",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:p2__dev300_qfes_gate_and_freeze",
+      "depends_on": "p2__dev300_qfes_gate_and_freeze"
+    },
+    {
+      "task_id": "prep__p3_cross_scale_qfes_assets",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__qfes_extension_authorized",
+      "depends_on": "gate__qfes_extension_authorized;prep__rerank_chain_a_6scales"
+    },
+    {
+      "task_id": "p3__videoufo_10k__f5_qfes_joint__k7",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets",
+      "depends_on": "prep__p3_cross_scale_qfes_assets"
+    },
+    {
+      "task_id": "p3__videoufo_10k__f2a_random_span_seedA__k7",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets",
+      "depends_on": "prep__p3_cross_scale_qfes_assets"
+    },
+    {
+      "task_id": "p3__videoufo_10k__f5_qfes_joint__k5",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets",
+      "depends_on": "prep__p3_cross_scale_qfes_assets"
+    },
+    {
+      "task_id": "p3__videoufo_10k__f2a_random_span_seedA__k5",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets",
+      "depends_on": "prep__p3_cross_scale_qfes_assets"
+    },
+    {
+      "task_id": "p3__videoufo_100k__f5_qfes_joint__k7",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets",
+      "depends_on": "prep__p3_cross_scale_qfes_assets"
+    },
+    {
+      "task_id": "p3__videoufo_100k__f2a_random_span_seedA__k7",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets",
+      "depends_on": "prep__p3_cross_scale_qfes_assets"
+    },
+    {
+      "task_id": "p3__videoufo_100k__f5_qfes_joint__k5",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets",
+      "depends_on": "prep__p3_cross_scale_qfes_assets"
+    },
+    {
+      "task_id": "p3__videoufo_100k__f2a_random_span_seedA__k5",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets",
+      "depends_on": "prep__p3_cross_scale_qfes_assets"
+    },
+    {
+      "task_id": "p3__videoufo_250k__f5_qfes_joint__k7",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets",
+      "depends_on": "prep__p3_cross_scale_qfes_assets"
+    },
+    {
+      "task_id": "p3__videoufo_250k__f2a_random_span_seedA__k7",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets",
+      "depends_on": "prep__p3_cross_scale_qfes_assets"
+    },
+    {
+      "task_id": "p3__videoufo_250k__f5_qfes_joint__k5",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets",
+      "depends_on": "prep__p3_cross_scale_qfes_assets"
+    },
+    {
+      "task_id": "p3__videoufo_250k__f2a_random_span_seedA__k5",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets",
+      "depends_on": "prep__p3_cross_scale_qfes_assets"
+    },
+    {
+      "task_id": "p3__videoufo_500k__f5_qfes_joint__k7",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets",
+      "depends_on": "prep__p3_cross_scale_qfes_assets"
+    },
+    {
+      "task_id": "p3__videoufo_500k__f2a_random_span_seedA__k7",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets",
+      "depends_on": "prep__p3_cross_scale_qfes_assets"
+    },
+    {
+      "task_id": "p3__videoufo_500k__f5_qfes_joint__k5",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets",
+      "depends_on": "prep__p3_cross_scale_qfes_assets"
+    },
+    {
+      "task_id": "p3__videoufo_500k__f2a_random_span_seedA__k5",
+      "phase": "P3",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets",
+      "depends_on": "prep__p3_cross_scale_qfes_assets"
+    },
+    {
+      "task_id": "milestone__M6_P3_QFES_SCALES",
+      "phase": "DELIVERY",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:p3__videoufo_10k__f5_qfes_joint__k7,p3__videoufo_10k__f2a_random_span_seedA__k7,p3__videoufo_10k__f5_qfes_joint__k5,p3__videoufo_10k__f2a_random_span_seedA__k5,p3__videoufo_100k__f5_qfes_joint__k7,p3__videoufo_100k__f2a_random_span_seedA__k7,p3__videoufo_100k__f5_qfes_joint__k5,p3__videoufo_100k__f2a_random_span_seedA__k5,p3__videoufo_250k__f5_qfes_joint__k7,p3__videoufo_250k__f2a_random_span_seedA__k7,p3__videoufo_250k__f5_qfes_joint__k5,p3__videoufo_250k__f2a_random_span_seedA__k5,p3__videoufo_500k__f5_qfes_joint__k7,p3__videoufo_500k__f2a_random_span_seedA__k7,p3__videoufo_500k__f5_qfes_joint__k5,p3__videoufo_500k__f2a_random_span_seedA__k5",
+      "depends_on": "p3__videoufo_10k__f5_qfes_joint__k7;p3__videoufo_10k__f2a_random_span_seedA__k7;p3__videoufo_10k__f5_qfes_joint__k5;p3__videoufo_10k__f2a_random_span_seedA__k5;p3__videoufo_100k__f5_qfes_joint__k7;p3__videoufo_100k__f2a_random_span_seedA__k7;p3__videoufo_100k__f5_qfes_joint__k5;p3__videoufo_100k__f2a_random_span_seedA__k5;p3__videoufo_250k__f5_qfes_joint__k7;p3__videoufo_250k__f2a_random_span_seedA__k7;p3__videoufo_250k__f5_qfes_joint__k5;p3__videoufo_250k__f2a_random_span_seedA__k5;p3__videoufo_500k__f5_qfes_joint__k7;p3__videoufo_500k__f2a_random_span_seedA__k7;p3__videoufo_500k__f5_qfes_joint__k5;p3__videoufo_500k__f2a_random_span_seedA__k5"
+    },
+    {
+      "task_id": "p5__msrvtt_orig__a3_joint_qfes_adaptive",
+      "phase": "P5",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "p5__dev300_adaptive_calibrate_and_prep;prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p5__videoufo_100k__a3_joint_qfes_adaptive",
+      "phase": "P5",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "p5__dev300_adaptive_calibrate_and_prep;prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p5__videoufo_full__a3_joint_qfes_adaptive",
+      "phase": "P5",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "p5__dev300_adaptive_calibrate_and_prep;prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "milestone__M7_P5_ADAPTIVE_15",
+      "phase": "DELIVERY",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:p5__msrvtt_orig__a3_joint_qfes_adaptive,p5__videoufo_100k__a3_joint_qfes_adaptive,p5__videoufo_full__a3_joint_qfes_adaptive",
+      "depends_on": "p5__msrvtt_orig__hist_simgap_fair;p5__msrvtt_orig__a1_query_relevance_adaptive;p5__msrvtt_orig__a2_marginal_info_gain_adaptive;p5__msrvtt_orig__a3_joint_qfes_adaptive;p5__msrvtt_orig__fixed_mean_token_matched_ctrl;p5__videoufo_100k__hist_simgap_fair;p5__videoufo_100k__a1_query_relevance_adaptive;p5__videoufo_100k__a2_marginal_info_gain_adaptive;p5__videoufo_100k__a3_joint_qfes_adaptive;p5__videoufo_100k__fixed_mean_token_matched_ctrl;p5__videoufo_full__hist_simgap_fair;p5__videoufo_full__a1_query_relevance_adaptive;p5__videoufo_full__a2_marginal_info_gain_adaptive;p5__videoufo_full__a3_joint_qfes_adaptive;p5__videoufo_full__fixed_mean_token_matched_ctrl"
+    },
+    {
+      "task_id": "gate__p6_fusion_decoupled_invariance",
+      "phase": "P6",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__qfes_extension_authorized,prep__p2_formal_qfes_assets",
+      "depends_on": "gate__qfes_extension_authorized;prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p6__msrvtt_orig__original__k7",
+      "phase": "P6",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p6_fusion_decoupled_invariance",
+      "depends_on": "gate__p6_fusion_decoupled_invariance"
+    },
+    {
+      "task_id": "p6__msrvtt_orig__f5_qfes_joint__k7",
+      "phase": "P6",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p6_fusion_decoupled_invariance",
+      "depends_on": "gate__p6_fusion_decoupled_invariance"
+    },
+    {
+      "task_id": "p6__msrvtt_orig__f2a_random_span_seedA__k7",
+      "phase": "P6",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p6_fusion_decoupled_invariance",
+      "depends_on": "gate__p6_fusion_decoupled_invariance"
+    },
+    {
+      "task_id": "p6__msrvtt_orig__original__k5",
+      "phase": "P6",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p6_fusion_decoupled_invariance",
+      "depends_on": "gate__p6_fusion_decoupled_invariance"
+    },
+    {
+      "task_id": "p6__msrvtt_orig__f5_qfes_joint__k5",
+      "phase": "P6",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p6_fusion_decoupled_invariance",
+      "depends_on": "gate__p6_fusion_decoupled_invariance"
+    },
+    {
+      "task_id": "p6__msrvtt_orig__f2a_random_span_seedA__k5",
+      "phase": "P6",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p6_fusion_decoupled_invariance",
+      "depends_on": "gate__p6_fusion_decoupled_invariance"
+    },
+    {
+      "task_id": "p6__videoufo_full__original__k7",
+      "phase": "P6",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p6_fusion_decoupled_invariance",
+      "depends_on": "gate__p6_fusion_decoupled_invariance"
+    },
+    {
+      "task_id": "p6__videoufo_full__f5_qfes_joint__k7",
+      "phase": "P6",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p6_fusion_decoupled_invariance",
+      "depends_on": "gate__p6_fusion_decoupled_invariance"
+    },
+    {
+      "task_id": "p6__videoufo_full__f2a_random_span_seedA__k7",
+      "phase": "P6",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p6_fusion_decoupled_invariance",
+      "depends_on": "gate__p6_fusion_decoupled_invariance"
+    },
+    {
+      "task_id": "p6__videoufo_full__original__k5",
+      "phase": "P6",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p6_fusion_decoupled_invariance",
+      "depends_on": "gate__p6_fusion_decoupled_invariance"
+    },
+    {
+      "task_id": "p6__videoufo_full__f5_qfes_joint__k5",
+      "phase": "P6",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p6_fusion_decoupled_invariance",
+      "depends_on": "gate__p6_fusion_decoupled_invariance"
+    },
+    {
+      "task_id": "p6__videoufo_full__f2a_random_span_seedA__k5",
+      "phase": "P6",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p6_fusion_decoupled_invariance",
+      "depends_on": "gate__p6_fusion_decoupled_invariance"
+    },
+    {
+      "task_id": "milestone__M8_P6_FUSION_12",
+      "phase": "DELIVERY",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:p6__msrvtt_orig__original__k7,p6__msrvtt_orig__f5_qfes_joint__k7,p6__msrvtt_orig__f2a_random_span_seedA__k7,p6__msrvtt_orig__original__k5,p6__msrvtt_orig__f5_qfes_joint__k5,p6__msrvtt_orig__f2a_random_span_seedA__k5,p6__videoufo_full__original__k7,p6__videoufo_full__f5_qfes_joint__k7,p6__videoufo_full__f2a_random_span_seedA__k7,p6__videoufo_full__original__k5,p6__videoufo_full__f5_qfes_joint__k5,p6__videoufo_full__f2a_random_span_seedA__k5",
+      "depends_on": "p6__msrvtt_orig__original__k7;p6__msrvtt_orig__f5_qfes_joint__k7;p6__msrvtt_orig__f2a_random_span_seedA__k7;p6__msrvtt_orig__original__k5;p6__msrvtt_orig__f5_qfes_joint__k5;p6__msrvtt_orig__f2a_random_span_seedA__k5;p6__videoufo_full__original__k7;p6__videoufo_full__f5_qfes_joint__k7;p6__videoufo_full__f2a_random_span_seedA__k7;p6__videoufo_full__original__k5;p6__videoufo_full__f5_qfes_joint__k5;p6__videoufo_full__f2a_random_span_seedA__k5"
+    },
+    {
+      "task_id": "gate__p7_msvd_authentic_assets",
+      "phase": "P7",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "stage0__scientific_preflight;prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p7__msvd_orig__original__k3",
+      "phase": "P7",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+      "depends_on": "gate__p7_msvd_authentic_assets"
+    },
+    {
+      "task_id": "p7__msvd_orig__original__k1",
+      "phase": "P7",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+      "depends_on": "gate__p7_msvd_authentic_assets"
+    },
+    {
+      "task_id": "p7__msvd_orig__original__k5",
+      "phase": "P7",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+      "depends_on": "gate__p7_msvd_authentic_assets"
+    },
+    {
+      "task_id": "p7__msvd_orig__f5_qfes_joint__k3",
+      "phase": "P7",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+      "depends_on": "gate__p7_msvd_authentic_assets"
+    },
+    {
+      "task_id": "p7__msvd_orig__f2a_random_span_seedA__k3",
+      "phase": "P7",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+      "depends_on": "gate__p7_msvd_authentic_assets"
+    },
+    {
+      "task_id": "p7__msvd_orig__f5_qfes_joint__k5",
+      "phase": "P7",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+      "depends_on": "gate__p7_msvd_authentic_assets"
+    },
+    {
+      "task_id": "p7__msvd_orig__f2a_random_span_seedA__k5",
+      "phase": "P7",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+      "depends_on": "gate__p7_msvd_authentic_assets"
+    },
+    {
+      "task_id": "p7__videoufo_full__original__k3",
+      "phase": "P7",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+      "depends_on": "gate__p7_msvd_authentic_assets"
+    },
+    {
+      "task_id": "p7__videoufo_full__original__k1",
+      "phase": "P7",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+      "depends_on": "gate__p7_msvd_authentic_assets"
+    },
+    {
+      "task_id": "p7__videoufo_full__original__k5",
+      "phase": "P7",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+      "depends_on": "gate__p7_msvd_authentic_assets"
+    },
+    {
+      "task_id": "p7__videoufo_full__f5_qfes_joint__k3",
+      "phase": "P7",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+      "depends_on": "gate__p7_msvd_authentic_assets"
+    },
+    {
+      "task_id": "p7__videoufo_full__f2a_random_span_seedA__k3",
+      "phase": "P7",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+      "depends_on": "gate__p7_msvd_authentic_assets"
+    },
+    {
+      "task_id": "p7__videoufo_full__f5_qfes_joint__k5",
+      "phase": "P7",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+      "depends_on": "gate__p7_msvd_authentic_assets"
+    },
+    {
+      "task_id": "p7__videoufo_full__f2a_random_span_seedA__k5",
+      "phase": "P7",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+      "depends_on": "gate__p7_msvd_authentic_assets"
+    },
+    {
+      "task_id": "milestone__M10_P7_MSVD_14",
+      "phase": "DELIVERY",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:p7__msvd_orig__original__k3,p7__msvd_orig__original__k1,p7__msvd_orig__original__k5,p7__msvd_orig__f5_qfes_joint__k3,p7__msvd_orig__f2a_random_span_seedA__k3,p7__msvd_orig__f5_qfes_joint__k5,p7__msvd_orig__f2a_random_span_seedA__k5,p7__videoufo_full__original__k3,p7__videoufo_full__original__k1,p7__videoufo_full__original__k5,p7__videoufo_full__f5_qfes_joint__k3,p7__videoufo_full__f2a_random_span_seedA__k3,p7__videoufo_full__f5_qfes_joint__k5,p7__videoufo_full__f2a_random_span_seedA__k5",
+      "depends_on": "p7__msvd_orig__original__k3;p7__msvd_orig__original__k1;p7__msvd_orig__original__k5;p7__msvd_orig__f5_qfes_joint__k3;p7__msvd_orig__f2a_random_span_seedA__k3;p7__msvd_orig__f5_qfes_joint__k5;p7__msvd_orig__f2a_random_span_seedA__k5;p7__videoufo_full__original__k3;p7__videoufo_full__original__k1;p7__videoufo_full__original__k5;p7__videoufo_full__f5_qfes_joint__k3;p7__videoufo_full__f2a_random_span_seedA__k3;p7__videoufo_full__f5_qfes_joint__k5;p7__videoufo_full__f2a_random_span_seedA__k5"
+    },
+    {
+      "task_id": "gate__p9_vidhalluc_assets_and_manifest",
+      "phase": "P9",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "stage0__scientific_preflight;prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p9__vidhalluc__mistral__f5_qfes_span",
+      "phase": "P9",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p9_vidhalluc_assets_and_manifest",
+      "depends_on": "gate__p9_vidhalluc_assets_and_manifest"
+    },
+    {
+      "task_id": "p9__vidhalluc__mistral__f2a_random_span",
+      "phase": "P9",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p9_vidhalluc_assets_and_manifest",
+      "depends_on": "gate__p9_vidhalluc_assets_and_manifest"
+    },
+    {
+      "task_id": "p9__vidhalluc__mistral__a3_joint_adaptive",
+      "phase": "P9",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p9_vidhalluc_assets_and_manifest",
+      "depends_on": "gate__p9_vidhalluc_assets_and_manifest"
+    },
+    {
+      "task_id": "p9__vidhalluc__qwen35_9b__f5_qfes_span",
+      "phase": "P9",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p9_vidhalluc_assets_and_manifest",
+      "depends_on": "gate__p9_vidhalluc_assets_and_manifest"
+    },
+    {
+      "task_id": "p9__vidhalluc__qwen35_9b__f2a_random_span",
+      "phase": "P9",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p9_vidhalluc_assets_and_manifest",
+      "depends_on": "gate__p9_vidhalluc_assets_and_manifest"
+    },
+    {
+      "task_id": "p9__vidhalluc__qwen35_9b__a3_joint_adaptive",
+      "phase": "P9",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p9_vidhalluc_assets_and_manifest",
+      "depends_on": "gate__p9_vidhalluc_assets_and_manifest"
+    },
+    {
+      "task_id": "milestone__M11_P9_VIDHALLUC_6",
+      "phase": "DELIVERY",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:p9__vidhalluc__mistral__f5_qfes_span,p9__vidhalluc__mistral__f2a_random_span,p9__vidhalluc__mistral__a3_joint_adaptive,p9__vidhalluc__qwen35_9b__f5_qfes_span,p9__vidhalluc__qwen35_9b__f2a_random_span,p9__vidhalluc__qwen35_9b__a3_joint_adaptive",
+      "depends_on": "p9__vidhalluc__mistral__f5_qfes_span;p9__vidhalluc__mistral__f2a_random_span;p9__vidhalluc__mistral__a3_joint_adaptive;p9__vidhalluc__qwen35_9b__f5_qfes_span;p9__vidhalluc__qwen35_9b__f2a_random_span;p9__vidhalluc__qwen35_9b__a3_joint_adaptive"
+    },
+    {
+      "task_id": "p8a__msrvtt_orig__qfes_matched_low_red__k7",
+      "phase": "P8A",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p8a_relevance_redundancy_packs;prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p8a__msrvtt_orig__qfes_matched_low_red__k5",
+      "phase": "P8A",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p8a_relevance_redundancy_packs;prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p8a__videoufo_full__qfes_matched_low_red__k7",
+      "phase": "P8A",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p8a_relevance_redundancy_packs;prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "p8a__videoufo_full__qfes_matched_low_red__k5",
+      "phase": "P8A",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets",
+      "depends_on": "prep__p8a_relevance_redundancy_packs;prep__p2_formal_qfes_assets"
+    },
+    {
+      "task_id": "milestone__M14_P8_MECHANISM_20",
+      "phase": "DELIVERY",
+      "blocked_reason": "UPSTREAM_NON_RUNNABLE:p8a__msrvtt_orig__qfes_matched_low_red__k7,p8a__msrvtt_orig__qfes_matched_low_red__k5,p8a__videoufo_full__qfes_matched_low_red__k7,p8a__videoufo_full__qfes_matched_low_red__k5",
+      "depends_on": "p8a__msrvtt_orig__high_rel_low_red__k7;p8a__msrvtt_orig__high_rel_high_red__k7;p8a__msrvtt_orig__qfes_matched_low_red__k7;p8a__msrvtt_orig__high_rel_low_red__k5;p8a__msrvtt_orig__high_rel_high_red__k5;p8a__msrvtt_orig__qfes_matched_low_red__k5;p8a__videoufo_full__high_rel_low_red__k7;p8a__videoufo_full__high_rel_high_red__k7;p8a__videoufo_full__qfes_matched_low_red__k7;p8a__videoufo_full__high_rel_low_red__k5;p8a__videoufo_full__high_rel_high_red__k5;p8a__videoufo_full__qfes_matched_low_red__k5;p8b__msrvtt_orig__high_rel_high_sup__k5;p8b__msrvtt_orig__high_rel_low_sup__k5;p8b__msrvtt_orig__low_rel_high_sup__k5;p8b__msrvtt_orig__low_rel_low_sup__k5;p8b__videoufo_full__high_rel_high_sup__k5;p8b__videoufo_full__high_rel_low_sup__k5;p8b__videoufo_full__low_rel_high_sup__k5;p8b__videoufo_full__low_rel_low_sup__k5"
+    }
+  ],
+  "generated_utc": "2026-12-11T04:45:28.097881+00:00",
+  "other_projects": {
+    "direction_d_extension": {
+      "schema": "uarcap_direction_d_extension.terminal_receipt.v1",
+      "generated_at_utc": "2026-12-05T02:33:00.923838+00:00",
+      "source_git_sha": "0a94225f7690d5ccd28d8ab8347c283f2585f999",
+      "execution_mode": "E1_RECOVERY_AND_FINALIZE",
+      "provenance_git_shas": {
+        "analysis_code_git_sha": "0a94225f7690d5ccd28d8ab8347c283f2585f999",
+        "original_direction_d": "42e2b63103fc62fc94ae2effe2f5556eb184768e",
+        "e1_two_27b_execution": "0a94225f7690d5ccd28d8ab8347c283f2585f999",
+        "e2_real_disp_execution": "8c6f07ca43800b9e529663da1953d3c7b86e12c1"
+      },
+      "status": "COMPLETED",
+      "phase": "COMPLETED",
+      "exit_code": 0,
+      "completed_tasks": [
+        "wait_original_d",
+        "e1_preflight",
+        "e1_replay_smoke",
+        "e1_swap_smoke",
+        "e1_formal_qwen35_27b",
+        "e1_formal_qwen38",
+        "e1_analysis",
+        "e2_preflight",
+        "e2_track_a_smoke",
+        "e2_track_a_formal",
+        "e2_track_b_smoke_qwen35_9b",
+        "e2_track_b_smoke_mistral",
+        "e2_track_b_smoke_videollama",
+        "e2_track_b_smoke_qwen35_27b",
+        "e2_track_b_smoke_qwen38",
+        "e2_track_b_formal_qwen35_9b",
+        "e2_track_b_formal_mistral",
+        "e2_track_b_formal_videollama",
+        "e2_track_b_formal_qwen35_27b",
+        "e2_track_b_formal_qwen38",
+        "e2_analysis"
+      ],
+      "failed_tasks": {},
+      "blocked_tasks": {},
+      "external_dependency_failures": [],
+      "e2_protection_summary": {
+        "e2_gpu_reexecutions": 0,
+        "expected_e2_git_sha": "8c6f07ca43800b9e529663da1953d3c7b86e12c1",
+        "verified_e2_formal_rows": 14990,
+        "protected_e2_stages_skipped_validated": [
+          "e2_preflight",
+          "e2_track_a_smoke",
+          "e2_track_a_formal",
+          "e2_track_b_smoke_qwen35_9b",
+          "e2_track_b_smoke_mistral",
+          "e2_track_b_smoke_videollama",
+          "e2_track_b_smoke_qwen35_27b",
+          "e2_track_b_smoke_qwen38",
+          "e2_track_b_formal_qwen35_9b",
+          "e2_track_b_formal_mistral",
+          "e2_track_b_formal_videollama",
+          "e2_track_b_formal_qwen35_27b",
+          "e2_track_b_formal_qwen38"
+        ],
+        "verification_receipt_path": "/home/bn/uarcap_direction_d_ext_runtime/e2_real_disp/E2_PROTECTED_ASSET_VERIFICATION_RECEIPT.json"
+      },
+      "available_scoped_analyses": {
+        "e1_2model_27b_available": true,
+        "e2_track_a_available": true,
+        "e2_track_b_models_available": [
+          "videollama",
+          "mistral",
+          "qwen35_9b",
+          "qwen35_27b",
+          "qwen38"
+        ],
+        "complete_5model_claim_permitted": true
+      },
+      "original_d_dependency_check": {
+        "checked_utc": "2026-12-05T02:33:00.275468+00:00",
+        "original_d_queue_phase": "COMPLETE_VERIFIED",
+        "queue_phase_complete_verified": true,
+        "predictions_generation_complete": true,
+        "statistics_complete": true,
+        "final_delivery_status_ok": true,
+        "formal_validation_receipt_ok": true,
+        "track_a_analysis_ok": true,
+        "track_b_analysis_ok": true,
+        "delivery_sha256_ledger_ok": true,
+        "delivery_sha256_ledger_detail": {
+          "n_checked": 34,
+          "mismatches": [],
+          "non_manifest_mismatches": [],
+          "repeat_packaging_self_reference_detected": false,
+          "remediation_handoff": null
+        },
+        "delivery_vs_live_prediction_sha_sync_ok": true,
+        "delivery_manifest_bundle_match_ok": true,
+        "track_a_scientifically_complete": true,
+        "track_b_3model_scientifically_complete": true,
+        "scientifically_complete": true,
+        "fully_scientifically_complete": true,
+        "failure_reasons": [],
+        "track_a_artifacts": {
+          "A3_SWAP_COH": {
+            "path": "/home/bn/uarcap_direction_d_runtime/formal/track_a_swap_coh/eval_out/eval_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review_generated_captions.json",
+            "exists": true,
+            "ready": true,
+            "validation": {
+              "passed": true,
+              "n_rows": 2990,
+              "n_unique_keys": 2990,
+              "n_missing": 0,
+              "n_unexpected": 0,
+              "n_duplicates": 0,
+              "n_empty": 0,
+              "n_mock_rows": 0,
+              "errors": []
+            }
+          },
+          "A4_SWAP_DISP": {
+            "path": "/home/bn/uarcap_direction_d_runtime/formal/track_a_swap_disp/eval_out/eval_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review_generated_captions.json",
+            "exists": true,
+            "ready": true,
+            "validation": {
+              "passed": true,
+              "n_rows": 2990,
+              "n_unique_keys": 2990,
+              "n_missing": 0,
+              "n_unexpected": 0,
+              "n_duplicates": 0,
+              "n_empty": 0,
+              "n_mock_rows": 0,
+              "errors": []
+            }
+          }
+        },
+        "track_b_artifacts": {
+          "videollama": {
+            "path": "/home/bn/uarcap_direction_d_runtime/formal/track_b_videollama/predictions.jsonl",
+            "exists": true,
+            "ready": true,
+            "validation": {
+              "passed": true,
+              "model_key": "videollama",
+              "expected_model_id": "videollama_evcap_frozen_v08",
+              "expected_backend_mode": "EVCAP_VIDEOLLAMA_GPU_REAL",
+              "n_rows": 4800,
+              "n_expected_pairs": 4800,
+              "n_missing": 0,
+              "n_unexpected": 0,
+              "n_duplicates": 0,
+              "n_parse_fail": 0,
+              "n_invalid_letter": 0,
+              "n_bad_is_correct": 0,
+              "parse_rate": 1.0,
+              "n_ok_false": 0,
+              "n_gt_mismatch": 0,
+              "n_bad_model_id": 0,
+              "n_mock_rows": 0,
+              "n_bad_backend": 0,
+              "n_bad_git_sha": 0,
+              "errors": []
+            }
+          },
+          "mistral": {
+            "path": "/home/bn/uarcap_direction_d_runtime/formal/track_b_mistral/predictions.jsonl",
+            "exists": true,
+            "ready": true,
+            "validation": {
+              "passed": true,
+              "model_key": "mistral",
+              "expected_model_id": "RedHatAI/Mistral-Small-3.2-24B-Instruct-2506-FP8",
+              "expected_backend_mode": "MISTRAL_VLLM_GPU_REAL",
+              "n_rows": 4800,
+              "n_expected_pairs": 4800,
+              "n_missing": 0,
+              "n_unexpected": 0,
+              "n_duplicates": 0,
+              "n_parse_fail": 0,
+              "n_invalid_letter": 0,
+              "n_bad_is_correct": 0,
+              "parse_rate": 1.0,
+              "n_ok_false": 0,
+              "n_gt_mismatch": 0,
+              "n_bad_model_id": 0,
+              "n_mock_rows": 0,
+              "n_bad_backend": 0,
+              "n_bad_git_sha": 0,
+              "errors": []
+            }
+          },
+          "qwen35_9b": {
+            "path": "/home/bn/uarcap_direction_d_runtime/formal/track_b_qwen35_9b/predictions.jsonl",
+            "exists": true,
+            "ready": true,
+            "validation": {
+              "passed": true,
+              "model_key": "qwen35_9b",
+              "expected_model_id": "Qwen/Qwen3.5-9B",
+              "expected_backend_mode": "VLLM_GPU_REAL",
+              "n_rows": 4800,
+              "n_expected_pairs": 4800,
+              "n_missing": 0,
+              "n_unexpected": 0,
+              "n_duplicates": 0,
+              "n_parse_fail": 0,
+              "n_invalid_letter": 0,
+              "n_bad_is_correct": 0,
+              "parse_rate": 1.0,
+              "n_ok_false": 0,
+              "n_gt_mismatch": 0,
+              "n_bad_model_id": 0,
+              "n_mock_rows": 0,
+              "n_bad_backend": 0,
+              "n_bad_git_sha": 0,
+              "errors": []
+            }
+          }
+        }
+      },
+      "historical_artifacts_check": {
+        "checked_utc": "2026-12-05T02:33:00.911059+00:00",
+        "all_ready": true,
+        "missing_or_invalid_expected_historical_shas": [],
+        "track_a_historical": {
+          "A1_T1V1": {
+            "path": "/home/bn/uar_v06_runtime/evcap_work/outputs/eval_v06_full_uarcapv06_attempt1_A1/eval_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review_generated_captions.json",
+            "exists": true,
+            "sha256_lf": "86d336b88601468f8804890320db12b6752d4ba816bd2172599b277086a11d6a",
+            "expected_sha256_lf": "86d336b88601468f8804890320db12b6752d4ba816bd2172599b277086a11d6a",
+            "expected_sha_valid": true,
+            "sha_verified": true,
+            "sha_error": null,
+            "validator_passed": true,
+            "ready": true,
+            "validation": {
+              "passed": true,
+              "n_rows": 2990,
+              "n_unique_keys": 2990,
+              "n_missing": 0,
+              "n_unexpected": 0,
+              "n_duplicates": 0,
+              "n_empty": 0,
+              "n_mock_rows": 0,
+              "errors": []
+            }
+          },
+          "A2_T7V1_REAL": {
+            "path": "/home/bn/uarcap_pkg2_runtime/formal/g1_T7V1/eval_out/eval_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review_generated_captions.json",
+            "exists": true,
+            "sha256_lf": "25e1767fceb6ee567b44d550cb12bef6ef9460ec037d0833345a478eb214f0f5",
+            "expected_sha256_lf": "25e1767fceb6ee567b44d550cb12bef6ef9460ec037d0833345a478eb214f0f5",
+            "expected_sha_valid": true,
+            "sha_verified": true,
+            "sha_error": null,
+            "validator_passed": true,
+            "ready": true,
+            "validation": {
+              "passed": true,
+              "n_rows": 2990,
+              "n_unique_keys": 2990,
+              "n_missing": 0,
+              "n_unexpected": 0,
+              "n_duplicates": 0,
+              "n_empty": 0,
+              "n_mock_rows": 0,
+              "errors": []
+            }
+          }
+        },
+        "track_b_historical": {
+          "qwen35_9b": {
+            "path": "/home/bn/uarcap_pkg2_runtime/formal/ereal_qwen35_9b/predictions.jsonl",
+            "exists": true,
+            "sha256_lf": "c3a75e740d3a273bbb409da98541f3eaeac32e21a3a1b4533533d78fabd6fe70",
+            "expected_sha256_lf": "c3a75e740d3a273bbb409da98541f3eaeac32e21a3a1b4533533d78fabd6fe70",
+            "expected_sha_valid": true,
+            "sha_verified": true,
+            "sha_error": null,
+            "validator_passed": true,
+            "ready": true,
+            "validation": {
+              "passed": true,
+              "model_key": "qwen35_9b",
+              "expected_model_id": "Qwen/Qwen3.5-9B",
+              "expected_backend_mode": "VLLM_GPU_REAL",
+              "n_rows": 3600,
+              "n_expected_pairs": 3600,
+              "n_missing": 0,
+              "n_unexpected": 0,
+              "n_duplicates": 0,
+              "n_parse_fail": 0,
+              "n_invalid_letter": 0,
+              "n_bad_is_correct": 0,
+              "parse_rate": 1.0,
+              "n_ok_false": 0,
+              "n_gt_mismatch": 0,
+              "n_bad_model_id": 0,
+              "n_mock_rows": 0,
+              "n_bad_backend": 0,
+              "n_bad_git_sha": 0,
+              "errors": []
+            }
+          },
+          "mistral": {
+            "path": "/home/bn/uarcap_pkg2_runtime/formal/ereal_mistral/predictions.jsonl",
+            "exists": true,
+            "sha256_lf": "04e77af1bf188a8453ecaf11519502121f29889272a98efc99c7ec24e2fd6c00",
+            "expected_sha256_lf": "04e77af1bf188a8453ecaf11519502121f29889272a98efc99c7ec24e2fd6c00",
+            "expected_sha_valid": true,
+            "sha_verified": true,
+            "sha_error": null,
+            "validator_passed": true,
+            "ready": true,
+            "validation": {
+              "passed": true,
+              "model_key": "mistral",
+              "expected_model_id": "RedHatAI/Mistral-Small-3.2-24B-Instruct-2506-FP8",
+              "expected_backend_mode": "MISTRAL_VLLM_GPU_REAL",
+              "n_rows": 3600,
+              "n_expected_pairs": 3600,
+              "n_missing": 0,
+              "n_unexpected": 0,
+              "n_duplicates": 0,
+              "n_parse_fail": 0,
+              "n_invalid_letter": 0,
+              "n_bad_is_correct": 0,
+              "parse_rate": 1.0,
+              "n_ok_false": 0,
+              "n_gt_mismatch": 0,
+              "n_bad_model_id": 0,
+              "n_mock_rows": 0,
+              "n_bad_backend": 0,
+              "n_bad_git_sha": 0,
+              "errors": []
+            }
+          },
+          "videollama": {
+            "path": "/home/bn/uarcap_pkg2_runtime/formal/ereal_videollama/predictions.jsonl",
+            "exists": true,
+            "sha256_lf": "ae2c0b8607d1567a66753d55d2f1bde5e9eed742bcef12f241f7e01081f8de6a",
+            "expected_sha256_lf": "ae2c0b8607d1567a66753d55d2f1bde5e9eed742bcef12f241f7e01081f8de6a",
+            "expected_sha_valid": true,
+            "sha_verified": true,
+            "sha_error": null,
+            "validator_passed": true,
+            "ready": true,
+            "validation": {
+              "passed": true,
+              "model_key": "videollama",
+              "expected_model_id": "videollama_evcap_frozen_v08",
+              "expected_backend_mode": "EVCAP_VIDEOLLAMA_GPU_REAL",
+              "n_rows": 3600,
+              "n_expected_pairs": 3600,
+              "n_missing": 0,
+              "n_unexpected": 0,
+              "n_duplicates": 0,
+              "n_parse_fail": 0,
+              "n_invalid_letter": 0,
+              "n_bad_is_correct": 0,
+              "parse_rate": 1.0,
+              "n_ok_false": 0,
+              "n_gt_mismatch": 0,
+              "n_bad_model_id": 0,
+              "n_mock_rows": 0,
+              "n_bad_backend": 0,
+              "n_bad_git_sha": 0,
+              "errors": []
+            }
+          },
+          "qwen35_27b": {
+            "path": "/home/bn/uarcap_pkg2_runtime/formal/ereal_qwen35_27b/predictions.jsonl",
+            "exists": true,
+            "sha256_lf": "f6624786581f9dd17d0756971c1b3a2d35b405d97bef8d24d6fa584846493b4e",
+            "expected_sha256_lf": "f6624786581f9dd17d0756971c1b3a2d35b405d97bef8d24d6fa584846493b4e",
+            "expected_sha_valid": true,
+            "sha_verified": true,
+            "sha_error": null,
+            "validator_passed": true,
+            "ready": true,
+            "validation": {
+              "passed": true,
+              "model_key": "qwen35_27b",
+              "expected_model_id": "Qwen/Qwen3.5-27B-FP8",
+              "expected_backend_mode": "VLLM_GPU_REAL",
+              "n_rows": 3600,
+              "n_expected_pairs": 3600,
+              "n_missing": 0,
+              "n_unexpected": 0,
+              "n_duplicates": 0,
+              "n_parse_fail": 0,
+              "n_invalid_letter": 0,
+              "n_bad_is_correct": 0,
+              "parse_rate": 1.0,
+              "n_ok_false": 0,
+              "n_gt_mismatch": 0,
+              "n_bad_model_id": 0,
+              "n_mock_rows": 0,
+              "n_bad_backend": 0,
+              "n_bad_git_sha": 0,
+              "errors": []
+            }
+          },
+          "qwen38": {
+            "path": "/home/bn/uarcap_pkg2_runtime/formal/ereal_qwen38/predictions.jsonl",
+            "exists": true,
+            "sha256_lf": "656decc5b1789bfa52de9543cbcc8f27d23282c601bb5c7b99303ccbda8f03c0",
+            "expected_sha256_lf": "656decc5b1789bfa52de9543cbcc8f27d23282c601bb5c7b99303ccbda8f03c0",
+            "expected_sha_valid": true,
+            "sha_verified": true,
+            "sha_error": null,
+            "validator_passed": true,
+            "ready": true,
+            "validation": {
+              "passed": true,
+              "model_key": "qwen38",
+              "expected_model_id": "Qwen/Qwen3.8-27B-FP8",
+              "expected_backend_mode": "VLLM_GPU_REAL",
+              "n_rows": 3600,
+              "n_expected_pairs": 3600,
+              "n_missing": 0,
+              "n_unexpected": 0,
+              "n_duplicates": 0,
+              "n_parse_fail": 0,
+              "n_invalid_letter": 0,
+              "n_bad_is_correct": 0,
+              "parse_rate": 1.0,
+              "n_ok_false": 0,
+              "n_gt_mismatch": 0,
+              "n_bad_model_id": 0,
+              "n_mock_rows": 0,
+              "n_bad_backend": 0,
+              "n_bad_git_sha": 0,
+              "errors": []
+            }
+          }
+        }
+      },
+      "archived_prior_receipts": [
+        "/home/bn/uarcap_direction_d_ext_runtime/receipt_history/20261205T004423Z_PARTIAL_FAILURE_RECEIPT.json"
+      ],
+      "state_path": "/home/bn/uarcap_direction_d_ext_runtime/FULL_EXTENSION_QUEUE_STATE.json"
+    },
+    "package_2": {
+      "manifest": "/home/bn/uarcap_pkg2_runtime/delivery/UARCAP_PKG2_RESULTS_20261204T012750Z_MANIFEST.json",
+      "exists": true,
+      "manifest_data": {
+        "schema": "uarcap_pkg2.delivery_manifest.v1",
+        "generated_utc": "2026-12-04T01:27:50.846643+00:00",
+        "git_commit_sha": "5abffdc85b48ced8c19c66408a5b3f8b20ccfc5a",
+        "timestamp_tag": "20261204T012750Z",
+        "runtime_root": "/home/bn/uarcap_pkg2_runtime",
+        "n_files_packaged": 44,
+        "n_files_skipped_by_guard": 4,
+        "skipped_files": [
+          "smoke/g1_T1V7/train_out/train_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review.pt",
+          "smoke/g1_T7V1/train_out/train_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review.pt",
+          "formal/g1_T1V7/train_out/train_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review.pt",
+          "formal/g1_T7V1/train_out/train_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review.pt"
+        ],
+        "sha256sums_file": "UARCAP_PKG2_RESULTS_20261204T012750Z_SHA256SUMS.txt",
+        "tarball_file": "UARCAP_PKG2_RESULTS_20261204T012750Z.tar.gz",
+        "tarball_sha256": "621402eb07e18cbdb7c3195b176321e144076af75da6b30086ebfc90f31e1a05",
+        "files": [
+          {
+            "path": "gates/AUTHOR_FORMAL_APPROVAL.json",
+            "bytes": 286,
+            "sha256": "1d1ffe5fd4c56129089741613c7b039d04dea0c7b05260cf869f4e59fb21f90d"
+          },
+          {
+            "path": "gates/PREFLIGHT_RECEIPT.json",
+            "bytes": 8465,
+            "sha256": "4955aaf616781c60e5819c473deca74cd44241111fde437022e3352a3e43bfbf"
+          },
+          {
+            "path": "gates/SMOKE_GATE_RECEIPT.json",
+            "bytes": 1319,
+            "sha256": "4dd1973b63f6a21ea36b3e44078b00e1ad60238a1015a048cd985921566b7bd6"
+          },
+          {
+            "path": "smoke/ereal_mistral/predictions.jsonl",
+            "bytes": 659460,
+            "sha256": "37df1e9a71665c5e952e73bc55dedafb7688cbd0315a9e7cd6fd5eed61841f92"
+          },
+          {
+            "path": "smoke/ereal_mistral/run_receipt.json",
+            "bytes": 1282,
+            "sha256": "92bc77a9838a120dbf9bf77f75f991fa21db4c9b7066acd466af7b7a8d2fecef"
+          },
+          {
+            "path": "smoke/ereal_qwen35_27b/predictions.jsonl",
+            "bytes": 655403,
+            "sha256": "73d78dc6e1c8ef458db37204becbf69a50cc9d91d7886c11666cfde9dcce9b3a"
+          },
+          {
+            "path": "smoke/ereal_qwen35_27b/run_receipt.json",
+            "bytes": 1222,
+            "sha256": "dd191aad46692d0e758e753804708496bac1ac1068647cd55d23e84d9739d9d2"
+          },
+          {
+            "path": "smoke/ereal_qwen35_9b/predictions.jsonl",
+            "bytes": 654294,
+            "sha256": "5ee05c0f7f9dc964b40ed3446762cb540d62b85a72a4817af870aee5b3aac121"
+          },
+          {
+            "path": "smoke/ereal_qwen35_9b/run_receipt.json",
+            "bytes": 1178,
+            "sha256": "c27589a8390937b8cb71f7a678eeabbc56ab9dd76c213834f9e1f41bfa933a40"
+          },
+          {
+            "path": "smoke/ereal_qwen38/predictions.jsonl",
+            "bytes": 656559,
+            "sha256": "7975b52986bdde7e5b8bad240c796c65982b91bc198505b45fc1e90a73604f9a"
+          },
+          {
+            "path": "smoke/ereal_qwen38/run_receipt.json",
+            "bytes": 1222,
+            "sha256": "c39111f86e14ac6d0e858c2d7d08160dfbcdfbb4ca45dd7720901a0a9b5b5573"
+          },
+          {
+            "path": "smoke/ereal_videollama/_empty_cap.json",
+            "bytes": 3,
+            "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+          },
+          {
+            "path": "smoke/ereal_videollama/_empty_sims.json",
+            "bytes": 3,
+            "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+          },
+          {
+            "path": "smoke/ereal_videollama/predictions.jsonl",
+            "bytes": 958279,
+            "sha256": "803485e9f4c12eab3a6bc6127818cf7a5eb84a30e3269b02db59633306da63f3"
+          },
+          {
+            "path": "smoke/ereal_videollama/run_receipt.json",
+            "bytes": 1767,
+            "sha256": "1628a58f372ec5970185d367cd1e596363dbedd348b7cecc89c76a79e1ece8f0"
+          },
+          {
+            "path": "smoke/g1_T1V7/eval_out/eval_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review_generated_captions.json",
+            "bytes": 11104,
+            "sha256": "b02f1d0b241c1d9636a49e9756821fa341fb527354565daee2f9846ae38d0ecb"
+          },
+          {
+            "path": "smoke/g1_T1V7/generated_captions.json",
+            "bytes": 11104,
+            "sha256": "b02f1d0b241c1d9636a49e9756821fa341fb527354565daee2f9846ae38d0ecb"
+          },
+          {
+            "path": "smoke/g1_T1V7/run_receipt.json",
+            "bytes": 931,
+            "sha256": "25a4f3210b220c893c06d4bfb652c29f29b6227a3a3d1aa2e7caf11f7b56a111"
+          },
+          {
+            "path": "smoke/g1_T7V1/eval_out/eval_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review_generated_captions.json",
+            "bytes": 11102,
+            "sha256": "490193fc113c32be7cd73fa7d2b47e46cfe26f36ef3719a6f86033598d907c9c"
+          },
+          {
+            "path": "smoke/g1_T7V1/generated_captions.json",
+            "bytes": 11102,
+            "sha256": "490193fc113c32be7cd73fa7d2b47e46cfe26f36ef3719a6f86033598d907c9c"
+          },
+          {
+            "path": "smoke/g1_T7V1/run_receipt.json",
+            "bytes": 931,
+            "sha256": "74094cf957de99e189fd4371de29b0304063e0c6eda8bdf2a7a79c8d0ff2e60b"
+          },
+          {
+            "path": "formal/ereal_mistral/predictions.jsonl",
+            "bytes": 13273946,
+            "sha256": "04e77af1bf188a8453ecaf11519502121f29889272a98efc99c7ec24e2fd6c00"
+          },
+          {
+            "path": "formal/ereal_mistral/run_receipt.json",
+            "bytes": 1285,
+            "sha256": "6747c43b5e9cf48c0282c4f51a1662d257859458b708026dbb915b8213aa626f"
+          },
+          {
+            "path": "formal/ereal_qwen35_27b/predictions.jsonl",
+            "bytes": 13194090,
+            "sha256": "f6624786581f9dd17d0756971c1b3a2d35b405d97bef8d24d6fa584846493b4e"
+          },
+          {
+            "path": "formal/ereal_qwen35_27b/run_receipt.json",
+            "bytes": 1225,
+            "sha256": "fbdfff23fd5aef6072a107073ac2a952aa3090033cfe1eee58054ecc68846f77"
+          },
+          {
+            "path": "formal/ereal_qwen35_9b/predictions.jsonl",
+            "bytes": 13171563,
+            "sha256": "c3a75e740d3a273bbb409da98541f3eaeac32e21a3a1b4533533d78fabd6fe70"
+          },
+          {
+            "path": "formal/ereal_qwen35_9b/run_receipt.json",
+            "bytes": 1182,
+            "sha256": "0153380af61d4481d02c658a0451d7c52f77a1bcfb0522d7bdcf0bffdd6b14f0"
+          },
+          {
+            "path": "formal/ereal_qwen38/predictions.jsonl",
+            "bytes": 13214598,
+            "sha256": "656decc5b1789bfa52de9543cbcc8f27d23282c601bb5c7b99303ccbda8f03c0"
+          },
+          {
+            "path": "formal/ereal_qwen38/run_receipt.json",
+            "bytes": 1225,
+            "sha256": "d3a63f40ab202e5a31e3bc3f3765676cda1182441fa78149242340047e70f11a"
+          },
+          {
+            "path": "formal/ereal_videollama/_empty_cap.json",
+            "bytes": 3,
+            "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+          },
+          {
+            "path": "formal/ereal_videollama/_empty_sims.json",
+            "bytes": 3,
+            "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+          },
+          {
+            "path": "formal/ereal_videollama/predictions.jsonl",
+            "bytes": 19406922,
+            "sha256": "ae2c0b8607d1567a66753d55d2f1bde5e9eed742bcef12f241f7e01081f8de6a"
+          },
+          {
+            "path": "formal/ereal_videollama/run_receipt.json",
+            "bytes": 1767,
+            "sha256": "d0c10cdf0aa2718ba046474bf7192c1d7cce714e67293a48237c399981c5271f"
+          },
+          {
+            "path": "formal/g1_T1V7/eval_out/eval_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review_generated_captions.json",
+            "bytes": 4430813,
+            "sha256": "733e9e0f19a0d9a7a2b963f4802d3dc26e073020c049eeab529d4e91f48a7571"
+          },
+          {
+            "path": "formal/g1_T1V7/generated_captions.json",
+            "bytes": 4430813,
+            "sha256": "733e9e0f19a0d9a7a2b963f4802d3dc26e073020c049eeab529d4e91f48a7571"
+          },
+          {
+            "path": "formal/g1_T1V7/run_receipt.json",
+            "bytes": 939,
+            "sha256": "69287f405d7a74cbac8d312870687af4d2c6dd49755a71c2a018d210c90ad1b5"
+          },
+          {
+            "path": "formal/g1_T7V1/eval_out/eval_evcap_top7_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_review_generated_captions.json",
+            "bytes": 4443083,
+            "sha256": "25e1767fceb6ee567b44d550cb12bef6ef9460ec037d0833345a478eb214f0f5"
+          },
+          {
+            "path": "formal/g1_T7V1/generated_captions.json",
+            "bytes": 4443083,
+            "sha256": "25e1767fceb6ee567b44d550cb12bef6ef9460ec037d0833345a478eb214f0f5"
+          },
+          {
+            "path": "formal/g1_T7V1/run_receipt.json",
+            "bytes": 939,
+            "sha256": "8c4f2ab7dba90b8c870270fb7af60821e8a76c0c453145560948ee31b74cbca2"
+          },
+          {
+            "path": "analysis/EREAL_FORMAL_ANALYSIS.json",
+            "bytes": 78821,
+            "sha256": "93d29135d2bb90dc74faa8ee256ef4768bce4dcb973b6a5fb2e40ecdfdf4c678"
+          },
+          {
+            "path": "analysis/G1_2X2_FORMAL_ANALYSIS.json",
+            "bytes": 10433,
+            "sha256": "ea20b7bd24efcb2fedc0d68a7d782c325bbb699167a32a835a19834319844d95"
+          },
+          {
+            "path": "analysis/OUTPUT_VALIDATION_RECEIPT.json",
+            "bytes": 5503,
+            "sha256": "85bc356e94178a1f06db4d118b3010053d7aef1b45392fbc2fc3c1519747e034"
+          },
+          {
+            "path": "watchdog/WATCHDOG_LAST_PATROL.json",
+            "bytes": 701,
+            "sha256": "1a4f1b942ea9edaf99356f22cd71b599e905ba1cd236c4ca615dbd7d1bb9356d"
+          },
+          {
+            "path": "watchdog/watchdog_patrol_log.jsonl",
+            "bytes": 639,
+            "sha256": "db77bf32d8f917d10fb695131085e030f603bcdf88a026a800bf4102ea94bf43"
+          }
+        ]
+      }
+    },
+    "original_paper_faithful": {
+      "results_table": {
+        "probe_k7": {
+          "Bleu_1": 86.485,
+          "Bleu_4": 49.851,
+          "METEOR": 32.355,
+          "ROUGE_L": 66.487,
+          "CIDEr": 70.792
+        },
+        "baseline_k1": {
+          "Bleu_1": 85.895,
+          "Bleu_4": 49.151,
+          "METEOR": 31.897,
+          "ROUGE_L": 65.892,
+          "CIDEr": 69.25
+        },
+        "baseline_k3": {
+          "Bleu_1": 86.077,
+          "Bleu_4": 49.683,
+          "METEOR": 32.105,
+          "ROUGE_L": 66.292,
+          "CIDEr": 70.098
+        },
+        "baseline_k5": {
+          "Bleu_1": 86.404,
+          "Bleu_4": 50.108,
+          "METEOR": 32.436,
+          "ROUGE_L": 66.652,
+          "CIDEr": 70.863
+        },
+        "full_k1": {
+          "Bleu_1": 86.083,
+          "Bleu_4": 48.405,
+          "METEOR": 32.063,
+          "ROUGE_L": 65.717,
+          "CIDEr": 68.41
+        },
+        "full_k3": {
+          "Bleu_1": 86.608,
+          "Bleu_4": 48.829,
+          "METEOR": 32.282,
+          "ROUGE_L": 65.902,
+          "CIDEr": 69.605
+        },
+        "full_k5": {
+          "Bleu_1": 86.776,
+          "Bleu_4": 48.96,
+          "METEOR": 32.486,
+          "ROUGE_L": 66.026,
+          "CIDEr": 69.729
+        },
+        "full_k7": {
+          "Bleu_1": 86.636,
+          "Bleu_4": 47.675,
+          "METEOR": 32.361,
+          "ROUGE_L": 65.384,
+          "CIDEr": 68.517
+        }
+      },
+      "note": "Five-scale k=7 complete; k=1/3/5 matrix for six scales not started (legacy k7 queue completed)."
+    }
+  }
+}
