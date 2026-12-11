@@ -206,6 +206,8 @@ def collect_task_status() -> tuple[list[dict], dict]:
             "attempts_dag": t.get("attempts"),
             "attempts_events": evi.get("attempts"),
             "actual_gpu_hours": t.get("actual_gpu_hours"),
+            "wall_hours": (round((datetime.fromisoformat(t["finished_utc"]) - datetime.fromisoformat(t["started_utc"])).total_seconds()/3600, 4)
+                           if t.get("finished_utc") and t.get("started_utc") else None),
             "est_gpu_hours": t.get("est_gpu_hours"),
             "actual_cpu_hours": t.get("actual_cpu_hours"),
             "failure_reason": t.get("failure_reason"),
@@ -235,6 +237,8 @@ def collect_task_status() -> tuple[list[dict], dict]:
                 "task_id": tid, "phase": t.get("phase"), "state": state,
                 "started_utc": t.get("started_utc"), "finished_utc": t.get("finished_utc"),
                 "actual_gpu_hours": t.get("actual_gpu_hours"),
+            "wall_hours": (round((datetime.fromisoformat(t["finished_utc"]) - datetime.fromisoformat(t["started_utc"])).total_seconds()/3600, 4)
+                           if t.get("finished_utc") and t.get("started_utc") else None),
                 "n_eval_samples": t.get("n_eval_samples"),
                 "measured_s_per_sample": round(t.get("actual_gpu_hours", 0) * 3600 / t.get("n_eval_samples"), 4) if t.get("n_eval_samples") else None,
             })
@@ -537,7 +541,8 @@ def main():
               "adaptive_policy", "chain_id", "n_eval_samples", "n_rows", "n_unique_ids",
               "n_missing_expected", "n_empty", "n_duplicate_ids", "throughput_samples_per_sec",
               "certified_formal_result", "started_utc", "finished_utc", "last_event_utc",
-              "attempts_dag", "attempts_events", "actual_gpu_hours", "est_gpu_hours",
+              "prediction_mtime_utc",
+              "attempts_dag", "attempts_events", "actual_gpu_hours", "wall_hours", "est_gpu_hours",
               "failure_reason", "blocked_reason", "prediction_sha256", "prediction_path"]
     write_csv("TASK_STATUS_FULL.csv", rows, fields)
     write_json("PHASE_PROGRESS.json", {"generated_utc": UTC(), "phases": phase_progress(rows)})
