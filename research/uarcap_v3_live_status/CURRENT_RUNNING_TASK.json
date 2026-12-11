@@ -1,30 +1,28 @@
 {
-  "generated_utc": "2026-12-11T05:25:11.019277+00:00",
+  "generated_utc": "2026-12-11T05:55:14.046772+00:00",
   "worker_pid": 2911202,
   "worker_alive": true,
   "heartbeat": {
-    "epoch": 1796966691.827704,
-    "last_image_id": "datasets/MSRVTT-v2/videos/video9559.mp4",
+    "epoch": 1796967488.3459792,
     "pid": 2911202,
-    "samples_done": 2550,
-    "task_id": "p4a__chain_b_videoufo_500k__original__k5",
-    "total_samples": 2990,
-    "utc": "2026-12-11T05:24:51.827707+00:00",
+    "task_id": "prep__p4a__chain_c_manifests_retrieval_rerank",
+    "utc": "2026-12-11T05:38:08.345980+00:00",
     "worker_activity": "GPU_INFERENCE_ACTIVE"
   },
-  "heartbeat_age_sec": 19.2,
-  "running_task": "p4a__chain_b_videoufo_500k__original__k5",
+  "heartbeat_age_sec": 1025.7,
+  "running_task": "prep__p4a__chain_c_manifests_retrieval_rerank",
   "running_config": {
-    "chain_id": "chain_b",
-    "config_id": "textonly_orig_v2_faithful",
-    "database": "videoufo_500k",
-    "k": 5,
-    "phase": "P4A",
-    "ranking": "original"
+    "chain_id": "chain_c",
+    "chain_seed": "uarcap_v3_nested_chain_C_seed_20261206",
+    "scales": [
+      "10k",
+      "100k",
+      "500k"
+    ]
   },
-  "samples_done": 2550,
-  "total_samples": 2990,
-  "observed_samples_per_sec": 0.57162,
-  "observed_s_per_sample": 1.7494,
-  "task_eta_hours_at_current_rate": 0.214
+  "samples_done": null,
+  "total_samples": null,
+  "observed_samples_per_sec": null,
+  "observed_s_per_sample": null,
+  "task_eta_hours_at_current_rate": null
 }

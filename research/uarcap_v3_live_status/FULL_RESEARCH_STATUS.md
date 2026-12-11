@@ -1,6 +1,6 @@
 # UARCap V3.0 Full Research Status
 
-Generated (UTC): `2026-12-11T05:25:11.282370+00:00`
+Generated (UTC): `2026-12-11T05:55:15.460449+00:00`
 
 ## 1. Phase accounting
 
@@ -13,7 +13,7 @@ Generated (UTC): `2026-12-11T05:25:11.282370+00:00`
 | P10 | 40 | {'READY': 40} | 0 | 0 | 0.000 |
 | P2 | 26 | {'FAILED': 1, 'BLOCKED_BY_DEPENDENCY': 25} | 0 | 0 | 0.000 |
 | P3 | 18 | {'BLOCKED_BY_DEPENDENCY': 18} | 0 | 0 | 0.000 |
-| P4A | 14 | {'COMPLETE_VERIFIED': 6, 'RUNNING': 1, 'READY': 1, 'PENDING': 6} | 5 | 0 | 8.591 |
+| P4A | 14 | {'COMPLETE_VERIFIED': 7, 'RUNNING': 1, 'PENDING': 6} | 6 | 0 | 10.039 |
 | P4B | 14 | {'READY': 2, 'PENDING': 12} | 0 | 0 | 0.000 |
 | P5 | 16 | {'COMPLETE_VERIFIED': 13, 'BLOCKED_BY_DEPENDENCY': 3} | 12 | 0 | 17.194 |
 | P6 | 13 | {'BLOCKED_BY_DEPENDENCY': 13} | 0 | 0 | 0.000 |
@@ -74,6 +74,7 @@ Generated (UTC): `2026-12-11T05:25:11.282370+00:00`
 | chain_b | videoufo_100k | 7 | 68.219 |
 | chain_b | videoufo_10k | 5 | 68.626 |
 | chain_b | videoufo_10k | 7 | 67.776 |
+| chain_b | videoufo_500k | 5 | 69.408 |
 | chain_b | videoufo_500k | 7 | 68.131 |
 
 ## 6. Work not started or blocked
@@ -89,7 +90,7 @@ Generated (UTC): `2026-12-11T05:25:11.282370+00:00`
 
 ## 7. Data integrity
 
-- Completed eval groups checked: 62; every prediction has 2,990/2,990
+- Completed eval groups checked: 63; every prediction has 2,990/2,990
   expected test IDs, zero empty rows, and a SHA-256 that matches the DAG receipt.
 - No completed prediction is missing its split metrics or run receipt.
 - Full per-task inventory: `TASK_STATUS_FULL.csv`; per-sample evidence:
