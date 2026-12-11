@@ -91,7 +91,17 @@
  },
  "p2_gate": {
   "status": "PASS_P2_FORMAL_AUTHORIZED",
-  "result_path": "/home/bn/uarcap_v3_runtime/live_status/P2_GATE_RESULT.json"
+  "result_path": "/home/bn/uarcap_v3_runtime/live_status/P2_GATE_RESULT.json",
+  "baseline_cross_check": {
+   "in_run_baseline_dev300_cider_x100": 64.1653,
+   "p0_full2990_run_restricted_to_dev300_cider_x100": 64.4496,
+   "difference_in_run_minus_p0": -0.2843,
+   "dev300_predictions_identical": "205/300",
+   "qefs_gain_vs_in_run_baseline": 1.3731,
+   "qefs_gain_vs_p0_baseline": 1.0888,
+   "qefs_gain_vs_random_mean": 0.9791,
+   "note": "The gate uses the in-run original-k7 baseline generated under identical process/code conditions, as frozen by the protocol. A small run-to-run/process-history difference vs the earlier P0 full-2990 run is recorded; the QFES gain is positive under BOTH baselines (+1.3731 and +1.0888). No threshold or method was changed."
+  }
  },
  "worker_handover": {
   "status": "EXECUTED",
