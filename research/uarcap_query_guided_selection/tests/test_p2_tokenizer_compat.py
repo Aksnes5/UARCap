@@ -275,6 +275,37 @@ def test_real_qfes_evidence_spans(compat, native) -> None:
     assert truncated >= 0
 
 
+def test_real_qfes_evidence_spans_spacy_subset(compat, native) -> None:
+    """Same check with the production spaCy decomposer on a deterministic 30-query subset."""
+    spacy = pytest.importorskip("spacy")
+    try:
+        nlp = spacy.load("en_core_web_lg")
+    except Exception as exc:  # pragma: no cover
+        pytest.skip(f"en_core_web_lg unavailable: {exc}")
+    from uarcap_qfes.qfes_filter import compute_query_visual_span_scores, decompose_caption_spacy
+
+    top20 = json.loads((RUNTIME / "assets/retrieval/chain_a_full_top20.json").read_text(encoding="utf-8"))
+    orig = json.loads((RUNTIME / "assets/reranked/chain_a_full_original.json").read_text(encoding="utf-8"))
+    dev = [ln.strip() for ln in (REPO / "dev300_queries.txt").read_text(encoding="utf-8").splitlines() if ln.strip()][:30]
+    recorded: list[str] = []
+
+    def recorder(texts: Sequence[str]) -> list[float]:
+        recorded.extend(texts)
+        return [0.0] * len(texts)
+
+    for vid in dev:
+        qid = f"datasets/MSRVTT-v2/videos/{vid}.mp4"
+        caps = [str(c) for c in orig[qid][0][:7]]
+        spans = [decompose_caption_spacy(c, nlp)[0] for c in caps]
+        compute_query_visual_span_scores(captions=caps, spans_per_caption=spans, query_text_sim_fn=recorder)
+    uniq = list(dict.fromkeys(recorded))
+    tok = _tokenizer(native)
+    lens = [1 + len(tok.encode(t)) + 1 for t in uniq]
+    assert max(lens) <= CTX  # real dev300 evidence never hits truncation
+    out = compat(uniq, truncate=True)
+    assert torch.equal(out, _oracle(native, uniq))
+
+
 def test_encode_texts_cached_one_to_one(compat, native) -> None:
     """The text->vector cache must preserve order, exact text identity, and batching."""
     scorer = object.__new__(ServerXClipSpanScorer)
