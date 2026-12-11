@@ -493,6 +493,14 @@ marks queued milestones delivered.
 - No anomaly indicating a false-alive worker was found by the deterministic checks.
 """ , encoding="utf-8")
 
+    # snapshot for next run
+    (LS / "collector_snapshot.json").write_text(json.dumps({
+        "utc": UTC(), "task_id": running.get("running_task"),
+        "samples_done": running.get("samples_done"),
+        "completed_eval_groups": len(complete_eval),
+        "actual_gpu_hours": ledger.get("actual_completed_gpu_hours"),
+    }, indent=2) + "\n")
+
     # ---------- ARTIFACT MANIFEST ----------
     files = []
     for p in sorted(LS.rglob("*")):
@@ -521,13 +529,6 @@ marks queued milestones delivered.
     (LS / "ARTIFACT_MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n")
     (LS / "SHA256SUMS.txt").write_text("".join(f"{f['sha256']}  {f['path']}\n" for f in files))
 
-    # snapshot for next run
-    (LS / "collector_snapshot.json").write_text(json.dumps({
-        "utc": UTC(), "task_id": running.get("running_task"),
-        "samples_done": running.get("samples_done"),
-        "completed_eval_groups": len(complete_eval),
-        "actual_gpu_hours": ledger.get("actual_completed_gpu_hours"),
-    }, indent=2) + "\n")
     print(f"rendered reports; files={len(files)}")
 
 
