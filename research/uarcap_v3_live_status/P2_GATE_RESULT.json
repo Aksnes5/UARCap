@@ -1,0 +1,36 @@
+{
+ "schema": "uarcap_v3.p2_gate_result.v1",
+ "generated_utc": "2026-12-11T05:56:48.159223+00:00",
+ "status": "PENDING",
+ "task_id": "p2__dev300_qfes_gate_and_freeze",
+ "split": "dev300 (300 queries, frozen)",
+ "reason": "P2 has not been re-executed after the tokenizer compatibility fix; this file will be populated only from the real QFES_DEV300_GATE_REPORT.json written by the frozen gate code.",
+ "will_read": "/home/bn/uarcap_v3_runtime/preflight/QFES_DEV300_GATE_REPORT.json",
+ "frozen_criteria": {
+  "gate_1_engineering": {
+   "max_invalid_or_empty_rate": 0.005,
+   "require_zero_order_violations": true,
+   "require_zero_negation_losses": true,
+   "require_zero_test_leakage": true
+  },
+  "gate_2_intervention_validity": {
+   "min_legal_deletion_coverage_queries": 0.65,
+   "min_mean_token_reduction_fraction": 0.08,
+   "max_conservative_fallback_rate": 0.4,
+   "min_signal_std": 0.001
+  },
+  "gate_3_budget_matching": {
+   "max_cross_method_token_gap_fraction": 0.06,
+   "report_exact_mismatch_and_fallback_rates": true
+  },
+  "gate_4_dev300_performance": {
+   "allow_p2_formal_negative_result_verify_if_gates_1_to_3_pass": true,
+   "extension_gate_p3_p6_min_dev300_gain_vs_original_k7": 0.0,
+   "extension_gate_p3_p6_min_dev300_gain_vs_random": 0.0,
+   "note": "If Gates 1-3 pass but Gate 4 extension threshold fails, P2 formal verification still executes as a scientifically valid negative-result test, while P3 and P6 QFES-dependent expansion tasks transition cleanly to SCIENTIFIC_FAIL / BLOCKED_BY_DEPENDENCY without blocking independent tasks."
+  }
+ },
+ "pass_conditions": "p2_formal_authorized == true AND all Gates 1-3 pass under the original frozen thresholds",
+ "negative_result_policy": "If Gates 1-3 pass but Gate 4 extension threshold fails, the frozen config permits a formal negative-result verification; thresholds will NOT be lowered.",
+ "no_fabricated_result": true
+}

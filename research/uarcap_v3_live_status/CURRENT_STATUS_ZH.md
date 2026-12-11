@@ -1,6 +1,6 @@
 # UARCap V3.0 当前真实状态(自动生成)
 
-- 生成时间(UTC): `2026-12-11T05:55:15.460351+00:00`
+- 生成时间(UTC): `2026-12-11T05:56:57.948588+00:00`
 - Worker PID: `2911202`,alive=`True`,心跳年龄 `1025.7` s
 - 当前任务: `prep__p4a__chain_c_manifests_retrieval_rerank` None/None (— samples/s, ETA — h)
 - 累计有效 GPU 工时: **86.446 h**
@@ -46,3 +46,20 @@
 - 阻塞任务若解除还需约 106.72 GPU-h(未计入以上 ETA)。
 
 > 本报告只依据 DAG 状态、心跳和已完成资产生成;GPU 100% 占用本身不构成“有效推进”的证据。
+
+---
+
+## P2 工程故障修复进展（人工更新，2026-12-11）
+
+- **根因已定位**：X-CLIP 自带 `clip.tokenize(texts, context_length=77, cut=False)` 不支持 OpenAI 风格的 `truncate=`；QFES 适配器在 `eval_adapter.py` 调用 `truncate=True` 触发 `TypeError`。
+- **修复分支**：`fix/uarcap-v3-p2-tokenizer-compat-20261211`；提交 `dde3682` + `ac3bd52`；完整 diff 见 `P2_COMPATIBILITY_FIX.diff`。
+- **CPU 回归测试**：17/17 PASS（短文本、空/异常输入、77/78 边界、超长、批量、中文、BOS/EOS/padding、dtype/shape/device、OpenAI oracle 等价、真实 dev300 证据片段、缓存一一对应、checkpoint context_length=77）。报告见 `P2_COMPATIBILITY_TEST_REPORT.json`。
+- **科学语义**：dev300 真实 QFES 证据（spaCy 分解，5456 条唯一文本）最大 27 tokens，0 条超过 77，因此修复后的 tokenizer 输出与原 `cut=True` 路径**逐位相同**；仅对假想的超长片段恢复 EOT，避免 `argmax` 错误地把 SOT 当作池化位置。
+- **P2 门槛复验**：`PENDING`。尚未重新执行 dev300 四层门槛；不会伪造 `COMPLETE_VERIFIED`。见 `P2_GATE_RESULT.json`。
+- **Worker 交接**：`PENDING`。当前 Worker（PID 2911202）仍在执行 `prep__p4a__chain_c_manifests_retrieval_rerank`；将只在任务边界、且确认心跳为 `WAITING_GPU_LOCK` 后受控交接。见 `WORKER_HANDOVER_REPORT.json`。
+- **下游 93 项阻塞**：仅做静态投影，未改 DAG。投影：2 项在 P2 成功后立即可 READY；83 项需等待各自前置 prep；8 项 P9 VidHalluc 因资产缺失独立阻塞（`vidhalluc_ach_mcq_json`、`vidhalluc_base_manifest`、三个 X-CLIP query bank 文件缺失）。见 `BLOCKED_TASK_RECOVERY_REPORT.json`。
+- **已保留**：冻结代码 `29ec97d`、原始 FAILED 事件、历史日志、72 项 `COMPLETE_VERIFIED`、全部预测文件及 SHA256。
+
+### 并行交付
+
+- MSR-VTT vs VideoUFO FULL 真实检索案例分析已完成（40 个案例、8 个代表案例、32 张关键帧、全测试集统计），见 `retrieval_case_analysis/`。

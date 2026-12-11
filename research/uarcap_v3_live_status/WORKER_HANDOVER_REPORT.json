@@ -1,0 +1,40 @@
+{
+ "schema": "uarcap_v3.worker_handover_report.v1",
+ "generated_utc": "2026-12-11T05:56:48.159272+00:00",
+ "status": "PENDING",
+ "worker": {
+  "pid": 2911202,
+  "cmdline": "/home/bn/uarcap_v3_runtime/venv_preflight/bin/python -m uarcap_qfes.server_runner --runtime-root /home/bn/uarcap_v3_runtime --repo-root /home/bn/UARCap_v3_repo --mode server --push-to-git",
+  "heartbeat": {
+   "epoch": 1796967488.3459792,
+   "pid": 2911202,
+   "task_id": "prep__p4a__chain_c_manifests_retrieval_rerank",
+   "utc": "2026-12-11T05:38:08.345980+00:00",
+   "worker_activity": "GPU_INFERENCE_ACTIVE"
+  },
+  "running_tasks": [
+   "prep__p4a__chain_c_manifests_retrieval_rerank"
+  ]
+ },
+ "invariants": [
+  "exactly one effective GPU scheduler at any time",
+  "do not kill a task that has started real GPU work",
+  "preserve all COMPLETE_VERIFIED tasks and prediction SHA256",
+  "preserve DAG_EVENTS.jsonl and logs",
+  "no manual COMPLETE_VERIFIED",
+  "P2 is the next prioritized GPU task after the current task boundary"
+ ],
+ "planned_procedure": [
+  "1. Hold a blocking flock on /home/bn/videoufo_research/gpu.lock queued behind the current GPU task.",
+  "2. Wait for the current task to finish and write its predictions/receipt; our waiter acquires the lock first.",
+  "3. Confirm HEARTBEAT.worker_activity == WAITING_GPU_LOCK and no child GPU process is active.",
+  "4. Send SIGTERM only to the verified worker PID (cmdline contains uarcap_qfes.server_runner and this runtime root).",
+  "5. Verify exit; re-read DAG; requeue P2 (FAILED->READY, attempts=0) and reset BLOCKED_BY_DEPENDENCY->PENDING; append explicit events.",
+  "6. Start the worker via scripts/run_task_worker.sh with the fixed branch checked out in the live repo.",
+  "7. Verify singleton lock, new PID, P2 scheduled first; release the GPU lock.",
+  "8. Keep the old worker log/journal and the frozen commit; record old/new task ownership."
+ ],
+ "fallback": "If the worker wins the GPU-lock race and begins GPU inference, do not kill it; wait for that task to complete and retry at the next safe boundary.",
+ "recovery_semantics": "If the worker is terminated while a task is RUNNING but only waiting on the GPU lock, recover_interrupted_running requeues that task to PENDING (no experiment output existed).",
+ "executed": false
+}

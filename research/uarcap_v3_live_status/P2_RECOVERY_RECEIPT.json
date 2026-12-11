@@ -1,0 +1,87 @@
+{
+ "schema": "uarcap_v3.p2_recovery_receipt.v1",
+ "generated_utc": "2026-12-11T05:56:48.159061+00:00",
+ "status": "ENGINEERING_FIX_READY__P2_GATE_PENDING__HANDOVER_PENDING",
+ "task_id": "p2__dev300_qfes_gate_and_freeze",
+ "task_type": "dev300_qfes_gate",
+ "frozen_code_sha": "29ec97deb49b3c355c80f11ad2577b68957b7358",
+ "failure": {
+  "attempts": 3,
+  "failure_reason": "UNHANDLED_EXCEPTION:TypeError:tokenize() got an unexpected keyword argument 'truncate'",
+  "started_utc": "2026-12-10T02:16:36.077879+00:00",
+  "finished_utc": "2026-12-10T02:16:38.000603+00:00",
+  "event_preserved_in": "DAG_EVENTS.jsonl (TASK_FAILED_TERMINAL, 2026-12-10T02:16:38Z)"
+ },
+ "fix": {
+  "branch": "fix/uarcap-v3-p2-tokenizer-compat-20261211",
+  "commits": {
+   "dde3682349badf0196af42076217136017b4a62b": "compat layer + 16 CPU regression tests",
+   "ac3bd52818f05a0385189dba1e0f7bc2a8c99591": "production-spaCy evidence subset test"
+  },
+  "files_changed": [
+   "research/uarcap_query_guided_selection/src/uarcap_qfes/eval_adapter.py",
+   "research/uarcap_query_guided_selection/tests/test_p2_tokenizer_compat.py",
+   "research/uarcap_query_guided_selection/scripts/run_p2_tokenizer_compat_tests.py"
+  ],
+  "diff_path": "/home/bn/uarcap_v3_runtime/live_status/P2_COMPATIBILITY_FIX.diff",
+  "root_cause_path": "/home/bn/uarcap_v3_runtime/live_status/P2_TOKENIZER_ROOT_CAUSE.md"
+ },
+ "cpu_tests": {
+  "report_path": "/home/bn/uarcap_v3_runtime/live_status/P2_COMPATIBILITY_TEST_REPORT.json",
+  "status": "PASS",
+  "counts": {
+   "total": 16,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 0
+  },
+  "real_evidence": {
+   "decomposer": "spacy en_core_web_lg",
+   "unique_texts": 5456,
+   "max_total_tokens": 27,
+   "n_over_77": 0
+  }
+ },
+ "scientific_semantics": {
+  "qfes_formula_changed": false,
+  "evidence_selection_changed": false,
+  "experiment_matrix_changed": false,
+  "model_weights_changed": false,
+  "scoring_protocol_changed": false,
+  "statistical_thresholds_changed": false,
+  "new_human_annotation": false,
+  "note": "All dev300 QFES evidence (spaCy, 5456 unique texts) is <=27 tokens, so the compat wrapper is bit-identical to native cut=True on the frozen experiment; EOT restoration only affects hypothetical >77-token spans."
+ },
+ "dag_state": {
+  "modified_by_this_receipt": false,
+  "p2_state": "FAILED",
+  "state_counts": {
+   "BLOCKED_BY_ASSET": 0,
+   "BLOCKED_BY_DEPENDENCY": 93,
+   "COMPLETE_VERIFIED": 72,
+   "FAILED": 1,
+   "PENDING": 37,
+   "READY": 45,
+   "RUNNING": 1,
+   "SCIENTIFIC_FAIL": 0,
+   "SKIPPED_VALIDATED": 0
+  },
+  "requeue_plan": "At the safe handover boundary: P2 FAILED->READY (attempts reset to 0, history archived in event log), all BLOCKED_BY_DEPENDENCY->PENDING, then let the frozen orchestrator recompute readiness. No task is marked READY manually."
+ },
+ "p2_gate": {
+  "status": "PENDING",
+  "result_path": "/home/bn/uarcap_v3_runtime/live_status/P2_GATE_RESULT.json"
+ },
+ "worker_handover": {
+  "status": "PENDING",
+  "report_path": "/home/bn/uarcap_v3_runtime/live_status/WORKER_HANDOVER_REPORT.json"
+ },
+ "ground_truth_retention": {
+  "complete_verified_tasks_preserved": 72,
+  "completed_eval_groups_reported_by_live_status": 62,
+  "prediction_files_preserved": true,
+  "prediction_sha256_preserved_in_run_receipts": true,
+  "original_failed_event_preserved": true,
+  "original_logs_preserved": true
+ }
+}

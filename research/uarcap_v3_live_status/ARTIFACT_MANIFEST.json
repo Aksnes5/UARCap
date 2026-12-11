@@ -1,8 +1,8 @@
 {
   "schema": "uarcap_v3.live_status_artifact_manifest.v1",
-  "generated_utc": "2026-12-11T05:55:15.489313+00:00",
+  "generated_utc": "2026-12-11T05:57:07.194365+00:00",
   "branch": "bn/uarcap-v3-stage1-preflight-20261206",
-  "n_files": 261,
+  "n_files": 266,
   "files": [
     {
       "path": "ALL_EXPERIMENT_RESULTS.csv",
@@ -15,6 +15,13 @@
       "path": "ALL_EXPERIMENT_RESULTS.json",
       "bytes": 57522,
       "sha256": "9f01984d122d201cb7362ec140663fc32ace83d7a82a854f4947bf8b455f9813",
+      "public_safe": true,
+      "contains": "aggregate/status report or compressed public prediction/metrics"
+    },
+    {
+      "path": "BLOCKED_TASK_RECOVERY_REPORT.json",
+      "bytes": 75188,
+      "sha256": "3609fe88378395079347b7f4ab9d0c1e129853046c1bef2f0c3abca688bf484b",
       "public_safe": true,
       "contains": "aggregate/status report or compressed public prediction/metrics"
     },
@@ -34,8 +41,8 @@
     },
     {
       "path": "CURRENT_STATUS_ZH.md",
-      "bytes": 2410,
-      "sha256": "00490ee893b993a50de5be21d499906acf5546a5e20913644fbe14ac68e22a53",
+      "bytes": 4495,
+      "sha256": "06051ed43687596f2afae8a64dc1bcea09d69489efa60cb4bbc697e0910cb36d",
       "public_safe": true,
       "contains": "aggregate/status report or compressed public prediction/metrics"
     },
@@ -63,14 +70,14 @@
     {
       "path": "FAILURE_AND_BLOCKER_REPORT.md",
       "bytes": 4127,
-      "sha256": "ca3559bd1275b60c3c391e886080275703029efdf9bbdfa642b2c2f1ce4e20fa",
+      "sha256": "22fafe99764c2160f4ee4af4bb233e6cbc9956ae31ae07554526d0ed7ad1e085",
       "public_safe": true,
       "contains": "aggregate/status report or compressed public prediction/metrics"
     },
     {
       "path": "FULL_RESEARCH_STATUS.md",
       "bytes": 5000,
-      "sha256": "34730860dbe5f94fa2c864e246c74b496618fe942ff71ef103a3d635ac242755",
+      "sha256": "4849e86c41d9e8fe1531fd090a4a3992685f7622567de97986019515cfd9e90f",
       "public_safe": true,
       "contains": "aggregate/status report or compressed public prediction/metrics"
     },
@@ -110,6 +117,27 @@
       "contains": "aggregate/status report or compressed public prediction/metrics"
     },
     {
+      "path": "P2_GATE_RESULT.json",
+      "bytes": 1893,
+      "sha256": "2d0845de9fe3aa8d35f410711a05317d77c9d644e87f690b6b1fbcb9d0f4f0ef",
+      "public_safe": true,
+      "contains": "aggregate/status report or compressed public prediction/metrics"
+    },
+    {
+      "path": "P2_RECOVERY_RECEIPT.json",
+      "bytes": 3341,
+      "sha256": "34ab81e45517ebdf9efd5a98e0692fb4383277766043601b440cd7feeaf1bf86",
+      "public_safe": true,
+      "contains": "aggregate/status report or compressed public prediction/metrics"
+    },
+    {
+      "path": "P2_TOKENIZER_ROOT_CAUSE.md",
+      "bytes": 9783,
+      "sha256": "b99614d0a337689005971844b171a68cc37edae1841bbb9652640b6946d1ab02",
+      "public_safe": true,
+      "contains": "aggregate/status report or compressed public prediction/metrics"
+    },
+    {
       "path": "PHASE_PROGRESS.json",
       "bytes": 4583,
       "sha256": "428766423d7b969aa4b7a633577dffba30c07c8b70dfcdf99d0af0f458c58589",
@@ -119,21 +147,21 @@
     {
       "path": "README.md",
       "bytes": 899,
-      "sha256": "55e59b766e8df3462adaa8ebafdcba4ed3d8930315bae69b39ac1f44cd8a5679",
+      "sha256": "8f110e2e3ee353c9d52ae87c8b4d86ac3f540c6f224c1ff6c1b3e1839b972f9e",
       "public_safe": true,
       "contains": "aggregate/status report or compressed public prediction/metrics"
     },
     {
       "path": "SCIENTIFIC_FINDINGS.md",
       "bytes": 5418,
-      "sha256": "4823642a58126599a4a980445d2428405ac73e04911aa2c06958bf7f3f16d47c",
+      "sha256": "21c3e27cd7500a1bdc23d6fbb7d605bfe15ed653ab90b2fc8d533abdc32c773d",
       "public_safe": true,
       "contains": "aggregate/status report or compressed public prediction/metrics"
     },
     {
       "path": "STATISTICAL_CORRECTION_REPORT.md",
       "bytes": 2922,
-      "sha256": "29046a688ca703ea3d895fd89aa2038f8089ed026a2249df3bcd7dde1027226b",
+      "sha256": "b1a140ae9bf7fccfd4f07e11f5685253cb41c6bbac6901b63aae62da32c4b0a5",
       "public_safe": true,
       "contains": "aggregate/status report or compressed public prediction/metrics"
     },
@@ -162,6 +190,13 @@
       "path": "TASK_STATUS_FULL.json",
       "bytes": 570937,
       "sha256": "d6cc395f12e408e522e095a1257ae63596f145ab4937865ee452ee1056825715",
+      "public_safe": true,
+      "contains": "aggregate/status report or compressed public prediction/metrics"
+    },
+    {
+      "path": "WORKER_HANDOVER_REPORT.json",
+      "bytes": 2282,
+      "sha256": "d504245437be6113136bd3a9d5f3b902186abf350216823d34637eb3b35b56f9",
       "public_safe": true,
       "contains": "aggregate/status report or compressed public prediction/metrics"
     },
@@ -196,7 +231,7 @@
     {
       "path": "collector_snapshot.json",
       "bytes": 196,
-      "sha256": "0d4b263eacf68393807448a50a7e68d15608af6d68d650d899d011ef3be47948",
+      "sha256": "48065496887b207958db862e4d3e6d235d69decd9801ad48bda3ea1381dd024b",
       "public_safe": true,
       "contains": "aggregate/status report or compressed public prediction/metrics"
     },
@@ -1834,7 +1869,7 @@
   ],
   "not_uploaded": [
     {
-      "item": "raw uncompressed generated_captions.json (62 files)",
+      "item": "raw uncompressed generated_captions.json",
       "reason": "compressed equivalents are delivered under public_artifacts/predictions/; raw copies remain on server",
       "server_root": "/home/bn/uarcap_v3_runtime/runs"
     },
