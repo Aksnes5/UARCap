@@ -23,7 +23,8 @@
   "cpu_progress": true,
   "cpu_delta_sec_since_last_patrol": 350.81,
   "intervention": false,
-  "note": "Dry-run and first real 5-minute patrol against the live worker; no signal was sent."
+  "note": "Dry-run and first real 5-minute patrol against the live worker; no signal was sent.",
+  "post_recovery_health_check_status": "PASS"
  },
  "tests": [
   {
@@ -124,5 +125,9 @@
    "outcome": "passed",
    "scenario_zh": "重启后验证失败可识别"
   }
+ ],
+ "fix_commits": [
+  "1ad93c128081e6625e9773ec950e00b82ae1a176",
+  "a65ed6835632e32ccc20e1075ec17d9c711cdbc8"
  ]
 }
