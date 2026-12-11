@@ -134,8 +134,23 @@ def verify_fixed_code(repo_root: str | Path, allowed_sha256: Sequence[str] = DEF
             "path": str(p), "sha256": digest, "has_fix_marker": has_fix, "sha256_allowed": allowed}
 
 
+def _ppid_of(pid: int) -> int | None:
+    try:
+        raw = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace")
+        rest = raw.rsplit(")", 1)[1].split()
+        return int(rest[1])
+    except Exception:
+        return None
+
+
 def find_scheduler_pids(runtime_root: str | Path, exclude_pids: Sequence[int] = ()) -> list[int]:
-    """Return PIDs whose cmdline is a uarcap_qfes.server_runner for this runtime root."""
+    """Return *top-level* PIDs whose cmdline is a uarcap_qfes.server_runner for this runtime.
+
+    Python dataloader / multiprocessing children inherit the parent's argv, so they also
+    match the cmdline.  A child whose PPID is itself a matching scheduler is part of the
+    same single scheduler and must not be counted as a duplicate.  If the parent dies and
+    a child survives (reparented to init), the child is returned and blocks a restart.
+    """
     rt = str(Path(runtime_root))
     exclude = {int(x) for x in exclude_pids}
     found: list[int] = []
@@ -151,7 +166,18 @@ def find_scheduler_pids(runtime_root: str | Path, exclude_pids: Sequence[int] = 
             continue
         if "uarcap_qfes.server_runner" in cmd and (rt in cmd or Path(runtime_root).name in cmd):
             found.append(pid)
-    return sorted(found)
+    found_set = set(found)
+    top: list[int] = []
+    for pid in found:
+        ppid = _ppid_of(pid)
+        if ppid is None:
+            # The process vanished between the /proc scan and the stat read (short-lived
+            # helper fork); it is not a scheduler.
+            continue
+        if ppid in found_set:
+            continue
+        top.append(pid)
+    return sorted(top)
 
 
 def gpu_lock_is_free(lock_path: str | Path) -> dict[str, Any]:
