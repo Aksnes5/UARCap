@@ -1,17 +1,17 @@
 # UARCap V3.0 当前真实状态(自动生成)
 
-- 生成时间(UTC): `2026-12-11T06:26:11.310004+00:00`
-- Worker PID: `1922161`,alive=`True`,心跳年龄 `18.0` s
-- 当前任务: `p2__dev300_qfes_gate_and_freeze` 180/300 (0.162 samples/s, ETA 0.21 h)
+- 生成时间(UTC): `2026-12-11T06:56:11.451474+00:00`
+- Worker PID: `1922161`,alive=`True`,心跳年龄 `9.0` s
+- 当前任务: `p2__dev300_qfes_gate_and_freeze` 120/300 (0.041 samples/s, ETA 1.21 h)
 - 累计有效 GPU 工时: **86.887 h**
 - DAG 状态计数: `{'COMPLETE_VERIFIED': 73, 'RUNNING': 1, 'PENDING': 124, 'READY': 51}`
 - 已完成评估组: **63**;已完成任务总数 **73**
 - 待验证/待评估: **0**
-- 最近 24 小时完成任务: **17**;最近 30 分钟: **1**
+- 最近 24 小时完成任务: **17**;最近 30 分钟: **0**
 
 ## 过去 30 分钟新增完成
 
-- `prep__p4a__chain_c_manifests_retrieval_rerank` (P4A, 0.440 GPU-h)
+- 无
 
 ## 最近完成任务
 
@@ -30,7 +30,7 @@
 
 ## 异常检查
 
-- none detected by deterministic checks
+- sample count did not advance since 2026-12-11T06:26:11.310258+00:00 (180 → 120)
 
 ## 阻塞与失败
 
