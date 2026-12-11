@@ -1,0 +1,54 @@
+{
+  "schema": "uarcap_v3.qfes_exploratory_results.v1",
+  "stats_version": "uarcap_v3_analysis_toolkit.1.0.0",
+  "generated_utc": "2026-12-11T18:03:50.805392+00:00",
+  "split_evaluated": "test2690",
+  "multiple_testing": "Holm-Bonferroni strictly isolated to exploratory family",
+  "n_exploratory_completed": 3,
+  "results": {
+    "EXP_F1_VS_ORIGINAL_FULL_K7": {
+      "comparison_id": "EXP_F1_VS_ORIGINAL_FULL_K7",
+      "family": "EXPLORATORY",
+      "database": "videoufo_full",
+      "k": 7,
+      "split": "test2690",
+      "arm_a": "F1_WholeBudget",
+      "arm_b": "Original",
+      "mean_a": 69.9431,
+      "mean_b": 69.3642,
+      "mean_diff": 0.5789,
+      "has_per_sample_bootstrap": false
+    },
+    "EXP_F2A_VS_ORIGINAL_FULL_K7": {
+      "comparison_id": "EXP_F2A_VS_ORIGINAL_FULL_K7",
+      "family": "EXPLORATORY",
+      "database": "videoufo_full",
+      "k": 7,
+      "split": "test2690",
+      "arm_a": "F2A_RandomSeedA",
+      "arm_b": "Original",
+      "mean_a": 70.4309,
+      "mean_b": 69.3642,
+      "mean_diff": 1.0667,
+      "has_per_sample_bootstrap": false
+    },
+    "EXP_F2A_VS_F1_FULL_K7": {
+      "comparison_id": "EXP_F2A_VS_F1_FULL_K7",
+      "family": "EXPLORATORY",
+      "database": "videoufo_full",
+      "k": 7,
+      "split": "test2690",
+      "arm_a": "F2A_RandomSeedA",
+      "arm_b": "F1_WholeBudget",
+      "mean_a": 70.4309,
+      "mean_b": 69.9431,
+      "mean_diff": 0.4878,
+      "has_per_sample_bootstrap": false
+    }
+  },
+  "runtime_overlay": {
+    "runtime_runs_loaded": 0,
+    "sha_mismatches": []
+  },
+  "non_factuality_disclaimer": "CIDEr, BLEU-1..4, METEOR, and ROUGE-L measure surface n-gram similarity to reference captions, NOT factual correctness or hallucination rate."
+}
