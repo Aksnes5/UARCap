@@ -64,6 +64,10 @@ def main():
                     key=lambda t: t["finished_utc"], reverse=True)[:10]
     last24 = [t for t in tasks if t.get("finished_utc") and
               (now - datetime.fromisoformat(t["finished_utc"])).total_seconds() < 86400]
+    last30 = [t for t in tasks if t.get("finished_utc") and
+              (now - datetime.fromisoformat(t["finished_utc"])).total_seconds() < 1800]
+    last30_lines = "\n".join(f"- `{t['task_id']}` ({t['phase']}, {fmt(t.get('actual_gpu_hours'),3)} GPU-h)"
+                              for t in sorted(last30, key=lambda x: x["finished_utc"], reverse=True)) or "- 无"
 
     anomalies = []
     if not running.get("worker_alive"):
@@ -78,6 +82,14 @@ def main():
                              f"({snap['samples_done']} → {running['samples_done']})")
     if snap.get("task_id") and snap.get("task_id") != running.get("running_task"):
         pass  # task transition is normal
+    dag_up = tasks_doc.get("dag_updated_utc")
+    if dag_up:
+        try:
+            age_h = (now - datetime.fromisoformat(dag_up)).total_seconds() / 3600
+            if age_h > 6 and running.get("worker_alive"):
+                anomalies.append(f"DAG state has not advanced for {age_h:.1f} h while the worker is alive")
+        except Exception:
+            pass
     if not anomalies:
         anomalies.append("none detected by deterministic checks")
 
@@ -119,7 +131,11 @@ engineering failures. Nothing in this directory is inferred from GPU utilization
 - DAG 状态计数: `{dict(states)}`
 - 已完成评估组: **{len(complete_eval)}**;已完成任务总数 **{states.get('COMPLETE_VERIFIED',0)}**
 - 待验证/待评估: **{pending.get('n_pending',0)}**
-- 最近 24 小时完成任务: **{len(last24)}**
+- 最近 24 小时完成任务: **{len(last24)}**;最近 30 分钟: **{len(last30)}**
+
+## 过去 30 分钟新增完成
+
+{last30_lines}
 
 ## 最近完成任务
 

@@ -1,0 +1,71 @@
+{
+  "schema": "uarcap_v3.other_projects_status.v1",
+  "generated_utc": "2026-12-11T04:47:55.374426+00:00",
+  "note": "Status-only audit. No new GPU job was started for any other project during this audit.",
+  "projects": {
+    "uarcap_v3_0": {
+      "status": "RUNNING",
+      "worker_pid": 2911202,
+      "dag_state_counts": {
+        "COMPLETE_VERIFIED": 71,
+        "RUNNING": 1,
+        "READY": 46,
+        "PENDING": 37,
+        "BLOCKED_BY_DEPENDENCY": 93,
+        "FAILED": 1,
+        "SCIENTIFIC_FAIL": 0,
+        "SKIPPED_VALIDATED": 0
+      },
+      "completed_eval_groups": 62,
+      "actual_completed_gpu_hours": 84.998,
+      "frozen_protocol": "3.0.0-frozen-20261206",
+      "frozen_code_commit": "29ec97deb49b3c355c80f11ad2577b68957b7358"
+    },
+    "direction_d_extension": {
+      "status": "COMPLETED",
+      "terminal_receipt": "/home/bn/uarcap_direction_d_ext_results_wt/research/uarcap_direction_d_extension/results/extension_partial_20261205/FINAL_20261205/FINAL_COMPLETION_RECEIPT.json",
+      "source_git_sha": "0a94225f7690d5ccd28d8ab8347c283f2585f999",
+      "results_branch": "bn/uarcap-direction-d-extension-formal-results-20261205",
+      "remote_sha": "61fbfcb38a6966fc4564609ec185d4d019a3d86d",
+      "failed_tasks": 0,
+      "note": "E1 two 27B models and E2 five-model analysis delivered earlier; no rerun performed."
+    },
+    "package_2": {
+      "status": "DELIVERED",
+      "results_branch": "codex/uarcap-pkg2-formal-results-20261204",
+      "remote_sha": "4037461fcad554574f040461f40577ec9a5b38b3",
+      "packaged_commit": "5abffdc85b48ced8c19c66408a5b3f8b20ccfc5a",
+      "tarball": "/home/bn/uarcap_pkg2_runtime/delivery/UARCAP_PKG2_RESULTS_20261204T012750Z.tar.gz",
+      "tarball_sha256": "621402eb07e18cbdb7c3195b176321e144076af75da6b30086ebfc90f31e1a05",
+      "n_files_packaged": 44,
+      "skipped_model_weights": 4
+    },
+    "original_paper_faithful": {
+      "status": "K7_FIVE_SCALE_COMPLETE_K1_K3_K5_MATRIX_NOT_STARTED",
+      "results_branch": "baseline/original-paper-faithful-retrieval-20261205",
+      "remote_sha": "b0957b75e965d849399635087d3bdf3a27a8cc37",
+      "completed": "MSR-VTT baseline k=1/3/5/7 and six nested scales at k=7 (2,990 videos each)",
+      "not_started": "six-scale k=1/3/5 matrix",
+      "k7_cider_x100": {
+        "msrvtt_orig": 70.79,
+        "videoufo_10k": 67.37,
+        "videoufo_50k": 68.86,
+        "videoufo_100k": 68.39,
+        "videoufo_250k": 68.53,
+        "videoufo_500k": 68.03,
+        "videoufo_full": 68.52
+      },
+      "note": "Legacy k=7 expansion queue completed; no active original-paper GPU process."
+    },
+    "q2_carebench_pilot": {
+      "status": "PILOT_A01_BLOCKED",
+      "receipt": "/home/bn/uarcap_q2_runtime/carebench_pilot_blocker_receipt.json",
+      "repo_commit": "647f7a2eace0c124302b3a4f70874e05169bb742",
+      "note": "Preflight/bootstrap passed; pilot blocked at a data/asset gate. Not part of the V3 deliverable; no new work started."
+    },
+    "legacy_k7_expansion_queue": {
+      "status": "COMPLETE",
+      "note": "SCALES_K7_DONE reached before V3 takeover; outputs are the legacy k=7 scale predictions compared in V3_REUSE_TAKEOVER_VERIFICATION.json."
+    }
+  }
+}
