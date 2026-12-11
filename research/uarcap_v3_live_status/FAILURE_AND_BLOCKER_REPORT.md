@@ -1,6 +1,6 @@
 # Failure and Blocker Report
 
-Generated (UTC): `2026-12-11T09:00:11.324284+00:00`
+Generated (UTC): `2026-12-11T09:30:11.331329+00:00`
 
 ## 1. Engineering failure (real, unresolved)
 
@@ -46,7 +46,7 @@ marks queued milestones delivered.
 ## 5. Worker health
 
 - Worker PID `1922161` alive; heartbeat age
-  `3400.6` s; current task
+  `5200.6` s; current task
   `prep__p2_formal_qfes_assets`.
 - No worker restart, kill, or duplicate launch was performed during this audit.
 - No anomaly indicating a false-alive worker was found by the deterministic checks.
