@@ -491,6 +491,10 @@ marks queued milestones delivered.
   `{running.get('running_task')}`.
 - No worker restart, kill, or duplicate launch was performed during this audit.
 - No anomaly indicating a false-alive worker was found by the deterministic checks.
+- Two PIDs can show the same `server_runner` argv: `2911202` (orchestrator) and a
+  forked child (e.g. dataloader helper). The child's PPID is the orchestrator, it holds
+  no DAG/event/heartbeat descriptors, and only one task is RUNNING in the DAG; it is not
+  a second scheduler and no duplicate task execution was observed.
 """ , encoding="utf-8")
 
     # snapshot for next run

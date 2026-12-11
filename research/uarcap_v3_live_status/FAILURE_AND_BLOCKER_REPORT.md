@@ -1,6 +1,6 @@
 # Failure and Blocker Report
 
-Generated (UTC): `2026-12-11T04:54:30.988429+00:00`
+Generated (UTC): `2026-12-11T04:55:10.870554+00:00`
 
 ## 1. Engineering failure (real, unresolved)
 
@@ -53,7 +53,11 @@ marks queued milestones delivered.
 ## 5. Worker health
 
 - Worker PID `2911202` alive; heartbeat age
-  `6.5` s; current task
+  `21.1` s; current task
   `p4a__chain_b_videoufo_500k__original__k5`.
 - No worker restart, kill, or duplicate launch was performed during this audit.
 - No anomaly indicating a false-alive worker was found by the deterministic checks.
+- Two PIDs can show the same `server_runner` argv: `2911202` (orchestrator) and a
+  forked child (e.g. dataloader helper). The child's PPID is the orchestrator, it holds
+  no DAG/event/heartbeat descriptors, and only one task is RUNNING in the DAG; it is not
+  a second scheduler and no duplicate task execution was observed.
