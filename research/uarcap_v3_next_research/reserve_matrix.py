@@ -1,0 +1,285 @@
+"""Work Package K: Optional Candidate Experiment Reserve Matrix (Strictly Isolated from Production DAG).
+
+Every entry enforces ALL 18 required schema fields and defaults to:
+    `production_authorization_status = "NOT_AUTHORIZED_FOR_PRODUCTION"`
+with explicit stage-gated activation conditions contingent on future formal P2 F5 results.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+REQUIRED_18_FIELDS = (
+    "experiment_id",
+    "research_question",
+    "method_version",
+    "preconditions",
+    "experiment_type",
+    "controls",
+    "data_split",
+    "hyperparam_source",
+    "required_assets",
+    "required_models",
+    "compute_requirements",
+    "est_gpu_hours",
+    "reusable_existing_results",
+    "priority",
+    "stop_conditions",
+    "is_exploratory",
+    "requires_new_independent_validation",
+    "production_authorization_status",
+)
+
+
+def build_optional_experiment_matrix() -> dict[str, Any]:
+    """Build complete isolated reserve matrix for Work Packages F, G, H candidate studies."""
+    experiments: list[dict[str, Any]] = [
+        {
+            "experiment_id": "OPT_FA_LENGTH_CONTROL_BUDGETS",
+            "research_question": "Holding syntax legality and rank order fixed, how does prompt token budget (30/50/75/100 tokens) impact CIDEr?",
+            "method_version": "wp_f.length_control.v1",
+            "preconditions": ["Formal P2 F1-F5 complete on videoufo_full k=7", "Trigger if F5 beats Original but NOT F1 (Case B)"],
+            "experiment_type": "MECHANISM_CONTROLLED_INTERVENTION",
+            "controls": ["p0__videoufo_full__original__k7", "p2__videoufo_full__f1_whole_budget__k7"],
+            "data_split": "dev300_pilot_then_msvd_test670",
+            "hyperparam_source": "deterministic_token_grid_no_tuning",
+            "required_assets": ["chain_a_full_original.json", "vicuna_tokenizer_dir"],
+            "required_models": ["EVCap_textonly_faithful"],
+            "compute_requirements": {"cpu_prep_min": 5, "gpu_required": True, "vram_gb": 18},
+            "est_gpu_hours": 6.4,
+            "reusable_existing_results": ["p0__videoufo_full__original__k7", "p2__videoufo_full__f1_whole_budget__k7"],
+            "priority": "P1_IF_CASE_B",
+            "stop_conditions": ["Stop after dev300 pilot if CIDEr variance across 30..100 tokens < 0.25"],
+            "is_exploratory": True,
+            "requires_new_independent_validation": True,
+            "production_authorization_status": "NOT_AUTHORIZED_FOR_PRODUCTION",
+        },
+        {
+            "experiment_id": "OPT_FB_REDUNDANCY_MATCHED_PROBE",
+            "research_question": "Does evidence redundancy help or hurt when top-1 anchor, k, and relevance are matched?",
+            "method_version": "wp_f.redundancy_control.v1",
+            "preconditions": ["P8A formal runs complete", "Trigger if P8A reveals unexplained token/score confounding"],
+            "experiment_type": "MECHANISM_CONTROLLED_INTERVENTION",
+            "controls": ["p0__videoufo_full__original__k5", "p8a__videoufo_full__high_rel_low_red__k5"],
+            "data_split": "dev300_pilot_then_msvd_test670",
+            "hyperparam_source": "deterministic_jaccard_greedy",
+            "required_assets": ["chain_a_full_top20.json"],
+            "required_models": ["EVCap_textonly_faithful"],
+            "compute_requirements": {"cpu_prep_min": 3, "gpu_required": True, "vram_gb": 18},
+            "est_gpu_hours": 3.2,
+            "reusable_existing_results": ["p0__videoufo_full__original__k5"],
+            "priority": "P2_MECHANISM",
+            "stop_conditions": ["Stop if Jaccard separation < 0.15 or score gap > 0.02"],
+            "is_exploratory": True,
+            "requires_new_independent_validation": True,
+            "production_authorization_status": "NOT_AUTHORIZED_FOR_PRODUCTION",
+        },
+        {
+            "experiment_id": "OPT_FC_LOCAL_MODIFIER_PRUNING",
+            "research_question": "Does deterministic removal of background/carrier/color modifiers account for syntax-preserving random-deletion gains (F2A)?",
+            "method_version": "wp_f.local_modifier_intervention.v1",
+            "preconditions": ["Formal P2 F1-F5 complete", "Trigger especially if Case C (F5 ≈ F2 random span deletion)"],
+            "experiment_type": "MECHANISM_CONTROLLED_INTERVENTION",
+            "controls": ["p0__videoufo_full__original__k7", "p2__videoufo_full__f2a_random_span_seedA__k7", "p2__videoufo_full__f5_qfes_joint__k7"],
+            "data_split": "dev300_pilot_then_msvd_test670",
+            "hyperparam_source": "deterministic_regex_rules",
+            "required_assets": ["chain_a_full_original.json"],
+            "required_models": ["EVCap_textonly_faithful"],
+            "compute_requirements": {"cpu_prep_min": 2, "gpu_required": True, "vram_gb": 18},
+            "est_gpu_hours": 3.0,
+            "reusable_existing_results": ["p0__videoufo_full__original__k7", "p2__videoufo_full__f2a_random_span_seedA__k7"],
+            "priority": "P1_IF_CASE_C",
+            "stop_conditions": ["Stop if <25% of captions match deterministic modifier patterns"],
+            "is_exploratory": True,
+            "requires_new_independent_validation": True,
+            "production_authorization_status": "NOT_AUTHORIZED_FOR_PRODUCTION",
+        },
+        {
+            "experiment_id": "OPT_FD_SYNTHETIC_ENTITY_CONFLICT",
+            "research_question": "What is EVCap's susceptibility rate when a single core subject/object entity is synthetically replaced in retrieved captions?",
+            "method_version": "wp_f.synthetic_entity_conflict.v1",
+            "preconditions": ["Explicitly tagged SYNTHETIC — NEVER pooled with natural retrieval failures"],
+            "experiment_type": "SYNTHETIC_SENSITIVITY_PROBE",
+            "controls": ["p0__msrvtt_orig__original__k5", "p1__zero_text__none__k0"],
+            "data_split": "dev300_pilot_only",
+            "hyperparam_source": "deterministic_substitution_table",
+            "required_assets": ["msrvtt_reranked_rouge.json"],
+            "required_models": ["EVCap_textonly_faithful"],
+            "compute_requirements": {"cpu_prep_min": 2, "gpu_required": True, "vram_gb": 18},
+            "est_gpu_hours": 0.4,
+            "reusable_existing_results": ["p0__msrvtt_orig__original__k5", "p1__zero_text__none__k0"],
+            "priority": "P2_MECHANISM",
+            "stop_conditions": ["Pilot capped at 300 queries; do not expand without explicit advisor authorization"],
+            "is_exploratory": True,
+            "requires_new_independent_validation": True,
+            "production_authorization_status": "NOT_AUTHORIZED_FOR_PRODUCTION",
+        },
+        {
+            "experiment_id": "OPT_FE_STYLE_METRIC_SENSITIVITY",
+            "research_question": "How sensitive are CIDEr/BLEU/METEOR/ROUGE-L to deterministic active/passive/concise phrasing shifts (CPU rescoring only)?",
+            "method_version": "wp_f.expression_style_probe.v1",
+            "preconditions": ["Existing predictions available on disk (zero GPU needed)"],
+            "experiment_type": "CPU_METRIC_SENSITIVITY_AUDIT",
+            "controls": ["p0__msrvtt_orig__original__k5", "p0__videoufo_full__original__k5"],
+            "data_split": "dev300_and_test2690_cpu_diagnostic",
+            "hyperparam_source": "deterministic_surface_rules",
+            "required_assets": ["generated_captions.json", "msrvtt_test_videodatainfo.json"],
+            "required_models": ["NONE_CPU_ONLY"],
+            "compute_requirements": {"cpu_prep_min": 5, "gpu_required": False, "vram_gb": 0},
+            "est_gpu_hours": 0.0,
+            "reusable_existing_results": ["p0__msrvtt_orig__original__k5", "p0__videoufo_full__original__k5"],
+            "priority": "P1_CPU_ZERO_GPU",
+            "stop_conditions": ["Report strictly as metric-sensitivity diagnostic, not causal proof of semantic equivalence"],
+            "is_exploratory": True,
+            "requires_new_independent_validation": False,
+            "production_authorization_status": "NOT_AUTHORIZED_FOR_PRODUCTION",
+        },
+        {
+            "experiment_id": "OPT_FF_VISUAL_VS_RETRIEVAL_INTERACTION",
+            "research_question": "How strongly does EVCap's visual stream override unrelated/distractor retrieved captions relative to k=0?",
+            "method_version": "wp_f.visual_retrieval_interaction.v1",
+            "preconditions": ["Reuses completed p1__zero_text__none__k0"],
+            "experiment_type": "MECHANISM_ABLATION",
+            "controls": ["p1__zero_text__none__k0", "p0__msrvtt_orig__original__k5", "p0__videoufo_full__original__k5"],
+            "data_split": "dev300_pilot_then_msvd_test670",
+            "hyperparam_source": "deterministic_derangement_seed42",
+            "required_assets": ["chain_a_full_original.json"],
+            "required_models": ["EVCap_textonly_faithful"],
+            "compute_requirements": {"cpu_prep_min": 2, "gpu_required": True, "vram_gb": 18},
+            "est_gpu_hours": 1.6,
+            "reusable_existing_results": ["p1__zero_text__none__k0", "p0__msrvtt_orig__original__k5", "p0__videoufo_full__original__k5"],
+            "priority": "P2_MECHANISM",
+            "stop_conditions": ["Stop after dev300 pilot if distractor drop < 1.0 CIDEr"],
+            "is_exploratory": True,
+            "requires_new_independent_validation": True,
+            "production_authorization_status": "NOT_AUTHORIZED_FOR_PRODUCTION",
+        },
+        {
+            "experiment_id": "OPT_G1_CORE_ENTITY_AWARE_QFES",
+            "research_question": "Does adding whole-sentence core-entity risk rejection/pool-replacement address core-entity errors that frozen QFES protects (e.g. video9141)?",
+            "method_version": "wp_g1.entity_aware_qfes.v1",
+            "preconditions": [
+                "Formal P2 F5 completes",
+                "Trigger ONLY IF error analysis confirms F5 fails to mitigate core-entity intrusion cases",
+                "Explicit advisor + external-validation authorization required",
+            ],
+            "experiment_type": "CANDIDATE_METHOD_EXPLORATORY",
+            "controls": ["Original", "Frozen_QFES_F5", "G1_SentenceRiskOnly", "G1_Combined", "G1_RandomMatchedBudget"],
+            "data_split": "dev300_selection_then_msvd_test670_external_validation",
+            "hyperparam_source": "dev300_only_strictly_isolated_from_test2690_diagnosis",
+            "required_assets": ["chain_a_full_top20.json", "msrvtt_query_video_emb_fp16.npy", "msvd_external_top20.json"],
+            "required_models": ["X-CLIP_ViT-B16", "EVCap_textonly_faithful", "EVCap_msvd_top3"],
+            "compute_requirements": {"cpu_prep_min": 15, "gpu_required": True, "vram_gb": 22},
+            "est_gpu_hours": 6.8,
+            "reusable_existing_results": ["p0__videoufo_full__original__k7", "p2__videoufo_full__f5_qfes_joint__k7"],
+            "priority": "P1_IF_ENTITY_ERROR_DOMINATES",
+            "stop_conditions": ["Abort if dev300 gain over frozen F5 AND random matched budget < +0.40 CIDEr"],
+            "is_exploratory": True,
+            "requires_new_independent_validation": True,
+            "production_authorization_status": "NOT_AUTHORIZED_FOR_PRODUCTION",
+        },
+        {
+            "experiment_id": "OPT_G2_ADAPTIVE_DELETION_RATIO_QFES",
+            "research_question": "Does adapting intra-sentence span deletion ratio r(q) per query outperform fixed 20% deletion and mean-token matched controls?",
+            "method_version": "wp_g2.adaptive_deletion_qfes.v1",
+            "preconditions": [
+                "Formal P2 F5 & P5-A3 complete",
+                "Trigger ONLY IF sample-level heterogeneity analysis shows fixed 20% under-prunes noisy queries or over-prunes clean queries",
+            ],
+            "experiment_type": "CANDIDATE_METHOD_EXPLORATORY",
+            "controls": ["Fixed_20pct_F5", "G2_RandomBudget", "G2_MeanTokenMatchedCtrl", "G2_ZeroTuningAdaptive", "G2_Dev300Calibrated"],
+            "data_split": "dev300_selection_then_msvd_test670_external_validation",
+            "hyperparam_source": "zero_tuning_prior_or_dev300_only",
+            "required_assets": ["chain_a_full_top20.json", "qfes_span_scores_cache"],
+            "required_models": ["EVCap_textonly_faithful", "EVCap_msvd_top3"],
+            "compute_requirements": {"cpu_prep_min": 10, "gpu_required": True, "vram_gb": 18},
+            "est_gpu_hours": 6.4,
+            "reusable_existing_results": ["p2__videoufo_full__f5_qfes_joint__k7"],
+            "priority": "P2_IF_HETEROGENEOUS_EFFECTS",
+            "stop_conditions": ["Abort if zero-tuning & dev300-calibrated variants fail to beat fixed 20% on dev300 by >= +0.30 CIDEr"],
+            "is_exploratory": True,
+            "requires_new_independent_validation": True,
+            "production_authorization_status": "NOT_AUTHORIZED_FOR_PRODUCTION",
+        },
+        {
+            "experiment_id": "OPT_G3_DUAL_DB_COMPLEMENTARY_FUSION",
+            "research_question": "Does scale-calibrated MSR-VTT + VideoUFO dual-database fusion (RRF / dev300-z / dedup / +QFES) outperform both single databases under matched k and token budgets?",
+            "method_version": "wp_g3.dual_db_fusion.v1",
+            "preconditions": [
+                "Formal P2 F5 completes on BOTH msrvtt_orig and videoufo_full",
+                "Trigger ONLY IF dual-DB lexical complementarity justifies multi-source retrieval study",
+                "Strictly forbids raw uncalibrated score mixing (~26 vs ~0.26)",
+            ],
+            "experiment_type": "CANDIDATE_METHOD_EXPLORATORY",
+            "controls": ["MSR-VTT_SingleDB", "VideoUFO_SingleDB", "G3_FixedRatioMix", "G3_RRF", "G3_Dev300ZScore", "G3_FusionPlusQFES"],
+            "data_split": "dev300_calibration_then_msvd_indomain_plus_videoufo_external",
+            "hyperparam_source": "dev300_z_score_stats_only",
+            "required_assets": ["msrvtt_raw_top20_sim.json", "chain_a_full_top20.json"],
+            "required_models": ["EVCap_textonly_faithful", "EVCap_msvd_top3"],
+            "compute_requirements": {"cpu_prep_min": 10, "gpu_required": True, "vram_gb": 18},
+            "est_gpu_hours": 9.6,
+            "reusable_existing_results": ["p0__msrvtt_orig__original__k5", "p0__videoufo_full__original__k5", "p0__msrvtt_orig__original__k7", "p0__videoufo_full__original__k7"],
+            "priority": "P2_COMPLEMENTARY_RETRIEVAL",
+            "stop_conditions": ["Abort if dev300 best dual-DB fusion fails to exceed MSR-VTT single-DB baseline"],
+            "is_exploratory": True,
+            "requires_new_independent_validation": True,
+            "production_authorization_status": "NOT_AUTHORIZED_FOR_PRODUCTION",
+        },
+        {
+            "experiment_id": "OPT_H_BERTSCORE_AND_CLIPSCORE_EXTENDED",
+            "research_question": "Do automatic semantic alignment proxies (BERTScore, CLIPScore) agree or disagree with CIDEr across P0/P1/P2/P5?",
+            "method_version": "wp_h.optional_evaluators.v1",
+            "preconditions": ["Completed generated_captions.json files exist on server disk"],
+            "experiment_type": "SUPPLEMENTARY_AUTOMATIC_EVALUATION",
+            "controls": ["Cross-check against official CIDEr/BLEU/METEOR/ROUGE-L and P9 VidHalluc official GT"],
+            "data_split": "test2690_and_test2990",
+            "hyperparam_source": "frozen_public_roberta_large_and_xclip_vitb16",
+            "required_assets": ["generated_captions.json", "msrvtt_query_video_emb_fp16.npy"],
+            "required_models": ["roberta-large (offline HF cache)", "X-CLIP_ViT-B16"],
+            "compute_requirements": {"cpu_prep_min": 5, "gpu_required": True, "vram_gb": 12},
+            "est_gpu_hours": 0.8,
+            "reusable_existing_results": ["All 65+ completed generated_captions.json"],
+            "priority": "P1_LOW_COST_SUPPLEMENT",
+            "stop_conditions": ["Never report BERTScore/CLIPScore as certified factual correctness"],
+            "is_exploratory": True,
+            "requires_new_independent_validation": False,
+            "production_authorization_status": "NOT_AUTHORIZED_FOR_PRODUCTION",
+        },
+    ]
+
+    # Strict schema assertion
+    for exp in experiments:
+        for req in REQUIRED_18_FIELDS:
+            assert req in exp, f"Missing required field {req} in {exp.get('experiment_id')}"
+        assert exp["production_authorization_status"] == "NOT_AUTHORIZED_FOR_PRODUCTION"
+
+    return {
+        "schema": "uarcap_v3.optional_experiment_matrix.v1",
+        "isolation_policy": "STRICTLY_ISOLATED_FROM_FROZEN_PRODUCTION_DAG",
+        "default_production_authorization": "NOT_AUTHORIZED_FOR_PRODUCTION",
+        "external_validation_discipline": (
+            "Because test2690 was inspected during diagnostic case analysis, candidate methods G1-G3 "
+            "are exploratory and MUST undergo independent external validation (e.g. P7 MSVD test670 or "
+            "a newly held-out unseen benchmark) rather than re-splitting observed test2690 outputs."
+        ),
+        "stage_gate_triggers": {
+            "if_F5_beats_Orig_F1_F2_Holm_significant": "Prioritize existing frozen DAG P3/P6/P7/P9 generalization first; keep G1-G3 deferred.",
+            "if_F5_beats_Orig_not_F1_or_F2": "Prioritize OPT_FA_LENGTH_CONTROL_BUDGETS / OPT_FC_LOCAL_MODIFIER_PRUNING before designing new methods.",
+            "if_F5_fails_on_core_entity_errors": "Consider dev300 pilot of OPT_G1_CORE_ENTITY_AWARE_QFES (isolated).",
+            "if_fixed_20pct_shows_strong_sample_heterogeneity": "Consider dev300 pilot of OPT_G2_ADAPTIVE_DELETION_RATIO_QFES (isolated).",
+            "if_dual_db_research_question_prioritized": "Consider dev300 pilot of OPT_G3_DUAL_DB_COMPLEMENTARY_FUSION (isolated).",
+        },
+        "total_optional_experiments": len(experiments),
+        "total_estimated_gpu_hours_if_all_authorized": round(sum(float(e["est_gpu_hours"]) for e in experiments), 2),
+        "experiments": experiments,
+    }
+
+
+def write_optional_experiment_matrix(out_path: str | Path) -> dict[str, Any]:
+    mat = build_optional_experiment_matrix()
+    p = Path(out_path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(mat, indent=2, ensure_ascii=False), encoding="utf-8")
+    return mat
