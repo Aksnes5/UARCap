@@ -28,7 +28,8 @@ from types import SimpleNamespace
 from typing import Any, Sequence
 
 import pytest
-import torch
+
+torch = pytest.importorskip("torch")
 
 from uarcap_qfes.eval_adapter import ServerXClipSpanScorer, make_clip_tokenize_compat
 

@@ -65,6 +65,7 @@ def _inspect(tmp: Path, *, alive=True, verified_cmd=True, gpu_util=0.0, mem=33.0
     cb = (lambda pid: "python -m uarcap_qfes.server_runner --runtime-root %s" % tmp) if verified_cmd else (lambda pid: "sleep 1")
     return inspect_runtime_health(
         dag_state_path=tmp / "TASK_DAG_LIVE.json", runtime_root=tmp,
+        min_disk_free_gb=0.01,
         proc_alive_fn=lambda pid: alive, read_cmdline_fn=cb,
         gpu_util_fn=lambda: {"available": True, "gpu_util_pct": gpu_util, "mem_used_mb": mem, "mem_total_mb": 49140},
         proc_cpu_ticks_fn=(lambda pid: ticks) if ticks is not None else (lambda pid: None),
@@ -112,7 +113,7 @@ def test_04_completed_tasks_not_rerun(tmp_path):
 
 def test_05_gpu_lock_held_blocks_restart(tmp_path):
     lock = tmp_path / "gpu.lock"
-    import fcntl
+    fcntl = pytest.importorskip("fcntl")
     fh = open(lock, "a+")
     fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     try:
@@ -124,6 +125,7 @@ def test_05_gpu_lock_held_blocks_restart(tmp_path):
 
 
 def test_06_stale_lock_and_no_scheduler_identified(tmp_path):
+    pytest.importorskip("fcntl")
     assert find_scheduler_pids(tmp_path) == []
     lock = tmp_path / "gpu.lock"
     lock.write_text("")

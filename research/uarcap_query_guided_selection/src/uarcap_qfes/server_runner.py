@@ -165,17 +165,28 @@ def _load_msvd_gt_refs(msvd_gt_path: str | Path) -> dict[str, list[str]]:
         return {}
     data = load_json(p)
     refs: dict[str, list[str]] = {}
+
+    def _add_ref(raw_id: str, caption: str) -> None:
+        refs.setdefault(raw_id, []).append(caption)
+        stem = Path(raw_id).stem
+        canon = f"datasets/MSVD/videos/{stem}.avi"
+        if canon != raw_id:
+            refs.setdefault(canon, []).append(caption)
+        if stem != raw_id:
+            refs.setdefault(stem, []).append(caption)
+
     if isinstance(data, dict):
         if "annotations" in data:
             for a in data["annotations"]:
-                refs.setdefault(str(a["image_id"]), []).append(str(a["caption"]))
+                _add_ref(str(a["image_id"]), str(a["caption"]))
         elif "sentences" in data:
             for s in data["sentences"]:
-                refs.setdefault(str(s["video_id"]), []).append(str(s["caption"]))
+                _add_ref(str(s["video_id"]), str(s["caption"]))
         else:
             for k, v in data.items():
                 if isinstance(v, list):
-                    refs[str(k)] = [str(x) for x in v]
+                    for cap in v:
+                        _add_ref(str(k), str(cap))
     return refs
 
 
@@ -334,6 +345,62 @@ class V3TaskDispatcher:
             return assets_root / "reranked" / f"chain_a_{sc}_{cfg['ranking']}.json"
         raise ValueError(f"Cannot resolve ext_path for task {task['task_id']}")
 
+    # Task types that may initialize CUDA X-CLIP scorers even when est_gpu_hours == 0.0 (BUG A-02).
+    CUDA_PREP_TASK_TYPES = frozenset({"prep_p2_assets", "prep_p8a", "msvd_gate", "vidhalluc_gate"})
+
+    def _materialize_p5_a3_asset_if_ready(self, db: str) -> Path | None:
+        """Lazy on-demand materialization of P5-A3 (`a3_joint_qfes_adaptive`) once QFES utility JSON exists.
+
+        Resolves BUG A-01: `p5__dev300_adaptive_calibrate_and_prep` executes before
+        `prep__p2_formal_qfes_assets` / `prep__p3_cross_scale_qfes_assets`, so `{db}__f5_cap_utility__k7.json`
+        was absent during initial prep. Never fabricates A3 when genuine QFES utility JSON is missing.
+        """
+        assets = self.server_paths["original_assets"]
+        assets_root = self.runtime_root / "assets"
+        a_out = assets_root / "adaptive"
+        target_p = a_out / f"{db}__a3_joint_qfes_adaptive.json"
+        if target_p.exists():
+            return target_p
+
+        util_p = assets_root / "qfes" / f"{db}__f5_cap_utility__k7.json"
+        cal_p = a_out / "P5_DEV300_CALIBRATION_RECEIPT.json"
+        if not (util_p.exists() and cal_p.exists()):
+            return None
+
+        frozen_cal = load_json(cal_p)
+        frozen_params = dict(frozen_cal.get("params", {}))
+        if db == "msrvtt_orig":
+            raw_p = Path(assets["msrvtt_raw_top20_sim"])
+            if not raw_p.exists():
+                return None
+            top20_db = normalize_msrvtt_raw_top20_to_entries(load_json(raw_p))
+            orig_r = load_json(assets["msrvtt_reranked_rouge"])
+        else:
+            sc = db.replace("videoufo_", "")
+            top20_p = assets_root / "retrieval" / f"chain_a_{sc}_top20.json"
+            orig_p = assets_root / "reranked" / f"chain_a_{sc}_original.json"
+            if not (top20_p.exists() and orig_p.exists()):
+                return None
+            top20_db = load_json(top20_p)
+            orig_r = load_json(orig_p)
+
+        sim_db = _build_sim_lookup_for_reranked(top20_db, orig_r)
+        util_db = load_json(util_p)
+        prompt_counter = self._get_prompt_counter()
+        a_out.mkdir(parents=True, exist_ok=True)
+        ext_p, diag_p = build_adaptive_ext_payload(
+            self.splits["test2990"],
+            orig_r,
+            policy="a3_joint_qfes_adaptive",
+            params=frozen_params,
+            sim_lookup=sim_db,
+            qfes_cap_utility=util_db,
+            prompt_counter=prompt_counter,
+        )
+        atomic_write_json(target_p, ext_p, indent=1, sort_keys=False)
+        atomic_write_json(a_out / f"{db}__a3_joint_qfes_adaptive__diag.json", diag_p)
+        return target_p
+
     def execute_task(self, task: dict[str, Any]) -> TaskOutcome:
         tid = task["task_id"]
         ttype = task["task_type"]
@@ -346,7 +413,7 @@ class V3TaskDispatcher:
                 scientific_validity_note="MOCK_LOCAL_CPU_DRY_RUN",
             )
 
-        needs_gpu = float(task.get("est_gpu_hours", 0.0)) > 0.0
+        needs_gpu = float(task.get("est_gpu_hours", 0.0)) > 0.0 or ttype in self.CUDA_PREP_TASK_TYPES
         lock_ctx = (
             acquire_shared_gpu_lock_unconditional(
                 self.server_paths["gpu_lock_file"],
@@ -568,7 +635,16 @@ class V3TaskDispatcher:
                     for method in task["config"]["methods"]:
                         ext_m: dict[str, list[Any]] = {}
                         qfes_cap_util: dict[str, list[float]] = {}
-                        for qid in self.splits["test2990"]:
+                        for qi, qid in enumerate(self.splits["test2990"], 1):
+                            if qi == 1 or qi % 250 == 0 or qi == len(self.splits["test2990"]):
+                                _write_heartbeat(
+                                    self.runtime_root,
+                                    f"PREP_P2:{db}:{method}:k{k}",
+                                    tid,
+                                    samples_done=qi,
+                                    total_samples=len(self.splits["test2990"]),
+                                    last_image_id=qid,
+                                )
                             p_caps = [str(e["caption"]) for e in top20[qid][:20]]
                             p_cids = [list(e.get("clip_ids", [])) for e in top20[qid][:20]]
                             ok_caps = [str(c) for c in orig_r[qid][0][:k]]
@@ -714,12 +790,21 @@ class V3TaskDispatcher:
                             continue  # NEVER silently substitute f3_consensus_only!
                         ext_m: dict[str, list[Any]] = {}
                         missing_q_xclip = False
-                        for qid in sorted(base_orig.keys()):
+                        for qi, qid in enumerate(sorted(base_orig.keys()), 1):
+                            if qi == 1 or qi % 100 == 0 or qi == len(base_orig):
+                                _write_heartbeat(
+                                    self.runtime_root,
+                                    f"MSVD_GATE:{db}:{m}:k{k}",
+                                    tid,
+                                    samples_done=qi,
+                                    total_samples=len(base_orig),
+                                    last_image_id=qid,
+                                )
                             ok_caps = [str(c) for c in base_orig[qid][0][:k]]
                             p_caps = [str(e["caption"]) for e in base_top20[qid][:20]] if base_top20 else [str(c) for c in base_orig[qid][0][:20]]
                             q_fn = None
                             if m == "f5_qfes_joint":
-                                if qid not in msvd_scorer.key_to_idx:
+                                if not msvd_scorer.has_query_key(qid):
                                     missing_q_xclip = True
                                     break
                                 q_fn = msvd_scorer.make_query_scorer(qid)
@@ -839,7 +924,16 @@ class V3TaskDispatcher:
                             continue  # P0-4: NEVER substitute fixed-param consensus-only for genuine frozen QFES!
                         ext_a = {}
                         scorer = self._get_xclip_scorer() if arm == "qfes_matched_low_red" else None
-                        for qid in self.splits["test2990"]:
+                        for qi, qid in enumerate(self.splits["test2990"], 1):
+                            if qi == 1 or qi % 250 == 0 or qi == len(self.splits["test2990"]):
+                                _write_heartbeat(
+                                    self.runtime_root,
+                                    f"PREP_P8A:{db}:{arm}:k{k}",
+                                    tid,
+                                    samples_done=qi,
+                                    total_samples=len(self.splits["test2990"]),
+                                    last_image_id=qid,
+                                )
                             sub = build_p8a_relevance_redundancy_subset(top20[qid], k=k, mode=arm)
                             caps_out = sub["captions"]
                             if arm == "qfes_matched_low_red":
@@ -877,6 +971,11 @@ class V3TaskDispatcher:
         if ttype == "eval_2990":
             ext_p = self._resolve_ext_path_for_eval(task)
             k = int(task["config"]["k"])
+            if k > 0 and not ext_p.exists():
+                if task.get("phase") == "P5" and task.get("config", {}).get("adaptive_policy") == "a3_joint_qfes_adaptive":
+                    mat = self._materialize_p5_a3_asset_if_ready(str(task["config"]["database"]))
+                    if mat is not None:
+                        ext_p = mat
             if k > 0 and not ext_p.exists():
                 return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=f"EVIDENCE_PACK_NOT_BUILT_OR_BLOCKED:{ext_p.name}")
             prompt_ov = (self.configs_dir / "prompts" / task["config"]["prompt"]) if task["config"].get("prompt") else None

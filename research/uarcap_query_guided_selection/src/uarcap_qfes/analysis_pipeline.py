@@ -147,25 +147,45 @@ def collect_and_analyze_v3_results(
     if p_f7 and p_f1 and p_cf7 and p_cf1:
         confirmatory["CONF_3_RANK_ORIG_VS_CF_K1_TO_K7"] = paired_did_interaction(p_f7, p_f1, p_cf7, p_cf1, n_boot=n_boot, seed=42)
 
-    _add_paired(confirmatory, "CONF_4_QFES_VS_ORIGINAL_FULL_K7", "p2__videoufo_full__f5_qfes_joint__k7", "p0__videoufo_full__original__k7")
-    p_f5_qfes = _per_sample(msrvtt_runs, "p2__videoufo_full__f5_qfes_joint__k7")
-    p_f2a = _per_sample(msrvtt_runs, "p2__videoufo_full__f2a_random_span_seedA__k7")
-    p_f2b = _per_sample(msrvtt_runs, "p2__videoufo_full__f2b_random_span_seedB__k7")
-    if p_f5_qfes and p_f2a and p_f2b:
-        pooled_rand, pool_meta = pool_random_seeds_per_query(p_f2a, p_f2b)
-        res_r = source_clustered_bootstrap_paired(p_f5_qfes, pooled_rand, n_boot=n_boot, seed=42)
-        res_r["random_seed_pooling"] = pool_meta
-        confirmatory["CONF_5_QFES_VS_RANDOM_POOLED_FULL_K7"] = res_r
+    # CONF_4..CONF_7 across pre-registered (database, k) pairs in FROZEN_STATISTICAL_PROTOCOL.json
+    for db_tag, db_key in [("FULL", "videoufo_full"), ("ORIG", "msrvtt_orig")]:
+        for k_val in (7, 5):
+            suffix = f"{db_tag}_K{k_val}"
+            f5_tid = f"p2__{db_key}__f5_qfes_joint__k{k_val}"
+            orig_tid = f"p0__{db_key}__original__k{k_val}"
+            f1_tid = f"p2__{db_key}__f1_whole_budget__k{k_val}"
+            f2a_tid = f"p2__{db_key}__f2a_random_span_seedA__k{k_val}"
+            f2b_tid = f"p2__{db_key}__f2b_random_span_seedB__k{k_val}"
+            f3_tid = f"p2__{db_key}__f3_consensus_only__k{k_val}"
+            f4_tid = f"p2__{db_key}__f4_visual_only__k{k_val}"
 
-    _add_paired(confirmatory, "CONF_6_QFES_VS_F1_WHOLE_FULL_K7", "p2__videoufo_full__f5_qfes_joint__k7", "p2__videoufo_full__f1_whole_budget__k7")
-    _add_paired(confirmatory, "CONF_7_QFES_VS_F3_CONSENSUS_FULL_K7", "p2__videoufo_full__f5_qfes_joint__k7", "p2__videoufo_full__f3_consensus_only__k7")
-    _add_paired(confirmatory, "CONF_7_QFES_VS_F4_VISUAL_FULL_K7", "p2__videoufo_full__f5_qfes_joint__k7", "p2__videoufo_full__f4_visual_only__k7")
+            _add_paired(confirmatory, f"CONF_4_QFES_VS_ORIGINAL_{suffix}", f5_tid, orig_tid)
+            p_f5_qfes = _per_sample(msrvtt_runs, f5_tid)
+            p_f2a = _per_sample(msrvtt_runs, f2a_tid)
+            p_f2b = _per_sample(msrvtt_runs, f2b_tid)
+            if p_f5_qfes and p_f2a and p_f2b:
+                pooled_rand, pool_meta = pool_random_seeds_per_query(p_f2a, p_f2b)
+                res_r = source_clustered_bootstrap_paired(p_f5_qfes, pooled_rand, n_boot=n_boot, seed=42)
+                res_r["random_seed_pooling"] = pool_meta
+                confirmatory[f"CONF_5_QFES_VS_RANDOM_POOLED_{suffix}"] = res_r
+            _add_paired(confirmatory, f"CONF_6_QFES_VS_F1_WHOLE_{suffix}", f5_tid, f1_tid)
+            _add_paired(confirmatory, f"CONF_7_QFES_VS_F3_CONSENSUS_{suffix}", f5_tid, f3_tid)
+            _add_paired(confirmatory, f"CONF_7_QFES_VS_F4_VISUAL_{suffix}", f5_tid, f4_tid)
 
-    # CONF_8: Adaptive A3 vs strongest fixed k on videoufo_full
+    # CONF_8: Adaptive A3 vs dev300-selected strongest fixed budget baseline (per FROZEN_STATISTICAL_PROTOCOL.json)
     fixed_cands = [f"p0__videoufo_full__original__k{k}" for k in (1, 3, 5, 7) if f"p0__videoufo_full__original__k{k}" in msrvtt_runs]
     if fixed_cands and "p5__videoufo_full__a3_joint_qfes_adaptive" in msrvtt_runs:
-        best_fixed_tid = max(fixed_cands, key=lambda t: float(msrvtt_runs[t]["CIDEr_x100"]))
+        dev300_runs, _, _ = _load_all_run_metrics(rt, repo, split_name="dev300")
+        if all(t in dev300_runs for t in fixed_cands):
+            best_fixed_tid = max(fixed_cands, key=lambda t: float(dev300_runs[t]["CIDEr_x100"]))
+            selection_split_used = "dev300"
+        else:
+            best_fixed_tid = max(fixed_cands, key=lambda t: float(msrvtt_runs[t]["CIDEr_x100"]))
+            selection_split_used = f"{split_name}_fallback_no_dev300"
         _add_paired(confirmatory, "CONF_8_ADAPTIVE_A3_VS_BEST_FIXED_FULL", "p5__videoufo_full__a3_joint_qfes_adaptive", best_fixed_tid)
+        if "CONF_8_ADAPTIVE_A3_VS_BEST_FIXED_FULL" in confirmatory:
+            confirmatory["CONF_8_ADAPTIVE_A3_VS_BEST_FIXED_FULL"]["selected_best_fixed_task_id"] = best_fixed_tid
+            confirmatory["CONF_8_ADAPTIVE_A3_VS_BEST_FIXED_FULL"]["selection_split_used"] = selection_split_used
 
     # --- Exploratory Family (P6 Fusion, P7 MSVD, P8-A Redundancy) ---
     _add_paired(exploratory, "EXP_P6_FUSION_QFES_VS_ORIG_FULL_K7", "p6__videoufo_full__f5_qfes_joint__k7", "p6__videoufo_full__original__k7")

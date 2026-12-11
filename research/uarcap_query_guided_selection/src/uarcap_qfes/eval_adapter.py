@@ -26,6 +26,7 @@ import argparse
 import inspect
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -378,19 +379,37 @@ def score_vidhalluc_predictions(
     pred_jsonl_path: str | Path,
     ach_mcq_gt_path: str | Path,
 ) -> dict[str, Any]:
-    """Evaluate VidHalluc ACH-MCQ predictions against official ground-truth labels overall & per condition."""
+    """Evaluate VidHalluc ACH-MCQ predictions against official ground-truth labels overall & per condition.
+
+    Supports both legacy test schema (``question_id`` / ``predicted_answer`` / ``ground_truth``) and
+    production ``v3_clean_post_audit_revised`` schema (``item_id`` / ``parsed_letter`` /
+    ``correct_presented_letter`` with optional cross-check against official ``ach_mcq.json``).
+    """
     gt_raw = load_json(ach_mcq_gt_path)
     gt_items = gt_raw.get("items", gt_raw) if isinstance(gt_raw, dict) else gt_raw
     gt_by_qid: dict[str, str] = {}
     if isinstance(gt_items, list):
         for it in gt_items:
-            qid = str(it.get("question_id", it.get("id", "")))
-            ans = str(it.get("answer", it.get("ground_truth", it.get("gt_answer", "")))).strip().upper()
+            qid = str(it.get("question_id", it.get("item_id", it.get("id", ""))))
+            ans = str(
+                it.get(
+                    "correct_presented_letter",
+                    it.get("answer", it.get("ground_truth", it.get("gt_answer", it.get("Correct Answer", "")))),
+                )
+            ).strip().upper()
             if qid and ans:
                 gt_by_qid[qid] = ans
     elif isinstance(gt_items, dict):
         for qid, val in gt_items.items():
-            ans = str(val.get("answer", val.get("ground_truth", "")) if isinstance(val, dict) else val).strip().upper()
+            if isinstance(val, dict):
+                ans = str(
+                    val.get(
+                        "correct_presented_letter",
+                        val.get("answer", val.get("ground_truth", val.get("Correct Answer", ""))),
+                    )
+                ).strip().upper()
+            else:
+                ans = str(val).strip().upper()
             if ans:
                 gt_by_qid[str(qid)] = ans
 
@@ -401,14 +420,34 @@ def score_vidhalluc_predictions(
     by_cond: dict[str, list[int]] = {}
     per_item_correct: dict[str, int] = {}
     n_unmatched = 0
+    n_parse_fail = 0
+    option_pred_counts: dict[str, int] = {"A": 0, "B": 0, "C": 0, "D": 0, "INVALID": 0}
+    option_gt_counts: dict[str, int] = {"A": 0, "B": 0, "C": 0, "D": 0, "OTHER": 0}
     for row in preds:
-        qid = str(row.get("question_id", row.get("id", "")))
+        qid = str(row.get("question_id", row.get("item_id", row.get("id", ""))))
         cond = str(row.get("condition", row.get("cue_condition", "ALL")))
-        pred_ans = str(row.get("predicted_answer", row.get("pred_answer", row.get("prediction", "")))).strip().upper()
-        gt_ans = str(row.get("ground_truth", gt_by_qid.get(qid, ""))).strip().upper()
+        pred_raw = row.get(
+            "predicted_answer",
+            row.get("pred_answer", row.get("parsed_letter", row.get("prediction", ""))),
+        )
+        pred_ans = str(pred_raw if pred_raw is not None else "").strip().upper()
+        # Production v3_clean rows carry `correct_presented_letter` reflecting per-item option shuffling;
+        # prefer it over unshuffled GT letter if present, falling back to `ground_truth` / gt_by_qid.
+        gt_ans = str(
+            row.get(
+                "correct_presented_letter",
+                row.get("ground_truth", gt_by_qid.get(qid, "")),
+            )
+        ).strip().upper()
         if not gt_ans:
             n_unmatched += 1
             continue
+        if pred_ans in {"A", "B", "C", "D"}:
+            option_pred_counts[pred_ans] += 1
+        else:
+            option_pred_counts["INVALID"] += 1
+            n_parse_fail += 1
+        option_gt_counts[gt_ans if gt_ans in {"A", "B", "C", "D"} else "OTHER"] += 1
         ok = int(pred_ans == gt_ans)
         by_cond.setdefault(cond, []).append(ok)
         per_item_correct[f"{qid}__{cond}"] = ok
@@ -429,6 +468,10 @@ def score_vidhalluc_predictions(
         "prediction_sha256": sha256_file(pred_jsonl_path),
         "n_scored": total_scored,
         "n_unmatched_gt": n_unmatched,
+        "n_parse_fail": n_parse_fail,
+        "parse_valid_rate": round(1.0 - (n_parse_fail / float(total_scored)), 6),
+        "option_pred_distribution": option_pred_counts,
+        "option_gt_distribution": option_gt_counts,
         "overall_accuracy": round(overall_correct / float(total_scored), 6),
         "by_condition": cond_acc,
         "per_item_correct": per_item_correct,
@@ -506,6 +549,45 @@ def make_clip_tokenize_compat(tokenize_fn: Callable[..., Any]) -> Callable[..., 
     return _compat_tokenize
 
 
+def build_query_key_index(
+    qids: Sequence[str],
+    key_prefix: str = "",
+    key_suffix: str = "",
+) -> tuple[dict[str, int], dict[str, int]]:
+    """Build exact-key and collision-free stem alias lookup maps for X-CLIP query banks.
+
+    Addresses MSVD/VidHalluc path-vs-stem mismatch (e.g. ``datasets/MSVD/videos/abc.avi`` vs
+    ``abc``) without ever silently colliding distinct videos that share a stem.
+    """
+    key_to_idx: dict[str, int] = {}
+    stem_counts: dict[str, int] = {}
+    stem_raw: dict[str, int] = {}
+    for i, qid in enumerate(qids):
+        key_to_idx[qid] = i
+        if key_prefix or key_suffix:
+            key_to_idx[f"{key_prefix}{qid}{key_suffix}"] = i
+        stem = Path(qid).stem
+        stem_counts[stem] = stem_counts.get(stem, 0) + 1
+        stem_raw[stem] = i
+    stem_to_idx = {s: idx for s, idx in stem_raw.items() if stem_counts[s] == 1}
+    return key_to_idx, stem_to_idx
+
+
+def resolve_query_key_index(
+    query_key: str,
+    key_to_idx: Mapping[str, int],
+    stem_to_idx: Mapping[str, int] | None = None,
+) -> int | None:
+    """Resolve exact key first, then collision-free normalized stem alias."""
+    if query_key in key_to_idx:
+        return int(key_to_idx[query_key])
+    if stem_to_idx:
+        stem = Path(query_key).stem
+        if stem in stem_to_idx:
+            return int(stem_to_idx[stem])
+    return None
+
+
 class ServerXClipSpanScorer:
     """Prompt-conditioned X-CLIP local span relevance scorer running on Ubuntu GPU."""
 
@@ -527,11 +609,9 @@ class ServerXClipSpanScorer:
         self.key_prefix = key_prefix
         self.key_suffix = key_suffix
         qids = [ln.strip() for ln in Path(qids_path).read_text(encoding="utf-8").splitlines() if ln.strip()]
-        self.key_to_idx: dict[str, int] = {}
-        for i, qid in enumerate(qids):
-            self.key_to_idx[qid] = i
-            if key_prefix or key_suffix:
-                self.key_to_idx[f"{key_prefix}{qid}{key_suffix}"] = i
+        self.key_to_idx, self._stem_to_idx = build_query_key_index(
+            qids, key_prefix=key_prefix, key_suffix=key_suffix
+        )
 
         self.Q = F.normalize(torch.from_numpy(np.array(np.load(qemb_path), copy=True)).to(device).float(), dim=1).half()
         self.QI = torch.from_numpy(np.array(np.load(qimg_path), copy=True)).to(device).half()
@@ -560,6 +640,9 @@ class ServerXClipSpanScorer:
         finally:
             os.chdir(prev)
 
+    def has_query_key(self, query_key: str) -> bool:
+        return resolve_query_key_index(query_key, self.key_to_idx, self._stem_to_idx) is not None
+
     def _encode_texts_cached(self, texts: Sequence[str], batch_size: int = 256) -> Any:
         import torch
 
@@ -580,9 +663,9 @@ class ServerXClipSpanScorer:
         import torch
         import torch.nn.functional as F
 
-        if query_key not in self.key_to_idx:
+        qi = resolve_query_key_index(query_key, self.key_to_idx, self._stem_to_idx)
+        if qi is None:
             raise KeyError(f"Query key not found in X-CLIP query bank: {query_key}")
-        qi = self.key_to_idx[query_key]
         qv = self.Q[qi : qi + 1]
         img = self.QI[qi : qi + 1]
 
@@ -1379,6 +1462,65 @@ def run_decoupled_fusion_eval_server(
     return {"status": "COMPLETE_VERIFIED", "receipt": receipt, "validation": val, "metrics_splits": ms, "elapsed_h": elapsed_h}
 
 
+def detect_vidhalluc_runner_cli(script_path: str | Path) -> str:
+    """Detect whether a VidHalluc runner expects production v3_clean CLI (`--out-dir`/`--conditions`)
+    or legacy adapter CLI (`--evidence-arm`/`--output`).
+    """
+    try:
+        txt = Path(script_path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return "legacy_arm_output"
+    if "--out-dir" in txt and "--conditions" in txt:
+        return "v3_clean_out_dir_conditions"
+    return "legacy_arm_output"
+
+
+def build_vidhalluc_runner_command(
+    py_vlm: str,
+    script: Path,
+    model_key: str,
+    model_path: Path,
+    manifest_path: Path,
+    evidence_arm: str,
+    out_dir: Path,
+    pred_out: Path,
+    video_dir: Path | None = None,
+    ach_mcq_path: Path | None = None,
+) -> tuple[list[str], Path]:
+    """Construct exact subprocess command and expected output JSONL path for P9 VidHalluc runners."""
+    cli_mode = detect_vidhalluc_runner_cli(script)
+    if cli_mode == "v3_clean_out_dir_conditions":
+        run_subdir = out_dir / f"{model_key}_{evidence_arm}_v3clean_run"
+        cmd = [
+            str(py_vlm),
+            str(script),
+            "--model-path", str(model_path),
+            "--manifest", str(manifest_path),
+            "--out-dir", str(run_subdir),
+            "--conditions", f"{evidence_arm}_NEU,{evidence_arm}_NEG",
+        ]
+        if video_dir is not None and video_dir.exists():
+            cmd.extend(["--video-dir", str(video_dir)])
+        if ach_mcq_path is not None and ach_mcq_path.exists():
+            cmd.extend(["--ach-mcq", str(ach_mcq_path)])
+        if model_key == "qwen35_9b":
+            # Prevent v3_clean Qwen runner from defaulting to Qwen3.8-27B-FP8 + fp8 quantization.
+            cmd.extend(["--model-id", "Qwen/Qwen3.5-9B", "--quantization", ""])
+        elif model_key in {"mistral", "mistral24b"}:
+            cmd.extend(["--model-id", "RedHatAI/Mistral-Small-3.2-24B-Instruct-2506-FP8"])
+        return cmd, run_subdir / "predictions.jsonl"
+
+    cmd = [
+        str(py_vlm),
+        str(script),
+        "--model-path", str(model_path),
+        "--manifest", str(manifest_path),
+        "--evidence-arm", str(evidence_arm),
+        "--output", str(pred_out),
+    ]
+    return cmd, pred_out
+
+
 def run_vidhalluc_eval_server(
     task_id: str,
     model_key: str,
@@ -1412,18 +1554,26 @@ def run_vidhalluc_eval_server(
 
     pred_out = out / f"{model_key}_{evidence_arm}_predictions.jsonl"
     metrics_out = out / "METRICS_VIDHALLUC.json"
+    vid_dir_raw = assets.get("vidhalluc_video_dir")
+    vid_dir = Path(vid_dir_raw) if vid_dir_raw else None
+    cmd, actual_pred_path = build_vidhalluc_runner_command(
+        py_vlm=str(py_vlm),
+        script=script,
+        model_key=model_key,
+        model_path=model_path,
+        manifest_path=Path(manifest_path),
+        evidence_arm=str(evidence_arm),
+        out_dir=out,
+        pred_out=pred_out,
+        video_dir=vid_dir,
+        ach_mcq_path=gt_path,
+    )
     if not pred_out.exists():
-        cmd = [
-            str(py_vlm),
-            str(script),
-            "--model-path", str(model_path),
-            "--manifest", str(manifest_path),
-            "--evidence-arm", str(evidence_arm),
-            "--output", str(pred_out),
-        ]
         proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
-        if proc.returncode != 0 or not pred_out.exists():
+        if proc.returncode != 0 or not actual_pred_path.exists():
             raise RuntimeError(f"P9 runner failed (rc={proc.returncode}): {proc.stderr[-500:]}")
+        if actual_pred_path != pred_out:
+            shutil.copy2(actual_pred_path, pred_out)
 
     # Mandatory real ground-truth accuracy verification (never completes on mere line count!)
     vh_metrics = score_vidhalluc_predictions(pred_out, gt_path)
@@ -1434,7 +1584,9 @@ def run_vidhalluc_eval_server(
         "task_id": task_id,
         "model_key": model_key,
         "evidence_arm": evidence_arm,
+        "runner_cli_mode": detect_vidhalluc_runner_cli(script),
         "n_scored": vh_metrics["n_scored"],
+        "n_parse_fail": vh_metrics.get("n_parse_fail", 0),
         "overall_accuracy": vh_metrics["overall_accuracy"],
         "prediction_sha256": vh_metrics["prediction_sha256"],
         "elapsed_gpu_hours": round(elapsed_h, 5),

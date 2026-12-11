@@ -27,6 +27,7 @@ MAX_ATTEMPTS = 5
 DEFAULT_ALLOWED_EVAL_ADAPTER_SHA256 = (
     "7dbc4786af3e1a80eac56a2d51815084dfaa32db34cd2ef52b415b2dbbf6dde7",  # deployed: fix + local random_seed adaptation
     "ff20d9429b56371093e1f030008c8eae85ec81291b8237b4b59604ea07668d5e",  # fix branch ac3bd52 content
+    "fc1a8a9f4a2949698e1cb218021becb9806763dcd112e301960b6ed989d81210",  # offline-readiness 20261212: ac3bd52 + MSVD alias + P9 v3_clean CLI
 )
 
 RESTART_ACTIONS = frozenset({"BOUNDED_STALL_RECOVERY_OWN_WORKER", "RESTART_RUNNER_WITH_CRASH_RECOVERY"})
@@ -154,7 +155,10 @@ def find_scheduler_pids(runtime_root: str | Path, exclude_pids: Sequence[int] = 
     rt = str(Path(runtime_root))
     exclude = {int(x) for x in exclude_pids}
     found: list[int] = []
-    for p in Path("/proc").iterdir():
+    proc_root = Path("/proc")
+    if not proc_root.exists():
+        return []
+    for p in proc_root.iterdir():
         if not p.name.isdigit():
             continue
         pid = int(p.name)

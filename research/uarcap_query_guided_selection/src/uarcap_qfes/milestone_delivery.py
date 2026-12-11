@@ -210,7 +210,7 @@ def package_milestone_delivery(
         for run_sub in sorted(runs_dir.iterdir()):
             if not run_sub.is_dir():
                 continue
-            for fn in ("RUN_RECEIPT.json", "METRICS_SPLITS.json", "QFES_GATE_REPORT.json"):
+            for fn in ("RUN_RECEIPT.json", "METRICS_SPLITS.json", "METRICS_VIDHALLUC.json", "QFES_GATE_REPORT.json"):
                 fp = run_sub / fn
                 if fp.exists():
                     target = metrics_out / run_sub.name / fn
