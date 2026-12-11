@@ -173,7 +173,7 @@ engineering failures. Nothing in this directory is inferred from GPU utilization
 
 ## 阻塞与失败
 
-- 失败任务: {len(blockers.get('failed_tasks', []))}
+- 失败任务: {len(blockers.get('failed_tasks', []))}{'（其中里程碑交付任务为安全审计误报，代码已修复，科学任务不受影响；待安全重启后重排）' if any(str(f.get('task_id','')).startswith('milestone__') for f in blockers.get('failed_tasks', [])) else ''}
 - 依赖阻塞: {states.get('BLOCKED_BY_DEPENDENCY',0)}
 - 主要根因见 `FAILURE_AND_BLOCKER_REPORT.md`。
 
@@ -502,6 +502,7 @@ Generated (UTC): `{UTC()}` — **current snapshot only**. Historical incidents a
 2. **Worker exit (2026-12-11T08:54:10Z).** RESOLVED: watchdog classified a legitimate long prep task as a stall (no sample heartbeat, momentary GPU 0%) and sent SIGTERM; the `nohup` restart was then killed by systemd `KillMode=control-group`. Recovery completed 2026-12-11T12:51:58Z. See `WORKER_EXIT_ROOT_CAUSE.md`, `WORKER_RECOVERY_RECEIPT.json`.
 3. **Watchdog recovery mechanism failure (2026-12-11).** RESOLVED: restart now uses a detached `systemd-run` transient unit, 5-minute patrol, CPU-progress guard, verified fixed-code preflight, GPU-lock preflight, backoff and CRITICAL. See `WATCHDOG_ROOT_CAUSE.md`, `WATCHDOG_FIX.diff`, `WATCHDOG_TEST_REPORT.json`.
 4. **Milestone-delivery refspec bug.** RESOLVED earlier: `stage_deliver.sh` pushes with the full refname and verifies the remote SHA.
+5. **M4 delivery safety-audit false positive (2026-12-11T13:54:33Z).** The secret audit matched `*token*` against the legitimate P5 method directory `fixed_mean_token_matched_ctrl`. RESOLVED IN CODE: `1df47f0` + 5 regression tests; M4 has no scientific dependents. Requeue is deferred to the next safe worker restart because the running worker has the pre-fix module loaded.
 
 ## 5. Asset blockers
 
