@@ -37,6 +37,13 @@ DEFAULT_PROHIBITED_PATTERNS = (
     "*EVCapCode*",
 )
 
+# Frozen scientific method names that legitimately contain "token".  The *token*
+# pattern must still flag secret-like file NAMES inside these directories; only the
+# directory segment of the relative path is allowlisted.  Without this, the P5
+# `fixed_mean_token_matched_ctrl` run summaries make every P2 milestone delivery
+# fail its own secret audit (2026-12-11 incident).
+_PATH_TOKEN_ALLOWLIST = ("fixed_mean_token_matched_ctrl",)
+
 
 def audit_delivery_directory_safety(
     delivery_dir: str | Path,
@@ -62,7 +69,15 @@ def audit_delivery_directory_safety(
 
         for pat in prohibited_patterns:
             pat_low = pat.lower()
-            if fnmatch.fnmatch(name_low, pat_low) or fnmatch.fnmatch(rel_low, pat_low):
+            if fnmatch.fnmatch(name_low, pat_low):
+                violations.append({"path": rel, "reason": f"PROHIBITED_PATTERN:{pat}"})
+                break
+            if fnmatch.fnmatch(rel_low, pat_low):
+                # A frozen scientific method directory may contain "token"; only the
+                # directory segment is exempt.  A secret-like file name (e.g. token.json)
+                # was already caught by the name_low check above.
+                if pat_low == "*token*" and any(a in rel_low for a in _PATH_TOKEN_ALLOWLIST):
+                    continue
                 violations.append({"path": rel, "reason": f"PROHIBITED_PATTERN:{pat}"})
                 break
 
