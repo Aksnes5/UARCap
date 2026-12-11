@@ -1,0 +1,119 @@
+{
+  "schema": "uarcap_v3.fix_and_regression_ledger.v1",
+  "generated_utc": "2026-12-11T18:11:05.917664+00:00",
+  "already_resolved_on_server_preserved_not_reimplemented": [
+    {
+      "id": "SRV-01",
+      "issue": "CLIP tokenize() missing truncate= keyword",
+      "source_commit": "ac3bd52818f05a0385189dba1e0f7bc2a8c99591",
+      "status": "CHERRY_PICKED_VERIFIED"
+    },
+    {
+      "id": "SRV-02",
+      "issue": "Watchdog killed long CPU prep + systemd KillMode + child argv duplicate check",
+      "source_commit": "a65ed6835632e32ccc20e1075ec17d9c711cdbc8",
+      "status": "CHERRY_PICKED_VERIFIED"
+    },
+    {
+      "id": "SRV-03",
+      "issue": "M4 delivery secret audit false positive on fixed_mean_token_matched_ctrl",
+      "source_commit": "1df47f068129cff4a32b354165048e19a388a6eb",
+      "status": "CHERRY_PICKED_VERIFIED"
+    }
+  ],
+  "new_engineering_fixes_applied_wp_a": [
+    {
+      "bug_id": "BUG-A01",
+      "severity": "CRITICAL",
+      "phase": "P5-A3",
+      "summary": "P5-A3 (`a3_joint_qfes_adaptive`) guaranteed BLOCKED_BY_ASSET because p5 calibration ran before prep__p2/p3 created `{db}__f5_cap_utility__k7.json`, and videoufo_100k A3 lacks prep__p3 dep.",
+      "files_modified": [
+        "research/uarcap_query_guided_selection/src/uarcap_qfes/server_runner.py"
+      ],
+      "fix_description": "Added lazy on-demand `_materialize_p5_a3_asset_if_ready(db)` invoked in `eval_2990` only when genuine QFES utility JSON + dev300 calibration receipt exist (never fabricating A3).",
+      "changes_scientific_semantics": false,
+      "regression_test": "tests/test_work_package_a_regressions.py::test_bug_a01_p5_a3_lazy_materialization",
+      "commit_sha": "be3caf93d3e8bf2bd0a2ad77ed64658ae47e00e4"
+    },
+    {
+      "bug_id": "BUG-A02",
+      "severity": "HIGH",
+      "phase": "P2/P3/P7/P8A/P9",
+      "summary": "prep_p8a (est_gpu_hours=0.0) loads CUDA X-CLIP without holding gpu.lock; long prep loops lack progress heartbeats.",
+      "files_modified": [
+        "research/uarcap_query_guided_selection/src/uarcap_qfes/server_runner.py"
+      ],
+      "fix_description": "Added `CUDA_PREP_TASK_TYPES = {'prep_p2_assets', 'prep_p8a', 'msvd_gate', 'vidhalluc_gate'}` to GPU lock condition and periodic `_write_heartbeat()` calls in prep loops.",
+      "changes_scientific_semantics": false,
+      "regression_test": "tests/test_work_package_a_regressions.py::test_bug_a02_cuda_prep_tasks_require_gpu_lock",
+      "commit_sha": "be3caf93d3e8bf2bd0a2ad77ed64658ae47e00e4"
+    },
+    {
+      "bug_id": "BUG-A03",
+      "severity": "HIGH",
+      "phase": "P7 MSVD",
+      "summary": "MSVD `msvd_gate` passes bare stem keys in X-CLIP ids.txt while queries use `datasets/MSVD/videos/{stem}.avi`, silently breaking out of QFES generation; `_load_msvd_gt_refs` lacks canonical path alias.",
+      "files_modified": [
+        "research/uarcap_query_guided_selection/src/uarcap_qfes/eval_adapter.py",
+        "research/uarcap_query_guided_selection/src/uarcap_qfes/server_runner.py"
+      ],
+      "fix_description": "Added collision-free `build_query_key_index` / `resolve_query_key_index` / `has_query_key` in `ServerXClipSpanScorer` and canonical path alias in `_load_msvd_gt_refs`.",
+      "changes_scientific_semantics": false,
+      "regression_test": "tests/test_work_package_a_regressions.py::test_bug_a03_msvd_stem_normalization_and_collision_safety",
+      "commit_sha": "be3caf93d3e8bf2bd0a2ad77ed64658ae47e00e4"
+    },
+    {
+      "bug_id": "BUG-A05a",
+      "severity": "MEDIUM",
+      "phase": "DELIVERY / P9",
+      "summary": "`package_milestone_delivery` omitted `METRICS_VIDHALLUC.json`, causing M11 P9 delivery to miss factuality metrics.",
+      "files_modified": [
+        "research/uarcap_query_guided_selection/src/uarcap_qfes/milestone_delivery.py"
+      ],
+      "fix_description": "Added `METRICS_VIDHALLUC.json` to run_summaries copy tuple.",
+      "changes_scientific_semantics": false,
+      "regression_test": "tests/test_work_package_a_regressions.py::test_bug_a05a_milestone_delivery_includes_vidhalluc_metrics",
+      "commit_sha": "be3caf93d3e8bf2bd0a2ad77ed64658ae47e00e4"
+    },
+    {
+      "bug_id": "BUG-A05b",
+      "severity": "HIGH",
+      "phase": "FINAL / STATS",
+      "summary": "`analysis_pipeline.py` selected `CONF_8` best fixed budget on `test2990` instead of `dev300` as mandated by `FROZEN_STATISTICAL_PROTOCOL.json`, and omitted `k=5` and `msrvtt_orig` from `CONF_4..CONF_7`.",
+      "files_modified": [
+        "research/uarcap_query_guided_selection/src/uarcap_qfes/analysis_pipeline.py"
+      ],
+      "fix_description": "Aligned `CONF_8` selection strictly to `dev300` and expanded `CONF_4..CONF_7` loop to all 4 pre-registered `(database, k)` cells.",
+      "changes_scientific_semantics": false,
+      "regression_test": "tests/test_work_package_a_regressions.py::test_bug_a05b_conf8_selects_best_fixed_on_dev300_not_test2990",
+      "commit_sha": "be3caf93d3e8bf2bd0a2ad77ed64658ae47e00e4"
+    },
+    {
+      "bug_id": "BUG-A06",
+      "severity": "MEDIUM",
+      "phase": "SP02 / SHARD RESUME",
+      "summary": "Root-caused SP02 27/30 shard-resume mismatch: under `eval_mode=False`, active Dropout consumes RNG per sample, and naive resume re-seeds to 42 without restoring post-sample-14 RNG state.",
+      "files_modified": [
+        "research/uarcap_query_guided_selection/src/uarcap_qfes/sp02_shard_determinism.py"
+      ],
+      "fix_description": "Implemented standalone RNG checkpoint/restore candidate utility with hard guard `SHARD_RESUME_AUTHORIZED_BY_OFFLINE_TEST = False` (does NOT authorize server shard resume until GPU 30/30 re-pass).",
+      "changes_scientific_semantics": false,
+      "regression_test": "tests/test_work_package_a_regressions.py::test_bug_a06_sp02_rng_checkpoint_restores_exact_dropout_stream",
+      "commit_sha": "be3caf93d3e8bf2bd0a2ad77ed64658ae47e00e4"
+    },
+    {
+      "bug_id": "BUG-A07",
+      "severity": "CRITICAL",
+      "phase": "P9 VidHalluc",
+      "summary": "`run_vidhalluc_eval_server` passed `--evidence-arm`/`--output` whereas real `v3_clean` runners require `--conditions`/`--out-dir` (plus Qwen3.5-9B `--quantization ''`), and `score_vidhalluc_predictions` missed `item_id`/`parsed_letter`/`correct_presented_letter`.",
+      "files_modified": [
+        "research/uarcap_query_guided_selection/src/uarcap_qfes/eval_adapter.py",
+        "research/uarcap_query_guided_selection/src/uarcap_qfes/watchdog_recovery.py"
+      ],
+      "fix_description": "Added CLI auto-detection (`detect_vidhalluc_runner_cli`), `v3_clean` command builder + shuffled-letter/parse-fail/position-bias scoring, and registered updated `eval_adapter.py` SHA256 (`fc1a8a9f...`) in `watchdog_recovery.DEFAULT_ALLOWED_EVAL_ADAPTER_SHA256`.",
+      "changes_scientific_semantics": false,
+      "regression_test": "tests/test_work_package_a_regressions.py::test_bug_a07_vidhalluc_v3_clean_cli_and_shuffled_scoring",
+      "commit_sha": "be3caf93d3e8bf2bd0a2ad77ed64658ae47e00e4"
+    }
+  ]
+}

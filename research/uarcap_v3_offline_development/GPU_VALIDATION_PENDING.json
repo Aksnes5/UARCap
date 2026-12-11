@@ -1,0 +1,54 @@
+{
+  "schema": "uarcap_v3.gpu_validation_pending.v1",
+  "generated_utc": "2026-12-11T18:11:05.917664+00:00",
+  "items": [
+    {
+      "id": "GPU-VAL-01",
+      "phase": "P2",
+      "item": "Formal P2 remaining runs (F2B running; F3/F4/F5 k=7 + k=5 + MSR-VTT 12 runs) — already executing autonomously on server",
+      "est_gpu_hours": 33.5
+    },
+    {
+      "id": "GPU-VAL-02",
+      "phase": "P5-A3",
+      "item": "Verify lazy A3 materializer + run 3 P5-A3 formal evaluations (msrvtt_orig, videoufo_full after P2; videoufo_100k after P3 prep)",
+      "est_gpu_hours": 4.8
+    },
+    {
+      "id": "GPU-VAL-03",
+      "phase": "P6",
+      "item": "SP08 real GPU fused_external [B,32,768] tensor invariance proof (max_abs_diff == 0.0, non-zero norm) + verify fusion_msrvtt_feature_dir + 12 evals",
+      "est_gpu_hours": 20.5
+    },
+    {
+      "id": "GPU-VAL-04",
+      "phase": "P7",
+      "item": "SP09 authentic MSVD top3 fusion smoke test + verify stem-alias X-CLIP scoring on 670 videos + 14 MSVD evals",
+      "est_gpu_hours": 5.0
+    },
+    {
+      "id": "GPU-VAL-05",
+      "phase": "P8A/P8B",
+      "item": "Verify CUDA prep_p8a under gpu.lock + run 12 P8A and 8 P8B evals",
+      "est_gpu_hours": 32.0
+    },
+    {
+      "id": "GPU-VAL-06",
+      "phase": "P9",
+      "item": "Extract 598 VidHalluc shared600 X-CLIP features (`extract_vidhalluc_xclip_features.py`, ~3 min GPU) + 6 Mistral-24B / Qwen3.5-9B v3_clean evals",
+      "est_gpu_hours": 3.5
+    },
+    {
+      "id": "GPU-VAL-07",
+      "phase": "SP02",
+      "item": "Optional: test `sp02_shard_determinism.py` RNG checkpointing on real 30-sample GPU shard test; shard resume remains STRICTLY UNAUTHORIZED until 30/30 exact match passes on GPU",
+      "est_gpu_hours": 0.1
+    },
+    {
+      "id": "GPU-VAL-08",
+      "phase": "CANDIDATES_NOT_AUTHORIZED",
+      "item": "Work Packages F/G/H optional reserve experiments remain NOT_AUTHORIZED_FOR_PRODUCTION until formal F5 completes and advisor authorizes specific pilots",
+      "est_gpu_hours": 38.2
+    }
+  ]
+}

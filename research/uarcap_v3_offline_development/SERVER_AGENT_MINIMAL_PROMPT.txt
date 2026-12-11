@@ -1,0 +1,9 @@
+You are operating on the Ubuntu A6000 server for UARCap V3.
+All offline code development, audits, tests, P9 recovery scripts, and QFES analyzers have ALREADY been completed and verified on Windows and pushed to GitHub. Do NOT re-read the entire codebase or re-develop tools.
+
+Follow ONLY `research/uarcap_v3_offline_development/SERVER_DEPLOYMENT_RUNBOOK.md` on branch `antigravity/uarcap-v3-offline-readiness-20261212`:
+1. Confirm current worker status (`ps -fp $(cat /home/bn/uarcap_v3_runtime/worker.pid)`). Do NOT kill an active P2 run.
+2. Fetch `antigravity/uarcap-v3-analysis-toolkit-20261212` (f546e0ba22ec5775c8b6c51bcfc3441bbd1968e4) and run `qfes_analyzer` + `paper_pipeline` once formal P2 F5 finishes (CPU-only, read-only).
+3. At a safe pause boundary, inspect and cherry-pick WP-A engineering fix commit `be3caf93d3e8bf2bd0a2ad77ed64658ae47e00e4` (fixes P5-A3 lazy prep, CUDA prep GPU lock, MSVD stem alias, P9 v3_clean CLI/metrics, CONF_8 dev300 alignment), run `pytest`, and verify `watchdog_recovery.verify_fixed_code()` returns `ok=True`.
+4. To unblock P9 VidHalluc, run `recover_shared600.py` (CPU, 3s) and `extract_vidhalluc_xclip_features.py` (GPU, ~3 min when gpu.lock is free), and align the 7 P9 paths documented in `P9_VIDHALLUC_ASSET_RECOVERY_REPORT.md`.
+5. Keep `antigravity/uarcap-v3-qfes-next-research-20261212` (03d29864032b66e08c96cfa7fc811dd72adf07a3) STRICTLY DISABLED (`NOT_AUTHORIZED_FOR_PRODUCTION`) unless explicit post-F5 advisor authorization is given. Never enable SP02 shard resume without a fresh GPU 30/30 invariance pass.

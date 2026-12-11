@@ -1,0 +1,63 @@
+{
+  "schema": "uarcap_v3.source_code_baseline.v1",
+  "generated_utc": "2026-12-11T18:11:05.917664+00:00",
+  "repository": "https://github.com/Aksnes5/UARCap",
+  "historical_anchors": {
+    "frozen_code_commit": "29ec97deb49b3c355c80f11ad2577b68957b7358",
+    "frozen_code_branch": "antigravity/uarcap-120h-query-guided-selection",
+    "p2_tokenizer_fix_commit": "ac3bd52818f05a0385189dba1e0f7bc2a8c99591",
+    "p2_tokenizer_fix_branch": "fix/uarcap-v3-p2-tokenizer-compat-20261211",
+    "m4_delivery_and_watchdog_fix_commit": "1df47f068129cff4a32b354165048e19a388a6eb",
+    "m4_delivery_and_watchdog_fix_branch": "bn/uarcap-v3-results-20261206",
+    "live_server_status_commit": "1825def46a880f80ba6bdc6880c3ef3ea571d186",
+    "live_server_status_branch": "bn/uarcap-v3-stage1-preflight-20261206 (READ-ONLY, NEVER MODIFIED)",
+    "live_status_snapshot_utc": "2026-12-11T17:36:11.096904+00:00",
+    "live_completed_tasks": 77,
+    "live_completed_eval_groups": 65,
+    "live_running_task": "p2__videoufo_full__f2b_random_span_seedB__k7"
+  },
+  "branch_divergence_finding": "Confirmed that on GitHub, server patches `ac3bd528` (tokenizer compat) and `1df47f06` (watchdog recovery + M4 secret audit) lived on separate divergent branches, while `bn/uarcap-v3-stage1-preflight-20261206` retained unpatched `29ec97de` source alongside live results. `antigravity/uarcap-v3-offline-readiness-20261212` cleanly unifies `29ec97de` + all 5 verified server patch commits without dragging 1.85M lines of historical delivery JSONs.",
+  "offline_development_branches": {
+    "antigravity/uarcap-v3-offline-readiness-20261212": {
+      "parent_sha": "29ec97deb49b3c355c80f11ad2577b68957b7358",
+      "included_server_fixes": [
+        "dde3682349badf0196af42076217136017b4a62b",
+        "ac3bd52818f05a0385189dba1e0f7bc2a8c99591",
+        "1ad93c128081e6625e9773ec950e00b82ae1a176",
+        "a65ed6835632e32ccc20e1075ec17d9c711cdbc8",
+        "1df47f068129cff4a32b354165048e19a388a6eb"
+      ],
+      "wp_a_commit": "be3caf93d3e8bf2bd0a2ad77ed64658ae47e00e4",
+      "wp_c_d_e_j_commit": "10d403cc001cf7330f5b9ad969db8888ee97cd73",
+      "changes_scientific_semantics": false,
+      "requires_gpu_validation": true,
+      "allowed_deployment_scope": "Engineering bug fixes (P5-A3 lazy prep, CUDA prep GPU lock/heartbeats, MSVD stem alias, P9 v3_clean CLI/metrics, CONF_8 dev300 protocol alignment) + offline readiness tools (P7/P9/deploy).",
+      "disallowed_deployment_scope": "NEVER auto-authorize SP02 shard resume without GPU 30/30 re-verification; NEVER overwrite existing predictions/receipts; NEVER touch bn/uarcap-v3-stage1-preflight-20261206.",
+      "rollback_method": "git checkout $(cat PRE_DEPLOY_SHA.txt) (zero runtime artifacts touched)."
+    },
+    "antigravity/uarcap-v3-analysis-toolkit-20261212": {
+      "parent_sha": "1825def46a880f80ba6bdc6880c3ef3ea571d186",
+      "included_server_fixes": [
+        "Purely additive under research/uarcap_v3_analysis_toolkit/; zero edits to frozen src/"
+      ],
+      "tip_sha": "f546e0ba22ec5775c8b6c51bcfc3441bbd1968e4",
+      "changes_scientific_semantics": false,
+      "requires_gpu_validation": false,
+      "allowed_deployment_scope": "CPU automated QFES formal result analyzer, optional evaluators, and paper table/figure pipeline.",
+      "disallowed_deployment_scope": "Optional BERTScore/CLIPScore GPU scoring requires explicit authorization; proxy metrics must NEVER be reported as certified factuality.",
+      "rollback_method": "Delete or ignore research/uarcap_v3_analysis_toolkit/ (zero impact on production DAG)."
+    },
+    "antigravity/uarcap-v3-qfes-next-research-20261212": {
+      "parent_sha": "1825def46a880f80ba6bdc6880c3ef3ea571d186",
+      "included_server_fixes": [
+        "Purely additive under research/uarcap_v3_next_research/; zero edits to frozen src/"
+      ],
+      "tip_sha": "03d29864032b66e08c96cfa7fc811dd72adf07a3",
+      "changes_scientific_semantics": true,
+      "requires_gpu_validation": true,
+      "allowed_deployment_scope": "NONE FOR PRODUCTION — All modules default disabled (`ENABLED_BY_DEFAULT=False`) and `NOT_AUTHORIZED_FOR_PRODUCTION` until post-F5 advisor review.",
+      "disallowed_deployment_scope": "FORBIDDEN to auto-inject G1/G2/G3 or F-A..F-F into running production DAG.",
+      "rollback_method": "Branch is strictly isolated; do not merge into production runner."
+    }
+  }
+}

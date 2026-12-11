@@ -1,0 +1,50 @@
+{
+  "schema": "uarcap_v3.cpu_test_report.v1",
+  "generated_utc": "2026-12-11T18:11:05.917664+00:00",
+  "environment": {
+    "os": "Windows",
+    "python": "3.11.9",
+    "gpu_used": false,
+    "torch_installed": false
+  },
+  "suites": [
+    {
+      "branch": "antigravity/uarcap-v3-offline-readiness-20261212",
+      "suite": "research/uarcap_query_guided_selection/tests",
+      "passed": 55,
+      "failed": 0,
+      "skipped": 3,
+      "skipped_reason": "Linux-only fcntl (2 tests) & server torch/X-CLIP file check (test_p2_tokenizer_compat.py); pure-numpy tokenizer compat test passed on Windows"
+    },
+    {
+      "branch": "antigravity/uarcap-v3-offline-readiness-20261212",
+      "suite": "research/uarcap_v3_offline_tools/tests",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "highlights": "Verified P9 shared600 recovery on REAL 600-item frozen manifest (SHA f9bb0a7b...), P7 MSVD 14-config & real 670-ID extraction, P3/P5/P6 DAG audits, and dry-run deploy/watchdog fault simulation"
+    },
+    {
+      "branch": "antigravity/uarcap-v3-analysis-toolkit-20261212",
+      "suite": "research/uarcap_v3_analysis_toolkit/tests",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "highlights": "Verified bootstrap+Holm, all 5 decision scenarios A-E + PENDING, real 1825def4 8-artifact generation & incremental cache, robot intrusion evaluator, and 12 SVG/PDF/PNG paper figures"
+    },
+    {
+      "branch": "antigravity/uarcap-v3-qfes-next-research-20261212",
+      "suite": "research/uarcap_v3_next_research/tests",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "highlights": "Verified P8 audit & F-A..F-F interventions, G1 robot entity risk rejection/pool replacement, G2 adaptive deletion ratio, G3 dual-DB fusion anti-scale-mixing guard on REAL ALL_CASES.json (~26 vs ~0.26), and 18-field NOT_AUTHORIZED reserve matrix"
+    }
+  ],
+  "totals": {
+    "passed": 70,
+    "failed": 0,
+    "skipped_platform_specific": 3
+  },
+  "caveat": "CPU unit & mock tests NEVER substitute for real Ubuntu A6000 GPU integration verification."
+}
