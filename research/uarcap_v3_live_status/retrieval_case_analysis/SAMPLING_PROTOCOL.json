@@ -1,0 +1,71 @@
+{
+ "schema": "uarcap_v3.retrieval_case_analysis.v1.sampling_protocol",
+ "generated_utc": "2026-12-11T05:49:42.820250+00:00",
+ "sample_universe": "MSR-VTT test2690 (dev300 overlap excluded; manifests/msrvtt_untouched2690.tsv minus dev300_queries.txt)",
+ "n_universe": 2690,
+ "criterion": "delta_cider_k5 = per_sample_CIDEr(VideoUFO FULL k=5) - per_sample_CIDEr(MSR-VTT orig k=5), same query video, same model checkpoint, same original-paper reranking, same k",
+ "grouping_rule": {
+  "worse_than_msrvtt": "lowest 10 delta_cider_k5 values (all strictly negative); not hand-picked",
+  "better_than_msrvtt": "highest 10 delta_cider_k5 values (all strictly positive); not hand-picked",
+  "close": "10 smallest |delta_cider_k5| among samples not already selected",
+  "random_seed_sample": "uniform random.sample(seed=20261211) of 10 from the remaining samples not already selected",
+  "disjointness": "all 40 cases are unique; later groups exclude earlier selections"
+ },
+ "actual_thresholds": {
+  "worse_max_delta": -1.285816,
+  "better_min_delta": 1.050735,
+  "close_max_abs_delta": 0.0
+ },
+ "delta_percentiles": {
+  "p1": -1.002878,
+  "p5": -0.426106,
+  "p10": -0.220854,
+  "p25": 0.0,
+  "p50": 0.0,
+  "p75": 0.0,
+  "p90": 0.172837,
+  "p95": 0.35268,
+  "p99": 0.785114
+ },
+ "random_seed": 20261211,
+ "representative_selection": {
+  "rule": "3 with most negative delta (worse group), 3 with most positive delta (better group), 2 with smallest |delta| (close group); deterministic ties by video_id",
+  "n": 8,
+  "video_ids": [
+   "video7011",
+   "video7012",
+   "video7361",
+   "video7711",
+   "video7846",
+   "video9141",
+   "video9145",
+   "video9422"
+  ],
+  "warning": "Representative cases are for exposition only; their frequency must NOT be interpreted as the population prevalence."
+ },
+ "k_values": [
+  1,
+  3,
+  5,
+  7
+ ],
+ "primary_k": 5,
+ "secondary_k": 7,
+ "source_assets": {
+  "msrvtt_raw_top20": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/ext_data/msrvtt_train_allGT_avg_frames_xclip_retrieve_20_captions_no_duplicate_sim_scores_with_video_ids.json",
+  "msrvtt_reranked": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/ext_data/rerank_sentence_by_sentence_as_inference_rouge_quality_no_duplicate_with_video_ids.json",
+  "videoufo_raw_top20": "/home/bn/uarcap_v3_runtime/assets/retrieval/chain_a_full_top20.json",
+  "videoufo_reranked": "/home/bn/uarcap_v3_runtime/assets/reranked/chain_a_full_original.json",
+  "p0_runs": [
+   "/home/bn/uarcap_v3_runtime/runs/p0__msrvtt_orig__original__k1",
+   "/home/bn/uarcap_v3_runtime/runs/p0__msrvtt_orig__original__k3",
+   "/home/bn/uarcap_v3_runtime/runs/p0__msrvtt_orig__original__k5",
+   "/home/bn/uarcap_v3_runtime/runs/p0__msrvtt_orig__original__k7",
+   "/home/bn/uarcap_v3_runtime/runs/p0__videoufo_full__original__k1",
+   "/home/bn/uarcap_v3_runtime/runs/p0__videoufo_full__original__k3",
+   "/home/bn/uarcap_v3_runtime/runs/p0__videoufo_full__original__k5",
+   "/home/bn/uarcap_v3_runtime/runs/p0__videoufo_full__original__k7"
+  ],
+  "ground_truth": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/datasets/MSRVTT-v2/test_videodatainfo.json"
+ }
+}

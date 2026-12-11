@@ -1,0 +1,301 @@
+{
+ "schema": "uarcap_v3.retrieval_case_analysis.v1.evidence_manifest",
+ "generated_utc": "2026-12-11T05:50:19.835343+00:00",
+ "analysis_script": {
+  "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/analysis_script.py",
+  "sha256": "22d703df3789527af478295574d6f9eb9b3a135d2da2dd6f8aaa382caa46431a"
+ },
+ "source_inputs": {
+  "msrvtt_raw_top20": {
+   "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/ext_data/msrvtt_train_allGT_avg_frames_xclip_retrieve_20_captions_no_duplicate_sim_scores_with_video_ids.json",
+   "sha256": "f350ca9604cd3209e2c0a076d4e571eaf5f99ff26475305f657380bebd97d944"
+  },
+  "msrvtt_reranked": {
+   "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/ext_data/rerank_sentence_by_sentence_as_inference_rouge_quality_no_duplicate_with_video_ids.json",
+   "sha256": "31dd8bbfd93ad0fc82dff1bedb258bac9a93d83e362748e31222e9547ee344b9"
+  },
+  "videoufo_raw_top20": {
+   "path": "/home/bn/uarcap_v3_runtime/assets/retrieval/chain_a_full_top20.json",
+   "sha256": "459a0b81277bb5a9801c450444713e16d7011dd467d14effada5d31f122c286a"
+  },
+  "videoufo_reranked": {
+   "path": "/home/bn/uarcap_v3_runtime/assets/reranked/chain_a_full_original.json",
+   "sha256": "757881806c5fdbb68a0d50341d3e9e1bb15e36f20827e9fb18b50060f6c2ddfd"
+  },
+  "ground_truth": {
+   "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/datasets/MSRVTT-v2/test_videodatainfo.json",
+   "sha256": "1d09999f3d32311063889e8a5f351988a116d58b9dc3c1ed5a5ce90a4ff8d95d"
+  },
+  "runs": {
+   "msrvtt_orig_k1": {
+    "dir": "/home/bn/uarcap_v3_runtime/runs/p0__msrvtt_orig__original__k1",
+    "prediction_sha256": "9b573297ecee701d7758163f992ce90f39c26dc6d8737b8c2f37394f826668cf",
+    "metrics_sha256": "3dd7ac98dd48ea35e8ac68fcbabb09510c00382ad845c80c1850ff4635ad7c10",
+    "receipt_sha256": "9cd586807a758e376ff9d6acb384c3219d0bda60912b5976d81c8ed362b75422"
+   },
+   "msrvtt_orig_k3": {
+    "dir": "/home/bn/uarcap_v3_runtime/runs/p0__msrvtt_orig__original__k3",
+    "prediction_sha256": "10262f0fa8f83c3121bdaf525ded1ff8383321766db67dae0e2fa6ec0fb87432",
+    "metrics_sha256": "0cec3effa09ac6bb118755de02f172209a21596369db473d26c31ba32c686cd2",
+    "receipt_sha256": "d41b183b652af2a0d2092962bb22b78c5ec739d899a4234940dbc348b801184a"
+   },
+   "msrvtt_orig_k5": {
+    "dir": "/home/bn/uarcap_v3_runtime/runs/p0__msrvtt_orig__original__k5",
+    "prediction_sha256": "78ee9823581ffbafa44be88c24d14c7aa4ab0cc9497ee5097eeb3dda515b6e5c",
+    "metrics_sha256": "bffe7c19a7ca6483edff1326dec9b0acf9a7821a835913ff95c77c4bd2e074aa",
+    "receipt_sha256": "1de90501d93e1b3505db555b0b53a312ef8d7846d91068be96f45768909bc5c8"
+   },
+   "msrvtt_orig_k7": {
+    "dir": "/home/bn/uarcap_v3_runtime/runs/p0__msrvtt_orig__original__k7",
+    "prediction_sha256": "585648853b5802db0507abb0c68a88424bc92ede829473dd6839b881a3108b9e",
+    "metrics_sha256": "4b4fd2c074409a4dc1b0f8a527781e10a41d6a30b5bc5ffdfa60fcc502079ee5",
+    "receipt_sha256": "46c0281166249ac5744489a84467f2345f0064d2bb4595c8b85ffbd0a99ade27"
+   },
+   "videoufo_full_k1": {
+    "dir": "/home/bn/uarcap_v3_runtime/runs/p0__videoufo_full__original__k1",
+    "prediction_sha256": "a9f8a860a1adfa1a20ff1395ea3be10c2b848ea72cfd7981710fcb1a844f773b",
+    "metrics_sha256": "c406f1fccce0ee846c336fb325e4a524c178f101ff0d2feb7da73316be80ecef",
+    "receipt_sha256": "7fd690cd21fa3eeed9fa19bdac38f613958448bff4d19ac86e726a808dbe5992"
+   },
+   "videoufo_full_k3": {
+    "dir": "/home/bn/uarcap_v3_runtime/runs/p0__videoufo_full__original__k3",
+    "prediction_sha256": "2893f0f0c4edb91bbd3584016dacf1f880aa3bd64647242cb5625aa0cbd9ae2a",
+    "metrics_sha256": "15976165d2e504d4179dc926a424ea10afe08ce7f30c07e550e84b8031601332",
+    "receipt_sha256": "9894b287777131ae1d34973d09673da9f9e9b6970efbed532235cbaf182aa07b"
+   },
+   "videoufo_full_k5": {
+    "dir": "/home/bn/uarcap_v3_runtime/runs/p0__videoufo_full__original__k5",
+    "prediction_sha256": "03a661ad52f85fbecc9fbefe0931afa0ebb33ff0bf7db3d0c655554a5a4b5754",
+    "metrics_sha256": "5a07abb7b8985cea502522594743400ca20d28d41f0608d7ccdee4e41567f094",
+    "receipt_sha256": "54e2e18d911b03341ad09ab00011b9833071723e78fa8b3be065b6796a6623b5"
+   },
+   "videoufo_full_k7": {
+    "dir": "/home/bn/uarcap_v3_runtime/runs/p0__videoufo_full__original__k7",
+    "prediction_sha256": "7b7f9c1e685cec8f39e96799de52ea55d5653dbea9f045bf058bd08517be9eb6",
+    "metrics_sha256": "0da28dd84cf898ebf47a5f33ad78043f25dbf11a916be5a6e8d4d4d86d061ae1",
+    "receipt_sha256": "4229f6420a0e7290a947943cb24b24bbbf43a76d6d51c77f9e700b7988cdf662"
+   }
+  }
+ },
+ "outputs": [
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/ALL_CASES.csv",
+   "size": 53035,
+   "sha256": "0afd5dca301d8437a643659a2a87eaa0fb7725a521948046c2ded63390f5a414"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/ALL_CASES.json",
+   "size": 1616103,
+   "sha256": "b0ade29a0a87ae7b2e76e263724e26a46f64384db6787a0f419154447e5df740"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/REPRESENTATIVE_CASES_ZH.md",
+   "size": 21419,
+   "sha256": "f00c2c5c64dae48ded9c08d086d034b6c0d094c1eb9f7144fac87c69fe4ad260"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/RETRIEVAL_DISTRIBUTION_STATS.json",
+   "size": 65056,
+   "sha256": "04e94a466168bf3062f0dc9025b8f6f36ca3ef6ab74cc3ce753ea9f57b42d154"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/SAMPLING_PROTOCOL.json",
+   "size": 3176,
+   "sha256": "fb69131eb02bae5e7504ad826ee86e9c8cff1996b61b654ad47c897e0d2c08ba"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/SCIENTIFIC_INTERPRETATION.md",
+   "size": 11264,
+   "sha256": "7b64d88e3de8275f888a274aabde746b83ca66144dca0a401daa4bd40fb4cfe1"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/TEACHER_REPORT_ZH.md",
+   "size": 12169,
+   "sha256": "fc7cd87e76cd45f7f2920214bac0745c2b94614a01f12d75f865a1adcf5c5392"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/analysis_script.py",
+   "size": 43060,
+   "sha256": "22d703df3789527af478295574d6f9eb9b3a135d2da2dd6f8aaa382caa46431a"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7011_f0039.jpg",
+   "size": 15993,
+   "sha256": "0c86d331809cb58e297cb2b09f4c4f3b56e0670d314ab9d95c38c020b282c7c1"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7011_f0136.jpg",
+   "size": 5566,
+   "sha256": "860d65b2e30e32edaf67d561c2e8520eaa59d2a3b3fd6df33aebc44a7daf11c3"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7011_f0233.jpg",
+   "size": 14811,
+   "sha256": "56f4d0bdb7dcb51036977b0d9d0b917a2701e11a3bbcccbd65a306045eff7e15"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7011_f0331.jpg",
+   "size": 14908,
+   "sha256": "5a8c1d0e715128e3a5c2b9a222d56c18e1c3e3d163c368a97124e0d91aeed69d"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7012_f0033.jpg",
+   "size": 20129,
+   "sha256": "25a5ff128ac55297a532c0c153318862f47e740c4d105cf201302d216cf439a0"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7012_f0117.jpg",
+   "size": 19602,
+   "sha256": "ca6b5cf2dbbe46ed61838f83a96c5157724d0eb6031cf870ad5399c4b360f4b8"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7012_f0201.jpg",
+   "size": 19600,
+   "sha256": "c3c19673960ebbee44b34bbe257902119990512ce5fdd001db3ae080ca636e25"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7012_f0285.jpg",
+   "size": 15660,
+   "sha256": "3bc34b16e652d6c5e55950650a055a6369cbf6ad031c58f1ed8069e57a48fba9"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7361_f0039.jpg",
+   "size": 23666,
+   "sha256": "8c81b0d1783349d039935d31000a5aae65ad5d94d21dbcc91cc65d098ab9c241"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7361_f0136.jpg",
+   "size": 22707,
+   "sha256": "17c2d75443ba74ace4c471667d27785718cacd677b3bf6cc67fabcfb68386719"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7361_f0233.jpg",
+   "size": 23363,
+   "sha256": "23468441df24809c65ecb499cd246170918c028c5e5bee862739276fbaee11af"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7361_f0331.jpg",
+   "size": 24438,
+   "sha256": "bb708f6af48132e6ee4fb7babd0e2a1581b4308c927c9c6158baba6b72718a01"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7711_f0057.jpg",
+   "size": 20373,
+   "sha256": "71df4ca5bb19724d619e90b5658288bb4081ab94f86f454d011bd99ccc1010dc"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7711_f0199.jpg",
+   "size": 19699,
+   "sha256": "f1f47c0b1f37f6836a97936ee2ba1e60de28df360a8f75668462418c64135312"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7711_f0341.jpg",
+   "size": 19127,
+   "sha256": "62d74daa02a8c06dcc8ab58741ed0e24d6488ce0cdc9185db715dd3b12b28c8c"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7711_f0484.jpg",
+   "size": 19035,
+   "sha256": "f2bad86a9642bec7b4d9d2704a0c968a7324791133446d8d7184464dbfd8996b"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7846_f0042.jpg",
+   "size": 6426,
+   "sha256": "aa49062987a38526150a25703fd458e4848ae5c41ef9e0ccd8286e67da51a12c"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7846_f0146.jpg",
+   "size": 10657,
+   "sha256": "0a0dd1019a3266cdb8fce42f200fbc983ecf80ea5c6e2e0ce5e9fc25f3311961"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7846_f0251.jpg",
+   "size": 9146,
+   "sha256": "3c601c0eccd31873ce0f3579985ce266f42098633b17e1c880be730ab8638781"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video7846_f0357.jpg",
+   "size": 8892,
+   "sha256": "c03b7b9cb04bc7594d8a14cca49a586ad7880f8f2a5eda1a56963c2104d5c7ca"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video9141_f0024.jpg",
+   "size": 8433,
+   "sha256": "17805b3e30077c67d4f29467db4144320aa47c3865c8530b0aaa4c0bc7e959b2"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video9141_f0084.jpg",
+   "size": 20219,
+   "sha256": "732a65323e46d754188cfd234539e423240a74da95c4ff7b5353762ee112040a"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video9141_f0144.jpg",
+   "size": 20242,
+   "sha256": "425f71943e467eb7adef1ed8e8b877cecef6ffc015198b8ba01bede0b9510d6e"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video9141_f0204.jpg",
+   "size": 7019,
+   "sha256": "ddfdb3c2728a32d08bc2480383dc6e737d5a3249aca585fbc5ef98229ec12653"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video9145_f0060.jpg",
+   "size": 14776,
+   "sha256": "4814a1748e6b2ed35ed169dcd34820088d118bf7f9356d70c125b3b506219023"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video9145_f0210.jpg",
+   "size": 7246,
+   "sha256": "1ed62ecedc7cc5bc8fd24a6f9d755ea6fee3637529550e9dd1d222058c920fe4"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video9145_f0359.jpg",
+   "size": 7301,
+   "sha256": "9ed3cc45a1f5b1f08b2b0f603479fe70096a4232ace1498359d69c666b97082e"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video9145_f0510.jpg",
+   "size": 8355,
+   "sha256": "210c60a6da66af3ba9a0b4541c737f27b4bc867956f1f60b522d60bb656ed4f8"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video9422_f0042.jpg",
+   "size": 14046,
+   "sha256": "1c77cb87d76988f4ab478bc7ed561d4090748197e991a554aeb0601b23d5be18"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video9422_f0148.jpg",
+   "size": 13531,
+   "sha256": "a5e79339b5e872ba124c75aebe040e4b40b2867da6a2d1a799e62503ff1ea8ca"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video9422_f0254.jpg",
+   "size": 13614,
+   "sha256": "540f76be3ff7fd8e02b6db898c927ca5e401230f286867619b0162cf6b2219cc"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/keyframes/video9422_f0361.jpg",
+   "size": 14073,
+   "sha256": "736128eb10a6ef96de57668ca1268a025272eaa214411ed20819a50422d7b341"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/live_status/retrieval_case_analysis/selected_cases_digest.json",
+   "size": 184528,
+   "sha256": "615e209953492e597f3b9e8f434b43d76cc439837fbb5a0055e7bb2ce9d6d541"
+  }
+ ],
+ "gpu_work_performed": false,
+ "new_human_annotation": false,
+ "frozen_protocol_modified": false,
+ "required_deliverables_status": {
+  "TEACHER_REPORT_ZH.md": "PRESENT",
+  "REPRESENTATIVE_CASES_ZH.md": "PRESENT",
+  "ALL_CASES.json": "PRESENT",
+  "ALL_CASES.csv": "PRESENT",
+  "RETRIEVAL_DISTRIBUTION_STATS.json": "PRESENT",
+  "SAMPLING_PROTOCOL.json": "PRESENT",
+  "SCIENTIFIC_INTERPRETATION.md": "PRESENT",
+  "EVIDENCE_MANIFEST.json": "PRESENT",
+  "SHA256SUMS.txt": "PRESENT"
+ }
+}
