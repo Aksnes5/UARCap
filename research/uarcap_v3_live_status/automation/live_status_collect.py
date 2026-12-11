@@ -179,6 +179,10 @@ def collect_task_status() -> tuple[list[dict], dict]:
             "task_id": tid,
             "phase": t.get("phase"),
             "phase_purpose": phase_purpose(t.get("phase", "")),
+            "task_purpose": (f'{phase_purpose(t.get("phase", ""))} | db={cfg.get("database")} '
+                             f'ranking={cfg.get("ranking")} k={cfg.get("k")} '
+                             f'filter={cfg.get("filter_method")} policy={cfg.get("adaptive_policy")} '
+                             f'chain={cfg.get("chain_id")}'),
             "task_type": t.get("task_type"),
             "state": state,
             "derived_state": derived,
@@ -212,7 +216,12 @@ def collect_task_status() -> tuple[list[dict], dict]:
             "metrics_path": str(metrics_p) if metrics_p.exists() else None,
             "receipt_path": str(receipt_p) if receipt_p.exists() else None,
             "n_rows": val["n_rows"], "n_unique_ids": val["n_unique_ids"],
+            "n_duplicate_ids": (val["n_rows"] - val["n_unique_ids"]) if val["n_rows"] is not None and val["n_unique_ids"] is not None else None,
             "n_missing_expected": val["n_missing_expected"], "n_empty": val["n_empty"],
+            "throughput_samples_per_sec": round(t.get("n_eval_samples", 0) / (t.get("actual_gpu_hours", 0) * 3600), 6)
+                if t.get("n_eval_samples") and t.get("actual_gpu_hours") else None,
+            "certified_formal_result": bool(state == "COMPLETE_VERIFIED" and derived == "COMPLETE_VERIFIED"
+                                             and (t.get("n_eval_samples") or 0) > 0 and val.get("metrics_present")),
             "prediction_sha256": val["sha256"],
             "prediction_bytes": pred.stat().st_size if pred.exists() else None,
             "prediction_mtime_utc": datetime.fromtimestamp(pred.stat().st_mtime, timezone.utc).isoformat() if pred.exists() else None,
@@ -523,10 +532,11 @@ def main():
                                           "dag_status": dag.get("dag_status"),
                                           "dag_updated_utc": dag.get("updated_utc"),
                                           "tasks": rows})
-    fields = ["task_id", "phase", "task_type", "state", "derived_state", "milestone_stage",
+    fields = ["task_id", "phase", "task_type", "task_purpose", "state", "derived_state", "milestone_stage",
               "priority_tier", "is_extended_pool", "database", "ranking", "k", "filter_method",
               "adaptive_policy", "chain_id", "n_eval_samples", "n_rows", "n_unique_ids",
-              "n_missing_expected", "n_empty", "started_utc", "finished_utc", "last_event_utc",
+              "n_missing_expected", "n_empty", "n_duplicate_ids", "throughput_samples_per_sec",
+              "certified_formal_result", "started_utc", "finished_utc", "last_event_utc",
               "attempts_dag", "attempts_events", "actual_gpu_hours", "est_gpu_hours",
               "failure_reason", "blocked_reason", "prediction_sha256", "prediction_path"]
     write_csv("TASK_STATUS_FULL.csv", rows, fields)
