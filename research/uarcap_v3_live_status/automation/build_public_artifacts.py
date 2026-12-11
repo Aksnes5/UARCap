@@ -7,7 +7,7 @@ with mtime=0 for deterministic bytes; an index records source/output SHA-256 so 
 """
 from __future__ import annotations
 
-import gzip
+import lzma
 import hashlib
 import json
 import os
@@ -28,11 +28,10 @@ def sha(p: Path) -> str:
     return h.hexdigest()
 
 
-def gz_bytes(src: Path, dst: Path):
+def xz_bytes(src: Path, dst: Path):
+    """Deterministic xz compression (no timestamps; preset 6)."""
     tmp = dst.with_suffix(dst.suffix + ".tmp")
-    with src.open("rb") as fi, tmp.open("wb") as raw, \
-            gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=9, mtime=0) as fo:
-        shutil.copyfileobj(fi, fo, 1 << 20)
+    tmp.write_bytes(lzma.compress(src.read_bytes(), preset=6))
     tmp.replace(dst)
 
 
@@ -52,19 +51,19 @@ def main():
             continue
         psha = sha(src_pred)
         prev = old_entries.get(tid)
-        out_pred = PUB / "predictions" / f"{tid}.json.gz"
-        out_met = PUB / "metrics" / f"{tid}.METRICS_SPLITS.json.gz"
+        out_pred = PUB / "predictions" / f"{tid}.json.xz"
+        out_met = PUB / "metrics" / f"{tid}.METRICS_SPLITS.json.xz"
         out_rec = PUB / "receipts" / f"{tid}.RUN_RECEIPT.json"
         reuse = (prev and prev.get("source_prediction_sha256") == psha
-                 and out_pred.exists() and prev.get("prediction_gz_sha256") == sha(out_pred)
-                 and out_met.exists() and prev.get("metrics_gz_sha256") == sha(out_met)
+                 and out_pred.exists() and prev.get("prediction_xz_sha256") == sha(out_pred)
+                 and out_met.exists() and prev.get("metrics_xz_sha256") == sha(out_met)
                  and ((not src_rec) or (out_rec.exists() and prev.get("receipt_sha256") == sha(out_rec))))
         if not reuse:
             out_pred.parent.mkdir(parents=True, exist_ok=True)
             out_met.parent.mkdir(parents=True, exist_ok=True)
             out_rec.parent.mkdir(parents=True, exist_ok=True)
-            gz_bytes(src_pred, out_pred)
-            gz_bytes(src_met, out_met)
+            xz_bytes(src_pred, out_pred)
+            xz_bytes(src_met, out_met)
             if src_rec and src_rec.exists():
                 shutil.copy2(src_rec, out_rec)
         entries[tid] = {
@@ -75,20 +74,25 @@ def main():
             "n_rows": t.get("n_rows"),
             "source_prediction_path": str(src_pred),
             "source_prediction_sha256": psha,
-            "prediction_gz": str(out_pred.relative_to(PUB)),
-            "prediction_gz_bytes": out_pred.stat().st_size,
-            "prediction_gz_sha256": sha(out_pred),
-            "metrics_gz": str(out_met.relative_to(PUB)),
-            "metrics_gz_bytes": out_met.stat().st_size,
-            "metrics_gz_sha256": sha(out_met),
+            "prediction_xz": str(out_pred.relative_to(PUB)),
+            "prediction_xz_bytes": out_pred.stat().st_size,
+            "prediction_xz_sha256": sha(out_pred),
+            "metrics_xz": str(out_met.relative_to(PUB)),
+            "metrics_xz_bytes": out_met.stat().st_size,
+            "metrics_xz_sha256": sha(out_met),
             "receipt": str(out_rec.relative_to(PUB)) if out_rec.exists() else None,
             "receipt_sha256": sha(out_rec) if out_rec.exists() else None,
             "reused_from_previous_build": bool(reuse),
         }
+    for legacy in list((PUB / "predictions").glob("*.json.gz")) + list((PUB / "metrics").glob("*.json.gz")):
+        try:
+            legacy.unlink()
+        except OSError:
+            pass
     idx = {"schema": "uarcap_v3.public_artifacts_index.v1",
            "generated_utc": __import__("datetime").datetime.now(
                __import__("datetime").timezone.utc).isoformat(),
-           "note": "Predictions and split metrics are gzip-compressed with mtime=0; "
+           "note": "Predictions and split metrics are xz-compressed deterministically; "
                    "raw files remain on the server. All content is caption/metric data only.",
            "n_entries": len(entries), "entries": entries}
     tmp = IDX.with_suffix(".json.tmp")

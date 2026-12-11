@@ -1,6 +1,6 @@
 # Failure and Blocker Report
 
-Generated (UTC): `2026-12-11T04:45:28.375498+00:00`
+Generated (UTC): `2026-12-11T04:47:23.197301+00:00`
 
 ## 1. Engineering failure (real, unresolved)
 
@@ -53,7 +53,7 @@ marks queued milestones delivered.
 ## 5. Worker health
 
 - Worker PID `2911202` alive; heartbeat age
-  `14.7` s; current task
+  `3.0` s; current task
   `p4a__chain_b_videoufo_500k__original__k5`.
 - No worker restart, kill, or duplicate launch was performed during this audit.
 - No anomaly indicating a false-alive worker was found by the deterministic checks.
