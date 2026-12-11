@@ -1,0 +1,58 @@
+{
+ "schema": "uarcap_v3.worker_recovery_receipt.v1",
+ "generated_utc": "2026-12-11T13:06:01.553258+00:00",
+ "incident_id": "UARCAP-V3-20261211-WORKER-EXIT",
+ "confirmed_root_cause": "watchdog_false_stall_sigterm_plus_nohup_restart_killed_by_systemd_cgroup",
+ "old_worker": {
+  "pid": 1922161,
+  "state": "exited",
+  "exit_utc": "2026-12-11T08:54:10Z",
+  "application_crash": false
+ },
+ "recovery": {
+  "new_worker_pid": 2210664,
+  "started_utc": "2026-12-11T12:51:58Z",
+  "start_method": "systemd-run --user --collect --unit=uarcap-v3-worker",
+  "deployed_code": {
+   "live_repo_head_before_watchdog_commit": "024efb08ff51b0ca69efe5a4991a0122b64bf736",
+   "tokenizer_fix_commit": "ac3bd52818f05a0385189dba1e0f7bc2a8c99591",
+   "eval_adapter_sha256": "7dbc4786af3e1a80eac56a2d51815084dfaa32db34cd2ef52b415b2dbbf6dde7",
+   "tokenizer_tests": "17/17 PASS before restart"
+  },
+  "orphan_task": {
+   "task_id": "prep__p2_formal_qfes_assets",
+   "previous_state": "RUNNING",
+   "recovery_mechanism": "orchestrator.recover_interrupted_running -> PENDING -> READY -> RUNNING (attempt 2)",
+   "partial_assets_archive": "/home/bn/uarcap_v3_runtime/archive_orphan_prep_p2_assets_20261211T125137Z",
+   "partial_assets": {
+    "n_expected": 26,
+    "n_present": 21,
+    "n_missing": 5,
+    "missing": [
+     "videoufo_full__f2b_random_span_seedB__k7.json",
+     "videoufo_full__f3_consensus_only__k7.json",
+     "videoufo_full__f4_visual_only__k7.json",
+     "videoufo_full__f5_cap_utility__k7.json",
+     "videoufo_full__f5_qfes_joint__k7.json"
+    ],
+    "all_present_valid_json": true
+   }
+  },
+  "single_scheduler_verified": true,
+  "scheduler_pids": [
+   2210664
+  ],
+  "gpu_lock_holders_at_start": []
+ },
+ "preserved": {
+  "complete_verified_tasks": 74,
+  "completed_eval_groups": 63,
+  "prediction_files_checked": 63,
+  "prediction_sha256_verified": 63,
+  "prediction_sha256_mismatches": [],
+  "p2_gate_result": "PASS_P2_FORMAL_AUTHORIZED (preserved)",
+  "failed_history_preserved": true,
+  "certified_experiments_rerun": false
+ },
+ "status": "RECOVERED_AND_COMPUTE_RUNNING"
+}

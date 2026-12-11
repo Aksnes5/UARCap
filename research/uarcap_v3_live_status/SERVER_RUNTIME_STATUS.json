@@ -1,8 +1,20 @@
 {
   "schema": "uarcap_v3.server_runtime_status.v1",
-  "generated_utc": "2026-12-11T13:02:11.690112+00:00",
-  "gpu": "5 %, 1846 MiB, 49140 MiB",
+  "generated_utc": "2026-12-11T13:10:20.271273+00:00",
+  "gpu": "",
+  "gpu_util_pct": 0.0,
+  "gpu_mem_used_mb": 1850.0,
   "v3_worker_pid": 2210664,
+  "worker_alive": true,
+  "task_status": "RUNNING",
+  "current_task": "prep__p2_formal_qfes_assets",
+  "heartbeat_utc": "2026-12-11T12:51:58.973667+00:00",
+  "heartbeat_age_sec": 1101.3,
+  "gpu_idle_since_utc": null,
+  "watchdog_health_status": "ACTIVE_GPU_INFERENCE",
+  "watchdog_recommended_action": "HEALTHY_NO_INTERVENTION",
   "pinned_commit": "29ec97deb49b3c355c80f11ad2577b68957b7358",
-  "notes": "CPU-only status collection; the GPU worker was neither signaled nor restarted."
+  "deployed_tokenizer_fix": "ac3bd52818f05a0385189dba1e0f7bc2a8c99591",
+  "watchdog_fix_commit": "a65ed6835632e32ccc20e1075ec17d9c711cdbc8",
+  "notes": "CPU-only status collection. ORPHAN_RUNNING means the DAG task outlived its worker."
 }

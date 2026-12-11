@@ -1,0 +1,86 @@
+{
+ "schema": "uarcap_v3.incident_timeline.v1",
+ "generated_utc": "2026-12-11T13:06:01.553258+00:00",
+ "incident_id": "UARCAP-V3-20261211-WORKER-EXIT",
+ "utc_offset_note": "local=UTC+08:00",
+ "entries": [
+  {
+   "utc": "2026-12-11T08:03:30Z",
+   "local": "2026-12-11T16:03:30+08:00",
+   "event": "P2 gate COMPLETE_VERIFIED; prep__p2_formal_qfes_assets attempt 1 starts",
+   "evidence": "DAG_EVENTS.jsonl"
+  },
+  {
+   "utc": "2026-12-11T08:23:09Z",
+   "local": "16:23:09",
+   "event": "watchdog: ACTIVE_GPU_INFERENCE, HEALTHY_NO_INTERVENTION (hb_age 1179.4s)",
+   "evidence": "WATCHDOG_PATROL_LOG.jsonl"
+  },
+  {
+   "utc": "2026-12-11T08:54:09Z",
+   "local": "16:54:09",
+   "event": "watchdog: STALLED_OR_DEADLOCK (hb_age 3039.4s, GPU 0%, mem 1894MB, own_verified=1, recoveries=0) -> BOUNDED_STALL_RECOVERY_OWN_WORKER -> SIGTERM pid 1922161",
+   "evidence": "uarcap-v3-watchdog journal + WATCHDOG_PATROL_LOG.jsonl"
+  },
+  {
+   "utc": "2026-12-11T08:54:10Z",
+   "local": "16:54:10",
+   "event": "worker process exits; systemd logs consumed CPU time; DAG file mtime stays 08:03:30 (no final save)",
+   "evidence": "systemd journal + stat TASK_DAG_LIVE.json"
+  },
+  {
+   "utc": "2026-12-11T08:54:19Z",
+   "local": "16:54:19",
+   "event": "watchdog launches nohup restart inside the oneshot service; service Finished immediately; nohup child killed by KillMode=control-group; worker.pid not updated",
+   "evidence": "watchdog journal + worker.pid=1922161 + KillMode=control-group"
+  },
+  {
+   "utc": "2026-12-11T09:25:09Z",
+   "local": "17:25:09",
+   "event": "watchdog: CRASHED_WORKER -> RESTART_RUNNER_WITH_CRASH_RECOVERY; same broken nohup restart",
+   "evidence": "watchdog journal"
+  },
+  {
+   "utc": "2026-12-11T09:55Z..2026-12-11T12:29:09Z",
+   "local": "17:55..20:29",
+   "event": "seven more 30-minute patrols repeat CRASHED_WORKER + nohup restart; GPU stays at 0%/33MiB",
+   "evidence": "WATCHDOG_PATROL_LOG.jsonl"
+  },
+  {
+   "utc": "2026-12-11T12:32:11Z",
+   "local": "20:32:11",
+   "event": "external status snapshot reports worker_alive=false, hb timeout 16120.6s, 4h+ idle",
+   "evidence": "user/GitHub snapshot"
+  },
+  {
+   "utc": "2026-12-11T12:49:54Z",
+   "local": "20:49:54",
+   "event": "live diagnosis confirms worker/unit dead, GPU 0%, no OOM/Xid, locks free, orphan RUNNING prep task",
+   "evidence": "this recovery session"
+  },
+  {
+   "utc": "2026-12-11T12:51:37Z",
+   "local": "20:51:37",
+   "event": "orphan prep assets audited+archived: 21/26 valid JSON; 5 videoufo_full k7 files missing; task-level rerun required",
+   "evidence": "/home/bn/uarcap_v3_runtime/archive_orphan_prep_p2_assets_20261211T125137Z/ORPHAN_ASSET_AUDIT.json"
+  },
+  {
+   "utc": "2026-12-11T12:51:58Z",
+   "local": "20:51:58",
+   "event": "new worker PID 2210664 started via systemd-run; RECOVER_INTERRUPTED_TASK; prep attempt 2 RUNNING",
+   "evidence": "DAG_EVENTS.jsonl + HEARTBEAT.json"
+  },
+  {
+   "utc": "2026-12-11T12:58:19Z",
+   "local": "20:58:19",
+   "event": "watchdog fix installed: 5-minute timer, systemd-run restart, CPU-progress guard, backoff/CRITICAL",
+   "evidence": "systemd drop-ins + git 1ad93c1"
+  },
+  {
+   "utc": "2026-12-11T13:04:09Z",
+   "local": "21:04:09",
+   "event": "first fixed 5-minute patrol: ACTIVE_GPU_INFERENCE, CPU delta 350.81s, HEALTHY_NO_INTERVENTION, no signal sent",
+   "evidence": "WATCHDOG_LATEST.json"
+  }
+ ]
+}

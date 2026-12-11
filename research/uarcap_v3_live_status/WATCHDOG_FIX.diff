@@ -1,0 +1,842 @@
+diff --git a/research/uarcap_query_guided_selection/scripts/watchdog_patrol.sh b/research/uarcap_query_guided_selection/scripts/watchdog_patrol.sh
+index c85b3bb..068361e 100644
+--- a/research/uarcap_query_guided_selection/scripts/watchdog_patrol.sh
++++ b/research/uarcap_query_guided_selection/scripts/watchdog_patrol.sh
+@@ -1,54 +1,215 @@
+ #!/usr/bin/env bash
+-set -euo pipefail
++# Deterministic 5-minute research health patrol + safe worker recovery.
++#
++# Fixes the 2026-12-11 incident:
++#   * the old script restarted the worker with `nohup ... &` INSIDE a systemd
++#     oneshot service (KillMode=control-group), so systemd killed the restarted
++#     worker when the patrol service exited;
++#   * the health check treated a legitimate long prep task (no sample heartbeat,
++#     momentary GPU 0%) as a deadlock and SIGTERMed the worker.
++#
++# This version (a) restarts via a detached `systemd-run` transient unit,
++# (b) relies on watchdog.py's CPU-progress guard before declaring a stall,
++# (c) enforces singleton, fixed-code and GPU-lock preflight, backoff and CRITICAL.
++set -uo pipefail
+ 
+ RUNTIME_ROOT="${1:-/home/bn/uarcap_v3_runtime}"
+ REPO_ROOT="${2:-/home/bn/UARCap_v3_repo}"
+-PYTHON_BIN="${3:-/home/bn/anaconda3/envs/videollama2/bin/python}"
++PYTHON_BIN="${3:-/home/bn/uarcap_v3_runtime/venv_preflight/bin/python}"
+ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ PKG_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+-
+ export PYTHONPATH="${PKG_ROOT}/src:${PYTHONPATH:-}"
++export LD_LIBRARY_PATH="${RUNTIME_ROOT}/nvidia_580_178_libs${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
++LOG="${RUNTIME_ROOT}/logs/watchdog_patrol.log"
++mkdir -p "$(dirname "$LOG")"
++log(){ echo "[$(date -u +%FT%TZ)] $*" | tee -a "$LOG" >/dev/null; }
++
++# --- watchdog singleton: never allow overlapping patrols --------------------
++exec 9>"${RUNTIME_ROOT}/watchdog_patrol.lock"
++if ! flock -n 9; then log "SKIP_PATROL_LOCK_BUSY"; exit 0; fi
++
++STATE="${RUNTIME_ROOT}/WATCHDOG_RECOVERY_STATE.json"
++LATEST="${RUNTIME_ROOT}/WATCHDOG_LATEST.json"
++HB_BEFORE=$("${PYTHON_BIN}" -c "import json;print(float(json.load(open('${RUNTIME_ROOT}/HEARTBEAT.json')).get('epoch',0)))" 2>/dev/null || echo 0)
+ 
++# --- 1. deterministic health inspection ------------------------------------
+ OUT_LINE=$("${PYTHON_BIN}" - <<PY
+-import subprocess
+ from pathlib import Path
+ from uarcap_qfes.watchdog import inspect_runtime_health
+-
+-def stop_timer(unit: str) -> bool:
+-    r = subprocess.run(["systemctl", "--user", "stop", unit], capture_output=True)
+-    subprocess.run(["systemctl", "--user", "disable", unit], capture_output=True)
+-    return r.returncode == 0
+-
+ rep = inspect_runtime_health(
+     dag_state_path=Path("${RUNTIME_ROOT}") / "TASK_DAG_LIVE.json",
+     runtime_root="${RUNTIME_ROOT}",
+-    auto_stop_systemd_fn=stop_timer,
+ )
+-print(f"{rep['recommended_action']}|{rep['worker_pid']}|{int(bool(rep['own_worker_verified']))}")
++print(f"{rep['recommended_action']}|{rep['worker_pid']}|{int(bool(rep['own_worker_verified']))}|{rep['health_status']}")
+ PY
+ )
++ACTION="${OUT_LINE%%|*}"; REST="${OUT_LINE#*|}"
++WPID="${REST%%|*}"; REST="${REST#*|}"
++VERIFIED="${REST%%|*}"; HEALTH="${REST#*|}"
++echo "[V3.0 Watchdog] recommended_action=${ACTION} health=${HEALTH} worker_pid=${WPID} own_verified=${VERIFIED}" | tee -a "$LOG"
+ 
+-ACTION="$(echo "${OUT_LINE}" | cut -d'|' -f1)"
+-WPID="$(echo "${OUT_LINE}" | cut -d'|' -f2)"
+-VERIFIED="$(echo "${OUT_LINE}" | cut -d'|' -f3)"
++# --- 2. deterministic recovery decision ------------------------------------
++DEC_JSON=$("${PYTHON_BIN}" - <<PY
++import json
++from uarcap_qfes.watchdog_recovery import decide, load_state
++report=json.load(open("${LATEST}"))
++state=load_state("${STATE}")
++d=decide(report,state)
++print(json.dumps(d))
++PY
++)
++DEC_ACTION=$("${PYTHON_BIN}" -c "import json,sys;print(json.loads(sys.argv[1])['action'])" "$DEC_JSON")
++DEC_REASON=$("${PYTHON_BIN}" -c "import json,sys;print(json.loads(sys.argv[1])['reason'])" "$DEC_JSON")
++log "DECISION action=${DEC_ACTION} reason=${DEC_REASON}"
++"${PYTHON_BIN}" - <<PY
++import json,time
++p="${RUNTIME_ROOT}/WATCHDOG_PATROL_LOG.jsonl"
++d=json.loads('''${DEC_JSON}''')
++d.update({"utc":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"event":"WATCHDOG_RECOVERY_DECISION","recommended_action":"${ACTION}","health_status":"${HEALTH}"})
++open(p,"a").write(json.dumps(d)+"\n")
++PY
+ 
+-echo "[V3.0 Watchdog] recommended_action=${ACTION} worker_pid=${WPID} own_verified=${VERIFIED}"
++if [[ "${WATCHDOG_DRY_RUN:-0}" == "1" ]]; then
++  log "DRY_RUN decision=${DEC_ACTION} reason=${DEC_REASON} action=${ACTION} health=${HEALTH}"
++  exit 0
++fi
+ 
+-if [[ "${ACTION}" == "BOUNDED_STALL_RECOVERY_OWN_WORKER" && "${VERIFIED}" == "1" && "${WPID}" -gt 0 ]]; then
+-  echo "[V3.0 Watchdog] Gracefully terminating verified stalled own worker PID=${WPID}..."
+-  kill -TERM "${WPID}" 2>/dev/null || true
+-  sleep 10
+-  if kill -0 "${WPID}" 2>/dev/null; then
+-    # Re-verify ownership right before escalation so PID reuse can NEVER touch another project
+-    if grep -a -q "uarcap_qfes.server_runner" "/proc/${WPID}/cmdline" 2>/dev/null; then
+-      kill -KILL "${WPID}" 2>/dev/null || true
++case "${DEC_ACTION}" in
++  NO_ACTION)
++    # reset the failure streak after a healthy observation
++    "${PYTHON_BIN}" - <<PY
++import json
++from uarcap_qfes.watchdog_recovery import load_state,save_state,record_success
++s=load_state("${STATE}")
++if s.get("attempts") or s.get("critical"):
++    s=record_success(s)
++    save_state("${STATE}",s)
++PY
++    exit 0 ;;
++  WAIT_BACKOFF|NO_RESTART|CRITICAL_NO_RETRY)
++    if [[ "${DEC_ACTION}" == "CRITICAL_NO_RETRY" ]]; then
++      "${PYTHON_BIN}" - <<PY
++import json,time
++json.dump({"schema":"uarcap_v3.watchdog_critical.v1","utc":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),
++ "reason":"retry_budget_exhausted","recommended_action":"${ACTION}","health_status":"${HEALTH}",
++ "worker_pid":${WPID:-0},"own_worker_verified":${VERIFIED:-0},
++ "note":"Automatic recovery stopped after the configured retry budget. Operator action required."},
++ open("${RUNTIME_ROOT}/WATCHDOG_CRITICAL.json","w"),indent=1)
++PY
++      log "CRITICAL recovery budget exhausted; operator action required"
+     fi
++    exit 0 ;;
++  ATTEMPT_RESTART) ;;
++  *) log "UNKNOWN_DECISION ${DEC_ACTION}"; exit 0 ;;
++esac
++
++# --- 3. preflight: verified fixed code -------------------------------------
++CODE_JSON=$("${PYTHON_BIN}" - <<PY
++import json
++from uarcap_qfes.watchdog_recovery import verify_fixed_code
++print(json.dumps(verify_fixed_code("${REPO_ROOT}")))
++PY
++)
++CODE_OK=$("${PYTHON_BIN}" -c "import json,sys;print(1 if json.loads(sys.argv[1])['ok'] else 0)" "$CODE_JSON")
++if [[ "${CODE_OK}" != "1" ]]; then
++  log "REFUSE_START_UNVERIFIED_CODE ${CODE_JSON}"
++  "${PYTHON_BIN}" - <<PY
++import json
++from uarcap_qfes.watchdog_recovery import load_state,save_state,record_attempt
++s=load_state("${STATE}")
++s=record_attempt(s,reason="unverified_code")
++save_state("${STATE}",s)
++print(json.dumps(s))
++PY
++  exit 0
++fi
++
++# --- 4. preflight: no duplicate scheduler ----------------------------------
++OTHER=$("${PYTHON_BIN}" - <<PY
++import json
++from uarcap_qfes.watchdog_recovery import find_scheduler_pids
++print(json.dumps(find_scheduler_pids("${RUNTIME_ROOT}", exclude_pids=[])))
++PY
++)
++log "OTHER_SCHEDULERS=${OTHER}"
++if [[ "${OTHER}" != "[]" ]]; then
++  log "REFUSE_START_OTHER_SCHEDULER ${OTHER}"
++  exit 0
++fi
++
++# --- 5. preflight: shared GPU lock free ------------------------------------
++LOCK_JSON=$("${PYTHON_BIN}" - <<PY
++import json
++from uarcap_qfes.watchdog_recovery import gpu_lock_is_free
++print(json.dumps(gpu_lock_is_free("/home/bn/videoufo_research/gpu.lock")))
++PY
++)
++LOCK_FREE=$("${PYTHON_BIN}" -c "import json,sys;print(1 if json.loads(sys.argv[1])['free'] else 0)" "$LOCK_JSON")
++if [[ "${LOCK_FREE}" != "1" ]]; then
++  log "WAIT_GPU_LOCK_HELD ${LOCK_JSON}"
++  exit 0
++fi
++
++# --- 6. optional stall termination (only if a verified live worker is stalled)
++if [[ "${ACTION}" == "BOUNDED_STALL_RECOVERY_OWN_WORKER" && "${VERIFIED}" == "1" && "${WPID:-0}" -gt 0 ]]; then
++  log "Gracefully terminating verified stalled own worker PID=${WPID}"
++  kill -TERM "${WPID}" 2>/dev/null || true
++  sleep 15
++  if kill -0 "${WPID}" 2>/dev/null && grep -a -q "uarcap_qfes.server_runner" "/proc/${WPID}/cmdline" 2>/dev/null; then
++    kill -KILL "${WPID}" 2>/dev/null || true
+   fi
+-  ACTION="RESTART_RUNNER_WITH_CRASH_RECOVERY"
+ fi
+ 
+-if [[ "${ACTION}" == "RESTART_RUNNER_WITH_CRASH_RECOVERY" ]]; then
+-  echo "[V3.0 Watchdog] Restarting V3.0 worker cleanly with crash recovery..."
+-  nohup bash "${SCRIPT_DIR}/run_task_worker.sh" "${RUNTIME_ROOT}" "${REPO_ROOT}" "${PYTHON_BIN}" 1 \
+-    >> "${RUNTIME_ROOT}/logs/worker_stdout.log" 2>&1 &
++# --- 7. start via a detached transient unit (survives this oneshot service) --
++systemctl --user reset-failed uarcap-v3-worker.service 2>/dev/null || true
++START_CMD=$("${PYTHON_BIN}" - <<PY
++import json
++from uarcap_qfes.watchdog_recovery import build_start_command
++print(json.dumps(build_start_command("${RUNTIME_ROOT}","${REPO_ROOT}","${PYTHON_BIN}")))
++PY
++)
++mapfile -t CMD < <("${PYTHON_BIN}" -c "import json,sys;[print(x) for x in json.loads(sys.argv[1])]" "$START_CMD")
++log "STARTING_WORKER ${START_CMD}"
++if ! "${CMD[@]}" >> "${LOG}" 2>&1; then
++  log "START_COMMAND_FAILED"
++  "${PYTHON_BIN}" - <<PY
++import json
++from uarcap_qfes.watchdog_recovery import load_state,save_state,record_attempt
++s=load_state("${STATE}"); s=record_attempt(s,reason="systemd_run_failed"); save_state("${STATE}",s)
++print(json.dumps(s))
++PY
++  exit 0
++fi
++
++# --- 8. verify the restarted worker actually runs and advances the heartbeat
++VERIFY_JSON=$("${PYTHON_BIN}" - <<PY
++import json
++from uarcap_qfes.watchdog_recovery import verify_started
++print(json.dumps(verify_started("${RUNTIME_ROOT}", ${HB_BEFORE}, timeout_sec=60)))
++PY
++)
++VERIFY_OK=$("${PYTHON_BIN}" -c "import json,sys;print(1 if json.loads(sys.argv[1])['ok'] else 0)" "$VERIFY_JSON")
++if [[ "${VERIFY_OK}" == "1" ]]; then
++  NEW_PID=$("${PYTHON_BIN}" -c "import json,sys;print(json.loads(sys.argv[1]).get('pid') or 0)" "$VERIFY_JSON")
++  log "RECOVERY_SUCCESS new_pid=${NEW_PID} ${VERIFY_JSON}"
++  "${PYTHON_BIN}" - <<PY
++import json
++from uarcap_qfes.watchdog_recovery import load_state,save_state,record_success
++s=load_state("${STATE}"); s=record_success(s,new_pid=${NEW_PID:-0}); save_state("${STATE}",s)
++json.dump({"schema":"uarcap_v3.watchdog_recovery_receipt.v1","utc":__import__("time").strftime("%Y-%m-%dT%H:%M:%SZ",__import__("time").gmtime()),
++ "status":"RECOVERY_SUCCESS","new_pid":${NEW_PID:-0},"verify":json.loads('''${VERIFY_JSON}''')},
++ open("${RUNTIME_ROOT}/WATCHDOG_RECOVERY_RECEIPT.json","w"),indent=1)
++PY
++else
++  log "RECOVERY_FAILED ${VERIFY_JSON}"
++  "${PYTHON_BIN}" - <<PY
++import json
++from uarcap_qfes.watchdog_recovery import load_state,save_state,record_attempt
++s=load_state("${STATE}"); s=record_attempt(s,reason="start_verification_failed"); save_state("${STATE}",s)
++json.dump({"schema":"uarcap_v3.watchdog_recovery_receipt.v1","utc":__import__("time").strftime("%Y-%m-%dT%H:%M:%SZ",__import__("time").gmtime()),
++ "status":"RECOVERY_FAILED","verify":json.loads('''${VERIFY_JSON}'''),"state":s},
++ open("${RUNTIME_ROOT}/WATCHDOG_RECOVERY_RECEIPT.json","w"),indent=1)
++print(json.dumps(s))
++PY
+ fi
++exit 0
+diff --git a/research/uarcap_query_guided_selection/src/uarcap_qfes/watchdog.py b/research/uarcap_query_guided_selection/src/uarcap_qfes/watchdog.py
+index 523c63b..e5d8f9a 100644
+--- a/research/uarcap_query_guided_selection/src/uarcap_qfes/watchdog.py
++++ b/research/uarcap_query_guided_selection/src/uarcap_qfes/watchdog.py
+@@ -68,6 +68,23 @@ def verify_own_worker_process(
+     return ("uarcap_qfes.server_runner" in cmd) and (rt_str in cmd or Path(runtime_root).name in cmd)
+ 
+ 
++def _default_read_proc_cpu_ticks(pid: int) -> int | None:
++    """Return utime+stime clock ticks for a live PID, or None if unreadable.
++
++    Used as a deadlock discriminator: a legitimately long prep task keeps consuming
++    CPU between patrols even when it does not emit sample heartbeats and GPU
++    utilization momentarily drops to 0.  A hung process consumes ~0 CPU.
++    """
++    if pid <= 0:
++        return None
++    try:
++        raw = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace")
++        rest = raw.rsplit(")", 1)[1].split()
++        return int(rest[11]) + int(rest[12])  # utime (field 14), stime (field 15)
++    except Exception:
++        return None
++
++
+ def _default_query_gpu_util() -> dict[str, Any]:
+     try:
+         proc = subprocess.run(
+@@ -94,11 +111,13 @@ def inspect_runtime_health(
+     dag_state_path: str | Path,
+     runtime_root: str | Path,
+     min_disk_free_gb: float = 50.0,
+-    stall_timeout_sec: float = 2400.0,
++    stall_timeout_sec: float = 5400.0,
+     max_stall_recoveries_per_task: int = 2,
+     proc_alive_fn: Callable[[int], bool] = _default_pid_alive,
+     read_cmdline_fn: Callable[[int], str] = _default_read_proc_cmdline,
+     gpu_util_fn: Callable[[], Mapping[str, Any]] = _default_query_gpu_util,
++    proc_cpu_ticks_fn: Callable[[int], int | None] = _default_read_proc_cpu_ticks,
++    cpu_progress_min_ticks_sec: float = 1.0,
+     now_epoch: float | None = None,
+     auto_stop_systemd_fn: Callable[[str], bool] | None = None,
+     systemd_timer_unit: str = "uarcap-v3-watchdog.timer",
+@@ -134,6 +153,28 @@ def inspect_runtime_health(
+     gpu = dict(gpu_util_fn())
+     free_gb = round(disk_free_gb(rt), 2)
+ 
++    # Deterministic CPU-progress evidence: distinguishes a legitimate long prep task
++    # (heartbeat stale because prep tasks do not emit sample heartbeats; CPU keeps
++    # advancing) from a true deadlock (CPU flat). Never kills based on GPU util alone.
++    tracker_path = rt / "WATCHDOG_PROC_TRACKER.json"
++    tracker = load_json(tracker_path) if tracker_path.exists() else {}
++    cpu_ticks = proc_cpu_ticks_fn(worker_pid) if (worker_alive and worker_pid > 0) else None
++    try:
++        clk_tck = float(os.sysconf("SC_CLK_TCK"))
++    except Exception:
++        clk_tck = 100.0
++    cpu_delta_sec: float | None = None
++    cpu_progress = False
++    if cpu_ticks is not None and int(tracker.get("pid", -1)) == worker_pid and tracker.get("cpu_ticks") is not None:
++        cpu_delta_sec = max(0.0, (float(cpu_ticks) - float(tracker["cpu_ticks"])) / clk_tck)
++        cpu_progress = cpu_delta_sec >= float(cpu_progress_min_ticks_sec)
++    if cpu_ticks is not None:
++        atomic_write_json(tracker_path, {
++            "pid": worker_pid, "cpu_ticks": int(cpu_ticks),
++            "cpu_delta_sec_since_last_patrol": round(cpu_delta_sec, 3) if cpu_delta_sec is not None else None,
++            "cpu_progress": cpu_progress, "utc": utc_now_iso(), "epoch": now_ts,
++        })
++
+     git_q_path = rt / "GIT_DELIVERY_QUEUE.json"
+     git_q = load_json(git_q_path) if git_q_path.exists() else {"entries": {}}
+     pending_git = [k for k, v in git_q.get("entries", {}).items() if v.get("status") == "PENDING_RETRY"]
+@@ -188,6 +229,20 @@ def inspect_runtime_health(
+     elif hb_age_sec < stall_timeout_sec:
+         health_status = "MODEL_LOADING_OR_IO"
+         recommended_action = "WAIT_NO_INTERVENTION"
++    elif worker_alive and cpu_progress:
++        # Legitimate long computation (e.g. prep__p2_formal_qfes_assets): the process
++        # is still consuming CPU between patrols even though no sample heartbeat is
++        # emitted.  This is the exact false-positive that killed the worker at
++        # 2026-12-11T08:54Z; never terminate this case.
++        health_status = "ACTIVE_PROCESS_COMPUTE"
++        recommended_action = "WAIT_NO_INTERVENTION"
++    elif worker_alive and cpu_ticks is not None and (
++        int(tracker.get("pid", -1)) != worker_pid or tracker.get("cpu_ticks") is None
++    ):
++        # First observation of a live worker: record the CPU baseline and wait for the
++        # next patrol instead of terminating on a single stale-heartbeat sample.
++        health_status = "CPU_BASELINE_PENDING"
++        recommended_action = "WAIT_NO_INTERVENTION"
+     else:
+         # True stall candidate: heartbeat expired AND not waiting on GPU lock AND not CPU task
+         health_status = "STALLED_OR_DEADLOCK"
+@@ -219,6 +274,13 @@ def inspect_runtime_health(
+         "heartbeat_age_sec": round(hb_age_sec, 1) if hb_age_sec < 1e8 else None,
+         "heartbeat_activity": hb_phase,
+         "heartbeat_samples_done": samples_done,
++        "stall_timeout_sec": float(stall_timeout_sec),
++        "cpu_progress_guard": True,
++        "cpu_ticks": cpu_ticks,
++        "cpu_delta_sec_since_last_patrol": round(cpu_delta_sec, 3) if cpu_delta_sec is not None else None,
++        "cpu_progress": cpu_progress,
++        "orphan_running_task": active_tid if (active_tid is not None and not worker_alive) else None,
++        "gpu_idle_since_utc": hb.get("utc") if (not worker_alive and float(gpu.get("gpu_util_pct", 0.0)) < 5.0) else None,
+         "gpu": gpu,
+         "disk_free_gb": free_gb,
+         "pending_git_retry_stages": pending_git,
+diff --git a/research/uarcap_query_guided_selection/src/uarcap_qfes/watchdog_recovery.py b/research/uarcap_query_guided_selection/src/uarcap_qfes/watchdog_recovery.py
+new file mode 100644
+index 0000000..8455958
+--- /dev/null
++++ b/research/uarcap_query_guided_selection/src/uarcap_qfes/watchdog_recovery.py
+@@ -0,0 +1,256 @@
++"""Deterministic watchdog recovery policy, backoff, and preflight verification.
++
++No LLM/API calls.  Pure Python so the same logic is unit-testable without touching a
++live worker.  The shell wrapper (`scripts/watchdog_patrol.sh`) performs the actual
++signals / systemd actions based on `decide()`.
++
++Safety invariants:
++  * never start a second V3 scheduler (singleton + /proc scan),
++  * never restart while another process holds the shared GPU lock,
++  * refuse to start code that lacks the verified P2 tokenizer compatibility fix,
++  * exponential backoff 1m -> 5m -> 15m -> 30m, then CRITICAL (no infinite hammering),
++  * a scientific negative result / terminal DAG verdict is never treated as an
++    engineering failure and never restarted.
++"""
++
++from __future__ import annotations
++
++import hashlib
++import json
++import os
++import time
++from pathlib import Path
++from typing import Any, Callable, Mapping, Sequence
++
++BACKOFF_SEC = (60, 300, 900, 1800)
++MAX_ATTEMPTS = 5
++DEFAULT_ALLOWED_EVAL_ADAPTER_SHA256 = (
++    "7dbc4786af3e1a80eac56a2d51815084dfaa32db34cd2ef52b415b2dbbf6dde7",  # deployed: fix + local random_seed adaptation
++    "ff20d9429b56371093e1f030008c8eae85ec81291b8237b4b59604ea07668d5e",  # fix branch ac3bd52 content
++)
++
++RESTART_ACTIONS = frozenset({"BOUNDED_STALL_RECOVERY_OWN_WORKER", "RESTART_RUNNER_WITH_CRASH_RECOVERY"})
++HEALTHY_ACTIONS = frozenset({"HEALTHY_NO_INTERVENTION", "WAIT_NO_INTERVENTION", "WAIT_ACTIVE_GPU_COMPUTE", "WAITING_GPU_LOCK"})
++NO_RESTART_ACTIONS = frozenset({
++    "STOP_WATCHDOG_AND_ARCHIVE_FINAL_RECEIPT",
++    "PAUSE_NEW_TASKS_AND_ALERT",
++    "REFUSED_KILL_UNVERIFIED_PID",
++    "STALL_RECOVERY_LIMIT_REACHED_ALERT",
++})
++
++
++def utc_now() -> str:
++    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
++
++
++def load_state(path: str | Path) -> dict[str, Any]:
++    p = Path(path)
++    if not p.exists():
++        return {"schema": "uarcap_v3.watchdog_recovery_state.v1", "attempts": 0, "next_allowed_epoch": 0.0,
++                "critical": False, "last_action": None, "history": []}
++    try:
++        return json.loads(p.read_text(encoding="utf-8"))
++    except Exception:
++        return {"schema": "uarcap_v3.watchdog_recovery_state.v1", "attempts": 0, "next_allowed_epoch": 0.0,
++                "critical": False, "last_action": None, "history": []}
++
++
++def save_state(path: str | Path, state: Mapping[str, Any]) -> None:
++    Path(path).write_text(json.dumps(dict(state), indent=1, ensure_ascii=False), encoding="utf-8")
++
++
++def decide(report: Mapping[str, Any], state: Mapping[str, Any], now_epoch: float | None = None) -> dict[str, Any]:
++    """Return {action, reason, attempts, next_allowed_epoch, critical}."""
++    now = float(now_epoch if now_epoch is not None else time.time())
++    action = str(report.get("recommended_action"))
++    attempts = int(state.get("attempts", 0))
++    critical = bool(state.get("critical", False))
++    next_allowed = float(state.get("next_allowed_epoch", 0.0) or 0.0)
++
++    if action in HEALTHY_ACTIONS:
++        return {"action": "NO_ACTION", "reason": f"healthy:{report.get('health_status')}", "attempts": 0,
++                "next_allowed_epoch": 0.0, "critical": False, "reset": True}
++    if action in NO_RESTART_ACTIONS:
++        return {"action": "NO_RESTART", "reason": f"non_retryable:{action}", "attempts": attempts,
++                "next_allowed_epoch": next_allowed, "critical": action != "STOP_WATCHDOG_AND_ARCHIVE_FINAL_RECEIPT"}
++    if action not in RESTART_ACTIONS:
++        return {"action": "NO_ACTION", "reason": f"unhandled_action:{action}", "attempts": attempts,
++                "next_allowed_epoch": next_allowed, "critical": critical}
++    if critical:
++        return {"action": "CRITICAL_NO_RETRY", "reason": "retry_budget_exhausted", "attempts": attempts,
++                "next_allowed_epoch": next_allowed, "critical": True}
++    if now < next_allowed:
++        return {"action": "WAIT_BACKOFF", "reason": f"next_allowed_in={int(next_allowed-now)}s", "attempts": attempts,
++                "next_allowed_epoch": next_allowed, "critical": False}
++    return {"action": "ATTEMPT_RESTART", "reason": action, "attempts": attempts,
++            "next_allowed_epoch": next_allowed, "critical": False}
++
++
++def record_attempt(state: dict[str, Any], now_epoch: float | None = None, backoff: Sequence[int] = BACKOFF_SEC,
++                   max_attempts: int = MAX_ATTEMPTS, reason: str = "") -> dict[str, Any]:
++    now = float(now_epoch if now_epoch is not None else time.time())
++    state = dict(state)
++    attempts = int(state.get("attempts", 0)) + 1
++    state["attempts"] = attempts
++    state["last_attempt_epoch"] = now
++    state["last_attempt_utc"] = utc_now()
++    state["last_reason"] = reason
++    idx = min(attempts - 1, len(backoff) - 1)
++    state["next_allowed_epoch"] = now + float(backoff[idx])
++    state["critical"] = attempts >= max_attempts
++    hist = list(state.get("history", []))
++    hist.append({"utc": utc_now(), "attempt": attempts, "reason": reason,
++                 "next_allowed_epoch": state["next_allowed_epoch"], "critical": state["critical"]})
++    state["history"] = hist[-20:]
++    return state
++
++
++def record_success(state: dict[str, Any], new_pid: int | None = None) -> dict[str, Any]:
++    state = dict(state)
++    state.update({"attempts": 0, "next_allowed_epoch": 0.0, "critical": False,
++                  "last_success_utc": utc_now(), "last_success_pid": new_pid})
++    state["history"] = list(state.get("history", []))[-20:]
++    return state
++
++
++def sha256_file(path: str | Path) -> str:
++    h = hashlib.sha256()
++    with open(path, "rb") as f:
++        for chunk in iter(lambda: f.read(1 << 20), b""):
++            h.update(chunk)
++    return h.hexdigest()
++
++
++def verify_fixed_code(repo_root: str | Path, allowed_sha256: Sequence[str] = DEFAULT_ALLOWED_EVAL_ADAPTER_SHA256) -> dict[str, Any]:
++    p = Path(repo_root) / "research/uarcap_query_guided_selection/src/uarcap_qfes/eval_adapter.py"
++    if not p.exists():
++        return {"ok": False, "reason": "eval_adapter_missing", "path": str(p)}
++    text = p.read_text(encoding="utf-8")
++    digest = sha256_file(p)
++    has_fix = "make_clip_tokenize_compat" in text
++    allowed = digest in set(allowed_sha256)
++    return {"ok": bool(has_fix and allowed), "reason": "verified_fix_present" if (has_fix and allowed)
++            else ("fix_marker_missing" if not has_fix else "unexpected_eval_adapter_sha256"),
++            "path": str(p), "sha256": digest, "has_fix_marker": has_fix, "sha256_allowed": allowed}
++
++
++def _ppid_of(pid: int) -> int | None:
++    try:
++        raw = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace")
++        rest = raw.rsplit(")", 1)[1].split()
++        return int(rest[1])
++    except Exception:
++        return None
++
++
++def find_scheduler_pids(runtime_root: str | Path, exclude_pids: Sequence[int] = ()) -> list[int]:
++    """Return *top-level* PIDs whose cmdline is a uarcap_qfes.server_runner for this runtime.
++
++    Python dataloader / multiprocessing children inherit the parent's argv, so they also
++    match the cmdline.  A child whose PPID is itself a matching scheduler is part of the
++    same single scheduler and must not be counted as a duplicate.  If the parent dies and
++    a child survives (reparented to init), the child is returned and blocks a restart.
++    """
++    rt = str(Path(runtime_root))
++    exclude = {int(x) for x in exclude_pids}
++    found: list[int] = []
++    for p in Path("/proc").iterdir():
++        if not p.name.isdigit():
++            continue
++        pid = int(p.name)
++        if pid in exclude:
++            continue
++        try:
++            cmd = (p / "cmdline").read_bytes().replace(b"\x00", b" ").decode("utf-8", errors="replace")
++        except Exception:
++            continue
++        if "uarcap_qfes.server_runner" in cmd and (rt in cmd or Path(runtime_root).name in cmd):
++            found.append(pid)
++    found_set = set(found)
++    top: list[int] = []
++    for pid in found:
++        ppid = _ppid_of(pid)
++        if ppid is None:
++            # The process vanished between the /proc scan and the stat read (short-lived
++            # helper fork); it is not a scheduler.
++            continue
++        if ppid in found_set:
++            continue
++        top.append(pid)
++    return sorted(top)
++
++
++def gpu_lock_is_free(lock_path: str | Path) -> dict[str, Any]:
++    """Try to acquire the shared flock; release immediately.  Never unlinks the file."""
++    import fcntl
++
++    p = Path(lock_path)
++    p.parent.mkdir(parents=True, exist_ok=True)
++    try:
++        fh = open(p, "a+", encoding="utf-8")
++    except Exception as exc:
++        return {"free": False, "reason": f"cannot_open:{type(exc).__name__}:{exc}"}
++    try:
++        try:
++            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
++        except BlockingIOError:
++            return {"free": False, "reason": "held_by_other_process"}
++        fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
++        return {"free": True, "reason": "acquired_and_released"}
++    finally:
++        fh.close()
++
++
++def build_start_command(runtime_root: str | Path, repo_root: str | Path, python_bin: str | Path,
++                        unit: str = "uarcap-v3-worker") -> list[str]:
++    pkg = Path(repo_root) / "research/uarcap_query_guided_selection"
++    return [
++        "systemd-run", "--user", "--collect", f"--unit={unit}",
++        f"--property=WorkingDirectory={pkg}",
++        f"--setenv=LD_LIBRARY_PATH={Path(runtime_root) / 'nvidia_580_178_libs'}",
++        "/usr/bin/env", "bash", str(pkg / "scripts/run_task_worker.sh"),
++        str(runtime_root), str(repo_root), str(python_bin), "1",
++    ]
++
++
++def read_pid(runtime_root: str | Path) -> int | None:
++    p = Path(runtime_root) / "worker.pid"
++    try:
++        v = int(p.read_text(encoding="utf-8").strip())
++        return v if v > 0 else None
++    except Exception:
++        return None
++
++
++def pid_alive(pid: int | None) -> bool:
++    if not pid:
++        return False
++    try:
++        os.kill(pid, 0)
++        return True
++    except OSError:
++        return False
++
++
++def verify_started(runtime_root: str | Path, heartbeat_epoch_before: float,
++                   timeout_sec: float = 60.0,
++                   sleep_fn: Callable[[float], None] = time.sleep,
++                   now_fn: Callable[[], float] = time.time) -> dict[str, Any]:
++    """Verify a restarted worker wrote its PID, stays alive, and advanced the heartbeat."""
++    rt = Path(runtime_root)
++    deadline = now_fn() + float(timeout_sec)
++    last: dict[str, Any] = {}
++    while now_fn() < deadline:
++        pid = read_pid(rt)
++        alive = pid_alive(pid)
++        try:
++            hb = json.loads((rt / "HEARTBEAT.json").read_text(encoding="utf-8"))
++        except Exception:
++            hb = {}
++        last = {"pid": pid, "alive": alive, "heartbeat_epoch": hb.get("epoch"), "task_id": hb.get("task_id")}
++        if pid and alive and float(hb.get("epoch") or 0.0) > float(heartbeat_epoch_before):
++            last.update({"ok": True, "reason": "pid_alive_and_heartbeat_advanced"})
++            return last
++        sleep_fn(2.0)
++    last.update({"ok": False, "reason": "start_verification_timeout"})
++    return last
+diff --git a/research/uarcap_query_guided_selection/tests/test_watchdog_recovery.py b/research/uarcap_query_guided_selection/tests/test_watchdog_recovery.py
+new file mode 100644
+index 0000000..2e05cc5
+--- /dev/null
++++ b/research/uarcap_query_guided_selection/tests/test_watchdog_recovery.py
+@@ -0,0 +1,218 @@
++"""Safe simulation tests for the 2026-12-11 watchdog incident and recovery policy.
++
++No live worker is signalled; every test uses a temp runtime root, fake /proc data and
++injected clocks.  Covers the 12 required scenarios.
++"""
++
++from __future__ import annotations
++
++import json
++import os
++import subprocess
++import sys
++from pathlib import Path
++
++import pytest
++
++from uarcap_qfes.dag_orchestrator import V3DAGOrchestrator
++from uarcap_qfes.watchdog import inspect_runtime_health, verify_own_worker_process
++from uarcap_qfes.watchdog_recovery import (
++    BACKOFF_SEC,
++    build_start_command,
++    decide,
++    find_scheduler_pids,
++    gpu_lock_is_free,
++    load_state,
++    record_attempt,
++    record_success,
++    save_state,
++    verify_fixed_code,
++    verify_started,
++)
++
++REPO = Path(__file__).resolve().parents[3]
++PKG = Path(__file__).resolve().parents[1]
++
++
++def _task(tid="prep__p2_formal_qfes_assets", state="RUNNING", est=0.9, phase="P2", samples=0):
++    return {
++        "task_id": tid, "state": state, "task_type": "prep_p2_assets", "phase": phase,
++        "est_gpu_hours": est, "actual_gpu_hours": 0.0, "actual_cpu_hours": 0.0,
++        "priority_tier": 1, "priority_rank": 500, "n_eval_samples": samples,
++        "attempts": 1, "depends_on": [], "config": {}, "milestone_stage": "M4",
++        "started_utc": "2026-12-11T08:03:30+00:00",
++    }
++
++
++def _dag(tmp: Path, tasks, verdict="IN_PROGRESS"):
++    doc = {"schema": "uarcap_v3.task_dag.v1", "protocol_version": "3.0.0-frozen-20261206",
++           "dag_status": verdict, "summary": {"verdict": verdict, "state_counts": {}},
++           "live_capacity": {}, "tasks": tasks, "updated_utc": "2026-12-11T08:03:30+00:00"}
++    p = tmp / "TASK_DAG_LIVE.json"
++    p.write_text(json.dumps(doc), encoding="utf-8")
++    return p
++
++
++def _heartbeat(tmp: Path, epoch=1_000_000.0, task="prep__p2_formal_qfes_assets"):
++    (tmp / "worker.pid").write_text("4242\n", encoding="utf-8")
++    (tmp / "HEARTBEAT.json").write_text(json.dumps({
++        "epoch": epoch, "pid": 4242, "task_id": task, "worker_activity": "GPU_INFERENCE_ACTIVE",
++        "utc": "2026-12-11T08:03:30+00:00"}), encoding="utf-8")
++
++
++def _inspect(tmp: Path, *, alive=True, verified_cmd=True, gpu_util=0.0, mem=33.0,
++             now=1_003_100.0, ticks=None, args=()):
++    cb = (lambda pid: "python -m uarcap_qfes.server_runner --runtime-root %s" % tmp) if verified_cmd else (lambda pid: "sleep 1")
++    return inspect_runtime_health(
++        dag_state_path=tmp / "TASK_DAG_LIVE.json", runtime_root=tmp,
++        proc_alive_fn=lambda pid: alive, read_cmdline_fn=cb,
++        gpu_util_fn=lambda: {"available": True, "gpu_util_pct": gpu_util, "mem_used_mb": mem, "mem_total_mb": 49140},
++        proc_cpu_ticks_fn=(lambda pid: ticks) if ticks is not None else (lambda pid: None),
++        now_epoch=now,
++    )
++
++
++def test_01_healthy_worker_not_intervened(tmp_path, monkeypatch):
++    monkeypatch.setattr("uarcap_qfes.watchdog.utc_now_iso", lambda: "2026-12-11T09:00:00+00:00")
++    _dag(tmp_path, [_task(state="RUNNING")])
++    _heartbeat(tmp_path, epoch=1_003_000.0)
++    rep = _inspect(tmp_path, alive=True, now=1_003_060.0)
++    assert rep["health_status"] == "ACTIVE_GPU_INFERENCE"
++    assert rep["recommended_action"] == "HEALTHY_NO_INTERVENTION"
++    assert decide(rep, {})["action"] == "NO_ACTION"
++
++
++def test_02_crashed_worker_requests_restart(tmp_path, monkeypatch):
++    monkeypatch.setattr("uarcap_qfes.watchdog.utc_now_iso", lambda: "2026-12-11T09:00:00+00:00")
++    _dag(tmp_path, [_task(state="RUNNING")])
++    _heartbeat(tmp_path, epoch=1_000_000.0)
++    rep = _inspect(tmp_path, alive=False, now=1_003_100.0)
++    assert rep["health_status"] == "CRASHED_WORKER"
++    assert rep["recommended_action"] == "RESTART_RUNNER_WITH_CRASH_RECOVERY"
++    assert rep["orphan_running_task"] == "prep__p2_formal_qfes_assets"
++    assert decide(rep, {"attempts": 0})["action"] == "ATTEMPT_RESTART"
++
++
++def test_03_orphan_running_recovered_by_orchestrator(tmp_path):
++    _dag(tmp_path, [_task(state="RUNNING")])
++    orch = V3DAGOrchestrator(tmp_path / "TASK_DAG_LIVE.json", tmp_path / "DAG_EVENTS.jsonl")
++    recovered = orch.recover_interrupted_running()
++    assert recovered == ["prep__p2_formal_qfes_assets"]
++    assert orch._by_id["prep__p2_formal_qfes_assets"]["state"] == "PENDING"
++    assert orch._by_id["prep__p2_formal_qfes_assets"]["failure_reason"] == "RECOVERED_FROM_INTERRUPTED_RUNNING"
++
++
++def test_04_completed_tasks_not_rerun(tmp_path):
++    _dag(tmp_path, [_task(tid="a", state="COMPLETE_VERIFIED")], verdict="ALL_COMPLETE_VERIFIED")
++    orch = V3DAGOrchestrator(tmp_path / "TASK_DAG_LIVE.json", tmp_path / "DAG_EVENTS.jsonl")
++    orch.refresh_states()
++    assert orch.next_ready_task() is None
++    assert orch.compute_summary()["verdict"] == "ALL_COMPLETE_VERIFIED"
++
++
++def test_05_gpu_lock_held_blocks_restart(tmp_path):
++    lock = tmp_path / "gpu.lock"
++    import fcntl
++    fh = open(lock, "a+")
++    fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
++    try:
++        assert gpu_lock_is_free(lock)["free"] is False
++    finally:
++        fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
++        fh.close()
++    assert gpu_lock_is_free(lock)["free"] is True
++
++
++def test_06_stale_lock_and_no_scheduler_identified(tmp_path):
++    assert find_scheduler_pids(tmp_path) == []
++    lock = tmp_path / "gpu.lock"
++    lock.write_text("")
++    assert gpu_lock_is_free(lock) == {"free": True, "reason": "acquired_and_released"}
++
++
++def test_07_pid_reuse_rejected(tmp_path):
++    fake = lambda pid: "python -m some.other.module"
++    assert verify_own_worker_process(4242, tmp_path, read_cmdline_fn=fake) is False
++    real = lambda pid: f"python -m uarcap_qfes.server_runner --runtime-root {tmp_path}"
++    assert verify_own_worker_process(4242, tmp_path, read_cmdline_fn=real) is True
++
++
++def test_08_backoff_and_critical(tmp_path):
++    state = {"attempts": 0, "next_allowed_epoch": 0.0, "critical": False}
++    rep = {"recommended_action": "RESTART_RUNNER_WITH_CRASH_RECOVERY"}
++    d = decide(rep, state, now_epoch=1000)
++    assert d["action"] == "ATTEMPT_RESTART"
++    state = record_attempt(state, now_epoch=1000, reason="test")
++    assert state["next_allowed_epoch"] == 1000 + BACKOFF_SEC[0]
++    assert decide(rep, state, now_epoch=1030)["action"] == "WAIT_BACKOFF"
++    for i in range(1, 5):
++        state = record_attempt(state, now_epoch=1000 + i * 2000, reason="test")
++    assert state["attempts"] == 5 and state["critical"] is True
++    assert decide(rep, state, now_epoch=99999)["action"] == "CRITICAL_NO_RETRY"
++    assert record_success(state)["attempts"] == 0
++
++
++def test_09_scientific_negative_not_restarted(tmp_path, monkeypatch):
++    monkeypatch.setattr("uarcap_qfes.watchdog.utc_now_iso", lambda: "2026-12-11T09:00:00+00:00")
++    _dag(tmp_path, [_task(tid="g", state="SCIENTIFIC_FAIL")], verdict="COMPLETE_WITH_SCIENTIFIC_OR_ASSET_BLOCKS")
++    _heartbeat(tmp_path, epoch=1_000_000.0)
++    rep = _inspect(tmp_path, alive=False, now=1_003_100.0)
++    assert rep["recommended_action"] == "STOP_WATCHDOG_AND_ARCHIVE_FINAL_RECEIPT"
++    assert decide(rep, {})["action"] == "NO_RESTART"
++
++
++def test_10_all_complete_no_restart(tmp_path, monkeypatch):
++    monkeypatch.setattr("uarcap_qfes.watchdog.utc_now_iso", lambda: "2026-12-11T09:00:00+00:00")
++    _dag(tmp_path, [_task(tid="a", state="COMPLETE_VERIFIED")], verdict="ALL_COMPLETE_VERIFIED")
++    _heartbeat(tmp_path, epoch=1_000_000.0)
++    rep = _inspect(tmp_path, alive=False, now=1_003_100.0)
++    assert decide(rep, {})["action"] == "NO_RESTART"
++
++
++def test_11_restart_uses_verified_fixed_code():
++    code = verify_fixed_code(REPO)
++    assert code["ok"] is True, code
++    assert code["has_fix_marker"] is True
++    cmd = build_start_command("/tmp/rt", "/tmp/repo", "/tmp/py")
++    assert cmd[0] == "systemd-run" and "--collect" in cmd and "--unit=uarcap-v3-worker" in cmd
++    assert any("run_task_worker.sh" in x for x in cmd)
++    assert "nohup" not in " ".join(cmd)
++    # A tampered copy must be refused.
++    tampered = REPO / "research/uarcap_query_guided_selection/src/uarcap_qfes/eval_adapter.py"
++    assert verify_fixed_code(REPO, allowed_sha256=("0" * 64))["ok"] is False
++
++
++def test_12_cpu_progress_guard_prevents_false_stall(tmp_path, monkeypatch):
++    monkeypatch.setattr("uarcap_qfes.watchdog.utc_now_iso", lambda: "2026-12-11T09:00:00+00:00")
++    _dag(tmp_path, [_task(state="RUNNING")])
++    _heartbeat(tmp_path, epoch=1_000_000.0)
++    # First patrol has no CPU baseline (heartbeat already past the 90-min window) -> wait.
++    rep1 = _inspect(tmp_path, alive=True, now=1_006_100.0, ticks=5000)
++    assert rep1["health_status"] == "CPU_BASELINE_PENDING"
++    assert rep1["recommended_action"] == "WAIT_NO_INTERVENTION"
++    # Second patrol: CPU advanced between patrols -> legitimate long computation.
++    rep2 = _inspect(tmp_path, alive=True, now=1_006_400.0, ticks=5300)
++    assert rep2["health_status"] == "ACTIVE_PROCESS_COMPUTE"
++    assert rep2["recommended_action"] == "WAIT_NO_INTERVENTION"
++    # Third patrol: CPU flat for > stall timeout -> a true stall can still be detected.
++    rep3 = _inspect(tmp_path, alive=True, now=1_012_000.0, ticks=5300)
++    assert rep3["health_status"] == "STALLED_OR_DEADLOCK"
++    assert rep3["recommended_action"] == "BOUNDED_STALL_RECOVERY_OWN_WORKER"
++
++
++def test_13_report_reflects_true_state(tmp_path, monkeypatch):
++    monkeypatch.setattr("uarcap_qfes.watchdog.utc_now_iso", lambda: "2026-12-11T09:00:00+00:00")
++    _dag(tmp_path, [_task(state="RUNNING")])
++    _heartbeat(tmp_path, epoch=1_000_000.0)
++    rep = _inspect(tmp_path, alive=False, now=1_003_100.0)
++    assert rep["worker_alive"] is False
++    assert rep["orphan_running_task"] == "prep__p2_formal_qfes_assets"
++    assert rep["gpu_idle_since_utc"] == "2026-12-11T08:03:30+00:00"
++    json.dumps(rep)  # serializable for a report
++
++
++def test_14_verify_started_detects_dead_restart(tmp_path):
++    (tmp_path / "worker.pid").write_text("999999\n")
++    out = verify_started(tmp_path, heartbeat_epoch_before=0, timeout_sec=0.0,
++                         sleep_fn=lambda _: None, now_fn=lambda: 0.0)
++    assert out["ok"] is False

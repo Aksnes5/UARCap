@@ -1,0 +1,128 @@
+{
+ "schema": "uarcap_v3.watchdog_test_report.v1",
+ "generated_utc": "2026-12-11T13:05:00.109638+00:00",
+ "status": "PASS",
+ "counts": {
+  "total": 14,
+  "passed": 14,
+  "failed": 0,
+  "skipped": 0
+ },
+ "environment": {
+  "python": "3.10.8",
+  "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "pytest": "8.1.1",
+  "live_worker_killed_during_test": false
+ },
+ "live_integration": {
+  "dry_run_utc": "2026-12-11T12:58:19Z",
+  "first_fixed_patrol_utc": "2026-12-11T13:04:09Z",
+  "worker_pid": 2210664,
+  "health_status": "ACTIVE_GPU_INFERENCE",
+  "recommended_action": "HEALTHY_NO_INTERVENTION",
+  "cpu_progress": true,
+  "cpu_delta_sec_since_last_patrol": 350.81,
+  "intervention": false,
+  "note": "Dry-run and first real 5-minute patrol against the live worker; no signal was sent."
+ },
+ "tests": [
+  {
+   "name": "test_01_healthy_worker_not_intervened",
+   "classname": "tests.test_watchdog_recovery",
+   "time_sec": 0.016,
+   "outcome": "passed",
+   "scenario_zh": "正常 Worker 不被干预"
+  },
+  {
+   "name": "test_02_crashed_worker_requests_restart",
+   "classname": "tests.test_watchdog_recovery",
+   "time_sec": 0.014,
+   "outcome": "passed",
+   "scenario_zh": "Worker 退出后自动恢复请求"
+  },
+  {
+   "name": "test_03_orphan_running_recovered_by_orchestrator",
+   "classname": "tests.test_watchdog_recovery",
+   "time_sec": 0.014,
+   "outcome": "passed",
+   "scenario_zh": "孤立 RUNNING 正确恢复"
+  },
+  {
+   "name": "test_04_completed_tasks_not_rerun",
+   "classname": "tests.test_watchdog_recovery",
+   "time_sec": 0.0,
+   "outcome": "passed",
+   "scenario_zh": "已完成任务不重复执行"
+  },
+  {
+   "name": "test_05_gpu_lock_held_blocks_restart",
+   "classname": "tests.test_watchdog_recovery",
+   "time_sec": 0.0,
+   "outcome": "passed",
+   "scenario_zh": "GPU 锁被占用时不会重复启动"
+  },
+  {
+   "name": "test_06_stale_lock_and_no_scheduler_identified",
+   "classname": "tests.test_watchdog_recovery",
+   "time_sec": 0.004,
+   "outcome": "passed",
+   "scenario_zh": "GPU 锁残留正确识别"
+  },
+  {
+   "name": "test_07_pid_reuse_rejected",
+   "classname": "tests.test_watchdog_recovery",
+   "time_sec": 0.0,
+   "outcome": "passed",
+   "scenario_zh": "PID 复用被拒绝"
+  },
+  {
+   "name": "test_08_backoff_and_critical",
+   "classname": "tests.test_watchdog_recovery",
+   "time_sec": 0.0,
+   "outcome": "passed",
+   "scenario_zh": "启动失败退避与 CRITICAL"
+  },
+  {
+   "name": "test_09_scientific_negative_not_restarted",
+   "classname": "tests.test_watchdog_recovery",
+   "time_sec": 0.02,
+   "outcome": "passed",
+   "scenario_zh": "科学负结果不误判为工程失败"
+  },
+  {
+   "name": "test_10_all_complete_no_restart",
+   "classname": "tests.test_watchdog_recovery",
+   "time_sec": 0.022,
+   "outcome": "passed",
+   "scenario_zh": "全部完成后不反复启动"
+  },
+  {
+   "name": "test_11_restart_uses_verified_fixed_code",
+   "classname": "tests.test_watchdog_recovery",
+   "time_sec": 0.0,
+   "outcome": "passed",
+   "scenario_zh": "恢复使用已验证修复版本"
+  },
+  {
+   "name": "test_12_cpu_progress_guard_prevents_false_stall",
+   "classname": "tests.test_watchdog_recovery",
+   "time_sec": 0.066,
+   "outcome": "passed",
+   "scenario_zh": "CPU 进度守卫防止误杀长任务"
+  },
+  {
+   "name": "test_13_report_reflects_true_state",
+   "classname": "tests.test_watchdog_recovery",
+   "time_sec": 0.013,
+   "outcome": "passed",
+   "scenario_zh": "报告反映真实故障/恢复状态"
+  },
+  {
+   "name": "test_14_verify_started_detects_dead_restart",
+   "classname": "tests.test_watchdog_recovery",
+   "time_sec": 0.0,
+   "outcome": "passed",
+   "scenario_zh": "重启后验证失败可识别"
+  }
+ ]
+}

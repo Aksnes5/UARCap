@@ -1,0 +1,122 @@
+{
+ "schema": "uarcap_v3.post_recovery_health_check.v1",
+ "generated_utc": "2026-12-11T13:08:40.568948+00:00",
+ "worker_pid": 2210664,
+ "worker_alive": true,
+ "current_task": "prep__p2_formal_qfes_assets",
+ "overall_status": "PASS",
+ "checks": [
+  {
+   "name": "worker_process_alive",
+   "status": "PASS",
+   "detail": {
+    "pid": 2210664,
+    "cmdline": "/home/bn/uarcap_v3_runtime/venv_preflight/bin/python -m uarcap_qfes.server_runner --runtime-root /home/bn/uarcap_v3_runtime --repo-root /home/bn/UARCap_v3_repo --mode server --push-to-git"
+   }
+  },
+  {
+   "name": "worker_identity",
+   "status": "PASS",
+   "detail": "cmdline verified"
+  },
+  {
+   "name": "single_gpu_scheduler",
+   "status": "PASS",
+   "detail": {
+    "top_level_scheduler_pids": [
+     2210664
+    ],
+    "all_matching_pids_including_inherited_children": [
+     2210664
+    ],
+    "note": "children inherit argv but are not separate schedulers"
+   }
+  },
+  {
+   "name": "dag_orphan_running",
+   "status": "PASS",
+   "detail": {
+    "running_task": "prep__p2_formal_qfes_assets",
+    "orphan": false
+   }
+  },
+  {
+   "name": "heartbeat",
+   "status": "PASS",
+   "detail": {
+    "utc": "2026-12-11T12:51:58.973667+00:00",
+    "age_sec": 1001.6,
+    "note": "prep tasks do not emit sample heartbeats; CPU progress is the guard"
+   }
+  },
+  {
+   "name": "cpu_progress_guard",
+   "status": "PASS",
+   "detail": {
+    "cpu_progress": true,
+    "delta_sec": 350.81
+   }
+  },
+  {
+   "name": "gpu_state",
+   "status": "PASS",
+   "detail": {
+    "available": true,
+    "gpu_util_pct": 1.0,
+    "mem_total_mb": 49140.0,
+    "mem_used_mb": 1850.0
+   }
+  },
+  {
+   "name": "gpu_lock",
+   "status": "PASS",
+   "detail": {
+    "fuser": [
+     "用户     进程号 权限   命令",
+     "/home/bn/videoufo_research/gpu.lock:",
+     "                     bn        2210664 F.... python"
+    ]
+   }
+  },
+  {
+   "name": "disk_and_inodes",
+   "status": "PASS",
+   "detail": {
+    "free_gb": 1705.6,
+    "inode_free": 241108251
+   }
+  },
+  {
+   "name": "deployed_tokenizer_fix",
+   "status": "PASS",
+   "detail": {
+    "eval_adapter_sha256": "7dbc4786af3e1a80eac56a2d51815084dfaa32db34cd2ef52b415b2dbbf6dde7",
+    "fix_marker": true,
+    "sha_allowed": true,
+    "fix_commit": "ac3bd52"
+   }
+  },
+  {
+   "name": "preserved_completed_tasks",
+   "status": "PASS",
+   "detail": {
+    "complete_verified": 74,
+    "completed_eval_groups": 63,
+    "prediction_sha_verified": "63/63",
+    "mismatches": []
+   }
+  },
+  {
+   "name": "watchdog_5min_timer",
+   "status": "PASS",
+   "detail": {
+    "last_utc": "2026-12-11T13:04:09.933195+00:00",
+    "health": "ACTIVE_GPU_INFERENCE",
+    "action": "HEALTHY_NO_INTERVENTION"
+   }
+  }
+ ],
+ "gpu_utilization_pct": 1.0,
+ "gpu_memory_used_mb": 1850.0,
+ "gpu_idle_since_utc": null
+}

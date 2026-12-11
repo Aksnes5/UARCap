@@ -1,0 +1,86 @@
+{
+ "schema": "uarcap_v3.watchdog_recovery_policy.v1",
+ "generated_utc": "2026-12-11T13:08:40.569116+00:00",
+ "principles": [
+  "deterministic only; no LLM/API calls",
+  "never kill a legitimate long computation",
+  "never start a duplicate GPU scheduler",
+  "never bypass scientific gates",
+  "bounded retries with explicit CRITICAL"
+ ],
+ "patrol_interval_sec": 300,
+ "github_delivery_interval_sec": 1800,
+ "health_inputs": [
+  "worker PID exists",
+  "/proc cmdline identity",
+  "heartbeat epoch/age",
+  "DAG RUNNING state",
+  "GPU util/memory point sample",
+  "process CPU utime+stime delta",
+  "GPU lock holders",
+  "disk free/inodes"
+ ],
+ "long_computation_rule": {
+  "stall_timeout_sec": 5400,
+  "cpu_progress_min_ticks_sec": 1.0,
+  "first_observation": "CPU_BASELINE_PENDING -> wait",
+  "cpu_progress_action": "ACTIVE_PROCESS_COMPUTE -> WAIT_NO_INTERVENTION"
+ },
+ "restart_preconditions": [
+  "worker confirmed absent",
+  "DAG verdict IN_PROGRESS",
+  "no other uarcap_qfes.server_runner for this runtime",
+  "shared GPU lock free",
+  "eval_adapter fix marker + allowed SHA256",
+  "single watchdog patrol lock"
+ ],
+ "backoff_sec": [
+  60,
+  300,
+  900,
+  1800
+ ],
+ "max_attempts": 5,
+ "critical_after_attempts": 5,
+ "restart_method": "systemd-run --user --collect --unit=uarcap-v3-worker (detached transient unit)",
+ "verification_after_start": {
+  "timeout_sec": 60,
+  "requires": [
+   "new worker.pid",
+   "PID alive",
+   "cmdline identity",
+   "heartbeat epoch advanced"
+  ]
+ },
+ "non_retryable": [
+  "STOP_WATCHDOG_AND_ARCHIVE_FINAL_RECEIPT",
+  "PAUSE_NEW_TASKS_AND_ALERT",
+  "REFUSED_KILL_UNVERIFIED_PID",
+  "SCIENTIFIC_FAIL / terminal verdict"
+ ],
+ "code_verification": {
+  "marker": "make_clip_tokenize_compat",
+  "allowed_eval_adapter_sha256": [
+   "7dbc4786af3e1a80eac56a2d51815084dfaa32db34cd2ef52b415b2dbbf6dde7",
+   "ff20d9429b56371093e1f030008c8eae85ec81291b8237b4b59604ea07668d5e"
+  ],
+  "fix_commit": "ac3bd52"
+ },
+ "systemd": {
+  "watchdog_service": "/home/bn/.config/systemd/user/uarcap-v3-watchdog.service",
+  "dropins": [
+   "nvidia.conf",
+   "killmode.conf (KillMode=process, TimeoutStartSec=240)"
+  ],
+  "timer_dropin": "interval.conf (OnUnitActiveSec=5min)"
+ },
+ "artifacts": {
+  "state": "WATCHDOG_RECOVERY_STATE.json",
+  "latest": "WATCHDOG_LATEST.json",
+  "patrol_log": "WATCHDOG_PATROL_LOG.jsonl",
+  "police_log": "logs/watchdog_patrol.log",
+  "critical": "WATCHDOG_CRITICAL.json",
+  "receipt": "WATCHDOG_RECOVERY_RECEIPT.json"
+ },
+ "no_fabrication": true
+}

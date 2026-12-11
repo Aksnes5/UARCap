@@ -1,7 +1,7 @@
 # UARCap V3.0 当前真实状态(自动生成)
 
-- 生成时间(UTC): `2026-12-11T13:02:11.586569+00:00`
-- Worker PID: `2210664`,alive=`True`,心跳年龄 `612.3` s
+- 生成时间(UTC): `2026-12-11T13:03:47.991158+00:00`
+- Worker PID: `2210664`,alive=`True`,心跳年龄 `709.0` s
 - 任务状态: `RUNNING`
 - GPU 空闲起点(最后心跳): `—`
 - 当前任务: `prep__p2_formal_qfes_assets` None/None (— samples/s, ETA — h)
@@ -32,7 +32,7 @@
 
 ## 异常检查
 
-- heartbeat stale: 612.3 s
+- heartbeat stale: 709.0 s
 
 ## 阻塞与失败
 
@@ -48,3 +48,13 @@
 - 阻塞任务若解除还需约 0.00 GPU-h(未计入以上 ETA)。
 
 > 本报告只依据 DAG 状态、心跳和已完成资产生成;GPU 100% 占用本身不构成“有效推进”的证据。
+
+---
+
+## 本次故障与恢复（2026-12-11，人工更新）
+
+- **Worker 退出根因**：`prep__p2_formal_qfes_assets` 是合法长任务且不写样本 heartbeat；旧 Watchdog 在 08:54:09Z 以 heartbeat 3039s + GPU 0% 误判 stall，SIGTERM 终止 PID 1922161。应用未崩溃、无 OOM、无 Xid。
+- **4 小时未恢复根因**：旧脚本在 oneshot service 内用 `nohup` 重启，systemd `KillMode=control-group` 在 service 退出时把新 Worker 一并杀死；之后每 30 分钟重复同一失败。
+- **恢复**：12:51:37Z 归档审计孤立任务资产（21/26 合法 JSON，5 个 videoufo_full k7 缺失）；12:51:58Z 新 Worker **PID 2210664** 通过 `systemd-run` 独立单元启动；孤立 RUNNING 由 `recover_interrupted_running` 合法重排为 attempt 2。
+- **Watchdog 修复**：5 分钟巡检；CPU 进度守卫（防误杀）；`systemd-run` 独立 cgroup 重启；单实例/GPU 锁/修复版本预检；1/5/15/30 分钟退避；5 次后 CRITICAL。修复提交 `1ad93c1` + `a65ed68`。模拟测试 **14/14 PASS**。
+- **当前**：Worker alive；任务 `prep__p2_formal_qfes_assets` 正常运行并持续覆盖资产；GPU 按阶段占用；DAG 74 COMPLETE_VERIFIED / 63 组评估，0 FAILED / 0 BLOCKED；P2 门槛 PASS 保留。
