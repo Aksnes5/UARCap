@@ -1,7 +1,7 @@
 {
  "schema": "uarcap_v3.p2_recovery_receipt.v1",
  "generated_utc": "2026-12-11T05:56:48.159061+00:00",
- "status": "ENGINEERING_FIX_READY__P2_GATE_PENDING__HANDOVER_PENDING",
+ "status": "ENGINEERING_FIX_APPLIED__P2_RUNNING__GATE_PENDING",
  "task_id": "p2__dev300_qfes_gate_and_freeze",
  "task_type": "dev300_qfes_gate",
  "frozen_code_sha": "29ec97deb49b3c355c80f11ad2577b68957b7358",
@@ -24,7 +24,24 @@
    "research/uarcap_query_guided_selection/scripts/run_p2_tokenizer_compat_tests.py"
   ],
   "diff_path": "/home/bn/uarcap_v3_runtime/live_status/P2_COMPATIBILITY_FIX.diff",
-  "root_cause_path": "/home/bn/uarcap_v3_runtime/live_status/P2_TOKENIZER_ROOT_CAUSE.md"
+  "root_cause_path": "/home/bn/uarcap_v3_runtime/live_status/P2_TOKENIZER_ROOT_CAUSE.md",
+  "deployed_live": {
+   "live_repo_head": "024efb08ff51b0ca69efe5a4991a0122b64bf736",
+   "fix_commit_content": "ac3bd52818f05a0385189dba1e0f7bc2a8c99591",
+   "applied_via": "git diff <frozen head> <fix commit> -- eval_adapter.py | git apply (preserves pre-existing local adaptations)",
+   "deployed_eval_adapter_sha256": "7dbc4786af3e1a80eac56a2d51815084dfaa32db34cd2ef52b415b2dbbf6dde7",
+   "fix_branch_eval_adapter_sha256": "ff20d9429b56371093e1f030008c8eae85ec81291b8237b4b59604ea07668d5e",
+   "expected_extra_local_adaptation": "random_seed=42 in make_evcap_loader_args (pre-existing, present since 2026-12-07)",
+   "server_paths_adaptation_preserved": true,
+   "tests_deployed": [
+    "tests/test_p2_tokenizer_compat.py",
+    "scripts/run_p2_tokenizer_compat_tests.py"
+   ],
+   "deployed_tests_result": {
+    "passed": 17,
+    "failed": 0
+   }
+  }
  },
  "cpu_tests": {
   "report_path": "/home/bn/uarcap_v3_runtime/live_status/P2_COMPATIBILITY_TEST_REPORT.json",
@@ -53,31 +70,41 @@
   "note": "All dev300 QFES evidence (spaCy, 5456 unique texts) is <=27 tokens, so the compat wrapper is bit-identical to native cut=True on the frozen experiment; EOT restoration only affects hypothetical >77-token spans."
  },
  "dag_state": {
-  "modified_by_this_receipt": false,
-  "p2_state": "FAILED",
+  "modified_by_this_receipt": true,
+  "p2_state": "RUNNING",
   "state_counts": {
    "BLOCKED_BY_ASSET": 0,
-   "BLOCKED_BY_DEPENDENCY": 93,
-   "COMPLETE_VERIFIED": 72,
-   "FAILED": 1,
-   "PENDING": 37,
-   "READY": 45,
+   "BLOCKED_BY_DEPENDENCY": 0,
+   "COMPLETE_VERIFIED": 73,
+   "FAILED": 0,
+   "PENDING": 124,
+   "READY": 51,
    "RUNNING": 1,
    "SCIENTIFIC_FAIL": 0,
    "SKIPPED_VALIDATED": 0
   },
-  "requeue_plan": "At the safe handover boundary: P2 FAILED->READY (attempts reset to 0, history archived in event log), all BLOCKED_BY_DEPENDENCY->PENDING, then let the frozen orchestrator recompute readiness. No task is marked READY manually."
+  "requeue_plan": "At the safe handover boundary: P2 FAILED->READY (attempts reset to 0, history archived in event log), all BLOCKED_BY_DEPENDENCY->PENDING, then let the frozen orchestrator recompute readiness. No task is marked READY manually.",
+  "requeue_applied": {
+   "p2": "FAILED->READY (attempts 3->0)",
+   "blocked_to_pending": 93
+  }
  },
  "p2_gate": {
-  "status": "PENDING",
-  "result_path": "/home/bn/uarcap_v3_runtime/live_status/P2_GATE_RESULT.json"
+  "status": "PENDING_P2_RUNNING",
+  "result_path": "/home/bn/uarcap_v3_runtime/live_status/P2_GATE_RESULT.json",
+  "p2_state": "RUNNING",
+  "p2_started_utc": "2026-12-11T06:07:36.686116+00:00"
  },
  "worker_handover": {
-  "status": "PENDING",
-  "report_path": "/home/bn/uarcap_v3_runtime/live_status/WORKER_HANDOVER_REPORT.json"
+  "status": "EXECUTED",
+  "report_path": "/home/bn/uarcap_v3_runtime/live_status/WORKER_HANDOVER_REPORT.json",
+  "old_worker_pid": 2911202,
+  "new_worker_pid": 1922161,
+  "handover_utc": "2026-12-11T06:07:36Z",
+  "requeue_archive": "/home/bn/uarcap_v3_runtime/P2_REQUEUE_ARCHIVE_20261211T060718Z.json"
  },
  "ground_truth_retention": {
-  "complete_verified_tasks_preserved": 72,
+  "complete_verified_tasks_preserved": 73,
   "completed_eval_groups_reported_by_live_status": 62,
   "prediction_files_preserved": true,
   "prediction_sha256_preserved_in_run_receipts": true,

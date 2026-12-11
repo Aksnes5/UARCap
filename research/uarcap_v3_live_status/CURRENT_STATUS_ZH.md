@@ -55,8 +55,8 @@
 - **修复分支**：`fix/uarcap-v3-p2-tokenizer-compat-20261211`；提交 `dde3682` + `ac3bd52`；完整 diff 见 `P2_COMPATIBILITY_FIX.diff`。
 - **CPU 回归测试**：17/17 PASS（短文本、空/异常输入、77/78 边界、超长、批量、中文、BOS/EOS/padding、dtype/shape/device、OpenAI oracle 等价、真实 dev300 证据片段、缓存一一对应、checkpoint context_length=77）。报告见 `P2_COMPATIBILITY_TEST_REPORT.json`。
 - **科学语义**：dev300 真实 QFES 证据（spaCy 分解，5456 条唯一文本）最大 27 tokens，0 条超过 77，因此修复后的 tokenizer 输出与原 `cut=True` 路径**逐位相同**；仅对假想的超长片段恢复 EOT，避免 `argmax` 错误地把 SOT 当作池化位置。
-- **P2 门槛复验**：`PENDING`。尚未重新执行 dev300 四层门槛；不会伪造 `COMPLETE_VERIFIED`。见 `P2_GATE_RESULT.json`。
-- **Worker 交接**：`PENDING`。当前 Worker（PID 2911202）仍在执行 `prep__p4a__chain_c_manifests_retrieval_rerank`；将只在任务边界、且确认心跳为 `WAITING_GPU_LOCK` 后受控交接。见 `WORKER_HANDOVER_REPORT.json`。
+- **P2 门槛复验**：**RUNNING**。P2 已于 2026-12-11T06:07:36Z 在修复版本上重新执行（attempts 已重置为 0，原 3 次失败历史保存在归档与事件日志中）；结果尚待真实 dev300 四层门槛判定，`P2_GATE_RESULT.json` 仍为 `PENDING`，不会伪造 `COMPLETE_VERIFIED`。
+- **Worker 交接**：**已执行**（2026-12-11T06:07:36Z）。旧 Worker PID 2911202 在前一任务 `prep__p4a__chain_c_manifests_retrieval_rerank` 完成（输出与回执已落盘）后，于下一个任务仅处于 `WAITING_GPU_LOCK`、无子进程时受控停止；旧任务中断仅为锁等待，已由 `RECOVER_INTERRUPTED_TASK` 重新入队，无真实推理损失。新 Worker PID 1922161 已启动，P2 已排为下一个 GPU 任务并开始执行。见 `WORKER_HANDOVER_REPORT.json`。
 - **下游 93 项阻塞**：仅做静态投影，未改 DAG。投影：2 项在 P2 成功后立即可 READY；83 项需等待各自前置 prep；8 项 P9 VidHalluc 因资产缺失独立阻塞（`vidhalluc_ach_mcq_json`、`vidhalluc_base_manifest`、三个 X-CLIP query bank 文件缺失）。见 `BLOCKED_TASK_RECOVERY_REPORT.json`。
 - **已保留**：冻结代码 `29ec97d`、原始 FAILED 事件、历史日志、72 项 `COMPLETE_VERIFIED`、全部预测文件及 SHA256。
 

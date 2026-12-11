@@ -1,7 +1,7 @@
 {
  "schema": "uarcap_v3.worker_handover_report.v1",
  "generated_utc": "2026-12-11T05:56:48.159272+00:00",
- "status": "PENDING",
+ "status": "EXECUTED",
  "worker": {
   "pid": 2911202,
   "cmdline": "/home/bn/uarcap_v3_runtime/venv_preflight/bin/python -m uarcap_qfes.server_runner --runtime-root /home/bn/uarcap_v3_runtime --repo-root /home/bn/UARCap_v3_repo --mode server --push-to-git",
@@ -36,5 +36,46 @@
  ],
  "fallback": "If the worker wins the GPU-lock race and begins GPU inference, do not kill it; wait for that task to complete and retry at the next safe boundary.",
  "recovery_semantics": "If the worker is terminated while a task is RUNNING but only waiting on the GPU lock, recover_interrupted_running requeues that task to PENDING (no experiment output existed).",
- "executed": false
+ "executed": true,
+ "execution": {
+  "old_worker_pid": 2911202,
+  "new_worker_pid": 1922161,
+  "boundary_evidence": {
+   "previous_task": "prep__p4a__chain_c_manifests_retrieval_rerank",
+   "previous_task_state": "COMPLETE_VERIFIED",
+   "previous_task_finished_utc": "2026-12-11T06:04:33.369665+00:00",
+   "previous_task_outputs_verified": [
+    "assets/retrieval/chain_c_retrieval_receipt.json",
+    "assets/reranked/chain_c_10k_original.json",
+    "assets/reranked/chain_c_100k_original.json",
+    "assets/reranked/chain_c_500k_original.json"
+   ],
+   "next_task": "p4a__chain_c_videoufo_10k__original__k7",
+   "next_task_state_at_stop": "RUNNING but WAITING_GPU_LOCK",
+   "heartbeat_at_stop": {
+    "worker_activity": "WAITING_GPU_LOCK",
+    "task_id": "p4a__chain_c_videoufo_10k__original__k7"
+   },
+   "child_processes_at_stop": 0,
+   "gpu_lock_held_by_operator": true
+  },
+  "stop_method": "systemctl --user stop uarcap-v3-worker.service (SIGTERM to the verified unit main PID; process was idle in the GPU-lock wait loop)",
+  "interrupted_task_recovery": {
+   "task_id": "p4a__chain_c_videoufo_10k__original__k7",
+   "event": "RECOVER_INTERRUPTED_TASK",
+   "new_state_at_restart": "PENDING->READY",
+   "real_work_lost": false,
+   "note": "task had not started inference; only the lock wait was interrupted"
+  },
+  "start_method": "systemd-run --user --collect --unit=uarcap-v3-worker (same launcher as before)",
+  "new_worker_started_utc": "2026-12-11T06:07:36Z",
+  "p2_scheduled_utc": "2026-12-11T06:07:36.697683+00:00",
+  "gpu_lock_released_utc": "2026-12-11T06:07:46Z",
+  "task_ownership": {
+   "tasks_completed_before_handover": 73,
+   "tasks_after_handover_owned_by_new_worker": true,
+   "completed_experiments_rerun": false
+  },
+  "single_gpu_scheduler_verified": true
+ }
 }
