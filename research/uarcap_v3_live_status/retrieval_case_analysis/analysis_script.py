@@ -716,7 +716,8 @@ def main() -> int:
         kf_dir = out / "keyframes"
         if kf_dir.exists():
             shutil.rmtree(kf_dir)
-        for c in rep:
+        # Every case carries representative keyframes; the 8 report cases are a subset.
+        for c in cases:
             c["video_probe"] = extract_keyframes(Path(c["query_video_local_path"]), kf_dir, c["video_id"])
     else:
         for c in cases:
