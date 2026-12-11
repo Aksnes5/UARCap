@@ -1,26 +1,26 @@
 # UARCap V3.0 Full Research Status
 
-Generated (UTC): `2026-12-11T13:33:11.441477+00:00`
+Generated (UTC): `2026-12-11T13:59:12.923702+00:00`
 
 ## 1. Phase accounting
 
 | phase | total | states | completed eval groups | pending verification | GPU h |
 |---|---:|---|---:|---:|---:|
-| DELIVERY | 14 | {'COMPLETE_VERIFIED': 3, 'PENDING': 11} | 0 | 0 | 0.000 |
+| DELIVERY | 14 | {'COMPLETE_VERIFIED': 3, 'FAILED': 1, 'PENDING': 10} | 0 | 0 | 0.000 |
 | FINAL | 1 | {'READY': 1} | 0 | 0 | 0.000 |
 | P0 | 28 | {'COMPLETE_VERIFIED': 28} | 28 | 0 | 36.204 |
 | P1 | 17 | {'COMPLETE_VERIFIED': 17} | 17 | 0 | 22.724 |
 | P10 | 40 | {'READY': 40} | 0 | 0 | 0.000 |
-| P2 | 26 | {'COMPLETE_VERIFIED': 1, 'RUNNING': 1, 'PENDING': 24} | 0 | 0 | 1.929 |
+| P2 | 26 | {'COMPLETE_VERIFIED': 2, 'RUNNING': 1, 'READY': 23} | 0 | 0 | 2.971 |
 | P3 | 18 | {'READY': 1, 'PENDING': 17} | 0 | 0 | 0.000 |
 | P4A | 14 | {'COMPLETE_VERIFIED': 8, 'READY': 6} | 6 | 0 | 10.479 |
 | P4B | 14 | {'READY': 2, 'PENDING': 12} | 0 | 0 | 0.000 |
-| P5 | 16 | {'COMPLETE_VERIFIED': 13, 'PENDING': 3} | 12 | 0 | 17.194 |
+| P5 | 16 | {'COMPLETE_VERIFIED': 13, 'READY': 3} | 12 | 0 | 17.194 |
 | P6 | 13 | {'PENDING': 13} | 0 | 0 | 0.000 |
-| P7 | 15 | {'PENDING': 15} | 0 | 0 | 0.000 |
+| P7 | 15 | {'READY': 1, 'PENDING': 14} | 0 | 0 | 0.000 |
 | P8A | 13 | {'READY': 1, 'PENDING': 12} | 0 | 0 | 0.000 |
 | P8B | 9 | {'READY': 1, 'PENDING': 8} | 0 | 0 | 0.000 |
-| P9 | 7 | {'PENDING': 7} | 0 | 0 | 0.000 |
+| P9 | 7 | {'READY': 1, 'PENDING': 6} | 0 | 0 | 0.000 |
 | PREP | 3 | {'COMPLETE_VERIFIED': 3} | 0 | 0 | 0.285 |
 | STAGE0 | 1 | {'COMPLETE_VERIFIED': 1} | 0 | 0 | 0.000 |
 
@@ -81,21 +81,21 @@ Generated (UTC): `2026-12-11T13:33:11.441477+00:00`
 
 | phase | READY | PENDING | RUNNING | BLOCKED_DEP | BLOCKED_ASSET | COMPLETE |
 |---|---:|---:|---:|---:|---:|---:|
-| DELIVERY | 0 | 11 | 0 | 0 | 0 | 3 |
+| DELIVERY | 0 | 10 | 0 | 0 | 0 | 3 |
 | FINAL | 1 | 0 | 0 | 0 | 0 | 0 |
 | P0 | 0 | 0 | 0 | 0 | 0 | 28 |
 | P1 | 0 | 0 | 0 | 0 | 0 | 17 |
 | P10 | 40 | 0 | 0 | 0 | 0 | 0 |
-| P2 | 0 | 24 | 1 | 0 | 0 | 1 |
+| P2 | 23 | 0 | 1 | 0 | 0 | 2 |
 | P3 | 1 | 17 | 0 | 0 | 0 | 0 |
 | P4A | 6 | 0 | 0 | 0 | 0 | 8 |
 | P4B | 2 | 12 | 0 | 0 | 0 | 0 |
-| P5 | 0 | 3 | 0 | 0 | 0 | 13 |
+| P5 | 3 | 0 | 0 | 0 | 0 | 13 |
 | P6 | 0 | 13 | 0 | 0 | 0 | 0 |
-| P7 | 0 | 15 | 0 | 0 | 0 | 0 |
+| P7 | 1 | 14 | 0 | 0 | 0 | 0 |
 | P8A | 1 | 12 | 0 | 0 | 0 | 0 |
 | P8B | 1 | 8 | 0 | 0 | 0 | 0 |
-| P9 | 0 | 7 | 0 | 0 | 0 | 0 |
+| P9 | 1 | 6 | 0 | 0 | 0 | 0 |
 | PREP | 0 | 0 | 0 | 0 | 0 | 3 |
 | STAGE0 | 0 | 0 | 0 | 0 | 0 | 1 |
 

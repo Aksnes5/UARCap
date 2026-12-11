@@ -36,6 +36,14 @@
      "videoufo_full__f5_qfes_joint__k7.json"
     ],
     "all_present_valid_json": true
+   },
+   "final_state": "COMPLETE_VERIFIED",
+   "finished_utc": "2026-12-11T13:54:31.338940+00:00",
+   "assets_final": {
+    "n_expected": 26,
+    "n_present": 26,
+    "n_valid_2990_keys": 26,
+    "all_valid": true
    }
   },
   "single_scheduler_verified": true,
@@ -45,7 +53,7 @@
   "gpu_lock_holders_at_start": []
  },
  "preserved": {
-  "complete_verified_tasks": 74,
+  "complete_verified_tasks": 75,
   "completed_eval_groups": 63,
   "prediction_files_checked": 63,
   "prediction_sha256_verified": 63,
@@ -54,5 +62,14 @@
   "failed_history_preserved": true,
   "certified_experiments_rerun": false
  },
- "status": "RECOVERED_AND_COMPUTE_RUNNING"
+ "status": "RECOVERED_P2_PREP_COMPLETE_COMPUTE_RUNNING",
+ "current_task": "p2__videoufo_full__f1_whole_budget__k7",
+ "known_issue": {
+  "task_id": "milestone__M4_P2_QFES_FREEZE",
+  "state": "FAILED",
+  "reason": "DELIVERY_SAFETY_AUDIT_FALSE_POSITIVE_TOKEN_METHOD_PATH",
+  "scientific_dependents": [],
+  "code_fix_commit": "1df47f068129cff4a32b354165048e19a388a6eb",
+  "note": "Milestone delivery only; the running worker has the pre-fix module loaded. Requeue after the next safe worker restart. No scientific task is blocked."
+ }
 }

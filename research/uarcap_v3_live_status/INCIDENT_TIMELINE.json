@@ -81,6 +81,25 @@
    "local": "21:04:09",
    "event": "first fixed 5-minute patrol: ACTIVE_GPU_INFERENCE, CPU delta 350.81s, HEALTHY_NO_INTERVENTION, no signal sent",
    "evidence": "WATCHDOG_LATEST.json"
+  },
+  {
+   "utc": "2026-12-11T13:54:31Z",
+   "local": "21:54:31",
+   "event": "prep__p2_formal_qfes_assets COMPLETE_VERIFIED on attempt 2; 26/26 assets present and valid (2990 keys each)",
+   "evidence": "DAG_EVENTS.jsonl + assets/qfes audit"
+  },
+  {
+   "utc": "2026-12-11T13:54:33Z",
+   "local": "21:54:33",
+   "event": "milestone__M4_P2_QFES_FREEZE FAILED (terminal): delivery safety audit false-positive *token* on legitimate fixed_mean_token_matched_ctrl path; no dependents; next P2 formal eval started",
+   "evidence": "DAG_EVENTS.jsonl"
+  },
+  {
+   "utc": "2026-12-11T14:00Z",
+   "local": "22:00",
+   "event": "audit false-positive fixed in commit 1df47f0 with 5 regression tests; M4 requeue deferred to the next safe worker restart (no scientific impact)",
+   "evidence": "git 1df47f0 + tests/test_milestone_delivery_safety.py"
   }
- ]
+ ],
+ "updated_utc": "2026-12-11T13:58:18.429735+00:00"
 }

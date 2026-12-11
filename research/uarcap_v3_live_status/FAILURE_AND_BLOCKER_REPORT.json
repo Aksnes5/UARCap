@@ -1,8 +1,18 @@
 {
-  "failed_tasks": [],
+  "failed_tasks": [
+    {
+      "task_id": "milestone__M4_P2_QFES_FREEZE",
+      "phase": "DELIVERY",
+      "failure_reason": "UNHANDLED_EXCEPTION:RuntimeError:Delivery safety audit FAILED for M4_P2_QFES_FREEZE: [{'path': 'run_summaries/p5__msrvtt_orig__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__msrvtt_orig__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_100k__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_100k__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_full__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_full__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}]",
+      "attempts_events": 3,
+      "actual_cpu_hours": 0.000602,
+      "actual_gpu_hours": 0.0,
+      "last_event_utc": "2026-12-11T13:54:33.600812+00:00"
+    }
+  ],
   "blocked_counts_by_reason": {},
   "blocked_tasks": [],
-  "generated_utc": "2026-12-11T13:33:11.162408+00:00",
+  "generated_utc": "2026-12-11T13:58:19.626146+00:00",
   "other_projects": {
     "direction_d_extension": {
       "schema": "uarcap_direction_d_extension.terminal_receipt.v1",

@@ -1,9 +1,9 @@
 {
  "schema": "uarcap_v3.post_recovery_health_check.v1",
- "generated_utc": "2026-12-11T13:08:40.568948+00:00",
+ "generated_utc": "2026-12-11T13:58:19.894990+00:00",
  "worker_pid": 2210664,
  "worker_alive": true,
- "current_task": "prep__p2_formal_qfes_assets",
+ "current_task": "p2__videoufo_full__f1_whole_budget__k7",
  "overall_status": "PASS",
  "checks": [
   {
@@ -27,7 +27,8 @@
      2210664
     ],
     "all_matching_pids_including_inherited_children": [
-     2210664
+     2210664,
+     2286898
     ],
     "note": "children inherit argv but are not separate schedulers"
    }
@@ -36,7 +37,7 @@
    "name": "dag_orphan_running",
    "status": "PASS",
    "detail": {
-    "running_task": "prep__p2_formal_qfes_assets",
+    "running_task": "p2__videoufo_full__f1_whole_budget__k7",
     "orphan": false
    }
   },
@@ -44,8 +45,8 @@
    "name": "heartbeat",
    "status": "PASS",
    "detail": {
-    "utc": "2026-12-11T12:51:58.973667+00:00",
-    "age_sec": 1001.6,
+    "utc": "2026-12-11T13:58:08.099120+00:00",
+    "age_sec": 11.8,
     "note": "prep tasks do not emit sample heartbeats; CPU progress is the guard"
    }
   },
@@ -54,7 +55,7 @@
    "status": "PASS",
    "detail": {
     "cpu_progress": true,
-    "delta_sec": 350.81
+    "delta_sec": 335.89
    }
   },
   {
@@ -62,9 +63,9 @@
    "status": "PASS",
    "detail": {
     "available": true,
-    "gpu_util_pct": 1.0,
+    "gpu_util_pct": 100.0,
     "mem_total_mb": 49140.0,
-    "mem_used_mb": 1850.0
+    "mem_used_mb": 19312.0
    }
   },
   {
@@ -74,7 +75,8 @@
     "fuser": [
      "用户     进程号 权限   命令",
      "/home/bn/videoufo_research/gpu.lock:",
-     "                     bn        2210664 F.... python"
+     "                     bn        2210664 F.... python",
+     "                     bn        2286898 F.... python"
     ]
    }
   },
@@ -82,8 +84,8 @@
    "name": "disk_and_inodes",
    "status": "PASS",
    "detail": {
-    "free_gb": 1705.6,
-    "inode_free": 241108251
+    "free_gb": 1705.4,
+    "inode_free": 241106226
    }
   },
   {
@@ -100,7 +102,7 @@
    "name": "preserved_completed_tasks",
    "status": "PASS",
    "detail": {
-    "complete_verified": 74,
+    "complete_verified": 75,
     "completed_eval_groups": 63,
     "prediction_sha_verified": "63/63",
     "mismatches": []
@@ -110,13 +112,13 @@
    "name": "watchdog_5min_timer",
    "status": "PASS",
    "detail": {
-    "last_utc": "2026-12-11T13:04:09.933195+00:00",
+    "last_utc": "2026-12-11T13:56:10.072248+00:00",
     "health": "ACTIVE_GPU_INFERENCE",
     "action": "HEALTHY_NO_INTERVENTION"
    }
   }
  ],
- "gpu_utilization_pct": 1.0,
- "gpu_memory_used_mb": 1850.0,
+ "gpu_utilization_pct": 100.0,
+ "gpu_memory_used_mb": 19312.0,
  "gpu_idle_since_utc": null
 }
