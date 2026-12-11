@@ -1,12 +1,12 @@
 # Failure and Blocker Report
 
-Generated (UTC): `2026-12-11T05:56:57.948790+00:00`
+Generated (UTC): `2026-12-11T06:26:11.310238+00:00`
 
 ## 1. Engineering failure (real, unresolved)
 
 | task | failure | attempts | GPU h | last event |
 |---|---|---:|---:|---|
-| `p2__dev300_qfes_gate_and_freeze` | UNHANDLED_EXCEPTION:TypeError:tokenize() got an unexpected keyword argument 'truncate' | 3 | 0.000 | 2026-12-10T02:16:38.000613+00:00 |
+
 
 Root cause (code path, not a scientific result): the frozen execution adapter calls
 `self._clip_tokenize(chunk, truncate=True)` in
@@ -26,14 +26,7 @@ without authorization.
 
 ## 2. Blocked groups by upstream
 
-- 34 tasks: `UPSTREAM_NON_RUNNABLE:prep__p2_formal_qfes_assets`
-- 16 tasks: `UPSTREAM_NON_RUNNABLE:prep__p3_cross_scale_qfes_assets`
-- 14 tasks: `UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets`
-- 12 tasks: `UPSTREAM_NON_RUNNABLE:gate__p6_fusion_decoupled_invariance`
-- 6 tasks: `UPSTREAM_NON_RUNNABLE:gate__p9_vidhalluc_assets_and_manifest`
-- 2 tasks: `UPSTREAM_NON_RUNNABLE:p2__dev300_qfes_gate_and_freeze`
-- 1 tasks: `UPSTREAM_NON_RUNNABLE:p2__videoufo_full__f1_whole_budget__k7,p2__videoufo_full__f2a_random_span_seedA__k7,p2__videoufo_full__f2b_random_span_seedB__k7,p2__videoufo_full__f3_consensus_only__k7,p2__videoufo_full__f4_visual_only__k7,p2__videoufo_full__f5_qfes_joint__k7,p2__videoufo_full__f1_whole_budget__k5,p2__videoufo_full__f2a_random_span_seedA__k5,p2__videoufo_full__f2b_random_span_seedB__k5,p2__videoufo_full__f3_consensus_only__k5,p2__videoufo_full__f4_visual_only__k5,p2__videoufo_full__f5_qfes_joint__k5,p2__msrvtt_orig__f1_whole_budget__k7,p2__msrvtt_orig__f2a_random_span_seedA__k7,p2__msrvtt_orig__f2b_random_span_seedB__k7,p2__msrvtt_orig__f3_consensus_only__k7,p2__msrvtt_orig__f4_visual_only__k7,p2__msrvtt_orig__f5_qfes_joint__k7,p2__msrvtt_orig__f1_whole_budget__k5,p2__msrvtt_orig__f2a_random_span_seedA__k5,p2__msrvtt_orig__f2b_random_span_seedB__k5,p2__msrvtt_orig__f3_consensus_only__k5,p2__msrvtt_orig__f4_visual_only__k5,p2__msrvtt_orig__f5_qfes_joint__k5`
-- 1 tasks: `UPSTREAM_NON_RUNNABLE:gate__qfes_extension_authorized`
+
 
 ## 3. Delivery failure (fixed in this audit)
 
@@ -52,9 +45,9 @@ marks queued milestones delivered.
 
 ## 5. Worker health
 
-- Worker PID `2911202` alive; heartbeat age
-  `1025.7` s; current task
-  `prep__p4a__chain_c_manifests_retrieval_rerank`.
+- Worker PID `1922161` alive; heartbeat age
+  `18.0` s; current task
+  `p2__dev300_qfes_gate_and_freeze`.
 - No worker restart, kill, or duplicate launch was performed during this audit.
 - No anomaly indicating a false-alive worker was found by the deterministic checks.
 - Two PIDs can show the same `server_runner` argv: `2911202` (orchestrator) and a

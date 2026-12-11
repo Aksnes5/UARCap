@@ -1,28 +1,39 @@
 {
-  "generated_utc": "2026-12-11T05:55:14.046772+00:00",
-  "worker_pid": 2911202,
+  "generated_utc": "2026-12-11T06:26:11.040942+00:00",
+  "worker_pid": 1922161,
   "worker_alive": true,
   "heartbeat": {
-    "epoch": 1796967488.3459792,
-    "pid": 2911202,
-    "task_id": "prep__p4a__chain_c_manifests_retrieval_rerank",
-    "utc": "2026-12-11T05:38:08.345980+00:00",
+    "epoch": 1796970353.09031,
+    "last_image_id": "datasets/MSRVTT-v2/videos/video8799.mp4",
+    "pid": 1922161,
+    "samples_done": 180,
+    "task_id": "p2__dev300_qfes_gate_and_freeze",
+    "total_samples": 300,
+    "utc": "2026-12-11T06:25:53.090313+00:00",
     "worker_activity": "GPU_INFERENCE_ACTIVE"
   },
-  "heartbeat_age_sec": 1025.7,
-  "running_task": "prep__p4a__chain_c_manifests_retrieval_rerank",
+  "heartbeat_age_sec": 18.0,
+  "running_task": "p2__dev300_qfes_gate_and_freeze",
   "running_config": {
-    "chain_id": "chain_c",
-    "chain_seed": "uarcap_v3_nested_chain_C_seed_20261206",
-    "scales": [
-      "10k",
-      "100k",
-      "500k"
-    ]
+    "forbid_test2690": true,
+    "grid": {
+      "default_fallback_alpha": 0.5,
+      "default_fallback_deletion_ratio": 0.2,
+      "deletion_ratios": [
+        0.1,
+        0.2,
+        0.3
+      ],
+      "joint_visual_weights_alpha": [
+        0.35,
+        0.5,
+        0.65
+      ]
+    }
   },
-  "samples_done": null,
-  "total_samples": null,
-  "observed_samples_per_sec": null,
-  "observed_s_per_sample": null,
-  "task_eta_hours_at_current_rate": null
+  "samples_done": 180,
+  "total_samples": 300,
+  "observed_samples_per_sec": 0.16153,
+  "observed_s_per_sample": 6.1909,
+  "task_eta_hours_at_current_rate": 0.206
 }
