@@ -1,6 +1,9 @@
 {
   "status": "NOT_EXECUTED_ON_SERVER",
   "scope": "仅在获准的一致性副本上读取，不访问在途任务、不调用模型、不下载、不上传。标准输出重定向到全新外部文件。",
+  "required_sidecars": ["QFES_RECEIPT_CHECK.json", "EXPORT_BINDINGS.json"],
+  "bindings": "从已核 fe59091 提取正式预测摘要、全量和开发集 ID 哈希及回执索引摘要。先按 SHA256SUMS 核对本地脚本及附表。四项错配反例均被拒绝。缺门内材料时仅报告缺失。",
+  "additional_output": "每视频相对原句的词袋减少量、两侧独有词中得到参考词面支持的出现次数、不同句数。提供真实 tokenizer 后才输出两侧 token 减少量与差额。词袋忽略位置，不等于删段索引。参考仅作事后诊断。",
   "scripts": [
     "tools/export_minimal.py",
     "tools/test_export.py"
