@@ -89,12 +89,15 @@ def contrasts(ids,pred,refs,scores,rec):
       g=ref[i];v,w=pred[r][i],pred[s][i];A,B=words(v),words(w);rare={t for t in A&g if df[t]<=len(q)*.01}
       counts.update(dict(changed=int(v!=w),supported=len(A&g),retained=len(A&B&g),lost_rare_n=int(bool(rare-B)),had_rare_n=int(bool(rare)),new_supported=len((B-A)&g),new_outside=len(B-A-g),lost_any=int(bool((A-B)&g)),gain_any=int(bool((B-A)&g)),outside_any=int(bool(B-A-g)),generic_proxy=int(len(B&g)<len(A&g) and len(B)<=len(A)),specific_proxy=int(len(B&g)>len(A&g))))
      mech.append(dict(db=db,method=method,start=a,end=b,**counts,retention=round(counts['retained']/counts['supported'],5),**boot(x[s]-x[r])))
+  broad=c.copy()
+  for method in ['d','cf']:
+   broad.append(dict(split=sn,test='3_msr_'+method,**boot(y(M,7)-y(M,1)-y(M,7,method)+y(M,1,method))))
   for m in [len(c),25,29]:
    peak=0.
-   for j,r in enumerate(sorted(c,key=lambda r:r['p_plus'])):
+   for j,r in enumerate(sorted(broad if m==29 else c,key=lambda r:r['p_plus'])):
     peak=min(1,max(peak,(m-j)*r['p_plus']));r['holm_'+('visible' if m==len(c) else str(m))]=round(peak,6)
-  for r in c:r.setdefault('identical','')
-  results+=c
+  for r in broad:r.setdefault('identical','')
+  results+=broad
  csvout('PAIRED_SENSITIVITY'+('_10000' if DRAWS==10000 else '')+'.csv',results)
  if DRAWS==2000:csvout('K_INCREMENT.csv',mech);csvout('DIRECT_INTERACTIONS.csv',extra)
 if __name__=='__main__':
