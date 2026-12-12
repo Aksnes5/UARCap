@@ -1,0 +1,74 @@
+{
+  "p9__vidhalluc__mistral__f5_qfes_span": {
+    "expected_conditions": 4,
+    "dag_sample_count": 2400,
+    "emitted_conditions": [
+      "f5_qfes_span_NEU",
+      "f5_qfes_span_NEG"
+    ],
+    "rows_if_all_600": 1200,
+    "model": "RedHatAI/Mistral-Small-3.2-24B-Instruct-2506-FP8",
+    "runner": "run_vidhalluc_mcq_mistral_clean.py",
+    "runner_sha256": "82756c23a9b0374a8952eb3b64eb5f3adca08467c8e1ff978a7dc3b8c39b0ebe"
+  },
+  "p9__vidhalluc__mistral__f2a_random_span": {
+    "expected_conditions": 4,
+    "dag_sample_count": 2400,
+    "emitted_conditions": [
+      "f2a_random_span_NEU",
+      "f2a_random_span_NEG"
+    ],
+    "rows_if_all_600": 1200,
+    "model": "RedHatAI/Mistral-Small-3.2-24B-Instruct-2506-FP8",
+    "runner": "run_vidhalluc_mcq_mistral_clean.py",
+    "runner_sha256": "82756c23a9b0374a8952eb3b64eb5f3adca08467c8e1ff978a7dc3b8c39b0ebe"
+  },
+  "p9__vidhalluc__mistral__a3_joint_adaptive": {
+    "expected_conditions": 4,
+    "dag_sample_count": 2400,
+    "emitted_conditions": [
+      "a3_joint_adaptive_NEU",
+      "a3_joint_adaptive_NEG"
+    ],
+    "rows_if_all_600": 1200,
+    "model": "RedHatAI/Mistral-Small-3.2-24B-Instruct-2506-FP8",
+    "runner": "run_vidhalluc_mcq_mistral_clean.py",
+    "runner_sha256": "82756c23a9b0374a8952eb3b64eb5f3adca08467c8e1ff978a7dc3b8c39b0ebe"
+  },
+  "p9__vidhalluc__qwen35_9b__f5_qfes_span": {
+    "expected_conditions": 4,
+    "dag_sample_count": 2400,
+    "emitted_conditions": [
+      "f5_qfes_span_NEU",
+      "f5_qfes_span_NEG"
+    ],
+    "rows_if_all_600": 1200,
+    "model": "Qwen/Qwen3.5-9B",
+    "runner": "run_vidhalluc_mcq_qwen_clean.py",
+    "runner_sha256": "07fff3847784522e2d9316c23271bcb8480d486eb1ed2add836cfa03b654870c"
+  },
+  "p9__vidhalluc__qwen35_9b__f2a_random_span": {
+    "expected_conditions": 4,
+    "dag_sample_count": 2400,
+    "emitted_conditions": [
+      "f2a_random_span_NEU",
+      "f2a_random_span_NEG"
+    ],
+    "rows_if_all_600": 1200,
+    "model": "Qwen/Qwen3.5-9B",
+    "runner": "run_vidhalluc_mcq_qwen_clean.py",
+    "runner_sha256": "07fff3847784522e2d9316c23271bcb8480d486eb1ed2add836cfa03b654870c"
+  },
+  "p9__vidhalluc__qwen35_9b__a3_joint_adaptive": {
+    "expected_conditions": 4,
+    "dag_sample_count": 2400,
+    "emitted_conditions": [
+      "a3_joint_adaptive_NEU",
+      "a3_joint_adaptive_NEG"
+    ],
+    "rows_if_all_600": 1200,
+    "model": "Qwen/Qwen3.5-9B",
+    "runner": "run_vidhalluc_mcq_qwen_clean.py",
+    "runner_sha256": "07fff3847784522e2d9316c23271bcb8480d486eb1ed2add836cfa03b654870c"
+  }
+}
