@@ -1,6 +1,6 @@
 # UARCap V3.0 Scientific Findings (interim, data-derived)
 
-Generated (UTC): `2026-12-12T01:42:11.473243+00:00` · split: `test2990` (point estimates) · inference: frozen
+Generated (UTC): `2026-12-12T02:13:15.497668+00:00` · split: `test2990` (point estimates) · inference: frozen
 paired cluster bootstrap, 2,000 draws, seed 42, Holm within each declared family.
 
 > **Non-factuality warning.** CIDEr, BLEU, METEOR and ROUGE-L are lexical/matching
@@ -97,7 +97,7 @@ chain is a separate retrieval replica and is not pooled with P0.
    evidence yet.
 
 **Not yet testable / not yet complete (current snapshot):**
-- 92 tasks PENDING and 73 READY; see section 6 for the per-phase breakdown.
+- 92 tasks PENDING and 72 READY; see section 6 for the per-phase breakdown.
 - The P2 tokenizer gate is **PASSED** (`PASS_P2_FORMAL_AUTHORIZED`) and no longer blocks any task.
 - P9 VidHalluc remains independently asset-blocked (missing shared600 assets); this is not a scientific negative result.
 
