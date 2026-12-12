@@ -44,6 +44,7 @@ from .atomic_io import (
     load_json,
     sha256_file,
     sha256_file_lf,
+    sha256_json,
     utc_now_iso,
 )
 from .constants import (
@@ -68,11 +69,44 @@ from .reranking import rouge_l_sentence_f1_historical_d
 def run_shard_invariance_check(
     uninterrupted_rows: Sequence[Mapping[str, Any]],
     resumed_rows: Sequence[Mapping[str, Any]],
+    expected_ids: set[str] | None = None,
+    min_unique_ids: int = 1,
 ) -> dict[str, Any]:
-    """Assert exact 30/30 string match between uninterrupted decoding and mid-run resumed shard decoding."""
-    map_u = {str(r["image_name"]): str(r["prediction"]) for r in uninterrupted_rows}
-    map_r = {str(r["image_name"]): str(r["prediction"]) for r in resumed_rows}
+    """Assert exact 1-to-1 string match between uninterrupted decoding and mid-run resumed shard decoding.
+
+    Fixes D02 (P1): rejects duplicate IDs, unequal raw row counts, or missing expected IDs so a
+    collapsed 1-unique-ID input can never pass SP02.
+    """
+    reasons: list[str] = []
+    map_u: dict[str, str] = {}
+    dup_u = 0
+    for r in uninterrupted_rows:
+        img = str(r["image_name"])
+        if img in map_u:
+            dup_u += 1
+        map_u[img] = str(r["prediction"])
+
+    map_r: dict[str, str] = {}
+    dup_r = 0
+    for r in resumed_rows:
+        img = str(r["image_name"])
+        if img in map_r:
+            dup_r += 1
+        map_r[img] = str(r["prediction"])
+
+    if dup_u > 0:
+        reasons.append(f"DUPLICATE_IDS_UNINTERRUPTED:{dup_u}")
+    if dup_r > 0:
+        reasons.append(f"DUPLICATE_IDS_RESUMED:{dup_r}")
+    if len(uninterrupted_rows) != len(resumed_rows):
+        reasons.append(f"RAW_ROW_COUNT_MISMATCH:{len(uninterrupted_rows)}!={len(resumed_rows)}")
+
     all_ids = sorted(set(map_u) | set(map_r))
+    if len(all_ids) < max(1, int(min_unique_ids)):
+        reasons.append(f"INSUFFICIENT_UNIQUE_IDS:{len(all_ids)}<{min_unique_ids}")
+    if expected_ids is not None and set(all_ids) != set(expected_ids):
+        reasons.append(f"EXPECTED_IDS_MISMATCH:missing={len(expected_ids - set(all_ids))},extra={len(set(all_ids) - expected_ids)}")
+
     mismatches: list[dict[str, Any]] = []
     matched = 0
     for img in all_ids:
@@ -82,12 +116,25 @@ def run_shard_invariance_check(
             matched += 1
         else:
             mismatches.append({"image_name": img, "uninterrupted": pu, "resumed": pr})
-    passed = len(all_ids) > 0 and len(mismatches) == 0 and len(map_u) == len(map_r)
+    if mismatches:
+        reasons.append(f"PREDICTION_MISMATCHES:{len(mismatches)}")
+
+    passed = (
+        len(reasons) == 0
+        and len(all_ids) > 0
+        and len(mismatches) == 0
+        and len(map_u) == len(map_r) == len(uninterrupted_rows) == len(resumed_rows)
+    )
     return {
         "passed": passed,
+        "n_raw_uninterrupted": len(uninterrupted_rows),
+        "n_raw_resumed": len(resumed_rows),
+        "n_duplicate_uninterrupted": dup_u,
+        "n_duplicate_resumed": dup_r,
         "n_total": len(all_ids),
         "n_matched": matched,
         "n_mismatched": len(mismatches),
+        "reasons": reasons,
         "mismatches_sample": mismatches[:5],
         "recommended_recovery_mode": "SHARD_RESUME_VERIFIED" if passed else "TASK_LEVEL_ATOMIC_ONLY",
     }
@@ -224,6 +271,22 @@ def _local_cpu_proxy_scores(
     }
 
 
+_TRUSTED_SPLIT_EVALUATORS = frozenset({"official_pycocoevalcap", "local_cpu_proxy_not_official_cider"})
+
+
+def _compute_split_refs_sha256(
+    refs_by_id: Mapping[str, Sequence[str]],
+    split_id_lists: Mapping[str, Sequence[str]],
+) -> str:
+    all_qids = sorted({str(q) for qids in split_id_lists.values() for q in qids})
+    canonical = {q: [str(r) for r in refs_by_id.get(q, [])] for q in all_qids if q in refs_by_id}
+    return sha256_json(canonical)
+
+
+def _compute_split_ids_sha256(qids: Sequence[str]) -> str:
+    return sha256_json([str(q) for q in qids])
+
+
 def rescore_predictions_by_splits(
     pred_path: str | Path,
     refs_by_id: Mapping[str, Sequence[str]],
@@ -242,15 +305,26 @@ def rescore_predictions_by_splits(
                 effective_refs[str(r["image_name"])] = [str(c) for c in caps]
 
     scorer = official_scorer_fn if official_scorer_fn is not None else _local_cpu_proxy_scores
+    expected_eval = getattr(scorer, "_expected_evaluator", None)
+    if expected_eval is None and scorer is _local_cpu_proxy_scores:
+        expected_eval = "local_cpu_proxy_not_official_cider"
     splits_out: dict[str, Any] = {}
+    split_ids_shas: dict[str, str] = {}
     for split_name, qids in split_id_lists.items():
-        splits_out[split_name] = scorer(preds_by_id, effective_refs, qids)
+        sp_res = dict(scorer(preds_by_id, effective_refs, qids))
+        sp_sha = _compute_split_ids_sha256(qids)
+        sp_res.setdefault("split_ids_sha256", sp_sha)
+        splits_out[split_name] = sp_res
+        split_ids_shas[split_name] = sp_sha
 
     return {
-        "schema": "uarcap_v3.split_metrics.v1",
+        "schema": "uarcap_v3.split_metrics.v2",
         "generated_utc": utc_now_iso(),
         "prediction_path": str(pred_path),
         "prediction_sha256": sha256_file(pred_path),
+        "evaluator_expected": expected_eval,
+        "refs_sha256": _compute_split_refs_sha256(effective_refs, split_id_lists),
+        "split_ids_sha256": split_ids_shas,
         "splits": splits_out,
     }
 
@@ -262,30 +336,65 @@ def ensure_verified_split_metrics(
     split_id_lists: Mapping[str, Sequence[str]] | None,
     official_scorer_fn: Callable[[Mapping[str, str], Mapping[str, Sequence[str]], Sequence[str]], dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
-    """Guarantee reuse paths NEVER return missing metrics or default CIDEr to 0.0 (P0-6).
+    """Guarantee reuse paths NEVER return missing, forged, or mismatched metrics (P0-6, E02).
 
-    If `metrics_path` already exists, matches `sha256_file(pred_path)`, and contains finite numeric
-    `CIDEr_x100` for every requested split, returns it directly. Otherwise re-runs CPU evaluation
-    on the valid prediction file WITHOUT re-running GPU inference!
+    Fixes E02 (P0): cached `metrics_path` is reused ONLY if:
+      1. `prediction_sha256` matches `sha256_file(pred_path)`;
+      2. every requested split has finite numeric `CIDEr_x100`, matching `n_queries`, AND complete
+         `per_sample_cider` covering the EXACT requested `qids` set;
+      3. `evaluator` is in `_TRUSTED_SPLIT_EVALUATORS` and matches the requested scorer identity;
+      4. `split_ids_sha256` (when present) matches ordered `qids` and `refs_sha256` (when `refs_by_id`
+         is provided or recorded) matches canonical GT references.
+    Otherwise rescored cleanly on CPU WITHOUT re-running GPU inference.
     """
     if not split_id_lists:
         return load_json(metrics_path) if Path(metrics_path).exists() else None
 
     pred_sha = sha256_file(pred_path)
     mp = Path(metrics_path)
+    scorer = official_scorer_fn if official_scorer_fn is not None else _local_cpu_proxy_scores
+    expected_eval = getattr(scorer, "_expected_evaluator", None)
+    if expected_eval is None and scorer is _local_cpu_proxy_scores:
+        expected_eval = "local_cpu_proxy_not_official_cider"
+    expected_refs_sha = _compute_split_refs_sha256(refs_by_id, split_id_lists) if refs_by_id else None
+
     if mp.exists():
         try:
             existing = load_json(mp)
             splits_map = existing.get("splits", {})
+            refs_ok = (
+                expected_refs_sha is None
+                or existing.get("refs_sha256") == expected_refs_sha
+            )
+
+            def _split_valid(sn: str, qids: Sequence[str]) -> bool:
+                sp = splits_map.get(sn)
+                if not isinstance(sp, Mapping):
+                    return False
+                ev_name = str(sp.get("evaluator", ""))
+                if ev_name not in _TRUSTED_SPLIT_EVALUATORS:
+                    return False
+                if expected_eval is not None and ev_name != expected_eval:
+                    return False
+                val = sp.get("CIDEr_x100")
+                if not isinstance(val, (int, float)) or not np.isfinite(float(val)):
+                    return False
+                if int(sp.get("n_queries", -1)) != len(qids):
+                    return False
+                ps = sp.get("per_sample_cider")
+                if not isinstance(ps, Mapping) or set(str(k) for k in ps.keys()) != {str(q) for q in qids}:
+                    return False
+                if not all(isinstance(v, (int, float)) and np.isfinite(float(v)) for v in ps.values()):
+                    return False
+                rec_sp_sha = sp.get("split_ids_sha256") or (existing.get("split_ids_sha256") or {}).get(sn)
+                if rec_sp_sha is not None and rec_sp_sha != _compute_split_ids_sha256(qids):
+                    return False
+                return True
+
             all_ok = (
                 existing.get("prediction_sha256") == pred_sha
-                and all(
-                    sn in splits_map
-                    and isinstance(splits_map[sn].get("CIDEr_x100"), (int, float))
-                    and np.isfinite(float(splits_map[sn]["CIDEr_x100"]))
-                    and int(splits_map[sn].get("n_queries", 0)) == len(qids)
-                    for sn, qids in split_id_lists.items()
-                )
+                and refs_ok
+                and all(_split_valid(sn, qids) for sn, qids in split_id_lists.items())
             )
             if all_ok:
                 return existing
@@ -340,27 +449,41 @@ def build_official_pycocoevalcap_scorer(cocoeval_dir: str | Path | None = None) 
             raise RuntimeError(f"pycocoevalcap received 0 overlapping queries out of {len(query_ids)} requested!")
 
         tok = PTBTokenizer()
-        gts_tok = tok.tokenize(gts)
-        res_tok = tok.tokenize(res)
+        gts_tok_raw = tok.tokenize(gts)
+        res_tok_raw = tok.tokenize(res)
 
-        out: dict[str, Any] = {"evaluator": "official_pycocoevalcap", "n_queries": len(res_tok)}
-        ordered_q = sorted(res_tok.keys())
+        # Fixes E09 (P1): pass identically ordered dicts (`ordered_q`) into every pycocoevalcap scorer
+        # so the scorer's internal `res.keys()` iteration order is guaranteed identical to `ordered_q`
+        # even when `query_ids` is passed in arbitrary shuffled order!
+        ordered_q = sorted(set(res_tok_raw.keys()) & set(gts_tok_raw.keys()))
+        gts_tok = OrderedDict((q, gts_tok_raw[q]) for q in ordered_q)
+        res_tok = OrderedDict((q, res_tok_raw[q]) for q in ordered_q)
+        if list(gts_tok.keys()) != ordered_q or list(res_tok.keys()) != ordered_q:
+            raise RuntimeError("INTERNAL_KEY_ORDER_INVARIANT_VIOLATED")
+
+        out: dict[str, Any] = {"evaluator": "official_pycocoevalcap", "n_queries": len(ordered_q)}
 
         bleu_score, _ = Bleu(4).compute_score(gts_tok, res_tok)
         for idx, bname in enumerate(("Bleu_1", "Bleu_2", "Bleu_3", "Bleu_4")):
             out[bname] = round(float(bleu_score[idx]), 6)
 
         cider_score, cider_per = Cider().compute_score(gts_tok, res_tok)
+        if len(cider_per) != len(ordered_q):
+            raise RuntimeError(f"CIDEr per-sample length mismatch: {len(cider_per)} != {len(ordered_q)}")
         out["CIDEr"] = round(float(cider_score), 6)
         out["CIDEr_x100"] = round(float(cider_score) * 100.0, 4)
         out["per_sample_cider"] = {q: float(v) for q, v in zip(ordered_q, cider_per)}
 
         rouge_score, rouge_per = Rouge().compute_score(gts_tok, res_tok)
+        if len(rouge_per) != len(ordered_q):
+            raise RuntimeError(f"ROUGE_L per-sample length mismatch: {len(rouge_per)} != {len(ordered_q)}")
         out["ROUGE_L"] = round(float(rouge_score), 6)
         out["per_sample_rouge_l"] = {q: float(v) for q, v in zip(ordered_q, rouge_per)}
 
         try:
             meteor_score, meteor_per = Meteor().compute_score(gts_tok, res_tok)
+            if len(meteor_per) != len(ordered_q):
+                raise RuntimeError(f"METEOR per-sample length mismatch: {len(meteor_per)} != {len(ordered_q)}")
             out["METEOR"] = round(float(meteor_score), 6)
             out["per_sample_meteor"] = {q: float(v) for q, v in zip(ordered_q, meteor_per)}
         except Exception as exc:
@@ -368,6 +491,7 @@ def build_official_pycocoevalcap_scorer(cocoeval_dir: str | Path | None = None) 
 
         return out
 
+    _score._expected_evaluator = "official_pycocoevalcap"  # type: ignore[attr-defined]
     return _score
 
 
@@ -378,12 +502,17 @@ def build_official_pycocoevalcap_scorer(cocoeval_dir: str | Path | None = None) 
 def score_vidhalluc_predictions(
     pred_jsonl_path: str | Path,
     ach_mcq_gt_path: str | Path,
+    expected_conditions: Sequence[str] | None = None,
+    expected_n_per_condition: int | None = None,
 ) -> dict[str, Any]:
-    """Evaluate VidHalluc ACH-MCQ predictions against official ground-truth labels overall & per condition.
+    """Evaluate VidHalluc ACH-MCQ predictions strictly against independent frozen official GT (G04).
 
-    Supports both legacy test schema (``question_id`` / ``predicted_answer`` / ``ground_truth``) and
-    production ``v3_clean_post_audit_revised`` schema (``item_id`` / ``parsed_letter`` /
-    ``correct_presented_letter`` with optional cross-check against official ``ach_mcq.json``).
+    Fixes G04 (P0):
+    - NEVER trusts row-embedded `correct_presented_letter` or `ground_truth` as the scoring authority;
+      the independent `ach_mcq_gt_path` file is the sole source of truth.
+    - Rejects (`ValueError`) ANY unknown item missing from official GT, ANY duplicate
+      `(question_id, condition)` row, or ANY row whose embedded GT label contradicts official GT.
+    - Optionally validates exact expected conditions and exact item counts per condition.
     """
     gt_raw = load_json(ach_mcq_gt_path)
     gt_items = gt_raw.get("items", gt_raw) if isinstance(gt_raw, dict) else gt_raw
@@ -398,6 +527,8 @@ def score_vidhalluc_predictions(
                 )
             ).strip().upper()
             if qid and ans:
+                if qid in gt_by_qid and gt_by_qid[qid] != ans:
+                    raise ValueError(f"CONFLICTING_OFFICIAL_GT_FOR_QID:{qid}")
                 gt_by_qid[qid] = ans
     elif isinstance(gt_items, dict):
         for qid, val in gt_items.items():
@@ -413,35 +544,46 @@ def score_vidhalluc_predictions(
             if ans:
                 gt_by_qid[str(qid)] = ans
 
+    if not gt_by_qid:
+        raise ValueError(f"EMPTY_OFFICIAL_GT_FILE:{ach_mcq_gt_path}")
+
     preds = [json.loads(ln) for ln in Path(pred_jsonl_path).read_text(encoding="utf-8").splitlines() if ln.strip()]
     if not preds:
         raise RuntimeError(f"Empty VidHalluc prediction file: {pred_jsonl_path}")
 
     by_cond: dict[str, list[int]] = {}
     per_item_correct: dict[str, int] = {}
-    n_unmatched = 0
+    seen_pairs: set[tuple[str, str]] = set()
     n_parse_fail = 0
     option_pred_counts: dict[str, int] = {"A": 0, "B": 0, "C": 0, "D": 0, "INVALID": 0}
     option_gt_counts: dict[str, int] = {"A": 0, "B": 0, "C": 0, "D": 0, "OTHER": 0}
-    for row in preds:
-        qid = str(row.get("question_id", row.get("item_id", row.get("id", ""))))
-        cond = str(row.get("condition", row.get("cue_condition", "ALL")))
+
+    for idx, row in enumerate(preds):
+        qid = str(row.get("question_id", row.get("item_id", row.get("id", "")))).strip()
+        cond = str(row.get("condition", row.get("cue_condition", "ALL"))).strip()
+        if not qid or qid not in gt_by_qid:
+            raise ValueError(f"UNMATCHED_VIDHALLUC_QID:row={idx},qid='{qid}' not found in official GT {ach_mcq_gt_path}")
+
+        pair = (qid, cond)
+        if pair in seen_pairs:
+            raise ValueError(f"DUPLICATE_VIDHALLUC_ITEM_CONDITION:qid='{qid}',condition='{cond}'")
+        seen_pairs.add(pair)
+
+        gt_ans = gt_by_qid[qid]
+        # Verify any row-embedded GT label does not contradict frozen official GT
+        for emb_key in ("correct_presented_letter", "ground_truth"):
+            emb_val = row.get(emb_key)
+            if emb_val is not None and str(emb_val).strip():
+                if str(emb_val).strip().upper() != gt_ans:
+                    raise ValueError(
+                        f"CONTRADICTORY_ROW_GT:qid='{qid}',field='{emb_key}',row='{emb_val}',official_gt='{gt_ans}'"
+                    )
+
         pred_raw = row.get(
             "predicted_answer",
             row.get("pred_answer", row.get("parsed_letter", row.get("prediction", ""))),
         )
         pred_ans = str(pred_raw if pred_raw is not None else "").strip().upper()
-        # Production v3_clean rows carry `correct_presented_letter` reflecting per-item option shuffling;
-        # prefer it over unshuffled GT letter if present, falling back to `ground_truth` / gt_by_qid.
-        gt_ans = str(
-            row.get(
-                "correct_presented_letter",
-                row.get("ground_truth", gt_by_qid.get(qid, "")),
-            )
-        ).strip().upper()
-        if not gt_ans:
-            n_unmatched += 1
-            continue
         if pred_ans in {"A", "B", "C", "D"}:
             option_pred_counts[pred_ans] += 1
         else:
@@ -451,6 +593,16 @@ def score_vidhalluc_predictions(
         ok = int(pred_ans == gt_ans)
         by_cond.setdefault(cond, []).append(ok)
         per_item_correct[f"{qid}__{cond}"] = ok
+
+    if expected_conditions is not None:
+        exp_c = set(expected_conditions)
+        got_c = set(by_cond.keys())
+        if got_c != exp_c:
+            raise ValueError(f"VIDHALLUC_CONDITIONS_MISMATCH:expected={sorted(exp_c)},got={sorted(got_c)}")
+    if expected_n_per_condition is not None:
+        bad_counts = {c: len(v) for c, v in by_cond.items() if len(v) != int(expected_n_per_condition)}
+        if bad_counts:
+            raise ValueError(f"VIDHALLUC_CONDITION_COUNT_MISMATCH:expected={expected_n_per_condition},got={bad_counts}")
 
     total_scored = sum(len(v) for v in by_cond.values())
     if total_scored == 0:
@@ -462,12 +614,15 @@ def score_vidhalluc_predictions(
     }
     overall_correct = sum(sum(v) for v in by_cond.values())
     return {
-        "schema": "uarcap_v3.vidhalluc_metrics.v1",
+        "schema": "uarcap_v3.vidhalluc_metrics.v2",
         "generated_utc": utc_now_iso(),
         "prediction_path": str(pred_jsonl_path),
         "prediction_sha256": sha256_file(pred_jsonl_path),
+        "official_gt_path": str(ach_mcq_gt_path),
+        "official_gt_sha256": sha256_file(ach_mcq_gt_path),
+        "independent_gt_enforced": True,
         "n_scored": total_scored,
-        "n_unmatched_gt": n_unmatched,
+        "n_unmatched_gt": 0,
         "n_parse_fail": n_parse_fail,
         "parse_valid_rate": round(1.0 - (n_parse_fail / float(total_scored)), 6),
         "option_pred_distribution": option_pred_counts,
@@ -523,12 +678,18 @@ def make_clip_tokenize_compat(tokenize_fn: Callable[..., Any]) -> Callable[..., 
     # EOT is the second token of the empty-text encoding: [SOT, EOT, 0, ...].
     eot_id = int(tokenize_fn([""], context_length=77)[0, 1])
 
+    def _is_context_length_overflow_error(exc: RuntimeError) -> bool:
+        msg = str(exc).lower()
+        return any(tok in msg for tok in ("too long", "context length", "exceed", "context_length"))
+
     def _compat_tokenize(
         texts: Any,
         context_length: int = 77,
         truncate: bool = False,
         **kwargs: Any,
     ) -> Any:
+        if int(context_length) < 2:
+            raise ValueError(f"context_length must be >= 2 to hold [SOT, EOT], got {context_length}")
         if isinstance(texts, str):
             texts = [texts]
         text_list = list(texts)
@@ -538,9 +699,12 @@ def make_clip_tokenize_compat(tokenize_fn: Callable[..., Any]) -> Callable[..., 
         out = tokenize_fn(text_list, context_length=context_length, cut=True, **kwargs)
         for i, text in enumerate(text_list):
             try:
-                # Probe the untruncated length; overlong input raises RuntimeError.
+                # Probe the untruncated length; overlong input raises a context-length RuntimeError.
                 tokenize_fn([text], context_length=context_length, **kwargs)
-            except RuntimeError:
+            except RuntimeError as exc:
+                # Fixes C05 (P2): re-raise unrelated RuntimeErrors instead of swallowing them!
+                if not _is_context_length_overflow_error(exc):
+                    raise
                 # OpenAI truncate=True keeps BOS and forces the final slot to EOT.
                 out[i, -1] = eot_id
         return out
@@ -549,26 +713,38 @@ def make_clip_tokenize_compat(tokenize_fn: Callable[..., Any]) -> Callable[..., 
     return _compat_tokenize
 
 
+_CANONICAL_DATASET_VIDEO_DIRS = frozenset({"datasets/MSVD/videos", "datasets/MSRVTT-v2/videos"})
+
+
 def build_query_key_index(
     qids: Sequence[str],
     key_prefix: str = "",
     key_suffix: str = "",
 ) -> tuple[dict[str, int], dict[str, int]]:
-    """Build exact-key and collision-free stem alias lookup maps for X-CLIP query banks.
+    """Build collision-free exact-key and stem alias lookup maps for X-CLIP query banks (G01).
 
-    Addresses MSVD/VidHalluc path-vs-stem mismatch (e.g. ``datasets/MSVD/videos/abc.avi`` vs
-    ``abc``) without ever silently colliding distinct videos that share a stem.
+    Fixes G01 (P1):
+    - Duplicate literal IDs (e.g. ``["v", "v"]``) are withheld from BOTH ``key_to_idx`` and
+      ``stem_to_idx`` so ambiguous duplicates can never silently overwrite earlier rows.
+    - Ambiguous stems across multiple paths are withheld from ``stem_to_idx``.
     """
-    key_to_idx: dict[str, int] = {}
-    stem_counts: dict[str, int] = {}
+    literal_counts: Counter[str] = Counter()
+    literal_raw: dict[str, int] = {}
+    stem_counts: Counter[str] = Counter()
     stem_raw: dict[str, int] = {}
+
     for i, qid in enumerate(qids):
-        key_to_idx[qid] = i
+        literal_counts[qid] += 1
+        literal_raw[qid] = i
         if key_prefix or key_suffix:
-            key_to_idx[f"{key_prefix}{qid}{key_suffix}"] = i
+            prefixed = f"{key_prefix}{qid}{key_suffix}"
+            literal_counts[prefixed] += 1
+            literal_raw[prefixed] = i
         stem = Path(qid).stem
-        stem_counts[stem] = stem_counts.get(stem, 0) + 1
+        stem_counts[stem] += 1
         stem_raw[stem] = i
+
+    key_to_idx = {k: idx for k, idx in literal_raw.items() if literal_counts[k] == 1}
     stem_to_idx = {s: idx for s, idx in stem_raw.items() if stem_counts[s] == 1}
     return key_to_idx, stem_to_idx
 
@@ -577,14 +753,38 @@ def resolve_query_key_index(
     query_key: str,
     key_to_idx: Mapping[str, int],
     stem_to_idx: Mapping[str, int] | None = None,
+    allowed_dir_prefixes: set[str] | frozenset[str] | None = None,
 ) -> int | None:
-    """Resolve exact key first, then collision-free normalized stem alias."""
+    """Resolve exact unique key first, then namespace-safe collision-free stem alias (G01).
+
+    Prevents cross-dataset/foreign-directory collisions (e.g. ``other/v.mp4`` never resolves to
+    bare ``v`` or ``datasets/MSRVTT-v2/videos/v.mp4``), while preserving legitimate dataset-path
+    aliases like ``datasets/MSVD/videos/<stem>.avi`` -> ``<stem>``.
+    """
     if query_key in key_to_idx:
         return int(key_to_idx[query_key])
     if stem_to_idx:
-        stem = Path(query_key).stem
+        norm_q = query_key.replace("\\", "/")
+        stem = Path(norm_q).stem
         if stem in stem_to_idx:
-            return int(stem_to_idx[stem])
+            target_idx = int(stem_to_idx[stem])
+            if "/" not in norm_q:
+                return target_idx
+            q_parent = Path(norm_q).parent.as_posix().rstrip("/")
+            # Collect any directory parents already bound to target_idx in key_to_idx
+            bound_parents = {
+                Path(k.replace("\\", "/")).parent.as_posix().rstrip("/")
+                for k, v in key_to_idx.items()
+                if int(v) == target_idx and "/" in k.replace("\\", "/")
+            }
+            if bound_parents:
+                if q_parent in bound_parents:
+                    return target_idx
+                return None
+            allowed = allowed_dir_prefixes if allowed_dir_prefixes is not None else _CANONICAL_DATASET_VIDEO_DIRS
+            if q_parent in allowed:
+                return target_idx
+            return None
     return None
 
 
@@ -1341,7 +1541,7 @@ def run_decoupled_fusion_eval_server(
     assets = server_paths["original_assets"]
     if dataset_name == "msvd":
         ckpt_path = Path(assets["msvd_checkpoint"])
-        auth = validate_msvd_authentic_config(ckpt_path, trained_budget_k=3, eval_budgets=(1, 3, 5))
+        auth = validate_msvd_authentic_config(ckpt_path, trained_budget_k=3, eval_budgets=(1, 3, 5), require_exists=True)
         if not auth["valid"]:
             raise RuntimeError(auth["reason"])
         yaml_path = Path(assets["msvd_test_yaml"])
@@ -1365,6 +1565,16 @@ def run_decoupled_fusion_eval_server(
     vis_ext = load_json(visual_ext_path)
     vis_sims = load_json(visual_sims_path)
     txt_ext = load_json(text_ext_path)
+    # Fixes G12 (P1): bind visual_sims_sha256 AND feature_dir manifest digest into run fingerprint
+    vis_sims_sha = sha256_file(visual_sims_path)
+    feat_entries = (
+        sorted((p.name, int(p.stat().st_size)) for p in feature_dir.iterdir() if p.is_file())
+        if feature_dir.exists()
+        else []
+    )
+    feature_dir_manifest_sha = sha256_json(
+        {"feature_dir": str(feature_dir), "n_files": len(feat_entries), "entries": feat_entries}
+    )
     fp = canonical_model_text_input_fingerprint(
         ext_payload=txt_ext,
         k=k,
@@ -1372,7 +1582,13 @@ def run_decoupled_fusion_eval_server(
         model_config_id=config_id,
         checkpoint_sha256=ckpt_sha,
         sample_ids=ordered_ids,
-        model_config_details={"dataset": dataset_name, "visual_ext_sha256": sha256_file(visual_ext_path), "beam_width": 5},
+        model_config_details={
+            "dataset": dataset_name,
+            "visual_ext_sha256": sha256_file(visual_ext_path),
+            "visual_sims_sha256": vis_sims_sha,
+            "feature_dir_manifest_sha256": feature_dir_manifest_sha,
+            "beam_width": 5,
+        },
         code_version=PROTOCOL_VERSION,
     )
     scorer = build_official_pycocoevalcap_scorer(Path(assets["cocoeval_script"]).parent) if split_id_lists else None
@@ -1451,6 +1667,8 @@ def run_decoupled_fusion_eval_server(
         "decoupled_visual_branch_enforced": True,
         "k": k,
         "visual_ext_sha256": sha256_file(visual_ext_path),
+        "visual_sims_sha256": vis_sims_sha,
+        "feature_dir_manifest_sha256": feature_dir_manifest_sha,
         "text_ext_sha256": sha256_file(text_ext_path),
         "prediction_sha256": sha256_file(pred_path),
         "elapsed_gpu_hours": round(elapsed_h, 5),
@@ -1554,8 +1772,10 @@ def run_vidhalluc_eval_server(
 
     pred_out = out / f"{model_key}_{evidence_arm}_predictions.jsonl"
     metrics_out = out / "METRICS_VIDHALLUC.json"
+    receipt_out = out / "RUN_RECEIPT.json"
     vid_dir_raw = assets.get("vidhalluc_video_dir")
     vid_dir = Path(vid_dir_raw) if vid_dir_raw else None
+    cli_mode = detect_vidhalluc_runner_cli(script)
     cmd, actual_pred_path = build_vidhalluc_runner_command(
         py_vlm=str(py_vlm),
         script=script,
@@ -1568,23 +1788,71 @@ def run_vidhalluc_eval_server(
         video_dir=vid_dir,
         ach_mcq_path=gt_path,
     )
-    if not pred_out.exists():
+    expected_conds = [f"{evidence_arm}_NEU", f"{evidence_arm}_NEG"] if cli_mode == "v3_clean_out_dir_conditions" else None
+    gt_loaded = load_json(gt_path)
+    gt_n_items = len(gt_loaded.get("items", gt_loaded)) if isinstance(gt_loaded, (dict, list)) else None
+    p9_fingerprint = sha256_json(
+        {
+            "schema": "uarcap_v3.p9_run_fingerprint.v1",
+            "model_key": str(model_key),
+            "model_path": str(model_path),
+            "script_sha256": sha256_file(script),
+            "evidence_arm": str(evidence_arm),
+            "manifest_sha256": sha256_file(manifest_path),
+            "gt_sha256": sha256_file(gt_path),
+            "runner_cli_mode": cli_mode,
+            "expected_conditions": expected_conds,
+            "protocol_version": PROTOCOL_VERSION,
+        }
+    )
+
+    # Fixes G05 (P0): NEVER reuse existing predictions solely on `pred_out.exists()`.
+    # Require an intact RUN_RECEIPT matching full P9 fingerprint + prediction_sha256 + strict GT score check!
+    reused_valid = False
+    if pred_out.exists() and receipt_out.exists():
+        try:
+            prev_rec = load_json(receipt_out)
+            if (
+                prev_rec.get("p9_run_fingerprint") == p9_fingerprint
+                and prev_rec.get("prediction_sha256") == sha256_file(pred_out)
+            ):
+                vh_metrics = score_vidhalluc_predictions(
+                    pred_out,
+                    gt_path,
+                    expected_conditions=expected_conds,
+                    expected_n_per_condition=gt_n_items if expected_conds else None,
+                )
+                atomic_write_json(metrics_out, vh_metrics)
+                reused_valid = True
+        except Exception:
+            reused_valid = False
+
+    if not reused_valid:
         proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
         if proc.returncode != 0 or not actual_pred_path.exists():
             raise RuntimeError(f"P9 runner failed (rc={proc.returncode}): {proc.stderr[-500:]}")
         if actual_pred_path != pred_out:
             shutil.copy2(actual_pred_path, pred_out)
+        # Mandatory real ground-truth accuracy verification (never completes on mere line count!)
+        vh_metrics = score_vidhalluc_predictions(
+            pred_out,
+            gt_path,
+            expected_conditions=expected_conds,
+            expected_n_per_condition=gt_n_items if expected_conds else None,
+        )
+        atomic_write_json(metrics_out, vh_metrics)
 
-    # Mandatory real ground-truth accuracy verification (never completes on mere line count!)
-    vh_metrics = score_vidhalluc_predictions(pred_out, gt_path)
-    atomic_write_json(metrics_out, vh_metrics)
-    elapsed_h = (time.monotonic() - t0) / 3600.0
+    elapsed_h = 0.0 if reused_valid else (time.monotonic() - t0) / 3600.0
     receipt = {
-        "schema": "uarcap_v3.vidhalluc_run_receipt.v1",
+        "schema": "uarcap_v3.vidhalluc_run_receipt.v2",
         "task_id": task_id,
         "model_key": model_key,
         "evidence_arm": evidence_arm,
-        "runner_cli_mode": detect_vidhalluc_runner_cli(script),
+        "runner_cli_mode": cli_mode,
+        "p9_run_fingerprint": p9_fingerprint,
+        "manifest_sha256": sha256_file(manifest_path),
+        "official_gt_sha256": sha256_file(gt_path),
+        "reused_local_disk": reused_valid,
         "n_scored": vh_metrics["n_scored"],
         "n_parse_fail": vh_metrics.get("n_parse_fail", 0),
         "overall_accuracy": vh_metrics["overall_accuracy"],
@@ -1592,5 +1860,11 @@ def run_vidhalluc_eval_server(
         "elapsed_gpu_hours": round(elapsed_h, 5),
         "cross_task_disclaimer": vh_metrics["cross_task_disclaimer"],
     }
-    atomic_write_json(out / "RUN_RECEIPT.json", receipt)
-    return {"status": "COMPLETE_VERIFIED", "receipt": receipt, "metrics_vidhalluc": vh_metrics, "elapsed_h": elapsed_h}
+    atomic_write_json(receipt_out, receipt)
+    return {
+        "status": "SKIPPED_VALIDATED" if reused_valid else "COMPLETE_VERIFIED",
+        "reused_local_disk": reused_valid,
+        "receipt": receipt,
+        "metrics_vidhalluc": vh_metrics,
+        "elapsed_h": elapsed_h,
+    }

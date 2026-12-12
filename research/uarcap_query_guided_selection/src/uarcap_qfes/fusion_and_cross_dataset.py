@@ -27,7 +27,13 @@ from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 
-from .atomic_io import atomic_write_json, sha256_json, utc_now_iso
+from .atomic_io import atomic_write_json, sha256_file, sha256_json, utc_now_iso
+
+AUTHENTIC_MSVD_CHECKPOINT_NAMES = frozenset(
+    {
+        "train_evcap_top3_bs1_load_video_feature_sim_score_cross_fusion_gate_not_share_linear_prompt5_msvd.pt",
+    }
+)
 
 
 class DecoupledFusionAdapter:
@@ -235,22 +241,52 @@ def validate_msvd_authentic_config(
     checkpoint_path: str | Path,
     trained_budget_k: int,
     eval_budgets: Sequence[int],
+    expected_sha256: str | None = None,
+    require_exists: bool = False,
 ) -> dict[str, Any]:
-    """Enforce P7 MSVD authenticity contract (§12): forbid MSR-VTT checkpoint & respect k=3 training anchor."""
-    name = Path(checkpoint_path).name.lower()
+    """Enforce P7 MSVD authenticity contract (§12, G02): forbid MSR-VTT/fake checkpoints & verify k=3 anchor."""
+    p = Path(checkpoint_path)
+    name = p.name.lower()
     if "msvd" not in name:
         return {
             "valid": False,
-            "reason": f"FORBIDDEN_CHECKPOINT_SUBSTITUTION: '{name}' is not an authentic MSVD checkpoint!",
+            "reason": f"FORBIDDEN_CHECKPOINT_SUBSTITUTION: '{p.name}' is not an authentic MSVD checkpoint!",
+        }
+    if expected_sha256 is None and name not in AUTHENTIC_MSVD_CHECKPOINT_NAMES:
+        return {
+            "valid": False,
+            "reason": (
+                f"UNVERIFIED_MSVD_CHECKPOINT_NAME: '{p.name}' is not in AUTHENTIC_MSVD_CHECKPOINT_NAMES "
+                "and no expected_sha256 was provided."
+            ),
+        }
+    if f"top{int(trained_budget_k)}" not in name and expected_sha256 is None:
+        return {
+            "valid": False,
+            "reason": f"MSVD_BUDGET_MISMATCH: checkpoint '{p.name}' does not match trained_budget_k={trained_budget_k}",
         }
     if trained_budget_k not in eval_budgets:
         return {
             "valid": False,
             "reason": f"Paper-trained MSVD budget k={trained_budget_k} missing from eval_budgets={list(eval_budgets)}",
         }
+    actual_sha: str | None = None
+    if require_exists or expected_sha256 is not None:
+        if not p.is_file():
+            return {
+                "valid": False,
+                "reason": f"MSVD_CHECKPOINT_FILE_MISSING:{p}",
+            }
+        actual_sha = sha256_file(p)
+        if expected_sha256 is not None and actual_sha.lower() != expected_sha256.lower():
+            return {
+                "valid": False,
+                "reason": f"MSVD_CHECKPOINT_SHA256_MISMATCH:expected={expected_sha256},got={actual_sha}",
+            }
     return {
         "valid": True,
-        "checkpoint_name": Path(checkpoint_path).name,
+        "checkpoint_name": p.name,
+        "checkpoint_sha256": actual_sha,
         "trained_budget_anchor": trained_budget_k,
         "eval_budgets": list(eval_budgets),
     }
@@ -263,10 +299,18 @@ def build_p9_vidhalluc_qfes_manifest(
     method_authenticity_meta: Mapping[str, Any] | None = None,
     out_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Construct P9 VidHalluc shared600 evidence manifest applying genuine frozen QFES / Random / A3 Adaptive."""
+    """Construct P9 VidHalluc shared600 evidence manifest applying genuine frozen QFES / Random / A3 Adaptive.
+
+    Fixes G06 (P1): builds and persists an explicit `item_to_clip` table mapping every `question_id`
+    to its `query_clip` video feature key so downstream X-CLIP lookup resolves 600/600 items.
+    """
     items_out: list[dict[str, Any]] = []
+    item_to_clip: dict[str, str] = {}
     for item in base_track_b_manifest.get("items", []):
         qid = str(item["question_id"])
+        clip = str(item.get("query_clip", ""))
+        if clip:
+            item_to_clip[qid] = clip
         real_bg6 = [str(c) for c in item.get("real_bg6", [])]
         new_item = dict(item)
         new_item["v3_filtered_arms"] = {}
@@ -282,6 +326,8 @@ def build_p9_vidhalluc_qfes_manifest(
         "schema": "uarcap_v3.p9_vidhalluc_qfes_manifest.v1",
         "generated_utc": utc_now_iso(),
         "n_items": len(items_out),
+        "n_unique_clips": len(set(item_to_clip.values())),
+        "item_to_clip": item_to_clip,
         "arms": list(arms),
         "method_authenticity": dict(method_authenticity_meta) if method_authenticity_meta else {},
         "cross_task_disclaimer": (

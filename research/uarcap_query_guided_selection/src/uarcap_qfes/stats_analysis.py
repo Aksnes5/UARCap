@@ -98,10 +98,14 @@ def source_clustered_bootstrap_paired(
         boot_means[st : st + sz] = num / np.maximum(den, 1.0)
 
     ci_lo, ci_hi = np.percentile(boot_means, [2.5, 97.5])
-    # Two-sided bootstrap p-value centered at null (0.0)
-    p_ge = float(np.mean(boot_means >= 0.0))
-    p_le = float(np.mean(boot_means <= 0.0))
+    # Uncentered two-sided paired bootstrap zero-crossing proportion + finite-sample plus-one sensitivity (E05)
+    n_ge = int(np.sum(boot_means >= 0.0))
+    n_le = int(np.sum(boot_means <= 0.0))
+    tail_count = min(n_ge, n_le)
+    p_ge = float(n_ge) / float(n_boot)
+    p_le = float(n_le) / float(n_boot)
     p_two = min(1.0, 2.0 * min(p_ge, p_le))
+    p_plus_one = min(1.0, float(2 * tail_count + 1) / float(n_boot + 1))
 
     wins = int(np.sum(diffs > 1e-12))
     losses = int(np.sum(diffs < -1e-12))
@@ -116,6 +120,11 @@ def source_clustered_bootstrap_paired(
         "ci95_low": round(float(ci_lo), 4),
         "ci95_high": round(float(ci_hi), 4),
         "p_two_sided": round(p_two, 8),
+        "p_plus_one": round(p_plus_one, 8),
+        "tail_count": tail_count,
+        "p_resolution": round(1.0 / float(n_boot), 8),
+        "bootstrap_algorithm": "uncentered_paired_zero_crossing",
+        "ci_type": "per_comparison_percentile_95_not_simultaneous",
         "wins": wins,
         "losses": losses,
         "ties": ties,
@@ -277,15 +286,42 @@ def corpus_bleu_cluster_bootstrap(
 def pool_random_seeds_per_query(
     scores_seed_a: Mapping[str, float],
     scores_seed_b: Mapping[str, float],
+    expected_ids: set[str] | None = None,
 ) -> tuple[dict[str, float], dict[str, Any]]:
-    """Average F2-A and F2-B per query BEFORE paired inference so sample size N is NEVER doubled."""
-    common = sorted(set(scores_seed_a) & set(scores_seed_b))
+    """Average F2-A and F2-B per query BEFORE paired inference so sample size N is NEVER doubled.
+
+    Fixes E04 (P1): both seeds must cover the exact same non-empty query set (and `expected_ids` if
+    provided); partial or mismatched random arms are rejected cleanly rather than silently paired.
+    """
+    keys_a = set(scores_seed_a)
+    keys_b = set(scores_seed_b)
+    if not keys_a or not keys_b or keys_a != keys_b:
+        return {}, {
+            "error": "RANDOM_SEED_KEY_SET_MISMATCH",
+            "n_queries": 0,
+            "n_seed_a": len(keys_a),
+            "n_seed_b": len(keys_b),
+            "only_in_seed_a": len(keys_a - keys_b),
+            "only_in_seed_b": len(keys_b - keys_a),
+            "sample_size_inflated": False,
+        }
+    if expected_ids is not None and keys_a != expected_ids:
+        return {}, {
+            "error": "RANDOM_SEED_EXPECTED_IDS_MISMATCH",
+            "n_queries": 0,
+            "n_expected": len(expected_ids),
+            "n_missing": len(expected_ids - keys_a),
+            "n_extra": len(keys_a - expected_ids),
+            "sample_size_inflated": False,
+        }
+    common = sorted(keys_a)
     pooled = {q: 0.5 * (float(scores_seed_a[q]) + float(scores_seed_b[q])) for q in common}
-    mean_a = float(np.mean([scores_seed_a[q] for q in common])) * 100.0 if common else 0.0
-    mean_b = float(np.mean([scores_seed_b[q] for q in common])) * 100.0 if common else 0.0
+    mean_a = float(np.mean([scores_seed_a[q] for q in common])) * 100.0
+    mean_b = float(np.mean([scores_seed_b[q] for q in common])) * 100.0
     summary = {
         "n_queries": len(common),
         "sample_size_inflated": False,
+        "exact_key_set_match": True,
         "seed_a_mean_x100": round(mean_a, 4),
         "seed_b_mean_x100": round(mean_b, 4),
         "pooled_mean_x100": round(0.5 * (mean_a + mean_b), 4),

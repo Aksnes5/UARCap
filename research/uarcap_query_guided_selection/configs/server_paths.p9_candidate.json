@@ -1,0 +1,38 @@
+{
+  "schema": "uarcap_v3.server_paths.p9_candidate.v1",
+  "status": "ISOLATED_CANDIDATE_CONFIG_REQUIRES_HOST_SHA_VERIFICATION",
+  "audit_issue_addressed": "G11",
+  "notes": [
+    "Resolves G11: concretizes all 7 verified Direction D / v3_clean P9 server paths identified in P9_VIDHALLUC_ASSET_RECOVERY_REPORT.md in an isolated candidate config without mutating production configs/server_paths.json.",
+    "Before activating on Ubuntu A6000 host, run server_runtime_evidence_probe.py to fill in real host SHA256 values and confirm frozen200 venv package versions + GPU lock policy (G10)."
+  ],
+  "base_config": "research/uarcap_query_guided_selection/configs/server_paths.json",
+  "p9_overrides": {
+    "python_bin_modern_vlm": "/home/bn/frozen200_venv_20261108/bin/python",
+    "original_assets": {
+      "vidhalluc_video_dir": "/home/bn/uarcap_q2_runtime/data/vidhalluc/videos/ACH",
+      "vidhalluc_official_ach_mcq_json": "/home/bn/uarcap_q2_runtime/data/vidhalluc/ach_mcq.json",
+      "vidhalluc_source_v3_clean_jsonl": "/home/bn/uarcap_direction_d_deploy/research/uarcap_direction_d/manifests/EREAL_DIRECTION_D_600_MANIFEST.jsonl",
+      "vidhalluc_source_v3_clean_jsonl_expected_lf_sha256": "f9bb0a7b0a97e512fbdbe7f6c328a4477a939aff25f93b060222ac943c3ea720",
+      "vidhalluc_ach_mcq_json": "/home/bn/uarcap_q2_runtime/vidhalluc/ach_mcq_shared600.json",
+      "vidhalluc_ach_mcq_official_nested_json": "/home/bn/uarcap_q2_runtime/vidhalluc/ach_mcq_shared600_official_nested.json",
+      "vidhalluc_base_manifest": "/home/bn/uarcap_direction_d_runtime/manifests/track_b_shared600_manifest.json",
+      "vidhalluc_query_video_emb_fp16": "/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_video_fp16.npy",
+      "vidhalluc_query_imgfeat_fp16": "/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_imgfeat_fp16.npy",
+      "vidhalluc_query_ids_txt": "/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_ids.txt",
+      "v3_mistral_script": "/home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/scripts/run_vidhalluc_mcq_mistral_clean.py",
+      "v3_qwen_script": "/home/bn/uarcap_q2_v3_clean_deploy/research/uarcap_q2_experiments/v3_clean/scripts/run_vidhalluc_mcq_qwen_clean.py",
+      "mistral_model_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Jnh_rag/models/Mistral-Small-3.2-24B-Instruct-2506-FP8",
+      "qwen35_9b_model_path": "/home/bn/uarcap_q2_runtime/models/Qwen3.5-9B"
+    }
+  },
+  "host_verification_checklist": {
+    "verify_python_bin_executable_and_vllm_version": true,
+    "verify_vidhalluc_video_dir_contains_598_unique_clips": true,
+    "verify_official_ach_mcq_verbatim_all_4_options_exit_0": true,
+    "verify_xclip_bundle_exact_order_and_nonzero_frames": true,
+    "verify_single_gpu_lock_holder_policy_G10": true,
+    "expected_conditions_per_arm": ["{arm}_NEU", "{arm}_NEG"],
+    "expected_eval_samples_per_arm": 1200
+  }
+}

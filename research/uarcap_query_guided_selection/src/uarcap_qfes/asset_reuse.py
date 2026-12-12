@@ -81,11 +81,16 @@ def validate_prediction_file(
         if not isinstance(r, dict) or "image_name" not in r or "prediction" not in r:
             reasons.append("MALFORMED_ROW_SCHEMA")
             break
-        img = str(r["image_name"])
+        raw_img = r["image_name"]
+        raw_pred = r["prediction"]
+        if not isinstance(raw_img, str) or not raw_img.strip():
+            reasons.append("MALFORMED_IMAGE_NAME")
+            break
+        img = raw_img
         if img in seen:
             dups += 1
         seen.add(img)
-        if not str(r["prediction"]).strip():
+        if not isinstance(raw_pred, str) or not raw_pred.strip():
             empty += 1
 
     missing = expected_ids - seen

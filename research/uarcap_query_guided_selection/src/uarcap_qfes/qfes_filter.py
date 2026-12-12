@@ -519,6 +519,8 @@ def apply_qfes_method_to_query(
     token_count_fn: Callable[[str], int] = default_token_count,
     prompt_counter: PromptTokenBudgetCounter | None = None,
     min_tokens_per_caption: int = 4,
+    host_pool_indices: Sequence[int] | None = None,
+    preserve_unmodified_captions: bool = False,
 ) -> dict[str, Any]:
     """Run one of F1 / F2-A / F2-B / F3 / F4 / F5 on a query's Original Top-k captions using exact full-prompt token budget."""
     counter = prompt_counter or PromptTokenBudgetCounter(encode_len_fn=token_count_fn, tokenizer_provenance="local_cpu_regex_test_only")
@@ -591,14 +593,30 @@ def apply_qfes_method_to_query(
     removable_keys = [(ci, u.span_index) for ci, units in enumerate(spans_topk) for u in units if not u.protected]
 
     # Signal 2: Cross-caption support (self-excluded + near-dup/source-downweighted)
+    # Fixes C04 (P2): preserve ordered first-unused host index when duplicate captions appear in pool_top20,
+    # or accept explicit caller-supplied `host_pool_indices`, and track `n_duplicate_pool_captions`.
     pool_segs = [[u.text for u in decompose_fn(c)[0]] for c in pool_top20_captions]
     cand_weights = compute_dedup_support_weights(pool_top20_captions, pool_clip_ids=pool_clip_ids)
     pool_idf = compute_pool_idf_weighted(pool_top20_captions, cand_weights)
-    pool_idx_map = {c: idx for idx, c in enumerate(pool_top20_captions)}
+    pool_indices_by_cap: dict[str, list[int]] = {}
+    for idx, c in enumerate(pool_top20_captions):
+        pool_indices_by_cap.setdefault(c, []).append(idx)
+    n_dup_pool_captions = sum(max(0, len(idxs) - 1) for idxs in pool_indices_by_cap.values())
+    used_pool_indices: set[int] = set()
+    resolved_host_idx: list[int] = []
+    for ci, cap in enumerate(original_topk_captions):
+        if host_pool_indices is not None and ci < len(host_pool_indices):
+            h_idx = int(host_pool_indices[ci])
+        else:
+            cands = pool_indices_by_cap.get(cap, [])
+            h_idx = next((idx for idx in cands if idx not in used_pool_indices), (cands[0] if cands else -1))
+        if h_idx >= 0:
+            used_pool_indices.add(h_idx)
+        resolved_host_idx.append(h_idx)
 
     sup_map: dict[tuple[int, int], float] = {}
     for ci, sj in removable_keys:
-        host_idx = pool_idx_map.get(original_topk_captions[ci], -1)
+        host_idx = resolved_host_idx[ci]
         sup_map[(ci, sj)] = score_span_cross_caption_support(
             span_text=spans_topk[ci][sj].text,
             host_pool_idx=host_idx,
@@ -660,6 +678,10 @@ def apply_qfes_method_to_query(
     kept_flags = [[True for _ in units] for units in spans_topk]
 
     def _render(ci: int) -> str:
+        # C03 diagnostic/v2 option: when preserve_unmodified_captions=True and zero spans were
+        # removed, preserve the verbatim original caption (default False retains frozen P2 parity).
+        if preserve_unmodified_captions and all(kept_flags[ci]):
+            return str(original_topk_captions[ci]).strip()
         return _render_kept_spans([u.text for u, flg in zip(spans_topk[ci], kept_flags[ci]) if flg])
 
     cur_rendered = [_render(ci) for ci in range(k)]
@@ -707,6 +729,11 @@ def apply_qfes_method_to_query(
             }
         )
 
+    n_unmodified_rewritten = sum(
+        1
+        for ci in range(k)
+        if all(kept_flags[ci]) and cur_rendered[ci].strip() != str(original_topk_captions[ci]).strip()
+    )
     final_prompt_tokens = counter.count_full_prompt_tokens(cur_rendered)
     final_evidence_tokens = max(0, final_prompt_tokens - base_tpl_toks)
     abs_err = abs(final_prompt_tokens - target_prompt_tokens)
@@ -732,6 +759,9 @@ def apply_qfes_method_to_query(
         "n_output_captions": len(cur_rendered),
         "n_legal_removable_spans": len(removable_keys),
         "n_conservative_fallback_captions": sum(1 for f in fallbacks_topk if f),
+        "n_duplicate_pool_captions": n_dup_pool_captions,
+        "n_unmodified_rewritten_captions": n_unmodified_rewritten,
+        "host_pool_indices": resolved_host_idx,
         "filtered_captions": cur_rendered,
         "visual_calibration_diag": vis_cal,
         "traces": traces,
@@ -838,33 +868,87 @@ def evaluate_qfes_four_tier_gates(
         if method in {"f2a_random_span_seedA", "f2b_random_span_seedB", "f3_consensus_only", "f4_visual_only", "f5_qfes_joint"}:
             span_method_toks[method] = method_diag[method]["mean_final_prompt_tokens"]
 
-    # Gate 1: Engineering
+    # Gate 1: Engineering (+ C01 required arms & complete unique query coverage)
+    required_arms = ("f5_qfes_joint", "f2a_random_span_seedA", "f2b_random_span_seedB")
+    missing_required_arms = [m for m in required_arms if m not in records_by_method or len(records_by_method[m]) == 0]
+    coverage_errors: list[str] = []
+    prompt_toks_by_method_q: dict[str, dict[str, int]] = {}
+    for method, recs in records_by_method.items():
+        qmap: dict[str, int] = {}
+        for r in recs:
+            qid = str(r.get("query_id", ""))
+            if qid in qmap:
+                coverage_errors.append(f"DUPLICATE_QUERY_ID:{method}:{qid}")
+            qmap[qid] = int(r.get("final_prompt_tokens", r.get("final_tokens", 0)))
+        prompt_toks_by_method_q[method] = qmap
+        if allowed_dev300_ids is not None:
+            missing_ids = allowed_dev300_ids - set(qmap.keys())
+            if missing_ids:
+                coverage_errors.append(f"MISSING_ALLOWED_DEV300_IDS:{method}:{len(missing_ids)}")
+
     g1_max_inv = float((gate_cfg or {}).get("gate_1_engineering", {}).get("max_invalid_or_empty_rate", 0.005))
     gate1_pass = (
         len(leak_hits) == 0
+        and len(missing_required_arms) == 0
+        and len(coverage_errors) == 0
+        and len(method_diag) > 0
         and all(
             d["invalid_or_empty_rate"] <= g1_max_inv and d["order_violations"] == 0 and d["negation_losses"] == 0
             for d in method_diag.values()
         )
     )
 
-    # Gate 2: Intervention Validity (evaluated on F5 QFES)
-    f5_d = method_diag.get("f5_qfes_joint", next(iter(method_diag.values())))
+    # Gate 2: Intervention Validity (evaluated on F5 QFES; fixes C01: reject zero visual signal variance)
+    f5_d = method_diag.get("f5_qfes_joint")
     g2_cfg = (gate_cfg or {}).get("gate_2_intervention_validity", {})
-    gate2_pass = (
-        f5_d["legal_deletion_query_coverage"] >= float(g2_cfg.get("min_legal_deletion_coverage_queries", 0.65))
+    min_vis_std = float(g2_cfg.get("min_visual_signal_std", 1e-6))
+    gate2_pass = bool(
+        f5_d is not None
+        and f5_d["legal_deletion_query_coverage"] >= float(g2_cfg.get("min_legal_deletion_coverage_queries", 0.65))
         and f5_d["mean_token_reduction_frac"] >= float(g2_cfg.get("min_mean_token_reduction_fraction", 0.08))
         and f5_d["conservative_fallback_caption_rate"] <= float(g2_cfg.get("max_conservative_fallback_rate", 0.40))
+        and f5_d["mean_visual_signal_std"] >= min_vis_std
     )
 
-    # Gate 3: Cross-method Budget Matching
+    # Gate 3: Cross-method Budget Matching (fixes C02: verify BOTH aggregate mean gap AND paired per-query gap!)
     tok_gap = 0.0
     if len(span_method_toks) >= 2:
         vals = list(span_method_toks.values())
         avg = sum(vals) / len(vals)
         tok_gap = (max(vals) - min(vals)) / avg if avg > 0 else 0.0
-    g3_max_gap = float((gate_cfg or {}).get("gate_3_budget_matching", {}).get("max_cross_method_token_gap_fraction", 0.06))
-    gate3_pass = tok_gap <= g3_max_gap
+
+    paired_budget_diag: dict[str, Any] = {}
+    max_paired_rel_gap = 0.0
+    span_methods_present = [m for m in sorted(span_method_toks.keys()) if m in prompt_toks_by_method_q]
+    for i in range(len(span_methods_present)):
+        for j in range(i + 1, len(span_methods_present)):
+            m1, m2 = span_methods_present[i], span_methods_present[j]
+            q1, q2 = prompt_toks_by_method_q[m1], prompt_toks_by_method_q[m2]
+            common_q = sorted(set(q1) & set(q2))
+            if not common_q:
+                continue
+            abs_diffs = [abs(q1[q] - q2[q]) for q in common_q]
+            avg_pair = float(np.mean([0.5 * (q1[q] + q2[q]) for q in common_q]))
+            mean_abs = float(np.mean(abs_diffs))
+            rel_gap = mean_abs / avg_pair if avg_pair > 0 else 0.0
+            gt3_rate = sum(1 for d in abs_diffs if d > 3) / float(len(common_q))
+            max_paired_rel_gap = max(max_paired_rel_gap, rel_gap)
+            paired_budget_diag[f"{m1}__vs__{m2}"] = {
+                "n_common": len(common_q),
+                "mean_abs_token_diff": round(mean_abs, 4),
+                "max_abs_token_diff": int(max(abs_diffs)),
+                "paired_rel_gap_fraction": round(rel_gap, 6),
+                "paired_gt3_rate": round(gt3_rate, 6),
+            }
+
+    g3_cfg = (gate_cfg or {}).get("gate_3_budget_matching", {})
+    g3_max_gap = float(g3_cfg.get("max_cross_method_token_gap_fraction", 0.06))
+    g3_max_paired_gap = float(g3_cfg.get("max_paired_mean_abs_token_gap_fraction", g3_max_gap))
+    gate3_pass = bool(
+        len(span_method_toks) >= 2
+        and tok_gap <= g3_max_gap
+        and max_paired_rel_gap <= g3_max_paired_gap
+    )
 
     # Gate 4: dev300 Performance & Extension Gate
     p2_formal_authorized = bool(gate1_pass and gate2_pass and gate3_pass)
@@ -893,7 +977,11 @@ def evaluate_qfes_four_tier_gates(
         "gate_3_budget_matching_pass": gate3_pass,
         "gate_4_extension_authorized": extension_authorized,
         "p2_formal_authorized": p2_formal_authorized,
+        "missing_required_arms": missing_required_arms,
+        "coverage_errors": coverage_errors,
         "cross_method_token_gap_fraction": round(tok_gap, 6),
+        "max_paired_token_gap_fraction": round(max_paired_rel_gap, 6),
+        "paired_budget_diagnostics": paired_budget_diag,
         "dev300_gain_vs_original_k7": gain_vs_orig,
         "dev300_gain_vs_random_mean": gain_vs_rand,
         "leakage_violations": leak_hits,

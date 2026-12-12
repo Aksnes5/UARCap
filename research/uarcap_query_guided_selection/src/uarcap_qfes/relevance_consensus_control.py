@@ -113,17 +113,25 @@ def build_p8a_relevance_redundancy_subset(
     sel_caps = [str(entries[i]["caption"]) for i in sel_idx]
     sel_scores = [float(entries[i].get("score", 0.0)) for i in sel_idx]
     sel_cids = [list(entries[i].get("clip_ids", [])) for i in sel_idx]
+    ref_sims_all = [float(entries[i].get("score", 0.0)) for i in range(min(k, n))]
+    ref_sim_val = float(np.mean(ref_sims_all)) if ref_sims_all else 0.0
+    ref_tok_val = sum(token_count_fn(str(entries[i]["caption"])) for i in range(min(k, n)))
+    sel_sim_val = float(np.mean(sel_scores)) if sel_scores else 0.0
+    sel_tok_val = sum(token_count_fn(c) for c in sel_caps)
     return {
         "mode": mode,
         "selected_indices": sel_idx,
         "captions": sel_caps,
         "scores": sel_scores,
         "clip_ids": sel_cids,
-        "mean_sim": round(float(np.mean(sel_scores)) if sel_scores else 0.0, 6),
+        "mean_sim": round(sel_sim_val, 6),
+        "residual_sim_imbalance": round(sel_sim_val - ref_sim_val, 6),
+        "residual_token_imbalance": int(sel_tok_val - ref_tok_val),
         "pairwise_jaccard": round(_pairwise_jaccard(sel_caps), 6),
         "pairwise_tfidf": round(_pairwise_tfidf(sel_caps), 6),
-        "total_tokens": sum(token_count_fn(c) for c in sel_caps),
+        "total_tokens": sel_tok_val,
         "unique_sources": len({str(c[0]).rsplit(".", 1)[0] for c in sel_cids if c}),
+        "observational_matching_note": "Soft-penalized subset selection from natural Top-20; check residual imbalances before causal claims (H01/H03).",
     }
 
 

@@ -56,18 +56,22 @@ def _load_all_run_metrics(
     # 1. Load verified reused historical baseline runs (P0 8 runs)
     for (db, ranking, k), meta in REUSED_BASELINE_TASK_MAP.items():
         tid = f"p0__{db}__{ranking}__k{k}"
-        # Prefer runtime rescored split metrics (which include per-sample CIDEr); fallback to committed METRICS.json
+        # Prefer runtime rescored split metrics (which include per-sample CIDEr).
+        # NEVER substitute legacy test2990 METRICS.json when split_name != "test2990"
+        # (fixes E01: dev300 selection must NEVER read legacy test2990 METRICS.json!).
         rt_ms = runtime_root / "runs" / tid / "METRICS_SPLITS.json"
         sp = _load_split_entry(rt_ms, split_name)
         if sp is not None:
+            sp.setdefault("provenance_source", "runtime_metrics_splits")
             msrvtt_runs[tid] = sp
-        else:
+        elif split_name == "test2990":
             b_m = repo_root / meta["result_dir"] / "METRICS.json"
             if b_m.exists():
                 raw = load_json(b_m)
                 if "CIDEr" in raw:
                     msrvtt_runs[tid] = {
                         "evaluator": "reused_historical_baseline_metrics_json",
+                        "provenance_source": "legacy_metrics_json_test2990_only",
                         "CIDEr": float(raw["CIDEr"]),
                         "CIDEr_x100": round(float(raw["CIDEr"]) * 100.0, 4),
                         "per_sample_cider": {},
@@ -165,27 +169,48 @@ def collect_and_analyze_v3_results(
             p_f2b = _per_sample(msrvtt_runs, f2b_tid)
             if p_f5_qfes and p_f2a and p_f2b:
                 pooled_rand, pool_meta = pool_random_seeds_per_query(p_f2a, p_f2b)
-                res_r = source_clustered_bootstrap_paired(p_f5_qfes, pooled_rand, n_boot=n_boot, seed=42)
-                res_r["random_seed_pooling"] = pool_meta
-                confirmatory[f"CONF_5_QFES_VS_RANDOM_POOLED_{suffix}"] = res_r
+                if pooled_rand:
+                    res_r = source_clustered_bootstrap_paired(p_f5_qfes, pooled_rand, n_boot=n_boot, seed=42)
+                    res_r["random_seed_pooling"] = pool_meta
+                    confirmatory[f"CONF_5_QFES_VS_RANDOM_POOLED_{suffix}"] = res_r
             _add_paired(confirmatory, f"CONF_6_QFES_VS_F1_WHOLE_{suffix}", f5_tid, f1_tid)
             _add_paired(confirmatory, f"CONF_7_QFES_VS_F3_CONSENSUS_{suffix}", f5_tid, f3_tid)
             _add_paired(confirmatory, f"CONF_7_QFES_VS_F4_VISUAL_{suffix}", f5_tid, f4_tid)
 
-    # CONF_8: Adaptive A3 vs dev300-selected strongest fixed budget baseline (per FROZEN_STATISTICAL_PROTOCOL.json)
-    fixed_cands = [f"p0__videoufo_full__original__k{k}" for k in (1, 3, 5, 7) if f"p0__videoufo_full__original__k{k}" in msrvtt_runs]
-    if fixed_cands and "p5__videoufo_full__a3_joint_qfes_adaptive" in msrvtt_runs:
+    # CONF_8: Adaptive A3 vs dev300-selected strongest fixed budget baseline (per FROZEN_STATISTICAL_PROTOCOL.json).
+    # Fixes E01 (P0): require ALL 4 fixed-k tasks (k=1,3,5,7) to have verified same-provenance runtime
+    # dev300 per-sample metrics. NEVER fall back to test2990 or legacy METRICS.json!
+    blocked_confirmatory: dict[str, dict[str, Any]] = {}
+    all_fixed_cands = [f"p0__videoufo_full__original__k{k}" for k in (1, 3, 5, 7)]
+    if "p5__videoufo_full__a3_joint_qfes_adaptive" in msrvtt_runs:
         dev300_runs, _, _ = _load_all_run_metrics(rt, repo, split_name="dev300")
-        if all(t in dev300_runs for t in fixed_cands):
-            best_fixed_tid = max(fixed_cands, key=lambda t: float(dev300_runs[t]["CIDEr_x100"]))
-            selection_split_used = "dev300"
+        verified_dev_cands = [
+            t
+            for t in all_fixed_cands
+            if t in dev300_runs
+            and t in msrvtt_runs
+            and dev300_runs[t].get("provenance_source") != "legacy_metrics_json_test2990_only"
+            and isinstance(dev300_runs[t].get("per_sample_cider"), Mapping)
+            and len(dev300_runs[t].get("per_sample_cider", {})) > 0
+        ]
+        dev_id_sets = [set(dev300_runs[t]["per_sample_cider"].keys()) for t in verified_dev_cands]
+        same_dev_ids = bool(dev_id_sets) and all(s == dev_id_sets[0] for s in dev_id_sets)
+        if len(verified_dev_cands) == len(all_fixed_cands) and same_dev_ids:
+            best_fixed_tid = max(all_fixed_cands, key=lambda t: float(dev300_runs[t]["CIDEr_x100"]))
+            _add_paired(confirmatory, "CONF_8_ADAPTIVE_A3_VS_BEST_FIXED_FULL", "p5__videoufo_full__a3_joint_qfes_adaptive", best_fixed_tid)
+            if "CONF_8_ADAPTIVE_A3_VS_BEST_FIXED_FULL" in confirmatory:
+                confirmatory["CONF_8_ADAPTIVE_A3_VS_BEST_FIXED_FULL"]["selected_best_fixed_task_id"] = best_fixed_tid
+                confirmatory["CONF_8_ADAPTIVE_A3_VS_BEST_FIXED_FULL"]["selection_split_used"] = "dev300"
+                confirmatory["CONF_8_ADAPTIVE_A3_VS_BEST_FIXED_FULL"]["selection_dev300_n_queries"] = len(dev_id_sets[0])
         else:
-            best_fixed_tid = max(fixed_cands, key=lambda t: float(msrvtt_runs[t]["CIDEr_x100"]))
-            selection_split_used = f"{split_name}_fallback_no_dev300"
-        _add_paired(confirmatory, "CONF_8_ADAPTIVE_A3_VS_BEST_FIXED_FULL", "p5__videoufo_full__a3_joint_qfes_adaptive", best_fixed_tid)
-        if "CONF_8_ADAPTIVE_A3_VS_BEST_FIXED_FULL" in confirmatory:
-            confirmatory["CONF_8_ADAPTIVE_A3_VS_BEST_FIXED_FULL"]["selected_best_fixed_task_id"] = best_fixed_tid
-            confirmatory["CONF_8_ADAPTIVE_A3_VS_BEST_FIXED_FULL"]["selection_split_used"] = selection_split_used
+            missing_dev = [t for t in all_fixed_cands if t not in verified_dev_cands]
+            blocked_confirmatory["CONF_8_ADAPTIVE_A3_VS_BEST_FIXED_FULL"] = {
+                "status": "BLOCKED_MISSING_OR_MISMATCHED_DEV300",
+                "missing_dev300_tasks": missing_dev,
+                "same_dev_id_set": same_dev_ids,
+                "selection_split_used": None,
+                "reason": "Strict anti-leakage guard (E01): CONF_8 requires verified runtime dev300 per-sample metrics for all 4 fixed-k candidates; test2990/legacy fallback is forbidden.",
+            }
 
     # --- Exploratory Family (P6 Fusion, P7 MSVD, P8-A Redundancy) ---
     _add_paired(exploratory, "EXP_P6_FUSION_QFES_VS_ORIG_FULL_K7", "p6__videoufo_full__f5_qfes_joint__k7", "p6__videoufo_full__original__k7")
@@ -220,6 +245,13 @@ def collect_and_analyze_v3_results(
 
     stats_report = run_unified_statistical_suite(confirmatory, exploratory, alpha=0.05)
     stats_report["split_evaluated"] = split_name
+    stats_report["n_boot_used"] = n_boot
+    stats_report["blocked_confirmatory_tests"] = blocked_confirmatory
+    stats_report["protocol_sensitivity_note"] = (
+        "E06 audit note: FROZEN_STATISTICAL_PROTOCOL.json declares 10,000 bootstrap draws; "
+        f"this run used n_boot={n_boot} on split={split_name}. Partial-family Holm adjustments "
+        "over available tests are interim only and MUST NOT be substituted for full-family inference."
+    )
     stats_report["n_msrvtt_runs_collected"] = len(msrvtt_runs)
     stats_report["n_msvd_runs_collected"] = len(msvd_runs)
     stats_report["n_vidhalluc_runs_collected"] = len(vh_runs)

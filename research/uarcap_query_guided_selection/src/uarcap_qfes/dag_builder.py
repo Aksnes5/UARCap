@@ -211,7 +211,12 @@ def build_v3_frozen_artifacts(
         for pol in P5_POLICIES:
             tid = f"p5__{db}__{pol}"
             is_a3 = pol == "a3_joint_qfes_adaptive"
-            p5_deps = ["p5__dev300_adaptive_calibrate_and_prep", "prep__p2_formal_qfes_assets"] if is_a3 else ["p5__dev300_adaptive_calibrate_and_prep"]
+            if is_a3:
+                # Fixes F01 (P1): videoufo_100k A3 utility JSON is produced by prep__p3_cross_scale_qfes_assets!
+                util_producer = "prep__p3_cross_scale_qfes_assets" if db == "videoufo_100k" else "prep__p2_formal_qfes_assets"
+                p5_deps = ["p5__dev300_adaptive_calibrate_and_prep", util_producer]
+            else:
+                p5_deps = ["p5__dev300_adaptive_calibrate_and_prep"]
             c = {"phase": "P5", "database": db, "adaptive_policy": pol, "k": 7, "config_id": INFERENCE_CONFIG_ID_FAITHFUL}
             tasks.append(_mk_task(tid, "P5", 2, nrk(), "eval_2990", p5_deps, h_txt, 0.05, "M7_P5_ADAPTIVE_15", c, is_extended_pool=True, depends_on_qfes_base_gate=is_a3, n_eval_samples=2990))
             reserve_matrix.append({"task_id": tid, "pool": "EXTENDED_P5_ADAPTIVE", **c})
@@ -269,14 +274,18 @@ def build_v3_frozen_artifacts(
     tasks.append(_mk_task("milestone__M10_P7_MSVD_14", "DELIVERY", 3, nrk(), "milestone_delivery", p7_ids, 0.0, 0.15, "M10_P7_MSVD_14", {"stage": "M10_P7_MSVD_14"}, is_extended_pool=True))
 
     # P9: Independent Ground-Truth Factuality (VidHalluc shared600: 2 models x 3 filtered arms = 6 runs)
-    tasks.append(_mk_task("gate__p9_vidhalluc_assets_and_manifest", "P9", 3, nrk(), "vidhalluc_gate", ["stage0__scientific_preflight", "prep__p2_formal_qfes_assets"], 0.10, 0.25, "M11_P9_VIDHALLUC_6", {"models": list(xmod_cfg["p9_vidhalluc_factuality"]["representative_models"])}, is_extended_pool=True, scientific_gate="SP10_P9_VIDHALLUC_SHARED600_ASSET_GATE"))
+    # Fixes G13 (P1): align n_conditions (2: {arm}_NEU, {arm}_NEG) and n_eval_samples (1200 = 2 x 600)
+    # strictly with `build_vidhalluc_runner_command` and `export_p9_arms_to_v3_clean_jsonl`.
+    # Fixes G14 (P1): include `p5__dev300_adaptive_calibrate_and_prep` in P9 gate dependencies when A3 is requested.
+    tasks.append(_mk_task("gate__p9_vidhalluc_assets_and_manifest", "P9", 3, nrk(), "vidhalluc_gate", ["stage0__scientific_preflight", "prep__p2_formal_qfes_assets", "p5__dev300_adaptive_calibrate_and_prep"], 0.10, 0.25, "M11_P9_VIDHALLUC_6", {"models": list(xmod_cfg["p9_vidhalluc_factuality"]["representative_models"])}, is_extended_pool=True, scientific_gate="SP10_P9_VIDHALLUC_SHARED600_ASSET_GATE"))
     p9_ids = []
     for mk in xmod_cfg["p9_vidhalluc_factuality"]["representative_models"]:
         for arm in xmod_cfg["p9_vidhalluc_factuality"]["new_evidence_arms"]:
             tid = f"p9__vidhalluc__{mk}__{arm}"
             needs_qfes = arm in {"f5_qfes_span", "a3_joint_adaptive"}
-            c = {"phase": "P9", "dataset": "vidhalluc_shared600", "model_key": mk, "evidence_arm": arm, "n_conditions": 4}
-            tasks.append(_mk_task(tid, "P9", 3, nrk(), "eval_vidhalluc", ["gate__p9_vidhalluc_assets_and_manifest"], h_vh, 0.05, "M11_P9_VIDHALLUC_6", c, is_extended_pool=True, depends_on_qfes_base_gate=needs_qfes, n_eval_samples=2400))
+            exp_conds = [f"{arm}_NEU", f"{arm}_NEG"]
+            c = {"phase": "P9", "dataset": "vidhalluc_shared600", "model_key": mk, "evidence_arm": arm, "n_conditions": len(exp_conds), "expected_conditions": exp_conds}
+            tasks.append(_mk_task(tid, "P9", 3, nrk(), "eval_vidhalluc", ["gate__p9_vidhalluc_assets_and_manifest"], h_vh, 0.05, "M11_P9_VIDHALLUC_6", c, is_extended_pool=True, depends_on_qfes_base_gate=needs_qfes, n_eval_samples=600 * len(exp_conds)))
             reserve_matrix.append({"task_id": tid, "pool": "EXTENDED_P9_VIDHALLUC", **c})
             p9_ids.append(tid)
     tasks.append(_mk_task("milestone__M11_P9_VIDHALLUC_6", "DELIVERY", 3, nrk(), "milestone_delivery", p9_ids, 0.0, 0.15, "M11_P9_VIDHALLUC_6", {"stage": "M11_P9_VIDHALLUC_6"}, is_extended_pool=True))

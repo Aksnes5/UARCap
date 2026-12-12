@@ -181,32 +181,52 @@ def inspect_runtime_health(
 
     actions_taken: list[str] = []
     if verdict in TERMINAL_VERDICTS:
-        health_status = "TERMINAL_COMPLETE"
-        recommended_action = "STOP_WATCHDOG_AND_ARCHIVE_FINAL_RECEIPT"
-        final_receipt = {
-            "schema": "uarcap_v3.final_run_receipt.v1",
-            "protocol_version": PROTOCOL_VERSION,
-            "generated_utc": utc_now_iso(),
-            "terminal_verdict": verdict,
-            "summary": summary,
-            "capacity_summary": cap["capacity_summary"],
-            "pending_git_deliveries": pending_git,
-            "watchdog_auto_stop_triggered": True,
-        }
-        atomic_write_json(rt / "FINAL_RUN_RECEIPT.json", final_receipt)
-        actions_taken.append("WROTE_FINAL_RUN_RECEIPT")
+        if pending_git:
+            # Fixes J04 (P1): NEVER stop the watchdog or declare final delivery complete while
+            # GIT_DELIVERY_QUEUE still has PENDING_RETRY entries!
+            health_status = "TERMINAL_PENDING_DELIVERY"
+            recommended_action = "FLUSH_PENDING_GIT_DELIVERIES_BEFORE_STOP"
+            final_receipt = {
+                "schema": "uarcap_v3.final_run_receipt.v1",
+                "protocol_version": PROTOCOL_VERSION,
+                "generated_utc": utc_now_iso(),
+                "terminal_verdict": verdict,
+                "delivery_complete": False,
+                "summary": summary,
+                "capacity_summary": cap["capacity_summary"],
+                "pending_git_deliveries": pending_git,
+                "watchdog_auto_stop_triggered": False,
+            }
+            atomic_write_json(rt / "FINAL_RUN_RECEIPT.json", final_receipt)
+            actions_taken.append("WROTE_PENDING_DELIVERY_RECEIPT")
+        else:
+            health_status = "TERMINAL_COMPLETE"
+            recommended_action = "STOP_WATCHDOG_AND_ARCHIVE_FINAL_RECEIPT"
+            final_receipt = {
+                "schema": "uarcap_v3.final_run_receipt.v1",
+                "protocol_version": PROTOCOL_VERSION,
+                "generated_utc": utc_now_iso(),
+                "terminal_verdict": verdict,
+                "delivery_complete": True,
+                "summary": summary,
+                "capacity_summary": cap["capacity_summary"],
+                "pending_git_deliveries": pending_git,
+                "watchdog_auto_stop_triggered": True,
+            }
+            atomic_write_json(rt / "FINAL_RUN_RECEIPT.json", final_receipt)
+            actions_taken.append("WROTE_FINAL_RUN_RECEIPT")
 
-        # Only remove OUR project-local marker file if worker exited (NEVER touch shared gpu.lock!)
-        own_lock = rt / "v3_runner.lock"
-        if own_lock.exists() and not worker_alive:
-            try:
-                own_lock.unlink()
-                actions_taken.append("RELEASED_OWN_RUNNER_LOCK")
-            except OSError:
-                pass
+            # Only remove OUR project-local marker file if worker exited (NEVER touch shared gpu.lock!)
+            own_lock = rt / "v3_runner.lock"
+            if own_lock.exists() and not worker_alive:
+                try:
+                    own_lock.unlink()
+                    actions_taken.append("RELEASED_OWN_RUNNER_LOCK")
+                except OSError:
+                    pass
 
-        if auto_stop_systemd_fn is not None and auto_stop_systemd_fn(systemd_timer_unit):
-            actions_taken.append(f"STOPPED_SYSTEMD_TIMER:{systemd_timer_unit}")
+            if auto_stop_systemd_fn is not None and auto_stop_systemd_fn(systemd_timer_unit):
+                actions_taken.append(f"STOPPED_SYSTEMD_TIMER:{systemd_timer_unit}")
     elif free_gb < min_disk_free_gb:
         health_status = "LOW_DISK"
         recommended_action = "PAUSE_NEW_TASKS_AND_ALERT"

@@ -21,6 +21,7 @@ from __future__ import annotations
 import base64
 import pickle
 import random
+import sys
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
@@ -31,14 +32,24 @@ from .atomic_io import atomic_write_json, load_json, sha256_json, utc_now_iso
 # Hard production safeguard: offline CPU tests CANNOT authorize server shard resume.
 SHARD_RESUME_AUTHORIZED_BY_OFFLINE_TEST = False
 
+_RNG_DIGEST_FIELDS = ("python_random_b64", "numpy_random_b64", "torch_cpu_b64", "torch_cuda_b64")
+
+
+def _compute_rng_state_sha256(snap: Mapping[str, Any]) -> str:
+    return sha256_json({k: snap.get(k) for k in _RNG_DIGEST_FIELDS})
+
 
 def capture_rng_state(include_torch: bool = True) -> dict[str, Any]:
     """Capture serializable RNG snapshot across Python `random`, NumPy, and (optionally) PyTorch."""
     py_state = base64.b64encode(pickle.dumps(random.getstate())).decode("ascii")
     np_state = base64.b64encode(pickle.dumps(np.random.get_state())).decode("ascii")
+    torch_ver: str | None = None
     snap: dict[str, Any] = {
-        "schema": "uarcap_v3.sp02_rng_checkpoint.v1",
+        "schema": "uarcap_v3.sp02_rng_checkpoint.v2",
         "captured_utc": utc_now_iso(),
+        "python_version": sys.version.split()[0],
+        "numpy_version": str(np.__version__),
+        "torch_version": None,
         "python_random_b64": py_state,
         "numpy_random_b64": np_state,
         "torch_cpu_b64": None,
@@ -48,6 +59,8 @@ def capture_rng_state(include_torch: bool = True) -> dict[str, Any]:
         try:
             import torch  # type: ignore
 
+            torch_ver = str(getattr(torch, "__version__", "unknown"))
+            snap["torch_version"] = torch_ver
             snap["torch_cpu_b64"] = base64.b64encode(
                 pickle.dumps(torch.get_rng_state().cpu().numpy())
             ).decode("ascii")
@@ -56,14 +69,20 @@ def capture_rng_state(include_torch: bool = True) -> dict[str, Any]:
                 snap["torch_cuda_b64"] = base64.b64encode(pickle.dumps(cuda_states)).decode("ascii")
         except ImportError:
             pass
-    snap["state_sha256"] = sha256_json(
-        {k: snap[k] for k in ("python_random_b64", "numpy_random_b64", "torch_cpu_b64", "torch_cuda_b64")}
-    )
+    snap["state_sha256"] = _compute_rng_state_sha256(snap)
     return snap
 
 
 def restore_rng_state(snapshot: Mapping[str, Any], include_torch: bool = True) -> dict[str, bool]:
-    """Restore RNG snapshot captured by `capture_rng_state`."""
+    """Verify integrity digest (D03) BEFORE unpickling and restoring RNG snapshot."""
+    recorded = snapshot.get("state_sha256")
+    if not isinstance(recorded, str) or not recorded:
+        raise ValueError("RNG_STATE_DIGEST_MISSING: refusing to unpickle unauthenticated RNG checkpoint.")
+    expected = _compute_rng_state_sha256(snapshot)
+    if recorded != expected:
+        raise ValueError(
+            f"RNG_STATE_DIGEST_MISMATCH: recorded={recorded} != computed={expected}; refusing to restore tampered state."
+        )
     random.setstate(pickle.loads(base64.b64decode(snapshot["python_random_b64"].encode("ascii"))))
     np.random.set_state(pickle.loads(base64.b64decode(snapshot["numpy_random_b64"].encode("ascii"))))
     restored = {"python": True, "numpy": True, "torch_cpu": False, "torch_cuda": False}

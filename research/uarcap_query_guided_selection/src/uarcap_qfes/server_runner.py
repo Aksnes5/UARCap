@@ -26,7 +26,7 @@ from typing import Any, Iterator, Mapping
 from .adaptive_budget import build_adaptive_ext_payload, calibrate_adaptive_policy_on_dev300, select_k_a3_joint_qfes
 from .analysis_pipeline import collect_and_analyze_v3_results
 from .asset_reuse import IdenticalInputPredictionRegistry, load_frozen_splits
-from .atomic_io import atomic_write_json, load_json, utc_now_iso
+from .atomic_io import atomic_write_json, load_json, sha256_file, utc_now_iso
 from .constants import (
     CONFIGS_DIR,
     P2_METHODS,
@@ -34,6 +34,9 @@ from .constants import (
     STATE_BLOCKED_BY_ASSET,
     STATE_COMPLETE_VERIFIED,
     STATE_FAILED,
+    STATE_PENDING,
+    STATE_READY,
+    STATE_RUNNING,
     STATE_SCIENTIFIC_FAIL,
     STATE_SKIPPED_VALIDATED,
 )
@@ -41,6 +44,7 @@ from .dag_builder import write_all_v3_frozen_artifacts
 from .dag_orchestrator import TaskOutcome, V3DAGOrchestrator
 from .eval_adapter import (
     ServerXClipSpanScorer,
+    detect_vidhalluc_runner_cli,
     require_split_cider_x100,
     run_decoupled_fusion_eval_server,
     run_p6_fusion_invariance_probe_server,
@@ -347,13 +351,41 @@ class V3TaskDispatcher:
 
     # Task types that may initialize CUDA X-CLIP scorers even when est_gpu_hours == 0.0 (BUG A-02).
     CUDA_PREP_TASK_TYPES = frozenset({"prep_p2_assets", "prep_p8a", "msvd_gate", "vidhalluc_gate"})
+    # Fixes F03 (P2): determine GPU lock requirement by true task capability rather than `est_gpu_hours > 0`
+    # alone so even a zero-estimated `eval_2990` (e.g. reused slot) can never bypass GPU mutex protection!
+    GPU_REQUIRED_TASK_TYPES = frozenset(
+        {
+            "preflight",
+            "prep_retrieval",
+            "dev300_qfes_gate",
+            "prep_p2_assets",
+            "prep_p5_adaptive",
+            "prep_nested_chain",
+            "prep_p8a",
+            "fusion_gate",
+            "msvd_gate",
+            "vidhalluc_gate",
+            "eval_2990",
+            "eval_fusion_2990",
+            "eval_msvd_670",
+            "eval_vidhalluc",
+        }
+    )
+
+    @classmethod
+    def task_requires_gpu_lock(cls, task: Mapping[str, Any]) -> bool:
+        ttype = str(task.get("task_type", ""))
+        return (
+            ttype in cls.GPU_REQUIRED_TASK_TYPES
+            or ttype in cls.CUDA_PREP_TASK_TYPES
+            or float(task.get("est_gpu_hours", 0.0)) > 0.0
+        )
 
     def _materialize_p5_a3_asset_if_ready(self, db: str) -> Path | None:
         """Lazy on-demand materialization of P5-A3 (`a3_joint_qfes_adaptive`) once QFES utility JSON exists.
 
-        Resolves BUG A-01: `p5__dev300_adaptive_calibrate_and_prep` executes before
-        `prep__p2_formal_qfes_assets` / `prep__p3_cross_scale_qfes_assets`, so `{db}__f5_cap_utility__k7.json`
-        was absent during initial prep. Never fabricates A3 when genuine QFES utility JSON is missing.
+        Resolves BUG A-01 and pins exact calibration & utility SHA256 provenance (F02).
+        Never fabricates A3 when genuine QFES utility JSON or calibration receipt is missing.
         """
         assets = self.server_paths["original_assets"]
         assets_root = self.runtime_root / "assets"
@@ -397,6 +429,9 @@ class V3TaskDispatcher:
             qfes_cap_utility=util_db,
             prompt_counter=prompt_counter,
         )
+        diag_p["calibration_policy_used"] = frozen_cal.get("calibration_policy_used", "unknown_legacy_receipt")
+        diag_p["calibration_receipt_sha256"] = sha256_file(cal_p)
+        diag_p["qfes_utility_sha256"] = sha256_file(util_p)
         atomic_write_json(target_p, ext_p, indent=1, sort_keys=False)
         atomic_write_json(a_out / f"{db}__a3_joint_qfes_adaptive__diag.json", diag_p)
         return target_p
@@ -413,7 +448,7 @@ class V3TaskDispatcher:
                 scientific_validity_note="MOCK_LOCAL_CPU_DRY_RUN",
             )
 
-        needs_gpu = float(task.get("est_gpu_hours", 0.0)) > 0.0 or ttype in self.CUDA_PREP_TASK_TYPES
+        needs_gpu = self.task_requires_gpu_lock(task)
         lock_ctx = (
             acquire_shared_gpu_lock_unconditional(
                 self.server_paths["gpu_lock_file"],
@@ -704,6 +739,10 @@ class V3TaskDispatcher:
                 calib_rows.append({"params": cp, "dev300_cider": cider, "mean_k": diag_d["mean_k"], "evaluated_query_ids": list(self.splits["dev300"])})
 
             frozen_cal = calibrate_adaptive_policy_on_dev300(calib_rows, self.splits["dev300_set"], cand_grid[1])
+            # Fixes F02 (P1): pin exact calibration policy & utility SHA in receipt so provenance never drifts!
+            frozen_cal["calibration_policy_used"] = calib_pol
+            frozen_cal["calibration_utility_present"] = util_full is not None
+            frozen_cal["calibration_utility_sha256"] = sha256_file(util_p) if util_p.exists() else None
             frozen_params = dict(frozen_cal["params"])
             atomic_write_json(a_out / "P5_DEV300_CALIBRATION_RECEIPT.json", frozen_cal)
 
@@ -733,6 +772,9 @@ class V3TaskDispatcher:
                         self.splits["test2990"], orig_r, policy=pol, params=db_params,
                         sim_lookup=sim_db, qfes_cap_utility=util_db, prompt_counter=prompt_counter,
                     )
+                    diag_p["calibration_policy_used"] = calib_pol
+                    diag_p["reference_control_policy_used"] = ref_pol
+                    diag_p["qfes_utility_sha256"] = sha256_file(up) if up.exists() else None
                     atomic_write_json(a_out / f"{db}__{pol}.json", ext_p, indent=1, sort_keys=False)
                     atomic_write_json(a_out / f"{db}__{pol}__diag.json", diag_p)
             return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_gpu_hours=(time.monotonic() - t0) / 3600.0, output_validation_result=frozen_cal)
@@ -760,7 +802,7 @@ class V3TaskDispatcher:
             ok = all(Path(assets[k]).exists() for k in ("msvd_checkpoint", "msvd_test_yaml", "msvd_indomain_rerank", "msvd_external_top20"))
             if not ok:
                 return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP09_P7_MSVD_ASSETS_MISSING")
-            auth = validate_msvd_authentic_config(assets["msvd_checkpoint"], trained_budget_k=3, eval_budgets=(1, 3, 5))
+            auth = validate_msvd_authentic_config(assets["msvd_checkpoint"], trained_budget_k=3, eval_budgets=(1, 3, 5), require_exists=True)
             if not auth["valid"]:
                 return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=auth["reason"])
             prompt_counter = self._get_prompt_counter()
@@ -779,17 +821,26 @@ class V3TaskDispatcher:
             atomic_write_json(msvd_out / "videoufo_full__cf.json", msvd_ext_ranked["cf"], indent=1, sort_keys=False)
 
             indom_orig = load_json(assets["msvd_indomain_rerank"])
+            # Fixes G03 (P1): lock 670 unique keys, pass pool_clip_ids for same-source downweighting,
+            # and NEVER report `msvd_real_qfes_ready=True` if ANY query key was missing from X-CLIP!
+            arms_written: list[str] = []
+            arms_missing_xclip: list[dict[str, Any]] = []
             for db, base_orig, base_top20 in [
                 ("msvd_orig", indom_orig, None),
                 ("videoufo_full", msvd_ext_ranked["original"], ext_top20),
             ]:
+                if len(base_orig) != 670:
+                    return TaskOutcome(
+                        status=STATE_BLOCKED_BY_ASSET,
+                        reason=f"SP09_MSVD_EXPECTED_670_QUERIES_GOT_{len(base_orig)}_IN_{db}",
+                    )
                 for k in (3, 5):
-                    # Always build genuine f2a_random_span_seedA; ONLY build f5_qfes_joint if REAL MSVD X-CLIP scorer exists! (P0-4)
+                    # Always build genuine f2a_random_span_seedA; ONLY build f5_qfes_joint if REAL MSVD X-CLIP scorer covers ALL 670 keys!
                     for m in ("f2a_random_span_seedA", "f5_qfes_joint"):
                         if m == "f5_qfes_joint" and msvd_scorer is None:
                             continue  # NEVER silently substitute f3_consensus_only!
                         ext_m: dict[str, list[Any]] = {}
-                        missing_q_xclip = False
+                        missing_q_keys: list[str] = []
                         for qi, qid in enumerate(sorted(base_orig.keys()), 1):
                             if qi == 1 or qi % 100 == 0 or qi == len(base_orig):
                                 _write_heartbeat(
@@ -801,22 +852,43 @@ class V3TaskDispatcher:
                                     last_image_id=qid,
                                 )
                             ok_caps = [str(c) for c in base_orig[qid][0][:k]]
-                            p_caps = [str(e["caption"]) for e in base_top20[qid][:20]] if base_top20 else [str(c) for c in base_orig[qid][0][:20]]
+                            if base_top20 is not None:
+                                p_caps = [str(e["caption"]) for e in base_top20[qid][:20]]
+                                p_cids = [list(e.get("clip_ids", [])) for e in base_top20[qid][:20]]
+                            else:
+                                p_caps = [str(c) for c in base_orig[qid][0][:20]]
+                                p_cids = [list(c) for c in base_orig[qid][2][:20]] if len(base_orig[qid]) >= 3 else None
                             q_fn = None
                             if m == "f5_qfes_joint":
                                 if not msvd_scorer.has_query_key(qid):
-                                    missing_q_xclip = True
-                                    break
+                                    missing_q_keys.append(qid)
+                                    continue
                                 q_fn = msvd_scorer.make_query_scorer(qid)
                             rec = apply_qfes_method_to_query(
                                 query_id=qid, pool_top20_captions=p_caps, original_topk_captions=ok_caps,
                                 method=m, deletion_ratio=float(hp["deletion_ratio"]), alpha=float(hp["alpha"]),
-                                seed_a=seed_a, seed_b=seed_b, decompose_fn=decomp, query_text_sim_fn=q_fn, prompt_counter=prompt_counter,
+                                seed_a=seed_a, seed_b=seed_b, decompose_fn=decomp, pool_clip_ids=p_cids,
+                                query_text_sim_fn=q_fn, prompt_counter=prompt_counter,
                             )
                             ext_m[qid] = [rec["filtered_captions"], base_orig[qid][1][: len(rec["filtered_captions"])], base_orig[qid][2][: len(rec["filtered_captions"])]]
-                        if not missing_q_xclip:
-                            atomic_write_json(msvd_out / f"{db}__{m}__k{k}.json", ext_m, indent=1, sort_keys=False)
-            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_cpu_hours=(time.monotonic() - t0) / 3600.0, output_validation_result={**auth, "msvd_real_qfes_ready": msvd_scorer is not None})
+                        if missing_q_keys:
+                            arms_missing_xclip.append({"db": db, "method": m, "k": k, "n_missing": len(missing_q_keys), "sample_missing": missing_q_keys[:5]})
+                        else:
+                            out_name = f"{db}__{m}__k{k}.json"
+                            atomic_write_json(msvd_out / out_name, ext_m, indent=1, sort_keys=False)
+                            arms_written.append(out_name)
+            real_qfes_ready = (msvd_scorer is not None) and (len(arms_missing_xclip) == 0)
+            if msvd_scorer is not None and arms_missing_xclip:
+                return TaskOutcome(
+                    status=STATE_BLOCKED_BY_ASSET,
+                    reason=f"SP09_MSVD_XCLIP_INCOMPLETE_KEY_COVERAGE:{arms_missing_xclip}",
+                    output_validation_result={**auth, "msvd_real_qfes_ready": False, "arms_written": arms_written, "arms_missing_xclip": arms_missing_xclip},
+                )
+            return TaskOutcome(
+                status=STATE_COMPLETE_VERIFIED,
+                actual_cpu_hours=(time.monotonic() - t0) / 3600.0,
+                output_validation_result={**auth, "msvd_real_qfes_ready": real_qfes_ready, "arms_written": arms_written},
+            )
 
         if ttype == "vidhalluc_gate":
             ok = all(Path(assets[k]).exists() for k in ("vidhalluc_ach_mcq_json", "vidhalluc_base_manifest", "mistral_model_path", "qwen35_9b_model_path"))
@@ -829,14 +901,38 @@ class V3TaskDispatcher:
             seed_b = int(self.qfes_cfg["random_seeds"]["f2b_seed"])
             g = load_json(self.runtime_root / "preflight" / "QFES_DEV300_GATE_REPORT.json")
             hp = g["frozen_hyperparams"]
+            # Fixes G14 (P1): NEVER silently fall back to hardcoded .20/.25 when P5 calibration receipt is missing!
             p5_cal_p = assets_root / "adaptive" / "P5_DEV300_CALIBRATION_RECEIPT.json"
-            p5_params = load_json(p5_cal_p)["params"] if p5_cal_p.exists() else {"a1_abstain_sim": 0.20, "a3_joint_stop": 0.25}
+            p5_cal_loaded = load_json(p5_cal_p) if p5_cal_p.exists() else None
+            p5_params = dict(p5_cal_loaded["params"]) if (isinstance(p5_cal_loaded, Mapping) and "params" in p5_cal_loaded) else None
             vh_scorer = self._get_vidhalluc_xclip_scorer()
 
-            # P0-4: NEVER substitute f3_consensus_only for f5_qfes_span or caps[:4] for a3_joint_adaptive!
+            # Fixes G06 (P1): explicit item_id -> query_clip lookup so X-CLIP resolves 600/600 items (not 0/600!)
+            item_to_clip: dict[str, str] = {}
+            missing_clip_items: list[str] = []
+            for it in base_man.get("items", []):
+                iid = str(it["question_id"])
+                clip = str(it.get("query_clip", "")).strip()
+                if clip:
+                    item_to_clip[iid] = clip
+                else:
+                    missing_clip_items.append(iid)
+
+            # P0-4 + G06 + G14: NEVER substitute f3_consensus_only or uncalibrated defaults!
             available_arms = ["f2a_random_span"]
+            missing_xclip_clips: list[str] = []
             if vh_scorer is not None:
-                available_arms.extend(["f5_qfes_span", "a3_joint_adaptive"])
+                if missing_clip_items:
+                    return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=f"SP10_P9_MISSING_QUERY_CLIP_FIELD:{len(missing_clip_items)}")
+                missing_xclip_clips = sorted({c for c in item_to_clip.values() if not vh_scorer.has_query_key(c)})
+                if missing_xclip_clips:
+                    return TaskOutcome(
+                        status=STATE_BLOCKED_BY_ASSET,
+                        reason=f"SP10_P9_XCLIP_CLIP_KEY_COVERAGE_INCOMPLETE:missing={len(missing_xclip_clips)},sample={missing_xclip_clips[:5]}",
+                    )
+                available_arms.append("f5_qfes_span")
+                if p5_params is not None:
+                    available_arms.append("a3_joint_adaptive")
 
             def _p9_genuine_filter(qid: str, caps: list[str], arm: str) -> list[str]:
                 if arm == "f2a_random_span":
@@ -846,7 +942,8 @@ class V3TaskDispatcher:
                     )
                     return rec["filtered_captions"]
                 assert vh_scorer is not None
-                q_fn = vh_scorer.make_query_scorer(qid)
+                clip_key = item_to_clip[qid]
+                q_fn = vh_scorer.make_query_scorer(clip_key)
                 rec = apply_qfes_method_to_query(
                     qid, caps, caps, method="f5_qfes_joint", deletion_ratio=float(hp["deletion_ratio"]),
                     alpha=float(hp["alpha"]), seed_a=seed_a, seed_b=seed_b, decompose_fn=decomp,
@@ -855,6 +952,7 @@ class V3TaskDispatcher:
                 if arm == "f5_qfes_span":
                     return rec["filtered_captions"]
                 if arm == "a3_joint_adaptive":
+                    assert p5_params is not None
                     cap_sims = q_fn(caps)
                     cap_utils = [
                         float(sum(v["joint_qfes_score"] for v in tr["span_scores"].values()) / len(tr["span_scores"])) if tr["span_scores"] else 0.0
@@ -862,20 +960,45 @@ class V3TaskDispatcher:
                     ]
                     k_sel = select_k_a3_joint_qfes(
                         caps, cap_sims, cap_utils,
-                        abstain_sim_threshold=float(p5_params.get("a1_abstain_sim", 0.20)),
-                        joint_stop_threshold=float(p5_params.get("a3_joint_stop", 0.25)),
+                        abstain_sim_threshold=float(p5_params["a1_abstain_sim"]),
+                        joint_stop_threshold=float(p5_params["a3_joint_stop"]),
                     )
                     return list(caps[:k_sel])
                 raise ValueError(f"Unsupported P9 arm: {arm}")
 
+            p9_manifest_path = assets_root / "p9" / "p9_vidhalluc_qfes_manifest.json"
             build_p9_vidhalluc_qfes_manifest(
                 base_man,
                 _p9_genuine_filter,
                 arms=available_arms,
-                method_authenticity_meta={"real_vidhalluc_xclip_scorer_used": vh_scorer is not None, "available_genuine_arms": available_arms},
-                out_path=assets_root / "p9" / "p9_vidhalluc_qfes_manifest.json",
+                method_authenticity_meta={
+                    "real_vidhalluc_xclip_scorer_used": vh_scorer is not None,
+                    "available_genuine_arms": available_arms,
+                    "n_item_to_clip_mapped": len(item_to_clip),
+                    "p5_calibration_receipt_used": p5_params is not None,
+                    "p5_calibration_receipt_sha256": sha256_file(p5_cal_p) if p5_cal_p.exists() else None,
+                    "source_v3_clean_jsonl": base_man.get("source_manifest_path"),
+                },
+                out_path=p9_manifest_path,
             )
-            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, output_validation_result={"available_genuine_arms": available_arms})
+            # Fixes G07 (P1): immediately export v3_clean JSONL when source_manifest_path is available
+            v3_clean_src = base_man.get("source_manifest_path") or assets.get("vidhalluc_source_v3_clean_jsonl")
+            v3_clean_jsonl_out: str | None = None
+            if v3_clean_src and Path(v3_clean_src).exists():
+                from uarcap_v3_offline_tools.p9_vidhalluc.recover_shared600 import export_p9_arms_to_v3_clean_jsonl
+
+                exported = export_p9_arms_to_v3_clean_jsonl(
+                    p9_manifest_path, v3_clean_src, assets_root / "p9" / "p9_vidhalluc_v3_clean_arms.jsonl"
+                )
+                v3_clean_jsonl_out = exported["out_jsonl"]
+            return TaskOutcome(
+                status=STATE_COMPLETE_VERIFIED,
+                output_validation_result={
+                    "available_genuine_arms": available_arms,
+                    "n_item_to_clip_mapped": len(item_to_clip),
+                    "v3_clean_exported_jsonl": v3_clean_jsonl_out,
+                },
+            )
 
         if ttype == "prep_nested_chain":
             cid = str(task["config"]["chain_id"])
@@ -908,7 +1031,10 @@ class V3TaskDispatcher:
             seed_b = int(self.qfes_cfg["random_seeds"]["f2b_seed"])
             g_path = self.runtime_root / "preflight" / "QFES_DEV300_GATE_REPORT.json"
             qfes_hp = load_json(g_path)["frozen_hyperparams"] if (g_path.exists() and load_json(g_path).get("p2_formal_authorized")) else None
-            prompt_counter = self._get_prompt_counter() if qfes_hp is not None else None
+            # Fixes H03 (P1): use real Vicuna prompt counter consistently inside P8A covariate balancing!
+            prompt_counter = self._get_prompt_counter()
+            built_packs: list[str] = []
+            deferred_qfes_packs: list[str] = []
 
             for db in task["config"]["databases"]:
                 if db == "msrvtt_orig":
@@ -921,7 +1047,9 @@ class V3TaskDispatcher:
                 for k in task["config"]["budgets"]:
                     for arm in task["config"]["arms"]:
                         if arm == "qfes_matched_low_red" and qfes_hp is None:
-                            continue  # P0-4: NEVER substitute fixed-param consensus-only for genuine frozen QFES!
+                            # Fixes H02 (P1): record explicitly deferred QFES packs rather than silently omitting them!
+                            deferred_qfes_packs.append(f"{db}__{arm}__k{k}.json")
+                            continue
                         ext_a = {}
                         scorer = self._get_xclip_scorer() if arm == "qfes_matched_low_red" else None
                         for qi, qid in enumerate(self.splits["test2990"], 1):
@@ -934,7 +1062,9 @@ class V3TaskDispatcher:
                                     total_samples=len(self.splits["test2990"]),
                                     last_image_id=qid,
                                 )
-                            sub = build_p8a_relevance_redundancy_subset(top20[qid], k=k, mode=arm)
+                            sub = build_p8a_relevance_redundancy_subset(
+                                top20[qid], k=k, mode=arm, token_count_fn=prompt_counter.count_text_tokens
+                            )
                             caps_out = sub["captions"]
                             if arm == "qfes_matched_low_red":
                                 assert scorer is not None and qfes_hp is not None
@@ -948,12 +1078,25 @@ class V3TaskDispatcher:
                                 )
                                 caps_out = qrec["filtered_captions"]
                             ext_a[qid] = [caps_out, sub["scores"][: len(caps_out)], sub["clip_ids"][: len(caps_out)]]
-                        atomic_write_json(p8a_out / f"{db}__{arm}__k{k}.json", ext_a, indent=1, sort_keys=False)
-            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_cpu_hours=(time.monotonic() - t0) / 3600.0)
+                        pack_name = f"{db}__{arm}__k{k}.json"
+                        atomic_write_json(p8a_out / pack_name, ext_a, indent=1, sort_keys=False)
+                        built_packs.append(pack_name)
+            p8a_receipt = {
+                "schema": "uarcap_v3.p8a_prep_receipt.v1",
+                "generated_utc": utc_now_iso(),
+                "tokenizer_provenance": prompt_counter.tokenizer_provenance,
+                "qfes_gate_authorized_at_prep": qfes_hp is not None,
+                "built_packs": built_packs,
+                "deferred_qfes_packs": deferred_qfes_packs,
+            }
+            atomic_write_json(p8a_out / "P8A_PREP_RECEIPT.json", p8a_receipt)
+            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_cpu_hours=(time.monotonic() - t0) / 3600.0, output_validation_result=p8a_receipt)
 
         if ttype == "prep_p8b":
             p8b_out = assets_root / "p8b"
             p8b_out.mkdir(parents=True, exist_ok=True)
+            # Fixes H03 (P1): pass real Vicuna prompt counter into P8B covariate balance audit!
+            prompt_counter = self._get_prompt_counter()
             for db in task["config"]["databases"]:
                 if db == "msrvtt_orig":
                     raw_p = Path(assets["msrvtt_raw_top20_sim"])
@@ -962,8 +1105,12 @@ class V3TaskDispatcher:
                     top20 = normalize_msrvtt_raw_top20_to_entries(load_json(raw_p))
                 else:
                     top20 = load_json(assets_root / "retrieval" / f"chain_a_{db.replace('videoufo_', '')}_top20.json")
-                res = build_p8b_four_state_conflict_packs(top20, k=int(task["config"]["k"]))
-                atomic_write_json(p8b_out / f"{db}__audit.json", {k: v for k, v in res.items() if k != "ext_by_state"})
+                res = build_p8b_four_state_conflict_packs(
+                    top20, k=int(task["config"]["k"]), token_count_fn=prompt_counter.count_text_tokens
+                )
+                audit_doc = {k: v for k, v in res.items() if k != "ext_by_state"}
+                audit_doc["tokenizer_provenance"] = prompt_counter.tokenizer_provenance
+                atomic_write_json(p8b_out / f"{db}__audit.json", audit_doc)
                 for st, payload in res["ext_by_state"].items():
                     atomic_write_json(p8b_out / f"{db}__{st}__k{task['config']['k']}.json", payload, indent=1, sort_keys=False)
             return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_cpu_hours=(time.monotonic() - t0) / 3600.0)
@@ -1016,6 +1163,8 @@ class V3TaskDispatcher:
             if not txt_ext.exists():
                 return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=f"SP09_MSVD_XCLIP_QUERY_SCORER_MISSING_FOR_REAL_QFES:{txt_ext.name}")
             ids670 = sorted(load_json(vis_ext).keys())
+            if len(ids670) != 670:
+                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=f"SP09_MSVD_EXPECTED_670_UNIQUE_IDS_GOT_{len(ids670)}")
             res = run_decoupled_fusion_eval_server(
                 task_id=tid, visual_ext_path=vis_ext, visual_sims_path=vis_sims, text_ext_path=txt_ext,
                 out_dir=self.runtime_root / "runs" / tid, k=k, dataset_name="msvd", server_paths=self.server_paths,
@@ -1030,19 +1179,37 @@ class V3TaskDispatcher:
         if ttype == "eval_vidhalluc":
             cfg = task["config"]
             arm = str(cfg["evidence_arm"])
+            mk = str(cfg["model_key"])
             man_p = assets_root / "p9" / "p9_vidhalluc_qfes_manifest.json"
             if not man_p.exists():
                 return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP10_P9_MANIFEST_MISSING")
             man = load_json(man_p)
             if arm not in man.get("arms", []):
                 return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=f"SP10_VIDHALLUC_XCLIP_QUERY_SCORER_MISSING_FOR_TRUE_QFES_AND_A3:{arm}")
+            # Fixes G07 (P1): when running production v3_clean runner, supply exported per-line JSONL manifest
+            # (never pass multi-line wrapper JSON which raises JSONDecodeError!).
+            script_key = "v3_mistral_script" if mk in {"mistral", "mistral24b"} else "v3_qwen_script"
+            runner_script = Path(assets[script_key])
+            effective_manifest_path = man_p
+            if detect_vidhalluc_runner_cli(runner_script) == "v3_clean_out_dir_conditions":
+                exported_jsonl = assets_root / "p9" / "p9_vidhalluc_v3_clean_arms.jsonl"
+                if not exported_jsonl.exists():
+                    src_jsonl = (man.get("method_authenticity") or {}).get("source_v3_clean_jsonl") or assets.get("vidhalluc_source_v3_clean_jsonl")
+                    if not src_jsonl or not Path(src_jsonl).exists():
+                        return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP10_P9_V3_CLEAN_JSONL_SOURCE_MISSING_FOR_EXPORT")
+                    from uarcap_v3_offline_tools.p9_vidhalluc.recover_shared600 import export_p9_arms_to_v3_clean_jsonl
+
+                    export_p9_arms_to_v3_clean_jsonl(man_p, src_jsonl, exported_jsonl)
+                effective_manifest_path = exported_jsonl
+
             res = run_vidhalluc_eval_server(
-                task_id=tid, model_key=str(cfg["model_key"]), evidence_arm=arm,
-                manifest_path=man_p, out_dir=self.runtime_root / "runs" / tid, server_paths=self.server_paths,
+                task_id=tid, model_key=mk, evidence_arm=arm,
+                manifest_path=effective_manifest_path, out_dir=self.runtime_root / "runs" / tid, server_paths=self.server_paths,
             )
             if res["status"] == "BLOCKED_BY_ASSET":
                 return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=res.get("reason"))
-            return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_gpu_hours=float(res["elapsed_h"]), output_validation_result=res.get("receipt"))
+            st = STATE_SKIPPED_VALIDATED if res["status"] == "SKIPPED_VALIDATED" else STATE_COMPLETE_VERIFIED
+            return TaskOutcome(status=st, actual_gpu_hours=float(res["elapsed_h"]), output_validation_result=res.get("receipt"))
 
         if ttype == "milestone_delivery":
             stage = str(task["config"]["stage"])
@@ -1060,12 +1227,25 @@ class V3TaskDispatcher:
 
         if ttype == "final_report":
             dag_live = load_json(self.runtime_root / "TASK_DAG_LIVE.json")
+            # Fixes J11 (P2): detect whether any non-FINAL tasks are still non-terminal and label report status honestly!
+            non_terminal = [
+                t["task_id"]
+                for t in dag_live.get("tasks", [])
+                if t.get("task_type") != "final_report"
+                and t.get("state") in {STATE_PENDING, STATE_READY, STATE_RUNNING}
+            ]
+            report_completeness = "INTERIM_NON_TERMINAL" if non_terminal else "TERMINAL_COMPLETE"
             # P1-1: Full unified statistical suite + real figures + real summary report (ZERO empty dicts/None!)
             analysis_res = collect_and_analyze_v3_results(self.runtime_root, dag_live, repo_root=self.repo_root)
             return TaskOutcome(
                 status=STATE_COMPLETE_VERIFIED,
                 actual_cpu_hours=(time.monotonic() - t0) / 3600.0,
-                output_validation_result={"figures_generated": analysis_res["figures_generated"], "stats_report_path": analysis_res["stats_report_path"]},
+                output_validation_result={
+                    "report_completeness": report_completeness,
+                    "n_non_terminal_tasks": len(non_terminal),
+                    "figures_generated": analysis_res["figures_generated"],
+                    "stats_report_path": analysis_res["stats_report_path"],
+                },
             )
 
         return TaskOutcome(status=STATE_FAILED, retryable=False, reason=f"UNSUPPORTED_TASK_TYPE:{ttype}")

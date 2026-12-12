@@ -282,11 +282,28 @@ def recover_shared600_assets(
     return receipt
 
 
+def _extract_official_choices_map(entry: Mapping[str, Any]) -> dict[str, str]:
+    """Normalize official `ach_mcq.json` option fields (`Choices` dict or `A`/`B`/`C`/`D` keys)."""
+    raw = entry.get("Choices", entry.get("choices", entry.get("options")))
+    if isinstance(raw, Mapping):
+        return {str(k).strip().upper(): str(v).strip() for k, v in raw.items() if str(k).strip().upper() in {"A", "B", "C", "D"}}
+    direct = {
+        letter: str(entry[letter]).strip()
+        for letter in ("A", "B", "C", "D")
+        if letter in entry and entry[letter] is not None
+    }
+    return direct
+
+
 def cross_check_against_official_ach_mcq(
     recovered_ach_mcq_path: str | Path,
     official_ach_mcq_path: str | Path,
 ) -> dict[str, Any]:
-    """Server-side verifier checking 100% verbatim agreement with official `ach_mcq.json`."""
+    """Server-side verifier checking 100% verbatim agreement with official `ach_mcq.json` (G08).
+
+    Fixes G08 (P1): verifies verbatim Question, ALL 4 option strings (A/B/C/D), AND original
+    correct answer letter — modifying any option string now fails verification!
+    """
     rec = json.loads(Path(recovered_ach_mcq_path).read_text(encoding="utf-8"))
     off = json.loads(Path(official_ach_mcq_path).read_text(encoding="utf-8"))
 
@@ -310,11 +327,22 @@ def cross_check_against_official_ach_mcq(
         n_checked += 1
         clip = str(item["query_clip"])
         cands = off_by_clip.get(clip, [])
+        rec_choices = {
+            str(k).strip().upper(): str(v).strip()
+            for k, v in (item.get("choices_original") or {}).items()
+            if str(k).strip().upper() in {"A", "B", "C", "D"}
+        }
         matched = False
         for c in cands:
             q_off = str(c.get("Question", c.get("question", ""))).strip()
             ans_off = str(c.get("Correct Answer", c.get("answer", ""))).strip().upper()
-            if q_off == str(item["question"]).strip() and ans_off == str(item["correct_answer_original_letter"]).strip().upper():
+            off_choices = _extract_official_choices_map(c)
+            if (
+                q_off == str(item["question"]).strip()
+                and ans_off == str(item["correct_answer_original_letter"]).strip().upper()
+                and len(off_choices) == 4
+                and off_choices == rec_choices
+            ):
                 matched = True
                 break
         if matched:
@@ -328,7 +356,38 @@ def cross_check_against_official_ach_mcq(
         "n_exact_match": n_exact_match,
         "n_mismatches": len(mismatches),
         "mismatch_examples": mismatches[:10],
+        "verified_all_four_options": True,
     }
+
+
+def export_recovered_ach_mcq_to_official_nested_schema(
+    recovered_ach_mcq_path: str | Path,
+    out_nested_path: str | Path,
+) -> dict[str, Any]:
+    """Export recovered `ach_mcq_shared600.json` to official nested `{clip_id: {Question, Choices, Correct Answer}}`
+    schema compatible with historical `audit_vidhalluc_leakage_gate.py` C5 checks (G07).
+    """
+    rec = json.loads(Path(recovered_ach_mcq_path).read_text(encoding="utf-8"))
+    nested: dict[str, list[dict[str, Any]]] = {}
+    for item in rec.get("items", []):
+        clip = str(item["query_clip"])
+        nested.setdefault(clip, []).append(
+            {
+                "item_id": item["item_id"],
+                "Question": item["question"],
+                "Choices": dict(item["choices_original"]),
+                "Correct Answer": item["correct_answer_original_letter"],
+            }
+        )
+    # Collapse single-question clips to dict (matching official ach_mcq.json layout)
+    compact: dict[str, Any] = {
+        clip: (entries[0] if len(entries) == 1 else entries)
+        for clip, entries in sorted(nested.items())
+    }
+    out_p = Path(out_nested_path)
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    out_p.write_text(json.dumps(compact, indent=2, ensure_ascii=False), encoding="utf-8")
+    return {"out_path": str(out_p), "n_clips": len(compact), "sha256": sha256_file_bytes(out_p)}
 
 
 def _format_v3_clean_evidence_block(
@@ -411,10 +470,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         require_exact_frozen_sha=not args.allow_custom_sha,
     )
     if args.official_ach_mcq:
-        receipt["official_ach_mcq_crosscheck"] = cross_check_against_official_ach_mcq(
+        cc = cross_check_against_official_ach_mcq(
             Path(args.out_dir) / "ach_mcq_shared600.json",
             args.official_ach_mcq,
         )
+        receipt["official_ach_mcq_crosscheck"] = cc
+        print(json.dumps(receipt, indent=2, ensure_ascii=False))
+        # Fixes G08 (P1): exit non-zero whenever official verbatim cross-check fails!
+        return 0 if cc["passed"] else 2
     print(json.dumps(receipt, indent=2, ensure_ascii=False))
     return 0
 

@@ -40,13 +40,41 @@ def select_k_historical_similarity_gap(top7_sims: Sequence[float]) -> int:
     return 1 if pos <= 1 else (3 if pos <= 3 else (5 if pos <= 5 else 7))
 
 
+def detect_similarity_scale(sims: Sequence[float]) -> dict[str, Any]:
+    """Detect whether similarity scores are cosine-scaled (~[0, 1]) or CLIP logit-scaled (~[5, 100]) (B01).
+
+    Does NOT silently mutate frozen thresholds; provides transparent unit diagnostics so cross-corpus
+    threshold drift (e.g. MSR-VTT logit median ~27.17 vs VideoUFO FULL cosine median ~0.275) is never hidden.
+    """
+    vals = [float(x) for x in sims if np.isfinite(float(x))]
+    if not vals:
+        return {"scale": "empty", "median": 0.0, "max": 0.0, "likely_logit_scaled": False}
+    med = float(np.median(vals))
+    mx = float(np.max(vals))
+    likely_logit = mx > 1.5 or med > 1.5
+    return {
+        "scale": "logit_x100_approx" if likely_logit else "cosine_unit",
+        "median": round(med, 6),
+        "max": round(mx, 6),
+        "likely_logit_scaled": likely_logit,
+    }
+
+
 def select_k_a1_query_relevance(
     top7_sims: Sequence[float],
     abstain_sim_threshold: float = 0.20,
     rel_drop_ratio: float = 0.85,
+    normalize_logit_scale: bool = False,
 ) -> int:
-    """A1: Query-relevance adaptive budget over k in {0, 1, 3, 5, 7}."""
+    """A1: Query-relevance adaptive budget over k in {0, 1, 3, 5, 7}.
+
+    Note (B01): `abstain_sim_threshold` defaults to cosine units (~0.20). Pass `normalize_logit_scale=True`
+    only under a new pre-registered cross-corpus scale calibration protocol to divide logit-scaled (>1.5)
+    similarities by 100.0; default remains `False` to preserve frozen P5 reproducibility.
+    """
     sims = [float(x) for x in top7_sims[:7]]
+    if normalize_logit_scale and sims and max(sims) > 1.5:
+        sims = [s / 100.0 for s in sims]
     if not sims or sims[0] < abstain_sim_threshold:
         return 0
     s1 = max(sims[0], 1e-8)
@@ -193,7 +221,18 @@ def build_adaptive_ext_payload(
         prompt_tok_counts.append(ptok)
         evidence_tok_counts.append(max(0, ptok - counter.base_template_tokens))
 
-    dist = {str(k): sum(1 for v in chosen_ks.values() if v == k) for k in (0, 1, 3, 5, 7)}
+    # Fixes F05 (P2): count ALL reachable k values (including even k=2,4,6 for fixed_mean_token_matched_ctrl)
+    # and assert strict conservation: sum(k_distribution.values()) == len(chosen_ks)!
+    max_k_seen = max([7] + list(chosen_ks.values())) if chosen_ks else 7
+    dist = {str(k): sum(1 for v in chosen_ks.values() if v == k) for k in range(0, max_k_seen + 1)}
+    if sum(dist.values()) != len(chosen_ks):
+        raise AssertionError(f"k_distribution conservation violated: sum={sum(dist.values())} != n={len(chosen_ks)}")
+    all_top1_sims = [
+        float((sim_lookup[qk][0] if (sim_lookup and qk in sim_lookup and sim_lookup[qk]) else base_ext[qk][1][0]))
+        for qk in query_ids
+        if base_ext[qk][1]
+    ]
+    sim_scale = detect_similarity_scale(all_top1_sims)
     diag = {
         "policy": policy,
         "tokenizer_provenance": counter.tokenizer_provenance,
@@ -201,7 +240,14 @@ def build_adaptive_ext_payload(
         "n_queries": len(query_ids),
         "mean_k": round(float(np.mean(list(chosen_ks.values()))) if chosen_ks else 0.0, 4),
         "k_distribution": dist,
+        "k_distribution_sum_verified": sum(dist.values()) == len(chosen_ks),
         "abstain_k0_rate": round(dist["0"] / max(1, len(query_ids)), 6),
+        "similarity_scale_diagnostics": sim_scale,
+        "similarity_scale_unit_warning": bool(
+            sim_scale["likely_logit_scaled"]
+            and policy in {"a1_query_relevance_adaptive", "a3_joint_qfes_adaptive"}
+            and float(params.get("a1_abstain_sim", 0.20)) < 1.5
+        ),
         "mean_full_prompt_tokens": round(float(np.mean(prompt_tok_counts)) if prompt_tok_counts else 0.0, 3),
         "mean_total_tokens": round(float(np.mean(evidence_tok_counts)) if evidence_tok_counts else 0.0, 3),
         "mean_abs_budget_error_tokens": round(float(np.mean(budget_abs_errs)) if budget_abs_errs else 0.0, 4),

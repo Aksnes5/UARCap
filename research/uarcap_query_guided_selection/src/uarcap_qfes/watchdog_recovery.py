@@ -25,9 +25,13 @@ from typing import Any, Callable, Mapping, Sequence
 BACKOFF_SEC = (60, 300, 900, 1800)
 MAX_ATTEMPTS = 5
 DEFAULT_ALLOWED_EVAL_ADAPTER_SHA256 = (
-    "7dbc4786af3e1a80eac56a2d51815084dfaa32db34cd2ef52b415b2dbbf6dde7",  # deployed: fix + local random_seed adaptation
+    "943e9e5743e447e506b693ebaa76ec0dd181766a4e09cb595f1847630d9be39e",  # offline-readiness 20261212-r2: Codex 57-audit P0/P1 remediations (E02/E09/G01/G04/G05/G12/C05/D02)
+    "7dbc4786af3e1a80eac56a2d51815084dfaa32db34cd2ef52b415b2dbbf6dde7",  # deployed historical: fix + local random_seed adaptation
     "ff20d9429b56371093e1f030008c8eae85ec81291b8237b4b59604ea07668d5e",  # fix branch ac3bd52 content
-    "fc1a8a9f4a2949698e1cb218021becb9806763dcd112e301960b6ed989d81210",  # offline-readiness 20261212: ac3bd52 + MSVD alias + P9 v3_clean CLI
+    "fc1a8a9f4a2949698e1cb218021becb9806763dcd112e301960b6ed989d81210",  # offline-readiness 20261212-r1: ac3bd52 + MSVD alias + P9 v3_clean CLI
+)
+RECOMMENDED_DEPLOY_EVAL_ADAPTER_SHA256 = (
+    "943e9e5743e447e506b693ebaa76ec0dd181766a4e09cb595f1847630d9be39e"
 )
 
 RESTART_ACTIONS = frozenset({"BOUNDED_STALL_RECOVERY_OWN_WORKER", "RESTART_RUNNER_WITH_CRASH_RECOVERY"})
@@ -185,7 +189,12 @@ def find_scheduler_pids(runtime_root: str | Path, exclude_pids: Sequence[int] = 
 
 
 def gpu_lock_is_free(lock_path: str | Path) -> dict[str, Any]:
-    """Try to acquire the shared flock; release immediately.  Never unlinks the file."""
+    """Point-in-time probe ONLY (non-atomic; releases flock immediately — NOT a maintenance lease!).
+
+    Note (J08): Because another process can acquire `lock_path` immediately after release, callers
+    performing deployment handoff MUST hold a dedicated maintenance lease (`acquire_maintenance_lease`)
+    separately from this advisory GPU-lock probe.
+    """
     import fcntl
 
     p = Path(lock_path)
@@ -203,6 +212,43 @@ def gpu_lock_is_free(lock_path: str | Path) -> dict[str, Any]:
         return {"free": True, "reason": "acquired_and_released"}
     finally:
         fh.close()
+
+
+def acquire_maintenance_lease(lease_path: str | Path, owner_tag: str = "deploy_handoff") -> Any:
+    """Context manager holding a dedicated non-blocking maintenance lease during deployment handoff (J08).
+
+    Strictly separated from the shared GPU task lock (`gpu.lock`) so handoff serialization never
+    re-introduces check-then-use TOCTOU windows or interferes with unrelated GPU workers.
+    """
+    import contextlib
+
+    @contextlib.contextmanager
+    def _ctx():
+        p = Path(lease_path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        fh = open(p, "a+", encoding="utf-8")
+        try:
+            try:
+                import fcntl  # type: ignore
+
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except ImportError:
+                pass
+            fh.seek(0)
+            fh.truncate()
+            fh.write(json.dumps({"owner": owner_tag, "pid": os.getpid(), "utc": utc_now()}) + "\n")
+            fh.flush()
+            yield p
+        finally:
+            try:
+                import fcntl  # type: ignore
+
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+            except Exception:
+                pass
+            fh.close()
+
+    return _ctx()
 
 
 def build_start_command(runtime_root: str | Path, repo_root: str | Path, python_bin: str | Path,
@@ -239,20 +285,36 @@ def pid_alive(pid: int | None) -> bool:
 def verify_started(runtime_root: str | Path, heartbeat_epoch_before: float,
                    timeout_sec: float = 60.0,
                    sleep_fn: Callable[[float], None] = time.sleep,
-                   now_fn: Callable[[], float] = time.time) -> dict[str, Any]:
-    """Verify a restarted worker wrote its PID, stays alive, and advanced the heartbeat."""
+                   now_fn: Callable[[], float] = time.time,
+                   verify_process_fn: Callable[[int], bool] | None = None) -> dict[str, Any]:
+    """Verify a restarted worker wrote its PID, stays alive, and advanced its OWN heartbeat (J01).
+
+    Fixes J01 (P1): requires `hb.get("pid") == pid` (matching Codex 4b564d0) and supports optional
+    process-instance identity check (`verify_process_fn`) to defend against PID reuse.
+    """
     rt = Path(runtime_root)
     deadline = now_fn() + float(timeout_sec)
     last: dict[str, Any] = {}
     while now_fn() < deadline:
         pid = read_pid(rt)
         alive = pid_alive(pid)
+        proc_ok = bool(verify_process_fn(pid)) if (pid and alive and verify_process_fn is not None) else True
         try:
             hb = json.loads((rt / "HEARTBEAT.json").read_text(encoding="utf-8"))
         except Exception:
             hb = {}
-        last = {"pid": pid, "alive": alive, "heartbeat_epoch": hb.get("epoch"), "task_id": hb.get("task_id")}
-        if pid and alive and float(hb.get("epoch") or 0.0) > float(heartbeat_epoch_before):
+        hb_pid = hb.get("pid")
+        pid_matched = (pid is not None) and (hb_pid is not None) and (int(hb_pid) == int(pid))
+        last = {
+            "pid": pid,
+            "alive": alive,
+            "process_identity_ok": proc_ok,
+            "heartbeat_pid": hb_pid,
+            "heartbeat_pid_matched": pid_matched,
+            "heartbeat_epoch": hb.get("epoch"),
+            "task_id": hb.get("task_id"),
+        }
+        if pid and alive and proc_ok and pid_matched and float(hb.get("epoch") or 0.0) > float(heartbeat_epoch_before):
             last.update({"ok": True, "reason": "pid_alive_and_heartbeat_advanced"})
             return last
         sleep_fn(2.0)

@@ -69,15 +69,35 @@ def verify_xclip_feature_bundle(
     if len(set(ids)) != len(ids):
         reasons.append("DUPLICATE_CLIP_IDS")
     if expected_clip_ids is not None:
-        exp_set = set(expected_clip_ids)
+        exp_list = [str(c).strip() for c in expected_clip_ids if str(c).strip()]
+        exp_set = set(exp_list)
         missing = exp_set - set(ids)
         extra = set(ids) - exp_set
         if missing:
             reasons.append(f"MISSING_EXPECTED_CLIPS:{len(missing)}")
         if extra:
             reasons.append(f"EXTRA_CLIPS:{len(extra)}")
+        # Fixes G09 (P1): enforce EXACT row order alignment (`ids == exp_list`), rejecting reversed IDs!
+        if not missing and not extra and ids != exp_list:
+            reasons.append("CLIP_ID_ORDER_MISMATCH")
 
     norms = np.linalg.norm(v.astype(np.float32), axis=1) if v.ndim == 2 and v.shape[0] > 0 else np.array([])
+    min_v_norm = float(np.min(norms)) if norms.size else 0.0
+    max_v_norm = float(np.max(norms)) if norms.size else 0.0
+    if norms.size > 0 and min_v_norm < 1e-4:
+        reasons.append(f"ZERO_OR_DEGENERATE_VIDEO_EMB_NORM:{min_v_norm:.6f}")
+
+    # Fixes G09 (P1): reject zero-norm frame vectors inside imgfeat `[N, 16, 512]`!
+    min_img_frame_norm = 0.0
+    n_zero_img_frames = 0
+    if img.ndim == 3 and img.shape[0] > 0:
+        f_norms = np.linalg.norm(img.astype(np.float32), axis=2)
+        min_img_frame_norm = float(np.min(f_norms))
+        n_zero_img_frames = int(np.sum(f_norms < 1e-4))
+        if n_zero_img_frames > 0:
+            reasons.append(f"ZERO_IMGFEAT_FRAME_VECTORS:{n_zero_img_frames}")
+
+    row_order_sha = hashlib.sha256("\n".join(ids).encode("utf-8")).hexdigest()
     return {
         "valid": len(reasons) == 0,
         "n_clips": len(ids),
@@ -85,11 +105,14 @@ def verify_xclip_feature_bundle(
         "imgfeat_shape": list(img.shape),
         "video_emb_dtype": str(v.dtype),
         "imgfeat_dtype": str(img.dtype),
-        "min_l2_norm": float(np.min(norms)) if norms.size else 0.0,
-        "max_l2_norm": float(np.max(norms)) if norms.size else 0.0,
+        "min_l2_norm": min_v_norm,
+        "max_l2_norm": max_v_norm,
+        "min_imgfeat_frame_l2_norm": min_img_frame_norm,
+        "n_zero_imgfeat_frames": n_zero_img_frames,
         "video_emb_sha256": hashlib.sha256(v_p.read_bytes()).hexdigest(),
         "imgfeat_sha256": hashlib.sha256(i_p.read_bytes()).hexdigest(),
         "ids_sha256": hashlib.sha256(id_p.read_bytes()).hexdigest(),
+        "ordered_ids_sha256": row_order_sha,
         "reasons": reasons,
     }
 

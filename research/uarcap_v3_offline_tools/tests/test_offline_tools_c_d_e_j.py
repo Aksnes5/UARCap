@@ -119,26 +119,23 @@ def test_wp_c_shared600_recovery_crosscheck_and_v3clean_export(tmp_path: Path) -
     assert rec["source_audit"]["n_unique_clips"] == 598
     assert rec["zero_new_human_annotation"] is True
 
-    # Cross-check against synthetic official ach_mcq.json
-    official = {
-        f"clip_{i % 598:04d}": [
-            {"Question": "What is the key action shown in the video?", "Correct Answer": ["A", "B", "C", "D"][i % 4]}
-            for i in range(600)
-            if (i % 598) == (i % 598)
-        ][:4]
-        for i in range(598)
-    }
-    # Ensure exact entry for all 600 items
-    off_map: dict[str, list[dict[str, str]]] = {}
+    # Cross-check against synthetic official ach_mcq.json (G08: includes verbatim all 4 Choices!)
+    letters = ["A", "B", "C", "D"]
+    off_map: dict[str, list[dict[str, Any]]] = {}
     for i in range(600):
         off_map.setdefault(f"clip_{i % 598:04d}", []).append(
-            {"Question": "What is the key action shown in the video?", "Correct Answer": ["A", "B", "C", "D"][i % 4]}
+            {
+                "Question": "What is the key action shown in the video?",
+                "Choices": {ch: f"action_{i}_{ch}" for ch in letters},
+                "Correct Answer": letters[i % 4],
+            }
         )
     off_path = tmp_path / "ach_mcq.json"
     off_path.write_text(json.dumps(off_map), encoding="utf-8")
     chk = cross_check_against_official_ach_mcq(out_dir / "ach_mcq_shared600.json", off_path)
     assert chk["passed"] is True
     assert chk["n_exact_match"] == 600
+    assert chk["verified_all_four_options"] is True
 
     # Build V3 P9 QFES manifest & export back to v3_clean JSONL
     tb_man = json.loads((out_dir / "track_b_shared600_manifest.json").read_text(encoding="utf-8"))
@@ -282,11 +279,11 @@ def test_wp_e_p3_p5_p6_audits_on_real_dag() -> None:
         target_model_ckpt_sha256="sha_a",
     )["reuse_authorized"] is False
 
-    # P5-A3 catches videoufo_100k dependency mismatch & checks budget fairness
+    # P5-A3 dependency check (F01 fixed: videoufo_100k now depends directly on prep__p3_cross_scale_qfes_assets!)
     p5 = audit_p5_a3_configs(dag["tasks"], adp_cfg)
     assert p5["adapts_intra_sentence_deletion_ratio"] is False
     assert p5["distinct_from_candidate_g2"] is True
-    assert any(f["issue"] == "DEPENDENCY_MISMATCH_NEEDS_P3_CROSS_SCALE_UTILITY_JSON" for f in p5["findings"])
+    assert not any(f["issue"] == "DEPENDENCY_MISMATCH_NEEDS_P3_CROSS_SCALE_UTILITY_JSON" for f in p5["findings"])
     fair = check_adaptive_budget_fairness({"mean_full_prompt_tokens": 96.0}, {"mean_full_prompt_tokens": 98.0})
     assert fair["fair_budget_match"] is True
 

@@ -38,11 +38,13 @@ DEFAULT_PROHIBITED_PATTERNS = (
 )
 
 # Frozen scientific method names that legitimately contain "token".  The *token*
-# pattern must still flag secret-like file NAMES inside these directories; only the
-# directory segment of the relative path is allowlisted.  Without this, the P5
-# `fixed_mean_token_matched_ctrl` run summaries make every P2 milestone delivery
-# fail its own secret audit (2026-12-11 incident).
-_PATH_TOKEN_ALLOWLIST = ("fixed_mean_token_matched_ctrl",)
+# pattern must still flag secret-like file NAMES inside these directories; ONLY the
+# exact 6 frozen P5 summary JSON paths are allowlisted (fixes J02, matching Codex 4b564d0).
+_PATH_TOKEN_ALLOWLIST = frozenset(
+    f"run_summaries/p5__{database}__fixed_mean_token_matched_ctrl/{filename}"
+    for database in ("msrvtt_orig", "videoufo_full", "videoufo_100k")
+    for filename in ("RUN_RECEIPT.json", "METRICS_SPLITS.json")
+)
 
 
 def audit_delivery_directory_safety(
@@ -73,10 +75,9 @@ def audit_delivery_directory_safety(
                 violations.append({"path": rel, "reason": f"PROHIBITED_PATTERN:{pat}"})
                 break
             if fnmatch.fnmatch(rel_low, pat_low):
-                # A frozen scientific method directory may contain "token"; only the
-                # directory segment is exempt.  A secret-like file name (e.g. token.json)
-                # was already caught by the name_low check above.
-                if pat_low == "*token*" and any(a in rel_low for a in _PATH_TOKEN_ALLOWLIST):
+                # A frozen scientific method directory may contain "token"; ONLY the
+                # exact 6 frozen summary JSON paths are exempt (J02).
+                if pat_low == "*token*" and rel in _PATH_TOKEN_ALLOWLIST:
                     continue
                 violations.append({"path": rel, "reason": f"PROHIBITED_PATTERN:{pat}"})
                 break
@@ -144,17 +145,92 @@ def attempt_resilient_git_push(
         return {"pushed": False, "status": "SKIPPED_LOCAL_ONLY", "detail": "dry_run=True"}
 
     repo = Path(repo_dir)
+    norm_stage = relative_stage_dir.replace("\\", "/").strip("/")
     last_err = ""
+    committed_files: list[str] = []
     try:
-        subprocess.run(["git", "-C", str(repo), "add", "--", relative_stage_dir], check=True, capture_output=True, text=True)
-        diff = subprocess.run(["git", "-C", str(repo), "diff", "--cached", "--quiet"], capture_output=True)
-        if diff.returncode != 0:
+        has_head = subprocess.run(
+            ["git", "-C", str(repo), "rev-parse", "--verify", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=False,
+        ).returncode == 0
+
+        if has_head:
+            # Fixes J03 (P1): stage ONLY relative_stage_dir and commit with `--only -- <dir>` so
+            # pre-staged unrelated files in the repo index are NEVER swept into the delivery commit!
             subprocess.run(
-                ["git", "-C", str(repo), "commit", "-m", f"uarcap-v3 milestone delivery: {stage_name}"],
+                ["git", "-C", str(repo), "add", "--", norm_stage],
                 check=True,
                 capture_output=True,
                 text=True,
             )
+            diff = subprocess.run(
+                ["git", "-C", str(repo), "diff", "--cached", "--quiet", "--", norm_stage],
+                capture_output=True,
+            )
+            if diff.returncode != 0:
+                subprocess.run(
+                    [
+                        "git",
+                        "-C",
+                        str(repo),
+                        "commit",
+                        "--only",
+                        "-m",
+                        f"uarcap-v3 milestone delivery: {stage_name}",
+                        "--",
+                        norm_stage,
+                    ],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+        else:
+            import os
+            import tempfile
+
+            with tempfile.TemporaryDirectory() as td:
+                env = dict(os.environ)
+                env["GIT_INDEX_FILE"] = str(Path(td) / "delivery.index")
+                subprocess.run(
+                    ["git", "-C", str(repo), "add", "--", norm_stage],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                    env=env,
+                )
+                staged_ls = subprocess.run(
+                    ["git", "-C", str(repo), "ls-files", "--cached"],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                    env=env,
+                ).stdout.strip()
+                if staged_ls:
+                    subprocess.run(
+                        [
+                            "git",
+                            "-C",
+                            str(repo),
+                            "commit",
+                            "-m",
+                            f"uarcap-v3 milestone delivery: {stage_name}",
+                        ],
+                        check=True,
+                        capture_output=True,
+                        text=True,
+                        env=env,
+                    )
+
+        tree_proc = subprocess.run(
+            ["git", "-C", str(repo), "diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if tree_proc.returncode == 0:
+            committed_files = [ln.strip() for ln in tree_proc.stdout.splitlines() if ln.strip()]
     except subprocess.CalledProcessError as exc:
         last_err = f"git_commit_error:{exc.stderr.strip()}"
         _record_git_delivery_status(queue_path, stage_name, "PENDING_RETRY", last_err)
@@ -169,11 +245,11 @@ def attempt_resilient_git_push(
         )
         if proc.returncode == 0:
             _record_git_delivery_status(queue_path, stage_name, "DELIVERED", f"pushed on attempt {attempt}")
-            return {"pushed": True, "status": "DELIVERED", "attempts": attempt}
+            return {"pushed": True, "status": "DELIVERED", "attempts": attempt, "committed_files": committed_files}
         last_err = proc.stderr.strip()[-400:]
 
     _record_git_delivery_status(queue_path, stage_name, "PENDING_RETRY", last_err)
-    return {"pushed": False, "status": "PENDING_RETRY", "attempts": max_retries, "detail": last_err}
+    return {"pushed": False, "status": "PENDING_RETRY", "attempts": max_retries, "detail": last_err, "committed_files": committed_files}
 
 
 def package_milestone_delivery(

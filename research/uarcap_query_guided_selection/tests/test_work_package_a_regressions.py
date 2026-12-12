@@ -213,7 +213,16 @@ def test_bug_a07_vidhalluc_v3_clean_cli_and_shuffled_scoring(tmp_path: Path) -> 
 
     # 2. Scoring v3_clean predictions with per-item shuffled correct_presented_letter + parse_fail check
     gt_p = tmp_path / "ach_mcq.json"
-    atomic_write_json(gt_p, {"items": [{"item_id": "vh1", "correct_presented_letter": "B"}]})
+    atomic_write_json(
+        gt_p,
+        {
+            "items": [
+                {"item_id": "vh1", "correct_presented_letter": "B"},
+                {"item_id": "vh2", "correct_presented_letter": "C"},
+                {"item_id": "vh3", "correct_presented_letter": "D"},
+            ]
+        },
+    )
     preds_p = tmp_path / "predictions.jsonl"
     rows = [
         {"item_id": "vh1", "condition": "f5_qfes_span_NEU", "parsed_letter": "B", "correct_presented_letter": "B"},

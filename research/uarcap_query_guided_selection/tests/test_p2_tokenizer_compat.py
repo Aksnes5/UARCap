@@ -27,9 +27,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Sequence
 
+import numpy as np
 import pytest
-
-torch = pytest.importorskip("torch")
 
 from uarcap_qfes.eval_adapter import ServerXClipSpanScorer, make_clip_tokenize_compat
 
@@ -41,17 +40,23 @@ XCLIP_DIR = Path(
 )
 RUNTIME = Path(os.environ.get("UARCAP_V3_RUNTIME", "/home/bn/uarcap_v3_runtime"))
 REPO = Path(os.environ.get("UARCAP_V3_REPO", "/home/bn/UARCap_v3_repo"))
-
-pytestmark = pytest.mark.skipif(
-    not (XCLIP_DIR / "clip" / "clip.py").exists(),
-    reason=f"frozen X-CLIP tokenizer not available at {XCLIP_DIR}",
+_LOCAL_REPO = Path(__file__).resolve().parents[3]
+_SERVER_PATHS_JSON = (
+    (REPO / "research/uarcap_query_guided_selection/configs/server_paths.json")
+    if (REPO / "research/uarcap_query_guided_selection/configs/server_paths.json").exists()
+    else (_LOCAL_REPO / "research/uarcap_query_guided_selection/configs/server_paths.json")
 )
 
+# Fixes F04 (P2): DO NOT use a module-wide skip that hides pure-CPU interface tests!
+# Server-asset tests skip individually inside fixtures/marks so test coverage stays transparent.
 CTX = 77
 
 
 @pytest.fixture(scope="module")
 def clip_mod():
+    pytest.importorskip("torch")
+    if not (XCLIP_DIR / "clip" / "clip.py").exists():
+        pytest.skip(f"frozen X-CLIP tokenizer not available at {XCLIP_DIR}")
     prev = os.getcwd()
     sys.path.insert(0, str(XCLIP_DIR))
     os.chdir(str(XCLIP_DIR))
@@ -65,6 +70,49 @@ def clip_mod():
             sys.path.remove(str(XCLIP_DIR))
         except ValueError:
             pass
+
+
+def _make_pure_numpy_fake_xclip_tok():
+    def _tok(texts: Sequence[str], context_length: int = 77, cut: bool = False) -> np.ndarray:
+        ans = np.zeros((len(texts), context_length), dtype=np.int32)
+        for i, s in enumerate(texts):
+            seq = [98] + [ord(w) % 50 + 1 for w in s] + [99]
+            if len(seq) > context_length and not cut:
+                raise RuntimeError("Input too long for context length")
+            ans[i, : min(len(seq), context_length)] = seq[:context_length]
+        return ans
+
+    return _tok
+
+
+def test_pure_cpu_compat_interface_no_torch_no_server_assets() -> None:
+    """Runs unconditionally on Windows/Linux CPU without torch or server mounts (F04 + C05)."""
+    tok = _make_pure_numpy_fake_xclip_tok()
+    compat_fn = make_clip_tokenize_compat(tok)
+    with pytest.raises(TypeError):
+        tok(["a"], truncate=True)  # type: ignore[call-arg]
+    for ctx_len in (2, 7, 77):
+        words = ["", "x" * (ctx_len - 2), "x" * (ctx_len - 1), "中" * (ctx_len + 30)]
+        r = compat_fn(words, context_length=ctx_len, truncate=True)
+        for w, z in zip(words, r):
+            assert int(z[0]) == 98
+            assert int(z[min(len(w) + 1, ctx_len - 1)]) == 99
+            assert int(np.max(z)) == 99
+            assert np.all(z[len(w) + 2 :] == 0)
+            assert np.array_equal(z, compat_fn(w, context_length=ctx_len, truncate=True)[0])
+    assert np.array_equal(tok(["abc"]), compat_fn(["abc"], truncate=True))
+    with pytest.raises(RuntimeError):
+        compat_fn("x" * 100, context_length=77, truncate=False)
+    with pytest.raises(ValueError):
+        compat_fn("a", context_length=1, truncate=True)
+
+    def _unrelated_fail(texts: Sequence[str], context_length: int = 77, cut: bool = False) -> np.ndarray:
+        if "bad" in texts and not cut:
+            raise RuntimeError("non-length tokenizer internal failure")
+        return tok(texts, context_length=context_length, cut=cut)
+
+    with pytest.raises(RuntimeError, match="non-length tokenizer internal failure"):
+        make_clip_tokenize_compat(_unrelated_fail)(["bad"], truncate=True)
 
 
 @pytest.fixture(scope="module")
@@ -352,11 +400,8 @@ def test_production_call_sites_use_compat() -> None:
 
 
 def test_checkpoint_context_length_is_77() -> None:
-    ckpt = Path(
-        json.loads(
-            (REPO / "research/uarcap_query_guided_selection/configs/server_paths.json").read_text(encoding="utf-8")
-        )["original_assets"]["xclip_checkpoint"]
-    )
+    torch = pytest.importorskip("torch")
+    ckpt = Path(json.loads(_SERVER_PATHS_JSON.read_text(encoding="utf-8"))["original_assets"]["xclip_checkpoint"])
     if not ckpt.exists():
         pytest.skip("X-CLIP checkpoint unavailable")
     sd = torch.load(str(ckpt), map_location="cpu")["model"]
@@ -365,15 +410,12 @@ def test_checkpoint_context_length_is_77() -> None:
 
 
 @pytest.mark.skipif(
-    not Path(
-        json.loads(
-            (REPO / "research/uarcap_query_guided_selection/configs/server_paths.json").read_text(encoding="utf-8")
-        )["original_assets"]["xclip_checkpoint"]
-    ).exists(),
+    not Path(json.loads(_SERVER_PATHS_JSON.read_text(encoding="utf-8"))["original_assets"]["xclip_checkpoint"]).exists(),
     reason="X-CLIP checkpoint unavailable",
 )
 def test_production_scorer_init_uses_compat_wrapper() -> None:
-    cfg = json.loads((REPO / "research/uarcap_query_guided_selection/configs/server_paths.json").read_text(encoding="utf-8"))
+    pytest.importorskip("torch")
+    cfg = json.loads(_SERVER_PATHS_JSON.read_text(encoding="utf-8"))
     a = cfg["original_assets"]
     scorer = ServerXClipSpanScorer(
         a["xclip_repo_dir"],
