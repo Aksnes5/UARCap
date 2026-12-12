@@ -224,9 +224,14 @@ def generate_paper_tables_and_figures(
     ax1.set_xticks(xs)
     ax1.set_xticklabels([lbl for _, lbl in SCALES_ORDERED], fontsize=9)
     ax1.set_ylabel(f"CIDEr ×100 ({split})", fontsize=10)
-    ax1.set_title(f"Database Scale vs. Captioning Performance (Original Reranking, {split})", fontsize=11, fontweight="bold")
+    ax1.set_title(
+        f"Database Scale vs. Captioning Performance (Original Reranking | split={split} | CIDEr ×100)",
+        fontsize=10.5,
+        fontweight="bold",
+    )
     ax1.grid(True, linestyle="--", alpha=0.35)
     ax1.legend(frameon=True, ncol=4, loc="lower left")
+    fig1.text(0.5, -0.02, f"Lexical metric only (not factuality) · split={split} · missing points omitted (never imputed)", ha="center", fontsize=8, color="#555555")
     generated_figs.extend(_save_fig_all_formats(fig1, figs_dir / "fig1_database_scale_vs_cider"))
 
     # Fig 2: Ranking Comparison (Original vs D vs CF) on MSR-VTT & VideoUFO FULL

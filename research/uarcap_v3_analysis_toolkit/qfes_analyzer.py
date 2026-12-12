@@ -20,6 +20,7 @@ import argparse
 import csv
 import hashlib
 import json
+import lzma
 import math
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,7 +28,10 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-STATS_VERSION = "uarcap_v3_analysis_toolkit.1.0.0"
+STATS_VERSION = "uarcap_v3_analysis_toolkit.1.1.0"
+TRUSTED_EVALUATORS = frozenset({"official_pycocoevalcap", "local_cpu_proxy_not_official_cider"})
+PREREGISTERED_CONFIRMATORY_25_SIZE = 25
+PREREGISTERED_CONFIRMATORY_29_SIZE = 29
 
 P2_DATABASES = ("videoufo_full", "msrvtt_orig")
 P2_BUDGETS = (7, 5)
@@ -166,9 +170,13 @@ def paired_cluster_bootstrap(
 
     ci_lo, ci_hi = float(np.percentile(boot_means, 2.5)), float(np.percentile(boot_means, 97.5))
     obs_diff = float(np.mean(diffs))
-    p_le = float(np.mean(boot_means <= 0.0))
-    p_ge = float(np.mean(boot_means >= 0.0))
+    n_le = int(np.sum(boot_means <= 0.0))
+    n_ge = int(np.sum(boot_means >= 0.0))
+    tail_count = min(n_le, n_ge)
+    p_le = float(n_le) / float(n_boot)
+    p_ge = float(n_ge) / float(n_boot)
     p_two = min(1.0, 2.0 * min(p_le, p_ge))
+    p_plus_one = min(1.0, float(2 * tail_count + 1) / float(n_boot + 1))
 
     eff = compute_paired_effect_sizes(diffs)
     return {
@@ -180,7 +188,12 @@ def paired_cluster_bootstrap(
         "mean_b": round(mean_b, 4),
         "mean_diff": round(obs_diff, 4),
         "ci_95": [round(ci_lo, 4), round(ci_hi, 4)],
+        "ci_type": "per_comparison_percentile_95_not_simultaneous",
         "p_two_sided": round(p_two, 6),
+        "p_plus_one": round(p_plus_one, 6),
+        "tail_count": tail_count,
+        "p_resolution": round(1.0 / float(n_boot), 6),
+        "bootstrap_algorithm": "uncentered_paired_zero_crossing",
         "n_boot": n_boot,
         "seed": seed,
         "effect_sizes": eff,
@@ -191,12 +204,25 @@ def pool_random_seeds_per_query(
     scores_seed_a: Mapping[str, float],
     scores_seed_b: Mapping[str, float],
 ) -> tuple[dict[str, float], dict[str, Any]]:
-    """Average F2A and F2B per query BEFORE paired inference (per FROZEN_STATISTICAL_PROTOCOL.json)."""
-    common = sorted(set(scores_seed_a.keys()) & set(scores_seed_b.keys()))
+    """Average F2A and F2B per query BEFORE paired inference (per FROZEN_STATISTICAL_PROTOCOL.json).
+
+    Rejects mismatched or incomplete seed key sets rather than silently pairing a partial subset.
+    """
+    keys_a, keys_b = set(scores_seed_a.keys()), set(scores_seed_b.keys())
+    if not keys_a or not keys_b or keys_a != keys_b:
+        return {}, {
+            "rule": "PER_QUERY_MEAN_BEFORE_INFERENCE_NEVER_STACKED_2N",
+            "error": "RANDOM_SEED_KEY_SET_MISMATCH",
+            "n_common": 0,
+            "n_seed_a": len(keys_a),
+            "n_seed_b": len(keys_b),
+        }
+    common = sorted(keys_a)
     pooled = {k: 0.5 * (float(scores_seed_a[k]) + float(scores_seed_b[k])) for k in common}
     abs_diff = [abs(float(scores_seed_a[k]) - float(scores_seed_b[k])) for k in common]
     return pooled, {
         "rule": "PER_QUERY_MEAN_BEFORE_INFERENCE_NEVER_STACKED_2N",
+        "exact_key_set_match": True,
         "n_common": len(common),
         "mean_abs_seed_gap_x100": round(float(np.mean(abs_diff)) * 100.0, 4) if abs_diff else 0.0,
     }
@@ -282,16 +308,152 @@ def load_live_status_experiments(
     return bundle
 
 
+def _verify_and_apply_metric_overlay(
+    experiments: dict[str, dict[str, Any]],
+    tid: str,
+    ms: Mapping[str, Any],
+    rr: Mapping[str, Any] | None,
+    *,
+    expected_pred_sha_override: str | None = None,
+) -> tuple[bool, dict[str, Any] | None]:
+    """Verify SHA256 & evaluator provenance BEFORE merging any runtime/archive metrics (Fixes K01 P0!).
+
+    Returns `(accepted, rejection_info)`. On ANY SHA mismatch or forged evaluator, the overlay is
+    strictly quarantined and `experiments[tid]` is NEVER mutated.
+    """
+    existing = experiments.get(tid)
+    csv_sha = str(expected_pred_sha_override or (existing or {}).get("prediction_sha256", "") or "").strip()
+    r_sha = str((rr or {}).get("prediction_sha256", "") or "").strip()
+    m_sha = str(ms.get("prediction_sha256", "") or "").strip()
+
+    reasons: list[str] = []
+    if csv_sha and r_sha and csv_sha != r_sha:
+        reasons.append(f"CSV_VS_RECEIPT_SHA_MISMATCH:csv={csv_sha},receipt={r_sha}")
+    if csv_sha and m_sha and csv_sha != m_sha:
+        reasons.append(f"CSV_VS_METRICS_SHA_MISMATCH:csv={csv_sha},metrics={m_sha}")
+    if r_sha and m_sha and r_sha != m_sha:
+        reasons.append(f"RECEIPT_VS_METRICS_SHA_MISMATCH:receipt={r_sha},metrics={m_sha}")
+
+    splits = ms.get("splits", {})
+    if not isinstance(splits, Mapping) or not splits:
+        reasons.append("MISSING_SPLITS_BLOCK")
+    else:
+        for sp_name, sp in splits.items():
+            if not isinstance(sp, Mapping):
+                continue
+            ev_name = sp.get("evaluator")
+            if ev_name is not None and str(ev_name) not in TRUSTED_EVALUATORS:
+                reasons.append(f"UNTRUSTED_EVALUATOR:{sp_name}:{ev_name}")
+
+    if reasons:
+        return False, {
+            "task_id": tid,
+            "csv_sha": csv_sha,
+            "receipt_sha": r_sha,
+            "metrics_sha": m_sha,
+            "reasons": reasons,
+            "action": "QUARANTINED_OVERLAY_REJECTED",
+        }
+
+    rec = experiments.setdefault(
+        tid,
+        {
+            "task_id": tid,
+            "phase": tid.split("__")[0].upper(),
+            "database": "",
+            "ranking": "",
+            "k": None,
+            "filter_method": "",
+            "adaptive_policy": "",
+            "chain_id": "",
+            "n_queries": None,
+            "per_sample": {},
+        },
+    )
+    for sp_name in ("dev300", "test2690", "test2990", "test670"):
+        sp = splits.get(sp_name)
+        if isinstance(sp, Mapping):
+            if "CIDEr_x100" in sp:
+                rec[f"{sp_name}_CIDEr_x100"] = float(sp["CIDEr_x100"])
+            for mkey in ("Bleu_1", "Bleu_2", "Bleu_3", "Bleu_4", "METEOR", "ROUGE_L"):
+                if sp_name == "test2990" and mkey in sp:
+                    rec[mkey] = float(sp[mkey])
+            if isinstance(sp.get("per_sample_cider"), Mapping) and sp["per_sample_cider"]:
+                rec.setdefault("per_sample", {})[sp_name] = {
+                    str(k): float(v) for k, v in sp["per_sample_cider"].items()
+                }
+    verified_sha = r_sha or m_sha or csv_sha
+    if verified_sha and not rec.get("prediction_sha256"):
+        rec["prediction_sha256"] = verified_sha
+    return True, None
+
+
+def overlay_public_artifacts_metrics(
+    experiments: dict[str, dict[str, Any]],
+    live_status_dir: str | Path,
+) -> dict[str, Any]:
+    """Load & SHA-verify compressed `public_artifacts/*.metrics_splits.json.xz` directly (K01 + K02)."""
+    pa_dir = Path(live_status_dir) / "public_artifacts"
+    idx_p = pa_dir / "index.json"
+    if not idx_p.is_file():
+        return {"public_artifacts_loaded": 0, "sha_mismatches": [], "quarantined_runs": []}
+
+    idx_doc = json.loads(idx_p.read_text(encoding="utf-8"))
+    entries = idx_doc.get("entries", {})
+    loaded = 0
+    quarantined: list[dict[str, Any]] = []
+    for tid, ent in sorted(entries.items()):
+        m_rel = ent.get("metrics_xz")
+        r_rel = ent.get("receipt")
+        if not m_rel:
+            continue
+        m_path = pa_dir / str(m_rel)
+        r_path = (pa_dir / str(r_rel)) if r_rel else None
+        if not m_path.is_file():
+            continue
+        # Verify archive SHA256 against index before decompression
+        exp_m_sha = str(ent.get("metrics_xz_sha256", "") or "").strip()
+        if exp_m_sha and sha256_file(m_path) != exp_m_sha:
+            quarantined.append({"task_id": tid, "reasons": ["PUBLIC_ARCHIVE_METRICS_XZ_SHA_MISMATCH"], "action": "QUARANTINED_OVERLAY_REJECTED"})
+            continue
+        try:
+            ms = json.loads(lzma.decompress(m_path.read_bytes()).decode("utf-8"))
+            rr = json.loads(r_path.read_text(encoding="utf-8")) if (r_path and r_path.is_file()) else None
+        except Exception as exc:
+            quarantined.append({"task_id": tid, "reasons": [f"DECOMPRESS_OR_PARSE_ERROR:{exc}"], "action": "QUARANTINED_OVERLAY_REJECTED"})
+            continue
+        ok, rej = _verify_and_apply_metric_overlay(
+            experiments,
+            tid,
+            ms,
+            rr,
+            expected_pred_sha_override=str(ent.get("prediction_sha256", "") or "").strip() or None,
+        )
+        if ok:
+            loaded += 1
+        elif rej is not None:
+            quarantined.append(rej)
+    return {
+        "public_artifacts_loaded": loaded,
+        "sha_mismatches": quarantined,
+        "quarantined_runs": quarantined,
+    }
+
+
 def overlay_runtime_per_sample_metrics(
     experiments: dict[str, dict[str, Any]],
     runtime_runs_dir: str | Path | None,
 ) -> dict[str, Any]:
-    """Attach per-sample CIDEr maps & receipt SHA checks from runtime `runs/<task_id>/METRICS_SPLITS.json`."""
+    """Attach per-sample CIDEr maps & receipt SHA checks from runtime `runs/<task_id>/METRICS_SPLITS.json`.
+
+    Fixes K01 (P0): verifies receipt/metrics/CSV SHA256 + evaluator identity BEFORE merging;
+    any mismatching or forged overlay is strictly quarantined and NEVER overwrites `experiments`.
+    """
     if runtime_runs_dir is None or not Path(runtime_runs_dir).exists():
-        return {"runtime_runs_loaded": 0, "sha_mismatches": []}
+        return {"runtime_runs_loaded": 0, "sha_mismatches": [], "quarantined_runs": []}
 
     loaded = 0
-    sha_mismatches: list[dict[str, str]] = []
+    quarantined: list[dict[str, Any]] = []
     for sub in sorted(Path(runtime_runs_dir).iterdir()):
         if not sub.is_dir():
             continue
@@ -299,45 +461,35 @@ def overlay_runtime_per_sample_metrics(
         if not ms_p.exists():
             continue
         tid = sub.name
-        ms = json.loads(ms_p.read_text(encoding="utf-8"))
-        splits = ms.get("splits", {})
-        rec = experiments.setdefault(
-            tid,
-            {
-                "task_id": tid,
-                "phase": tid.split("__")[0].upper(),
-                "database": "",
-                "ranking": "",
-                "k": None,
-                "filter_method": "",
-                "adaptive_policy": "",
-                "chain_id": "",
-                "n_queries": None,
-                "per_sample": {},
-            },
-        )
-        for sp_name in ("dev300", "test2690", "test2990", "test670"):
-            sp = splits.get(sp_name)
-            if isinstance(sp, Mapping):
-                if "CIDEr_x100" in sp:
-                    rec[f"{sp_name}_CIDEr_x100"] = float(sp["CIDEr_x100"])
-                for mkey in ("Bleu_1", "Bleu_2", "Bleu_3", "Bleu_4", "METEOR", "ROUGE_L"):
-                    if sp_name == "test2990" and mkey in sp:
-                        rec[mkey] = float(sp[mkey])
-                if isinstance(sp.get("per_sample_cider"), Mapping) and sp["per_sample_cider"]:
-                    rec.setdefault("per_sample", {})[sp_name] = {
-                        str(k): float(v) for k, v in sp["per_sample_cider"].items()
-                    }
+        try:
+            ms = json.loads(ms_p.read_text(encoding="utf-8"))
+        except Exception as exc:
+            quarantined.append({"task_id": tid, "reasons": [f"METRICS_JSON_PARSE_ERROR:{exc}"], "action": "QUARANTINED_OVERLAY_REJECTED"})
+            continue
         rec_p = sub / "RUN_RECEIPT.json"
+        rr = None
         if rec_p.exists():
-            rr = json.loads(rec_p.read_text(encoding="utf-8"))
-            r_sha = str(rr.get("prediction_sha256", ""))
-            if rec.get("prediction_sha256") and r_sha and rec["prediction_sha256"] != r_sha:
-                sha_mismatches.append({"task_id": tid, "csv_sha": rec["prediction_sha256"], "receipt_sha": r_sha})
-            elif r_sha:
-                rec["prediction_sha256"] = r_sha
-        loaded += 1
-    return {"runtime_runs_loaded": loaded, "sha_mismatches": sha_mismatches}
+            try:
+                rr = json.loads(rec_p.read_text(encoding="utf-8"))
+            except Exception as exc:
+                quarantined.append({"task_id": tid, "reasons": [f"RECEIPT_JSON_PARSE_ERROR:{exc}"], "action": "QUARANTINED_OVERLAY_REJECTED"})
+                continue
+        # If local prediction file also exists alongside receipt, verify its live SHA256 too
+        pred_file = sub / "generated_captions.json"
+        pred_disk_sha = sha256_file(pred_file) if pred_file.is_file() else None
+        if pred_disk_sha and rr and rr.get("prediction_sha256") and pred_disk_sha != str(rr["prediction_sha256"]):
+            quarantined.append({
+                "task_id": tid,
+                "reasons": [f"DISK_PREDICTION_VS_RECEIPT_SHA_MISMATCH:disk={pred_disk_sha},receipt={rr['prediction_sha256']}"],
+                "action": "QUARANTINED_OVERLAY_REJECTED",
+            })
+            continue
+        ok, rej = _verify_and_apply_metric_overlay(experiments, tid, ms, rr)
+        if ok:
+            loaded += 1
+        elif rej is not None:
+            quarantined.append(rej)
+    return {"runtime_runs_loaded": loaded, "sha_mismatches": quarantined, "quarantined_runs": quarantined}
 
 
 # ---------------------------------------------------------------------------
@@ -401,11 +553,46 @@ def classify_qfes_decision_scenario(
     d_f3 = round(f5 - f3, 4) if f3 is not None else None
     d_f4 = round(f5 - f4, 4) if f4 is not None else None
 
-    sig_orig = bool(t_orig.get("reject_holm", False)) if t_orig else None
-    sig_rand = bool(t_rand.get("reject_holm", False)) if t_rand else None
-    sig_f1 = bool(t_f1.get("reject_holm", False)) if t_f1 else None
+    # Fixes K02 (P1): check actual presence of bootstrap statistical inference (`reject_holm` or `p_two_sided`),
+    # NOT mere dict truthiness! Missing p-values MUST return `PENDING_STATISTICAL_INFERENCE`, NEVER Case E!
+    def _has_stat(t: Mapping[str, Any]) -> bool:
+        return bool(t) and (("reject_holm" in t and t["reject_holm"] is not None) or ("p_two_sided" in t and t["p_two_sided"] is not None))
 
-    # Helper: requires positive direction AND (either Holm-significant when stats available OR clearly >0.15 when only point estimates exist)
+    has_stat_orig = _has_stat(t_orig)
+    has_stat_rand = _has_stat(t_rand)
+    has_stat_f1 = _has_stat(t_f1)
+
+    if not has_stat_orig:
+        return {
+            "database": db,
+            "k": k,
+            "scenario_code": "PENDING_STATISTICAL_INFERENCE",
+            "scenario_title": "Point Estimates Available — Paired Bootstrap Inference Pending (Not Confirmed Case A–E)",
+            "statistical_inference_present": False,
+            "scores_x100": {k_: v_ for k_, v_ in scores_by_method.items()},
+            "deltas_x100": {
+                "f5_minus_orig": d_orig,
+                "f5_minus_f1": d_f1,
+                "f5_minus_random_mean": d_rand,
+                "f5_minus_f3": d_f3,
+                "f5_minus_f4": d_f4,
+            },
+            "holm_significance": {"vs_orig": None, "vs_random_pooled": None, "vs_f1": None},
+            "evidence_boundary": (
+                "Point estimates exist, but paired per-sample bootstrap p-values / Holm-Bonferroni tests "
+                "have not been computed yet. Missing statistical inference MUST NOT be classified as negative Case E."
+            ),
+            "recommended_next_steps": [
+                "Provide SHA-verified per-sample METRICS_SPLITS.json or public_artifacts/*.metrics_splits.json.xz to run paired bootstrap.",
+                "Report numeric deltas transparently as point estimates until full-family Holm adjustment is available.",
+            ],
+        }
+
+    sig_orig = bool(t_orig.get("reject_holm", False)) if has_stat_orig else None
+    sig_rand = bool(t_rand.get("reject_holm", False)) if has_stat_rand else None
+    sig_f1 = bool(t_f1.get("reject_holm", False)) if has_stat_f1 else None
+
+    # Helper: requires positive direction AND Holm significance when stats available
     def _beats(delta: float | None, sig: bool | None) -> bool:
         if delta is None or delta <= 0.0:
             return False
@@ -470,7 +657,7 @@ def classify_qfes_decision_scenario(
         "k": k,
         "scenario_code": code,
         "scenario_title": title,
-        "statistical_inference_present": bool(t_orig),
+        "statistical_inference_present": bool(has_stat_orig),
         "scores_x100": {k_: v_ for k_, v_ in scores_by_method.items()},
         "deltas_x100": {
             "f5_minus_orig": d_orig,
@@ -502,6 +689,7 @@ def run_full_qfes_analysis(
     split_primary: str = "test2690",
     n_boot: int = 2000,
     cache_dir: str | Path | None = None,
+    load_public_artifacts: bool = True,
 ) -> dict[str, Any]:
     """Generate all 8 required Work Package B outputs from verified real (or test-injected) results."""
     out = Path(out_dir)
@@ -509,7 +697,15 @@ def run_full_qfes_analysis(
 
     bundle = load_live_status_experiments(live_status_dir, cache_dir=cache_dir)
     experiments: dict[str, dict[str, Any]] = bundle["experiments"]
+    pa_overlay_info = (
+        overlay_public_artifacts_metrics(experiments, live_status_dir)
+        if load_public_artifacts
+        else {"public_artifacts_loaded": 0, "sha_mismatches": [], "quarantined_runs": []}
+    )
     overlay_info = overlay_runtime_per_sample_metrics(experiments, runtime_runs_dir)
+    overlay_info["public_artifacts_overlay"] = pa_overlay_info
+    overlay_info["sha_mismatches"] = list(pa_overlay_info.get("sha_mismatches", [])) + list(overlay_info.get("sha_mismatches", []))
+    overlay_info["quarantined_runs"] = list(pa_overlay_info.get("quarantined_runs", [])) + list(overlay_info.get("quarantined_runs", []))
 
     frozen_proto = (
         json.loads(Path(frozen_protocol_path).read_text(encoding="utf-8"))
@@ -696,11 +892,42 @@ def run_full_qfes_analysis(
             _run_pair(f"EXP_F2B_VS_ORIGINAL_{suf}", "EXPLORATORY", db, k, f2b_tid, orig_tid, "F2B_RandomSeedB", "Original", exp_raw)
 
     # Apply strictly separated Holm-Bonferroni within CONFIRMATORY vs EXPLORATORY when p-values exist
+    # Fixes K02 (P1): report BOTH interim available-subset Holm AND conservative full pre-registered 25/29-item
+    # family Holm (reserving missing comparisons at p=1.0) so partial-family Holm never overstates confirmation!
     conf_p = {k: v["p_two_sided"] for k, v in conf_raw.items() if "p_two_sided" in v}
     exp_p = {k: v["p_two_sided"] for k, v in exp_raw.items() if "p_two_sided" in v}
     conf_hb = holm_bonferroni(conf_p, alpha=0.05) if conf_p else {}
     exp_hb = holm_bonferroni(exp_p, alpha=0.05) if exp_p else {}
-    conf_final = {k: {**v, **conf_hb.get(k, {})} for k, v in conf_raw.items()}
+
+    def _conservative_full_family_holm(p_avail: Mapping[str, float], total_m: int) -> dict[str, dict[str, Any]]:
+        if not p_avail:
+            return {}
+        padded = dict(p_avail)
+        for idx in range(max(0, total_m - len(p_avail))):
+            padded[f"__UNCOMPLETED_RESERVED_{idx:02d}"] = 1.0
+        full_hb = holm_bonferroni(padded, alpha=0.05)
+        return {k: full_hb[k] for k in p_avail}
+
+    conf_hb_25 = _conservative_full_family_holm(conf_p, PREREGISTERED_CONFIRMATORY_25_SIZE)
+    conf_hb_29 = _conservative_full_family_holm(conf_p, PREREGISTERED_CONFIRMATORY_29_SIZE)
+    conf_final = {
+        k: {
+            **v,
+            **conf_hb.get(k, {}),
+            **(
+                {
+                    "holm_family_scope": "INTERIM_AVAILABLE_SUBSET",
+                    "holm_p_conservative_25_family": conf_hb_25[k]["holm_p"],
+                    "reject_holm_conservative_25_family": conf_hb_25[k]["reject_holm"],
+                    "holm_p_conservative_29_family": conf_hb_29[k]["holm_p"],
+                    "reject_holm_conservative_29_family": conf_hb_29[k]["reject_holm"],
+                }
+                if k in conf_hb_25
+                else {}
+            ),
+        }
+        for k, v in conf_raw.items()
+    }
     exp_final = {k: {**v, **exp_hb.get(k, {})} for k, v in exp_raw.items()}
 
     for res_map in (conf_final, exp_final):
@@ -816,11 +1043,13 @@ def run_full_qfes_analysis(
             "in_run_gate_dev300_cider_x100": gate_orig_dev,
             "p0_full2990_restricted_to_dev300_cider_x100": p0_full_k7_dev,
             "diff_in_run_minus_p0": round(gate_orig_dev - p0_full_k7_dev, 4) if (gate_orig_dev is not None and p0_full_k7_dev is not None) else None,
-            "dev300_identical_predictions": interp_bcc.get("dev300_predictions_identical", "205/300"),
-            "root_cause": (
-                "Under INFERENCE_CONFIG_ID_FAITHFUL (`eval_mode=False`), active Dropout consumes RNG sequentially across the "
-                "ordered dataset; a 300-query run visits dev300 indices at RNG steps 0..299, whereas a 2990-query run visits "
-                "those same videos interleaved throughout steps 0..2989."
+            # Fixes K03 (P2): never default to hardcoded '205/300' or state Dropout as proven root cause!
+            "dev300_identical_predictions": interp_bcc.get("dev300_predictions_identical"),
+            "root_cause_status": "HYPOTHESIS_PENDING_GPU_SAME_INPUT_TRACE",
+            "candidate_root_cause_hypothesis": (
+                "Candidate hypothesis (D01, pending controlled GPU same-input replay): under "
+                "INFERENCE_CONFIG_ID_FAITHFUL (`eval_mode=False`), stochastic layers or ordering-dependent "
+                "kernels may shift across 300-query vs 2990-query runs; not yet verified as the sole cause."
             ),
         },
         "dev300_formal_vs_gate_f2a_check": {
@@ -918,12 +1147,15 @@ def run_full_qfes_analysis(
                 f"{r['test2690_CIDEr_x100'] if r['test2690_CIDEr_x100'] is not None else '—'} | "
                 f"{r['test2990_CIDEr_x100'] if r['test2990_CIDEr_x100'] is not None else '—'} |"
             )
+    zh_ident = interp_bcc.get("dev300_predictions_identical")
+    zh_ident_txt = f"{zh_ident} 预测完全一致" if zh_ident else "逐条一致率待从实测回执核实"
+    zh_gate_orig_txt = f"{gate_orig_dev}" if gate_orig_dev is not None else "待核实"
     zh_lines.extend(
         [
             "",
             "## 2. 基线一致性与预算公平性核查",
             "",
-            f"- **dev300 Original k=7 跨运行对照**：门禁内运行 `64.1653` vs P0 全量 2990 截取 `{p0_full_k7_dev}`（205/300 预测完全一致），源于 `eval_mode=False` 忠实复现模式下 Dropout RNG 随样本顺序推进，而非方法改动。",
+            f"- **dev300 Original k=7 跨运行对照**：门禁内运行 `{zh_gate_orig_txt}` vs P0 全量 2990 截取 `{p0_full_k7_dev}`（{zh_ident_txt}）。跨运行差异的候选解释为 `eval_mode=False` 下的随机性/样本顺序影响（待受控 GPU 同输入复现验证，不作既定归因）。",
             f"- **dev300 F2A 对照**：门禁内运行 `{gate_f2a_dev}` vs 正式 2990 运行截取 `{f2a_full_k7_dev}`。正式实验比较统一在同一 2990 顺序下的 `test2690` 划分上进行，不事后挑选有利基线。",
             f"- **Token 预算匹配**：dev300 句内删减各方法平均完整 Prompt Token 偏差仅 `{gate_report.get('cross_method_token_gap_fraction')}`（约 105.0–105.3 Token），显著低于整句预算对照 F1 的 ~110.2 Token。",
             "",

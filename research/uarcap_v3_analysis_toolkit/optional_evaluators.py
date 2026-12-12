@@ -296,12 +296,33 @@ class VidHallucOfficialGTEvaluator(BaseOptionalEvaluator):
     def check_dependencies(self) -> dict[str, Any]:
         return {"available": True, "cpu_only": True, "missing": []}
 
-    def evaluate(self, samples: Sequence[Mapping[str, Any]], **kwargs: Any) -> dict[str, Any]:
+    def evaluate(
+        self,
+        samples: Sequence[Mapping[str, Any]],
+        *,
+        official_gt_by_qid: Mapping[str, str] | None = None,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
         by_cond: dict[str, list[int]] = {}
-        for s in samples:
+        seen_pairs: set[tuple[str, str]] = set()
+        independent_verified = official_gt_by_qid is not None
+        for idx, s in enumerate(samples):
             c = str(s.get("condition", "ALL"))
+            qid = str(s.get("question_id", s.get("item_id", f"row_{idx}"))).strip()
             pred = str(s.get("parsed_letter", s.get("predicted_answer", ""))).strip().upper()
-            gt = str(s.get("correct_presented_letter", s.get("ground_truth", ""))).strip().upper()
+            if official_gt_by_qid is not None:
+                if qid not in official_gt_by_qid:
+                    raise ValueError(f"UNMATCHED_VIDHALLUC_QID:{qid}")
+                pair = (qid, c)
+                if pair in seen_pairs:
+                    raise ValueError(f"DUPLICATE_VIDHALLUC_ITEM_CONDITION:{qid}:{c}")
+                seen_pairs.add(pair)
+                gt = str(official_gt_by_qid[qid]).strip().upper()
+                for emb_k in ("correct_presented_letter", "ground_truth"):
+                    if s.get(emb_k) is not None and str(s.get(emb_k)).strip().upper() != gt:
+                        raise ValueError(f"CONTRADICTORY_ROW_GT:{qid}:{emb_k}")
+            else:
+                gt = str(s.get("correct_presented_letter", s.get("ground_truth", ""))).strip().upper()
             by_cond.setdefault(c, []).append(int(pred == gt and gt in {"A", "B", "C", "D"}))
         summary = {
             c: {"n": len(v), "accuracy": round(sum(v) / float(len(v)), 6)}
@@ -310,6 +331,12 @@ class VidHallucOfficialGTEvaluator(BaseOptionalEvaluator):
         all_v = [x for v in by_cond.values() for x in v]
         return {
             **self.metadata(),
+            "independent_gt_verified": independent_verified,
+            "epistemic_warning": (
+                None
+                if independent_verified
+                else "Row-embedded labels scored without independent official GT mapping; pass official_gt_by_qid for certified scoring."
+            ),
             "n_scored": len(all_v),
             "overall_accuracy": round(sum(all_v) / float(len(all_v)), 6) if all_v else 0.0,
             "by_condition": summary,
