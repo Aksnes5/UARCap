@@ -1,6 +1,6 @@
 # UARCap V3.0 Scientific Findings (interim, data-derived)
 
-Generated (UTC): `2026-12-12T16:28:15.780718+00:00` · split: `test2990` (point estimates) · inference: frozen
+Generated (UTC): `2026-12-12T16:58:11.767285+00:00` · split: `test2990` (point estimates) · inference: frozen
 paired cluster bootstrap, 2,000 draws, seed 42, Holm within each declared family.
 
 > **Non-factuality warning.** CIDEr, BLEU, METEOR and ROUGE-L are lexical/matching
