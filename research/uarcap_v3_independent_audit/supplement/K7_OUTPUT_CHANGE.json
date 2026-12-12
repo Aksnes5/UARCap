@@ -1,0 +1,1338 @@
+{
+  "split": "test2690",
+  "k": 7,
+  "source": "K7_METRIC_PROVENANCE.json",
+  "note": "Post hoc paired per-video percentile intervals, B=2000, seed=42, uncorrected; no intervals for corpus METEOR or BLEU. Signed CIDEr contributions sum using n=2690 denominator.",
+  "rows": [
+    {
+      "database": "videoufo_full",
+      "method": "F1",
+      "comparator": "Original",
+      "n": 2690,
+      "changed": 659,
+      "delta": {
+        "CIDEr_x100": 0.5789000000000044,
+        "ROUGE_L": 0.0043279999999999985,
+        "METEOR": 0.001446999999999976,
+        "meteor_sentence_mean": 0.00268417870923926,
+        "Bleu_1": -0.00016599999999999948,
+        "Bleu_2": 0.005155999999999938,
+        "Bleu_3": 0.006650000000000045,
+        "Bleu_4": 0.006739999999999968,
+        "mean_space_words": -0.20892193308550233,
+        "distinct_captions": -45.0,
+        "singletons": -56.0,
+        "top10_uses": 5.0,
+        "identical_video_pairs": 464.0,
+        "pair_match_percent": 0.012829357108196549
+      },
+      "rouge_pair_95": [
+        0.0016920146211949938,
+        0.007062939677606747
+      ],
+      "sentence_METEOR_pair_95": [
+        -0.0006397890498279714,
+        0.006185766402537817
+      ],
+      "words_pair_95": [
+        -0.2684014869888476,
+        -0.1524163568773234
+      ],
+      "length_changed_rows": {
+        "shorter": {
+          "n": 336,
+          "wins": 192,
+          "losses": 144,
+          "delta_per_2690": 0.9393778224023344
+        },
+        "equal": {
+          "n": 136,
+          "wins": 80,
+          "losses": 56,
+          "delta_per_2690": 0.12168311700252424
+        },
+        "longer": {
+          "n": 187,
+          "wins": 81,
+          "losses": 106,
+          "delta_per_2690": -0.48219270521671914
+        }
+      },
+      "exact_text_changed_rows": {
+        "exists_in_comparator_elsewhere": {
+          "n": 222,
+          "wins": 135,
+          "losses": 87,
+          "delta_per_2690": 0.5672765103871082
+        },
+        "novel_to_comparator": {
+          "n": 437,
+          "wins": 218,
+          "losses": 219,
+          "delta_per_2690": 0.01159172380103144
+        }
+      },
+      "paired_reuse": {
+        "newly_shared": {
+          "n": 171,
+          "wins": 71,
+          "losses": 56,
+          "delta_per_2690": 0.36696189199018553
+        },
+        "newly_unique": {
+          "n": 115,
+          "wins": 40,
+          "losses": 44,
+          "delta_per_2690": -0.07732045532724514
+        },
+        "both_shared": {
+          "n": 1042,
+          "wins": 55,
+          "losses": 31,
+          "delta_per_2690": 0.23738850872991454
+        },
+        "both_unique": {
+          "n": 1362,
+          "wins": 187,
+          "losses": 175,
+          "delta_per_2690": 0.05183828879528449
+        }
+      }
+    },
+    {
+      "database": "videoufo_full",
+      "method": "F2A",
+      "comparator": "Original",
+      "n": 2690,
+      "changed": 864,
+      "delta": {
+        "CIDEr_x100": 1.0666999999999973,
+        "ROUGE_L": 0.0071309999999999985,
+        "METEOR": 0.0011619999999999964,
+        "meteor_sentence_mean": 0.005449958074293826,
+        "Bleu_1": -0.0027250000000000885,
+        "Bleu_2": 0.005397999999999903,
+        "Bleu_3": 0.01021099999999997,
+        "Bleu_4": 0.011594999999999966,
+        "mean_space_words": -0.49182156133828947,
+        "distinct_captions": -91.0,
+        "singletons": -96.0,
+        "top10_uses": 21.0,
+        "identical_video_pairs": 718.0,
+        "pair_match_percent": 0.019852324145873124
+      },
+      "rouge_pair_95": [
+        0.003961356024044022,
+        0.010303034524343533
+      ],
+      "sentence_METEOR_pair_95": [
+        0.0017369825438659531,
+        0.00940925599992994
+      ],
+      "words_pair_95": [
+        -0.5602416356877323,
+        -0.42490706319702604
+      ],
+      "length_changed_rows": {
+        "shorter": {
+          "n": 533,
+          "wins": 324,
+          "losses": 209,
+          "delta_per_2690": 1.5653717669911047
+        },
+        "equal": {
+          "n": 160,
+          "wins": 84,
+          "losses": 76,
+          "delta_per_2690": -0.03104407481496185
+        },
+        "longer": {
+          "n": 171,
+          "wins": 74,
+          "losses": 97,
+          "delta_per_2690": -0.4676063469609695
+        }
+      },
+      "exact_text_changed_rows": {
+        "exists_in_comparator_elsewhere": {
+          "n": 307,
+          "wins": 176,
+          "losses": 131,
+          "delta_per_2690": 0.7188116187587675
+        },
+        "novel_to_comparator": {
+          "n": 557,
+          "wins": 306,
+          "losses": 251,
+          "delta_per_2690": 0.3479097264564058
+        }
+      },
+      "paired_reuse": {
+        "newly_shared": {
+          "n": 231,
+          "wins": 107,
+          "losses": 75,
+          "delta_per_2690": 0.5325468562898223
+        },
+        "newly_unique": {
+          "n": 135,
+          "wins": 52,
+          "losses": 40,
+          "delta_per_2690": 0.05000006943132385
+        },
+        "both_shared": {
+          "n": 1022,
+          "wins": 75,
+          "losses": 50,
+          "delta_per_2690": 0.29357759326046123
+        },
+        "both_unique": {
+          "n": 1302,
+          "wins": 248,
+          "losses": 217,
+          "delta_per_2690": 0.1905968262335659
+        }
+      }
+    },
+    {
+      "database": "videoufo_full",
+      "method": "F2B",
+      "comparator": "Original",
+      "n": 2690,
+      "changed": 858,
+      "delta": {
+        "CIDEr_x100": 0.9343000000000075,
+        "ROUGE_L": 0.007682999999999995,
+        "METEOR": 0.000126000000000015,
+        "meteor_sentence_mean": 0.004033924361858676,
+        "Bleu_1": -0.00016100000000007775,
+        "Bleu_2": 0.008131,
+        "Bleu_3": 0.012750000000000039,
+        "Bleu_4": 0.013639999999999985,
+        "mean_space_words": -0.503717472118959,
+        "distinct_captions": -98.0,
+        "singletons": -107.0,
+        "top10_uses": 16.0,
+        "identical_video_pairs": 757.0,
+        "pair_match_percent": 0.020930653730398263
+      },
+      "rouge_pair_95": [
+        0.0047048793760692265,
+        0.010627728495599202
+      ],
+      "sentence_METEOR_pair_95": [
+        0.0004997400826089475,
+        0.007911887193552713
+      ],
+      "words_pair_95": [
+        -0.5695446096654275,
+        -0.43790892193308556
+      ],
+      "length_changed_rows": {
+        "shorter": {
+          "n": 530,
+          "wins": 318,
+          "losses": 212,
+          "delta_per_2690": 1.3550316430106626
+        },
+        "equal": {
+          "n": 173,
+          "wins": 94,
+          "losses": 79,
+          "delta_per_2690": -0.20833624930560574
+        },
+        "longer": {
+          "n": 155,
+          "wins": 77,
+          "losses": 78,
+          "delta_per_2690": -0.2123758126561274
+        }
+      },
+      "exact_text_changed_rows": {
+        "exists_in_comparator_elsewhere": {
+          "n": 302,
+          "wins": 173,
+          "losses": 129,
+          "delta_per_2690": 0.5606673546014588
+        },
+        "novel_to_comparator": {
+          "n": 556,
+          "wins": 316,
+          "losses": 240,
+          "delta_per_2690": 0.3736522264474706
+        }
+      },
+      "paired_reuse": {
+        "newly_shared": {
+          "n": 241,
+          "wins": 102,
+          "losses": 86,
+          "delta_per_2690": 0.2584343881683824
+        },
+        "newly_unique": {
+          "n": 134,
+          "wins": 49,
+          "losses": 36,
+          "delta_per_2690": 0.05261882010739461
+        },
+        "both_shared": {
+          "n": 1023,
+          "wins": 77,
+          "losses": 51,
+          "delta_per_2690": 0.2526062768717269
+        },
+        "both_unique": {
+          "n": 1292,
+          "wins": 261,
+          "losses": 196,
+          "delta_per_2690": 0.37066009590142557
+        }
+      }
+    },
+    {
+      "database": "videoufo_full",
+      "method": "F3",
+      "comparator": "Original",
+      "n": 2690,
+      "changed": 851,
+      "delta": {
+        "CIDEr_x100": 1.2057999999999964,
+        "ROUGE_L": 0.008267999999999942,
+        "METEOR": 0.0015290000000000026,
+        "meteor_sentence_mean": 0.006498016009237162,
+        "Bleu_1": 0.0016939999999999733,
+        "Bleu_2": 0.010684999999999945,
+        "Bleu_3": 0.014450000000000074,
+        "Bleu_4": 0.01424700000000001,
+        "mean_space_words": -0.4669144981412634,
+        "distinct_captions": -109.0,
+        "singletons": -119.0,
+        "top10_uses": 26.0,
+        "identical_video_pairs": 962.0,
+        "pair_match_percent": 0.02659879641828683
+      },
+      "rouge_pair_95": [
+        0.0052569823695904115,
+        0.011221141951985269
+      ],
+      "sentence_METEOR_pair_95": [
+        0.002877601533808453,
+        0.010372433014157773
+      ],
+      "words_pair_95": [
+        -0.5323420074349442,
+        -0.40111524163568774
+      ],
+      "length_changed_rows": {
+        "shorter": {
+          "n": 524,
+          "wins": 305,
+          "losses": 219,
+          "delta_per_2690": 1.3675851749851773
+        },
+        "equal": {
+          "n": 153,
+          "wins": 84,
+          "losses": 69,
+          "delta_per_2690": -0.032113974406283115
+        },
+        "longer": {
+          "n": 174,
+          "wins": 92,
+          "losses": 82,
+          "delta_per_2690": -0.12972234513528896
+        }
+      },
+      "exact_text_changed_rows": {
+        "exists_in_comparator_elsewhere": {
+          "n": 304,
+          "wins": 173,
+          "losses": 131,
+          "delta_per_2690": 0.4787809244775358
+        },
+        "novel_to_comparator": {
+          "n": 547,
+          "wins": 308,
+          "losses": 239,
+          "delta_per_2690": 0.7269679309660695
+        }
+      },
+      "paired_reuse": {
+        "newly_shared": {
+          "n": 241,
+          "wins": 106,
+          "losses": 80,
+          "delta_per_2690": 0.413442499524756
+        },
+        "newly_unique": {
+          "n": 122,
+          "wins": 52,
+          "losses": 32,
+          "delta_per_2690": 0.23293031210683046
+        },
+        "both_shared": {
+          "n": 1035,
+          "wins": 71,
+          "losses": 53,
+          "delta_per_2690": 0.1489185364318813
+        },
+        "both_unique": {
+          "n": 1292,
+          "wins": 252,
+          "losses": 205,
+          "delta_per_2690": 0.4104575073801375
+        }
+      }
+    },
+    {
+      "database": "videoufo_full",
+      "method": "F4",
+      "comparator": "Original",
+      "n": 2690,
+      "changed": 861,
+      "delta": {
+        "CIDEr_x100": 1.344300000000004,
+        "ROUGE_L": 0.007522999999999946,
+        "METEOR": 0.0008329999999999727,
+        "meteor_sentence_mean": 0.005521254222097649,
+        "Bleu_1": -0.0026599999999999957,
+        "Bleu_2": 0.008213999999999944,
+        "Bleu_3": 0.01300800000000002,
+        "Bleu_4": 0.014220999999999984,
+        "mean_space_words": -0.5356877323420068,
+        "distinct_captions": -100.0,
+        "singletons": -112.0,
+        "top10_uses": 19.0,
+        "identical_video_pairs": 916.0,
+        "pair_match_percent": 0.025326920498077693
+      },
+      "rouge_pair_95": [
+        0.004435502754128775,
+        0.010634205197008487
+      ],
+      "sentence_METEOR_pair_95": [
+        0.0018135270222697439,
+        0.009597925278663755
+      ],
+      "words_pair_95": [
+        -0.6052044609665428,
+        -0.46913568773234204
+      ],
+      "length_changed_rows": {
+        "shorter": {
+          "n": 541,
+          "wins": 329,
+          "losses": 212,
+          "delta_per_2690": 1.747940548025964
+        },
+        "equal": {
+          "n": 160,
+          "wins": 78,
+          "losses": 82,
+          "delta_per_2690": -0.18423559827668828
+        },
+        "longer": {
+          "n": 160,
+          "wins": 77,
+          "losses": 83,
+          "delta_per_2690": -0.21943043361951345
+        }
+      },
+      "exact_text_changed_rows": {
+        "exists_in_comparator_elsewhere": {
+          "n": 314,
+          "wins": 184,
+          "losses": 130,
+          "delta_per_2690": 0.6887325382552577
+        },
+        "novel_to_comparator": {
+          "n": 547,
+          "wins": 300,
+          "losses": 247,
+          "delta_per_2690": 0.6555419778745046
+        }
+      },
+      "paired_reuse": {
+        "newly_shared": {
+          "n": 239,
+          "wins": 105,
+          "losses": 74,
+          "delta_per_2690": 0.48648366450490865
+        },
+        "newly_unique": {
+          "n": 127,
+          "wins": 46,
+          "losses": 38,
+          "delta_per_2690": 0.02954660778912989
+        },
+        "both_shared": {
+          "n": 1030,
+          "wins": 74,
+          "losses": 61,
+          "delta_per_2690": 0.20287403351748803
+        },
+        "both_unique": {
+          "n": 1294,
+          "wins": 259,
+          "losses": 204,
+          "delta_per_2690": 0.6253702103182357
+        }
+      }
+    },
+    {
+      "database": "videoufo_full",
+      "method": "F5",
+      "comparator": "Original",
+      "n": 2690,
+      "changed": 872,
+      "delta": {
+        "CIDEr_x100": 1.4278000000000048,
+        "ROUGE_L": 0.009016999999999942,
+        "METEOR": 0.0017059999999999853,
+        "meteor_sentence_mean": 0.0066663659281739895,
+        "Bleu_1": 3.399999999997849e-05,
+        "Bleu_2": 0.010330999999999979,
+        "Bleu_3": 0.015301000000000009,
+        "Bleu_4": 0.016332999999999986,
+        "mean_space_words": -0.5118959107806687,
+        "distinct_captions": -114.0,
+        "singletons": -136.0,
+        "top10_uses": 20.0,
+        "identical_video_pairs": 890.0,
+        "pair_match_percent": 0.024608034108394267
+      },
+      "rouge_pair_95": [
+        0.0058623061486228365,
+        0.01210510528251998
+      ],
+      "sentence_METEOR_pair_95": [
+        0.003124908145404608,
+        0.010639118883468617
+      ],
+      "words_pair_95": [
+        -0.5795631970260223,
+        -0.44609665427509293
+      ],
+      "length_changed_rows": {
+        "shorter": {
+          "n": 539,
+          "wins": 334,
+          "losses": 205,
+          "delta_per_2690": 1.7422798881772223
+        },
+        "equal": {
+          "n": 161,
+          "wins": 87,
+          "losses": 74,
+          "delta_per_2690": -0.09896900709388876
+        },
+        "longer": {
+          "n": 172,
+          "wins": 89,
+          "losses": 83,
+          "delta_per_2690": -0.2155011098699731
+        }
+      },
+      "exact_text_changed_rows": {
+        "exists_in_comparator_elsewhere": {
+          "n": 320,
+          "wins": 188,
+          "losses": 132,
+          "delta_per_2690": 0.6650334634537944
+        },
+        "novel_to_comparator": {
+          "n": 552,
+          "wins": 322,
+          "losses": 230,
+          "delta_per_2690": 0.7627763077595658
+        }
+      },
+      "paired_reuse": {
+        "newly_shared": {
+          "n": 252,
+          "wins": 111,
+          "losses": 82,
+          "delta_per_2690": 0.3451772846216571
+        },
+        "newly_unique": {
+          "n": 116,
+          "wins": 43,
+          "losses": 37,
+          "delta_per_2690": 0.04708693704201172
+        },
+        "both_shared": {
+          "n": 1041,
+          "wins": 81,
+          "losses": 50,
+          "delta_per_2690": 0.40810422490970766
+        },
+        "both_unique": {
+          "n": 1281,
+          "wins": 275,
+          "losses": 193,
+          "delta_per_2690": 0.6274413246399838
+        }
+      }
+    },
+    {
+      "database": "videoufo_full",
+      "method": "F5",
+      "comparator": "F4",
+      "n": 2690,
+      "changed": 211,
+      "delta": {
+        "CIDEr_x100": 0.0835000000000008,
+        "ROUGE_L": 0.0014939999999999953,
+        "METEOR": 0.0008730000000000127,
+        "meteor_sentence_mean": 0.0011451117060763405,
+        "Bleu_1": 0.002693999999999974,
+        "Bleu_2": 0.0021170000000000355,
+        "Bleu_3": 0.0022929999999999895,
+        "Bleu_4": 0.0021120000000000028,
+        "mean_space_words": 0.02379182156133819,
+        "distinct_captions": -14.0,
+        "singletons": -24.0,
+        "top10_uses": 1.0,
+        "identical_video_pairs": -26.0,
+        "pair_match_percent": -0.0007188863896834263
+      },
+      "rouge_pair_95": [
+        3.6331576658273956e-05,
+        0.002923872156557733
+      ],
+      "sentence_METEOR_pair_95": [
+        -0.00034426519274538553,
+        0.0025869658255255334
+      ],
+      "words_pair_95": [
+        -0.007072490706319702,
+        0.055762081784386616
+      ],
+      "length_changed_rows": {
+        "shorter": {
+          "n": 80,
+          "wins": 45,
+          "losses": 35,
+          "delta_per_2690": -0.015350849673450443
+        },
+        "equal": {
+          "n": 48,
+          "wins": 30,
+          "losses": 18,
+          "delta_per_2690": 0.08749522649121343
+        },
+        "longer": {
+          "n": 83,
+          "wins": 49,
+          "losses": 34,
+          "delta_per_2690": 0.011390878265834958
+        }
+      },
+      "exact_text_changed_rows": {
+        "exists_in_comparator_elsewhere": {
+          "n": 67,
+          "wins": 37,
+          "losses": 30,
+          "delta_per_2690": -0.08986426486024078
+        },
+        "novel_to_comparator": {
+          "n": 144,
+          "wins": 87,
+          "losses": 57,
+          "delta_per_2690": 0.17339951994383876
+        }
+      },
+      "paired_reuse": {
+        "newly_shared": {
+          "n": 63,
+          "wins": 19,
+          "losses": 19,
+          "delta_per_2690": -0.22468712972950794
+        },
+        "newly_unique": {
+          "n": 39,
+          "wins": 12,
+          "losses": 11,
+          "delta_per_2690": 0.03135332144540192
+        },
+        "both_shared": {
+          "n": 1230,
+          "wins": 19,
+          "losses": 11,
+          "delta_per_2690": 0.1327101416411528
+        },
+        "both_unique": {
+          "n": 1358,
+          "wins": 74,
+          "losses": 46,
+          "delta_per_2690": 0.14415892172655115
+        }
+      }
+    },
+    {
+      "database": "msrvtt_orig",
+      "method": "F1",
+      "comparator": "Original",
+      "n": 2690,
+      "changed": 542,
+      "delta": {
+        "CIDEr_x100": -0.28410000000000935,
+        "ROUGE_L": 0.0015459999999999363,
+        "METEOR": -7.899999999999574e-05,
+        "meteor_sentence_mean": 0.0008098874090728958,
+        "Bleu_1": -0.0012250000000000316,
+        "Bleu_2": 0.0006289999999999907,
+        "Bleu_3": 0.0008630000000000582,
+        "Bleu_4": 0.00038199999999999346,
+        "mean_space_words": -0.03568773234200773,
+        "distinct_captions": -15.0,
+        "singletons": -12.0,
+        "top10_uses": -3.0,
+        "identical_video_pairs": 202.0,
+        "pair_match_percent": 0.0055851942583097225
+      },
+      "rouge_pair_95": [
+        -0.0009456034408213658,
+        0.004009660282897287
+      ],
+      "sentence_METEOR_pair_95": [
+        -0.0020542857958732006,
+        0.0035732217371596477
+      ],
+      "words_pair_95": [
+        -0.07881040892193308,
+        0.008187732342007384
+      ],
+      "length_changed_rows": {
+        "shorter": {
+          "n": 215,
+          "wins": 90,
+          "losses": 125,
+          "delta_per_2690": -0.07775176226282667
+        },
+        "equal": {
+          "n": 132,
+          "wins": 51,
+          "losses": 81,
+          "delta_per_2690": -0.34127350384939176
+        },
+        "longer": {
+          "n": 195,
+          "wins": 112,
+          "losses": 82,
+          "delta_per_2690": 0.13497174550452035
+        }
+      },
+      "exact_text_changed_rows": {
+        "exists_in_comparator_elsewhere": {
+          "n": 200,
+          "wins": 97,
+          "losses": 102,
+          "delta_per_2690": 0.001451282257038657
+        },
+        "novel_to_comparator": {
+          "n": 342,
+          "wins": 156,
+          "losses": 186,
+          "delta_per_2690": -0.28550480286473673
+        }
+      },
+      "paired_reuse": {
+        "newly_shared": {
+          "n": 117,
+          "wins": 33,
+          "losses": 50,
+          "delta_per_2690": -0.1774925539550848
+        },
+        "newly_unique": {
+          "n": 105,
+          "wins": 33,
+          "losses": 33,
+          "delta_per_2690": 0.028857916700696748
+        },
+        "both_shared": {
+          "n": 1298,
+          "wins": 62,
+          "losses": 55,
+          "delta_per_2690": 0.12377830213635996
+        },
+        "both_unique": {
+          "n": 1170,
+          "wins": 125,
+          "losses": 150,
+          "delta_per_2690": -0.2591971854896701
+        }
+      }
+    },
+    {
+      "database": "msrvtt_orig",
+      "method": "F2A",
+      "comparator": "Original",
+      "n": 2690,
+      "changed": 556,
+      "delta": {
+        "CIDEr_x100": -0.6268000000000029,
+        "ROUGE_L": -0.0016500000000000403,
+        "METEOR": -0.001479000000000008,
+        "meteor_sentence_mean": 0.0005647139063591489,
+        "Bleu_1": -0.00539400000000001,
+        "Bleu_2": -0.0033569999999999434,
+        "Bleu_3": -0.0020930000000000115,
+        "Bleu_4": -0.0016179999999999528,
+        "mean_space_words": -0.14721189591078065,
+        "distinct_captions": -34.0,
+        "singletons": -29.0,
+        "top10_uses": 11.0,
+        "identical_video_pairs": 664.0,
+        "pair_match_percent": 0.01835925241345371
+      },
+      "rouge_pair_95": [
+        -0.00403746477110345,
+        0.000693969515993126
+      ],
+      "sentence_METEOR_pair_95": [
+        -0.0024605921795489718,
+        0.0035581976538845775
+      ],
+      "words_pair_95": [
+        -0.1929368029739777,
+        -0.1
+      ],
+      "length_changed_rows": {
+        "shorter": {
+          "n": 282,
+          "wins": 116,
+          "losses": 166,
+          "delta_per_2690": -0.36587426733049894
+        },
+        "equal": {
+          "n": 122,
+          "wins": 52,
+          "losses": 70,
+          "delta_per_2690": -0.22589684995710477
+        },
+        "longer": {
+          "n": 152,
+          "wins": 82,
+          "losses": 70,
+          "delta_per_2690": -0.03503966772747609
+        }
+      },
+      "exact_text_changed_rows": {
+        "exists_in_comparator_elsewhere": {
+          "n": 209,
+          "wins": 86,
+          "losses": 123,
+          "delta_per_2690": -0.34903186466202085
+        },
+        "novel_to_comparator": {
+          "n": 347,
+          "wins": 164,
+          "losses": 183,
+          "delta_per_2690": -0.27777892035305896
+        }
+      },
+      "paired_reuse": {
+        "newly_shared": {
+          "n": 143,
+          "wins": 44,
+          "losses": 67,
+          "delta_per_2690": -0.27126613551882856
+        },
+        "newly_unique": {
+          "n": 114,
+          "wins": 32,
+          "losses": 42,
+          "delta_per_2690": -0.06640542018389942
+        },
+        "both_shared": {
+          "n": 1289,
+          "wins": 41,
+          "losses": 60,
+          "delta_per_2690": -0.15634640782383663
+        },
+        "both_unique": {
+          "n": 1144,
+          "wins": 133,
+          "losses": 137,
+          "delta_per_2690": -0.13279282148851526
+        }
+      }
+    },
+    {
+      "database": "msrvtt_orig",
+      "method": "F2B",
+      "comparator": "Original",
+      "n": 2690,
+      "changed": 562,
+      "delta": {
+        "CIDEr_x100": -0.809899999999999,
+        "ROUGE_L": -0.002774000000000054,
+        "METEOR": -0.0020769999999999955,
+        "meteor_sentence_mean": -0.0008149354602910441,
+        "Bleu_1": -0.006913000000000058,
+        "Bleu_2": -0.005256999999999956,
+        "Bleu_3": -0.0041999999999999815,
+        "Bleu_4": -0.003944999999999976,
+        "mean_space_words": -0.13605947955390363,
+        "distinct_captions": -38.0,
+        "singletons": -41.0,
+        "top10_uses": 8.0,
+        "identical_video_pairs": 605.0,
+        "pair_match_percent": 0.01672793329840283
+      },
+      "rouge_pair_95": [
+        -0.005194075084742778,
+        -0.0003671032446844059
+      ],
+      "sentence_METEOR_pair_95": [
+        -0.003853541593555747,
+        0.002130666195248898
+      ],
+      "words_pair_95": [
+        -0.18104089219330854,
+        -0.09070631970260223
+      ],
+      "length_changed_rows": {
+        "shorter": {
+          "n": 279,
+          "wins": 109,
+          "losses": 170,
+          "delta_per_2690": -0.4757173892848009
+        },
+        "equal": {
+          "n": 130,
+          "wins": 55,
+          "losses": 75,
+          "delta_per_2690": -0.2515808961015098
+        },
+        "longer": {
+          "n": 153,
+          "wins": 81,
+          "losses": 72,
+          "delta_per_2690": -0.08259572312390448
+        }
+      },
+      "exact_text_changed_rows": {
+        "exists_in_comparator_elsewhere": {
+          "n": 211,
+          "wins": 89,
+          "losses": 122,
+          "delta_per_2690": -0.36902020645778105
+        },
+        "novel_to_comparator": {
+          "n": 351,
+          "wins": 156,
+          "losses": 195,
+          "delta_per_2690": -0.4408738020524341
+        }
+      },
+      "paired_reuse": {
+        "newly_shared": {
+          "n": 148,
+          "wins": 44,
+          "losses": 67,
+          "delta_per_2690": -0.2690246146413941
+        },
+        "newly_unique": {
+          "n": 107,
+          "wins": 29,
+          "losses": 44,
+          "delta_per_2690": -0.12034439736170056
+        },
+        "both_shared": {
+          "n": 1296,
+          "wins": 43,
+          "losses": 60,
+          "delta_per_2690": -0.15599414766933806
+        },
+        "both_unique": {
+          "n": 1139,
+          "wins": 129,
+          "losses": 146,
+          "delta_per_2690": -0.26453084883778255
+        }
+      }
+    },
+    {
+      "database": "msrvtt_orig",
+      "method": "F3",
+      "comparator": "Original",
+      "n": 2690,
+      "changed": 540,
+      "delta": {
+        "CIDEr_x100": -0.6362000000000023,
+        "ROUGE_L": -0.0017840000000000078,
+        "METEOR": -0.0014230000000000076,
+        "meteor_sentence_mean": -0.0002628397078817124,
+        "Bleu_1": -0.00564600000000004,
+        "Bleu_2": -0.0038040000000000296,
+        "Bleu_3": -0.002286999999999928,
+        "Bleu_4": -0.0018479999999999608,
+        "mean_space_words": -0.12527881040892197,
+        "distinct_captions": -28.0,
+        "singletons": -29.0,
+        "top10_uses": 5.0,
+        "identical_video_pairs": 449.0,
+        "pair_match_percent": 0.012414614960302273
+      },
+      "rouge_pair_95": [
+        -0.004163128558879989,
+        0.0005696866285383386
+      ],
+      "sentence_METEOR_pair_95": [
+        -0.003107546126055454,
+        0.0025206150282995107
+      ],
+      "words_pair_95": [
+        -0.17138475836431227,
+        -0.07769516728624536
+      ],
+      "length_changed_rows": {
+        "shorter": {
+          "n": 264,
+          "wins": 110,
+          "losses": 154,
+          "delta_per_2690": -0.3214667681326088
+        },
+        "equal": {
+          "n": 126,
+          "wins": 53,
+          "losses": 73,
+          "delta_per_2690": -0.31070895844288127
+        },
+        "longer": {
+          "n": 150,
+          "wins": 81,
+          "losses": 69,
+          "delta_per_2690": -0.00402586840270886
+        }
+      },
+      "exact_text_changed_rows": {
+        "exists_in_comparator_elsewhere": {
+          "n": 199,
+          "wins": 85,
+          "losses": 114,
+          "delta_per_2690": -0.25958756963049967
+        },
+        "novel_to_comparator": {
+          "n": 341,
+          "wins": 159,
+          "losses": 182,
+          "delta_per_2690": -0.3766140253476991
+        }
+      },
+      "paired_reuse": {
+        "newly_shared": {
+          "n": 141,
+          "wins": 41,
+          "losses": 62,
+          "delta_per_2690": -0.21219780090596999
+        },
+        "newly_unique": {
+          "n": 112,
+          "wins": 32,
+          "losses": 42,
+          "delta_per_2690": -0.10239172628950027
+        },
+        "both_shared": {
+          "n": 1291,
+          "wins": 43,
+          "losses": 56,
+          "delta_per_2690": -0.06939319828945871
+        },
+        "both_unique": {
+          "n": 1146,
+          "wins": 128,
+          "losses": 136,
+          "delta_per_2690": -0.2522188694932699
+        }
+      }
+    },
+    {
+      "database": "msrvtt_orig",
+      "method": "F4",
+      "comparator": "Original",
+      "n": 2690,
+      "changed": 557,
+      "delta": {
+        "CIDEr_x100": -0.6510000000000105,
+        "ROUGE_L": -0.0013739999999999863,
+        "METEOR": -0.0014899999999999913,
+        "meteor_sentence_mean": 0.0005427296731020936,
+        "Bleu_1": -0.006658000000000053,
+        "Bleu_2": -0.0045840000000000325,
+        "Bleu_3": -0.0030439999999999356,
+        "Bleu_4": -0.0021689999999999765,
+        "mean_space_words": -0.15204460966542754,
+        "distinct_captions": -38.0,
+        "singletons": -41.0,
+        "top10_uses": 7.0,
+        "identical_video_pairs": 461.0,
+        "pair_match_percent": 0.012746408678617704
+      },
+      "rouge_pair_95": [
+        -0.003745820211480489,
+        0.0011543310524430809
+      ],
+      "sentence_METEOR_pair_95": [
+        -0.0023981392301255285,
+        0.0033571919604709326
+      ],
+      "words_pair_95": [
+        -0.1996282527881041,
+        -0.1051951672862454
+      ],
+      "length_changed_rows": {
+        "shorter": {
+          "n": 279,
+          "wins": 114,
+          "losses": 165,
+          "delta_per_2690": -0.4119379498376669
+        },
+        "equal": {
+          "n": 125,
+          "wins": 55,
+          "losses": 70,
+          "delta_per_2690": -0.22140230728211455
+        },
+        "longer": {
+          "n": 153,
+          "wins": 81,
+          "losses": 72,
+          "delta_per_2690": -0.017616031264068743
+        }
+      },
+      "exact_text_changed_rows": {
+        "exists_in_comparator_elsewhere": {
+          "n": 206,
+          "wins": 90,
+          "losses": 116,
+          "delta_per_2690": -0.29639815854350304
+        },
+        "novel_to_comparator": {
+          "n": 351,
+          "wins": 160,
+          "losses": 191,
+          "delta_per_2690": -0.35455812984034735
+        }
+      },
+      "paired_reuse": {
+        "newly_shared": {
+          "n": 143,
+          "wins": 43,
+          "losses": 65,
+          "delta_per_2690": -0.24624177860807286
+        },
+        "newly_unique": {
+          "n": 102,
+          "wins": 27,
+          "losses": 41,
+          "delta_per_2690": -0.15828560921815912
+        },
+        "both_shared": {
+          "n": 1301,
+          "wins": 50,
+          "losses": 54,
+          "delta_per_2690": -0.03724832935592082
+        },
+        "both_unique": {
+          "n": 1144,
+          "wins": 130,
+          "losses": 147,
+          "delta_per_2690": -0.20918057120169753
+        }
+      }
+    },
+    {
+      "database": "msrvtt_orig",
+      "method": "F5",
+      "comparator": "Original",
+      "n": 2690,
+      "changed": 559,
+      "delta": {
+        "CIDEr_x100": -0.6791000000000054,
+        "ROUGE_L": -0.0015089999999999826,
+        "METEOR": -0.0015109999999999846,
+        "meteor_sentence_mean": 0.0006806012847550558,
+        "Bleu_1": -0.00675199999999998,
+        "Bleu_2": -0.005059000000000036,
+        "Bleu_3": -0.0036849999999999383,
+        "Bleu_4": -0.00276299999999996,
+        "mean_space_words": -0.14089219330855052,
+        "distinct_captions": -38.0,
+        "singletons": -43.0,
+        "top10_uses": 4.0,
+        "identical_video_pairs": 397.0,
+        "pair_match_percent": 0.01097684218093542
+      },
+      "rouge_pair_95": [
+        -0.003890121939085856,
+        0.0009083424207622279
+      ],
+      "sentence_METEOR_pair_95": [
+        -0.002284061727423327,
+        0.0035117568584329406
+      ],
+      "words_pair_95": [
+        -0.18921933085501857,
+        -0.09293680297397769
+      ],
+      "length_changed_rows": {
+        "shorter": {
+          "n": 277,
+          "wins": 116,
+          "losses": 161,
+          "delta_per_2690": -0.3793214187945901
+        },
+        "equal": {
+          "n": 123,
+          "wins": 54,
+          "losses": 69,
+          "delta_per_2690": -0.3052669341144378
+        },
+        "longer": {
+          "n": 159,
+          "wins": 83,
+          "losses": 76,
+          "delta_per_2690": 0.005502860110141619
+        }
+      },
+      "exact_text_changed_rows": {
+        "exists_in_comparator_elsewhere": {
+          "n": 209,
+          "wins": 88,
+          "losses": 121,
+          "delta_per_2690": -0.33214973623654426
+        },
+        "novel_to_comparator": {
+          "n": 350,
+          "wins": 165,
+          "losses": 185,
+          "delta_per_2690": -0.34693575656234193
+        }
+      },
+      "paired_reuse": {
+        "newly_shared": {
+          "n": 146,
+          "wins": 38,
+          "losses": 69,
+          "delta_per_2690": -0.3012023140819616
+        },
+        "newly_unique": {
+          "n": 103,
+          "wins": 29,
+          "losses": 40,
+          "delta_per_2690": -0.11055860370972732
+        },
+        "both_shared": {
+          "n": 1300,
+          "wins": 50,
+          "losses": 56,
+          "delta_per_2690": -0.05625715979416759
+        },
+        "both_unique": {
+          "n": 1141,
+          "wins": 136,
+          "losses": 141,
+          "delta_per_2690": -0.21106741521302966
+        }
+      }
+    },
+    {
+      "database": "msrvtt_orig",
+      "method": "F5",
+      "comparator": "F4",
+      "n": 2690,
+      "changed": 47,
+      "delta": {
+        "CIDEr_x100": -0.028099999999994907,
+        "ROUGE_L": -0.00013499999999999623,
+        "METEOR": -2.0999999999993246e-05,
+        "meteor_sentence_mean": 0.00013787161165296213,
+        "Bleu_1": -9.399999999992747e-05,
+        "Bleu_2": -0.0004750000000000032,
+        "Bleu_3": -0.0006410000000000027,
+        "Bleu_4": -0.0005939999999999834,
+        "mean_space_words": 0.011152416356877026,
+        "distinct_captions": 0.0,
+        "singletons": -2.0,
+        "top10_uses": -3.0,
+        "identical_video_pairs": -64.0,
+        "pair_match_percent": -0.0017695664976822845
+      },
+      "rouge_pair_95": [
+        -0.0008067923469250551,
+        0.0004898522167024745
+      ],
+      "sentence_METEOR_pair_95": [
+        -0.0004325602812341972,
+        0.000752211740356939
+      ],
+      "words_pair_95": [
+        -0.0022304832713754648,
+        0.026022304832713755
+      ],
+      "length_changed_rows": {
+        "shorter": {
+          "n": 12,
+          "wins": 5,
+          "losses": 7,
+          "delta_per_2690": -0.037810331043062285
+        },
+        "equal": {
+          "n": 13,
+          "wins": 6,
+          "losses": 7,
+          "delta_per_2690": -0.06962036702645746
+        },
+        "longer": {
+          "n": 22,
+          "wins": 13,
+          "losses": 9,
+          "delta_per_2690": 0.07930149365448388
+        }
+      },
+      "exact_text_changed_rows": {
+        "exists_in_comparator_elsewhere": {
+          "n": 16,
+          "wins": 4,
+          "losses": 12,
+          "delta_per_2690": -0.04649531057897497
+        },
+        "novel_to_comparator": {
+          "n": 31,
+          "wins": 20,
+          "losses": 11,
+          "delta_per_2690": 0.018366106163939095
+        }
+      },
+      "paired_reuse": {
+        "newly_shared": {
+          "n": 15,
+          "wins": 3,
+          "losses": 6,
+          "delta_per_2690": -0.03867001261337326
+        },
+        "newly_unique": {
+          "n": 13,
+          "wins": 5,
+          "losses": 4,
+          "delta_per_2690": 0.013041822736921622
+        },
+        "both_shared": {
+          "n": 1431,
+          "wins": 1,
+          "losses": 6,
+          "delta_per_2690": -0.007825297965601703
+        },
+        "both_unique": {
+          "n": 1231,
+          "wins": 15,
+          "losses": 7,
+          "delta_per_2690": 0.005324283427017479
+        }
+      }
+    }
+  ]
+}
