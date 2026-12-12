@@ -9,9 +9,9 @@ const font="Helvetica Neue", ink="#233B50", blue="#336B87", teal="#267665";
 const number="0.0000", change='"+ "0.0000;"− "0.0000;0.0000';
 const set=(a,v)=>{r(a).values=[[v]];};
 s.showGridLines=false;
-r("A2:H61").format.font={name:font,size:10,color:"#000000"};
-r("A2:H61").format.verticalAlignment="center";
-r("A2:H61").format.rowHeight=14;
+r("A2:H66").format.font={name:font,size:10,color:"#000000"};
+r("A2:H66").format.verticalAlignment="center";
+r("A2:H66").format.rowHeight=14;
 r("A:A").format.columnWidth=2.83203125;
 r("B:H").format.columnWidth=16;
 r("B:B").format.columnWidth=23;
@@ -75,11 +75,16 @@ function chart(first,last,series,start,end,title){
 }
 chart(9,14,["E","F"],"B25","E36","相对 Original 的增益（CIDEr ×100）");
 chart(19,21,["G","H"],"F25","H36","联合减视觉（CIDEr ×100）");
+band(62,["k=7 · test2690","FULL 原始","FULL 删后","FULL 增益","MSR 原始","MSR 删后","MSR 增益"]);
+r("B63:B64").values=[["F1 整句"],["F2 双种子均值"]];
+r("C63:H64").formulas=[["=D42","=D43","=D63-C63","=D52","=D53","=G63-F63"],["=D42","=AVERAGE(D44:D45)","=D64-C64","=D52","=AVERAGE(D54:D55)","=G64-F64"]];
+r("C63:H64").setNumberFormat(number); r("E63:E64").setNumberFormat(change);r("H63:H64").setNumberFormat(change);
+note(66,"跨库比较仅作探索。检索库与证据条数都可能影响删减收益。");
 wb.recalculate();
 console.log((await wb.inspect({kind:"table",range:"QFES!B7:H14",include:"values,formulas",tableMaxRows:8,tableMaxCols:7,maxChars:1200})).ndjson);
 console.log((await wb.inspect({kind:"match",searchTerm:"#REF!|#DIV/0!|#VALUE!|#NAME\\?|#N/A|#NUM!|#NULL!|#SPILL!|#CALC!",options:{useRegex:true,maxResults:20}})).ndjson);
 if(preview){
-  const b=await wb.render({sheetName:s.name,range:"A1:I61",scale:1,format:"png"});
+  const b=await wb.render({sheetName:s.name,range:"A1:I67",scale:1,format:"png"});
   await fs.writeFile(preview+"/QFES.png",new Uint8Array(await b.arrayBuffer()));
 }
 const file=folder+"/QFES.xlsx";

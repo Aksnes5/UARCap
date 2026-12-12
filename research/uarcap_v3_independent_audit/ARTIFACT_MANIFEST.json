@@ -7,6 +7,7 @@
   "hash_protocol": "Manifest enumerates payload. SHA256SUMS includes the manifest and payload. Self digest excluded.",
   "source_refs": "DEPLOYMENT_VERSION_MATRIX.json",
   "snapshot": "128c4ed9350bc8c8307323ad2d518cfe71859980",
+  "latest_snapshot": "fe5909109c7b2123a1c62df3b415a53f7b1faa46",
   "branch": "codex/uarcap-v3-independent-cross-audit-20261212",
   "candidate": {
     "branch": "codex/uarcap-v3-audit-fixes-20261212",
@@ -18,7 +19,7 @@
     "P1": 39,
     "P2": 13
   },
-  "payload_count": 99,
+  "payload_count": 102,
   "files": [
     {
       "path": ".gitattributes",
@@ -64,6 +65,11 @@
       "path": "COUNTEREXAMPLES.json",
       "bytes": 5391,
       "sha256": "e53a8b967948f5086756df3542f33a77bd97427c3d8f7305f76bf180777a1ab4"
+    },
+    {
+      "path": "CROSS_LIBRARY_K7.json",
+      "bytes": 5416,
+      "sha256": "7c00a5f70c9b3f5e62dd6af88f34f93f87ab207c4024ed64f697b274a57daf67"
     },
     {
       "path": "DAG_CROSSCHECK.json",
@@ -117,8 +123,8 @@
     },
     {
       "path": "INCREMENTAL_CIDER_CHECK.csv",
-      "bytes": 1149,
-      "sha256": "76cd63fc40c0c35ec03c81a3f834c47d30d7ef328333725db87aa5d15b3f1e70"
+      "bytes": 1439,
+      "sha256": "71e30c960631548acf9da42865efc0eda28a62be1c28838abdaabcf2e3bd7e19"
     },
     {
       "path": "INDEPENDENT_TEST_RESULTS.json",
@@ -147,18 +153,18 @@
     },
     {
       "path": "LATEST_RUN_CROSSCHECK.csv",
-      "bytes": 26427,
-      "sha256": "bf3ba76b1893a96308dbe8250da54a3a3e3ca446442bfcac5295421d4f0673cc"
+      "bytes": 26778,
+      "sha256": "40bb9ac691579bd06990da792d95b239140bcbd2fefbebab4791ce8b2162b59d"
     },
     {
       "path": "LATEST_SERVER_SNAPSHOT.json",
-      "bytes": 2093,
-      "sha256": "558e5a6182d66fee69e2c8e90f03dcb059ddbb1b0834ff7e5b11aa27a716ffd2"
+      "bytes": 2247,
+      "sha256": "c11a11a8702731c2c46b0ee3f501dc5ea1ccfcdfdd553a586f3b538e50acd35b"
     },
     {
       "path": "MSR_EXPLORATORY.json",
-      "bytes": 2040,
-      "sha256": "a4510003466026beefd4350a3fe9c89a5c10cce6e7c27f1a2fdf6c1b51853596"
+      "bytes": 3917,
+      "sha256": "35e80034c40e0513206aa3c2688aa0c13eb78f35529d3cc3fb62473cba95ec26"
     },
     {
       "path": "P5_EXPLORATORY.csv",
@@ -202,8 +208,8 @@
     },
     {
       "path": "PPT_READY_RESULTS/QFES.xlsx",
-      "bytes": 11433,
-      "sha256": "02a8b4f61a6229c1c407a15545f375d6a895c4b1da76850202d8e5096816ea73"
+      "bytes": 11851,
+      "sha256": "9d582543028a00c25acf6ffc9e6034e682e42c264b29e62512e3079810170241"
     },
     {
       "path": "PPT_READY_RESULTS/README.md",
@@ -212,13 +218,13 @@
     },
     {
       "path": "PPT_READY_RESULTS/RESULTS_WIDE.csv",
-      "bytes": 777,
-      "sha256": "64b736809a97b163683e230710f4f14de38bcd0d4da8af439a1733fdfe818109"
+      "bytes": 798,
+      "sha256": "6eff33e072d5c00121d4fcb0981fd51554d99ab0d77e756c743a5b8107deef50"
     },
     {
       "path": "PPT_READY_RESULTS/chart_data.json",
-      "bytes": 3988,
-      "sha256": "a10e0663828217afccab2d238a1ad07f5dacc92b264b01d431d3130dac83f1a3"
+      "bytes": 4027,
+      "sha256": "c97bd297f23baea76ef241b48b0a6fe37ab76587c54c7146a98bdabc6872264e"
     },
     {
       "path": "PRIOR_RESULTS_IMPACT_ASSESSMENT.md",
@@ -232,8 +238,8 @@
     },
     {
       "path": "QFES_BUDGET_INTERACTION_REPORT.md",
-      "bytes": 4224,
-      "sha256": "232b949570e42d14f743b711f841947fe19dbb4cf1a3f9e021c78e145fef5f10"
+      "bytes": 5633,
+      "sha256": "b081bb832114749be29f42be6ad1ea00f2dadfe885b655821d709e941d9d7f9a"
     },
     {
       "path": "QFES_CASE_TRAJECTORIES.csv",
@@ -262,8 +268,8 @@
     },
     {
       "path": "QFES_K5_K7_RESULTS.csv",
-      "bytes": 4906,
-      "sha256": "d37845a511e0521549f50293668a51844dd158d35eea036877c1c4e3874c350e"
+      "bytes": 5067,
+      "sha256": "9a75557b72e3f9549f6b5a0d96b1b059937a7498b1d9c95732817cdac13c7129"
     },
     {
       "path": "QFES_METHOD_AUDIT.md",
@@ -277,8 +283,8 @@
     },
     {
       "path": "QFES_RECEIPT_CHECK.json",
-      "bytes": 11443,
-      "sha256": "6fe2c91cc9a5bc1c95357d76f88ec6af88ad25cfe582515cd9c3922f3868727e"
+      "bytes": 12083,
+      "sha256": "506586e67a2f256c498b6338db93904392736059772cb26d4cc057ba0ec87222"
     },
     {
       "path": "QFES_SPLIT_DRIFT.csv",
@@ -334,6 +340,11 @@
       "path": "SIMULATED_BUDGET_ONLY.csv",
       "bytes": 58434,
       "sha256": "50e35ffa8929b245f4ff1b636226c1822bbe75b0774ba25c6336c93a9f7ce45f"
+    },
+    {
+      "path": "SNAPSHOT_a928fb1.json",
+      "bytes": 2093,
+      "sha256": "558e5a6182d66fee69e2c8e90f03dcb059ddbb1b0834ff7e5b11aa27a716ffd2"
     },
     {
       "path": "SOURCE_LINEAGE_REPORT.md",
@@ -401,6 +412,11 @@
       "sha256": "5125501823cf1ec12a9537c6b77f14e9586099049b10005d5583e00af975088f"
     },
     {
+      "path": "tools/cross_library.py",
+      "bytes": 1971,
+      "sha256": "467e466f5ef2dab32c8c88a85c63ec02e5e1678239cd691c032a67266b6306cf"
+    },
+    {
       "path": "tools/dag_diff.py",
       "bytes": 1470,
       "sha256": "1c4318a0d95fa37a39897057a270a866a38b966f39289336f54f8eef4ee54437"
@@ -427,8 +443,8 @@
     },
     {
       "path": "tools/incremental.py",
-      "bytes": 4985,
-      "sha256": "1d02fc3f116cb6304a008675df559da20e88f153e2a2cefca0aed18fb7a95dcb"
+      "bytes": 5845,
+      "sha256": "2e79c6ddf68533b597b4edb63ed3ebfeed7f8d1e85fd9cceef88d4e01ea2db9c"
     },
     {
       "path": "tools/interactions.py",
@@ -462,8 +478,8 @@
     },
     {
       "path": "tools/plot.mjs",
-      "bytes": 6036,
-      "sha256": "78a9b6fcbb42fae98befb6c2052bbc7457aa1d027b2149c2fff02af4e23616b1"
+      "bytes": 6569,
+      "sha256": "aa07b48d863336444ca35cd285f0292499fd1a43d8ccbbcb15b56a281882c184"
     },
     {
       "path": "tools/ppt_tables.py",
@@ -512,8 +528,8 @@
     },
     {
       "path": "tools/verify_delivery.py",
-      "bytes": 4855,
-      "sha256": "498f041c7ce6c173a8d4a790a3de6f9dff4862eed7cddeb063045dd704e85d35"
+      "bytes": 6045,
+      "sha256": "8ac3a60ae2cfcd09d14da7081ef95067e1dd7ddf4ac4aa2fbf762b6802296b7b"
     }
   ]
 }

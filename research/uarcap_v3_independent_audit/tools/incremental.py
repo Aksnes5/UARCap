@@ -50,6 +50,20 @@ if __name__=='__main__':
  save('LATEST_SERVER_SNAPSHOT.json',snap)
  csvout('LATEST_RUN_CROSSCHECK.csv',results)
  # Recompute only the new predictions. All prior metrics, predictions and receipts are identical Git inputs.
+ cached=[]
+ if len(sys.argv)>4:
+  older=P(sys.argv[4])/'research/uarcap_v3_live_status/public_artifacts/index.json'
+  assert sha(older.read_bytes())==read(out/'SNAPSHOT_a928fb1.json')['source_sha256']['public_artifacts/index.json']
+  verified=read(older)['entries']
+  assert verified.keys()<=index.keys()
+  for task_id,e in verified.items():
+   assert all(index[task_id][k]==e[k] for k in ['metrics_xz_sha256','prediction_xz_sha256','receipt_sha256'])
+  cached=[r for r in csv.DictReader((out/'INCREMENTAL_CIDER_CHECK.csv').open()) if r['task'] in verified]
+  assert {(r['split'],r['task']) for r in cached}=={(s,t) for s in ids for t in verified if t not in orig}
+  snap['unchanged_since_a928fb1']=len(verified)
+  snap['new_since_a928fb1']=sorted(index.keys()-verified.keys())
+  save('LATEST_SERVER_SNAPSHOT.json',snap)
+  new=snap['new_since_a928fb1']
  delta={t:preds[t] for t in new}
  tokens=raw_cider.tokenize([v for p in delta.values() for v in p.values()]+[v for group in refs.values() for v in group],jar)
  raw_rows=[]
@@ -59,7 +73,7 @@ if __name__=='__main__':
    err=np.abs(scores[sn][t]-x)
    assert max(err)<1e-7
    raw_rows.append(dict(split=sn,task=t,n=len(x),from_captions=np.mean(x),max_abs_error=max(err)))
- csvout('INCREMENTAL_CIDER_CHECK.csv',raw_rows)
+ csvout('INCREMENTAL_CIDER_CHECK.csv',cached+raw_rows)
  table=[]; configs={}
  for db in [F,M]:
   for k in [5,7]:

@@ -41,6 +41,22 @@ for r in issues:
     assert git('ls-tree','--full-tree',r['commit'],'--',':(top)'+r['file']),r['id']
 assert len(refs)==65 and len(j('ALL_REFS_GRAPH.json')['commit_parents'])==536
 assert len(rows('RUN_CROSSCHECK.csv'))==73
+snap=j('LATEST_SERVER_SNAPSHOT.json')
+table=rows('LATEST_RUN_CROSSCHECK.csv')
+assert len(table)==snap['formal_evaluations']==len({r['task'] for r in table})
+assert all(r['ordered']=='True' and r['different_refs']=='0' and r['shard']=='False' for r in table)
+extra=rows('INCREMENTAL_CIDER_CHECK.csv')
+assert max(float(r['max_abs_error']) for r in extra)<1e-7
+assert {(r['split'],r['task']) for r in extra}=={(s,t) for t in snap['added_since_128c4ed'] for s in ('test2690','test2990','dev300')}
+assert len(extra)==3*(len(table)-73)
+for f in ['PPT_READY_RESULTS/chart_data.json','MSR_EXPLORATORY.json','CROSS_LIBRARY_K7.json']:
+    assert j(f)['sha']==snap['sha']
+assert len(rows('QFES_K5_K7_RESULTS.csv'))==28
+assert sum(x['state']=='COMPLETE_VERIFIED' for x in rows('QFES_K5_K7_RESULTS.csv'))==4+snap['p2_complete']
+stats=j('QFES_INCREMENTAL_STATISTICAL_REPORT.json')
+assert stats['snapshot']==j('SNAPSHOT_a928fb1.json')['sha']
+assert len(stats['rows'])==len(rows('QFES_INCREMENTAL_PAIRS.csv'))==246
+assert snap['unchanged_since_a928fb1']==77 and snap['new_since_a928fb1']==['p2__msrvtt_orig__f2b_random_span_seedB__k7']
 scores=rows('RAW_CIDER_CHECK.csv')
 assert len(scores)==219 and max(float(r['max_error']) for r in scores)<1e-7
 assert len(j('COUNTEREXAMPLES.json'))==42 and len(j('P9_CONDITIONS.json'))==6
@@ -53,6 +69,7 @@ if '--seal' in sys.argv:
     obj=dict(scope='UARCap V3 independent audit. Original Git bytes, before any newline conversion.',
              excluded=[manifest,sums],hash_protocol='Manifest enumerates payload. SHA256SUMS includes the manifest and payload. Self digest excluded.',
              source_refs='DEPLOYMENT_VERSION_MATRIX.json',snapshot=refs['bn/uarcap-v3-stage1-preflight-20261206'],
+             latest_snapshot=j('LATEST_SERVER_SNAPSHOT.json')['sha'],
              branch='codex/uarcap-v3-independent-cross-audit-20261212',
              candidate=dict(branch='codex/uarcap-v3-audit-fixes-20261212',commit='4b564d0c0e69208db0b3b612dbd5ff87d89d6224',deployed=False),
              issue_severity=Counter(r['severity'] for r in issues),payload_count=len(expected),files=expected)
