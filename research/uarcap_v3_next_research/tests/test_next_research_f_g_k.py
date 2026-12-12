@@ -251,7 +251,7 @@ def test_wp_g3_dual_db_fusion_scale_guard_and_real_cases() -> None:
 
 def test_wp_k_optional_experiment_matrix_schema_and_isolation() -> None:
     mat = build_optional_experiment_matrix()
-    assert mat["total_optional_experiments"] == 10
+    assert mat["total_optional_experiments"] == 11
     assert mat["default_production_authorization"] == "NOT_AUTHORIZED_FOR_PRODUCTION"
     for exp in mat["experiments"]:
         for field in REQUIRED_18_FIELDS:

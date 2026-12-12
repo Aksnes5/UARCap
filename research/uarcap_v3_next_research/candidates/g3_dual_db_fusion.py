@@ -114,8 +114,30 @@ def fuse_dual_database_candidates(
     frozen_qfes_fn: Callable[[Sequence[str], Sequence[str]], list[str]] | None = None,
 ) -> dict[str, Any]:
     """Execute one of the 6 scale-safe dual-database fusion strategies with full provenance trace."""
-    m_pool = [{"caption": str(e["caption"]).strip(), "raw_score": float(e.get("score", 0.0)), "source_db": "msrvtt_orig", "db_rank": i + 1} for i, e in enumerate(msrvtt_candidates[:20])]
-    v_pool = [{"caption": str(e["caption"]).strip(), "raw_score": float(e.get("score", 0.0)), "source_db": "videoufo_full", "db_rank": i + 1} for i, e in enumerate(videoufo_candidates[:20])]
+    if config.mode == "dual_db_plus_frozen_qfes" and frozen_qfes_fn is None:
+        # Fixes I01 (P2): nominal fusion+QFES mode MUST NEVER silently skip QFES when callback is missing!
+        raise ValueError("MISSING_REQUIRED_CALLBACK: mode='dual_db_plus_frozen_qfes' requires a non-None `frozen_qfes_fn`.")
+
+    m_pool = [
+        {
+            "caption": str(e["caption"]).strip(),
+            "raw_score": float(e.get("score", 0.0)),
+            "clip_ids": list(e.get("clip_ids", [])),
+            "source_db": "msrvtt_orig",
+            "db_rank": i + 1,
+        }
+        for i, e in enumerate(msrvtt_candidates[:20])
+    ]
+    v_pool = [
+        {
+            "caption": str(e["caption"]).strip(),
+            "raw_score": float(e.get("score", 0.0)),
+            "clip_ids": list(e.get("clip_ids", [])),
+            "source_db": "videoufo_full",
+            "db_rank": i + 1,
+        }
+        for i, e in enumerate(videoufo_candidates[:20])
+    ]
     scale_audit = detect_cross_db_scale_mismatch(
         [x["raw_score"] for x in m_pool],
         [x["raw_score"] for x in v_pool],
@@ -139,25 +161,37 @@ def fuse_dual_database_candidates(
                 vi += 1
 
     elif config.mode in {"within_db_rank_fusion_rrf", "cross_db_dedup_fusion", "dual_db_plus_frozen_qfes"}:
-        # Scale-invariant Reciprocal Rank Fusion (RRF) weighted by msrvtt_weight / (1 - msrvtt_weight)
-        scored_all: list[dict[str, Any]] = []
-        for item in m_pool:
-            scored_all.append({**item, "fusion_score": config.msrvtt_weight / (config.rrf_c + item["db_rank"])})
-        for item in v_pool:
-            scored_all.append({**item, "fusion_score": (1.0 - config.msrvtt_weight) / (config.rrf_c + item["db_rank"])})
-        scored_all.sort(key=lambda x: (-x["fusion_score"], x["db_rank"], x["source_db"]))
+        # Fixes I01 (P2): genuine Reciprocal Rank Fusion summing w/(c+rank) per canonical caption key across BOTH DBs!
+        agg_by_key: dict[str, dict[str, Any]] = {}
+        for item, weight in (
+            [(it, config.msrvtt_weight) for it in m_pool]
+            + [(it, 1.0 - config.msrvtt_weight) for it in v_pool]
+        ):
+            ckey = item["caption"].lower()
+            contrib = weight / (config.rrf_c + item["db_rank"])
+            if ckey not in agg_by_key:
+                agg_by_key[ckey] = {
+                    **item,
+                    "fusion_score": contrib,
+                    "contributing_dbs": [item["source_db"]],
+                    "best_db_rank": item["db_rank"],
+                }
+            else:
+                agg_by_key[ckey]["fusion_score"] += contrib
+                if item["source_db"] not in agg_by_key[ckey]["contributing_dbs"]:
+                    agg_by_key[ckey]["contributing_dbs"].append(item["source_db"])
+                agg_by_key[ckey]["best_db_rank"] = min(agg_by_key[ckey]["best_db_rank"], item["db_rank"])
+        scored_all = sorted(
+            agg_by_key.values(),
+            key=lambda x: (-x["fusion_score"], x["best_db_rank"], x["source_db"], x["caption"]),
+        )
 
         use_dedup = config.mode in {"cross_db_dedup_fusion", "dual_db_plus_frozen_qfes"}
         chosen_sets: list[set[str]] = []
-        seen_exact: set[str] = set()
         for cand in scored_all:
-            low = cand["caption"].lower()
-            if low in seen_exact:
-                continue
             wset = _content_set(cand["caption"])
             if use_dedup and any(_jaccard(wset, prev) >= config.dedup_jaccard_threshold for prev in chosen_sets):
                 continue
-            seen_exact.add(low)
             chosen_sets.append(wset)
             selected.append(cand)
             if len(selected) >= k:
@@ -206,9 +240,17 @@ def fuse_dual_database_candidates(
         raise ValueError(f"Unsupported G3 dual-DB mode: {config.mode}")
 
     final_captions = [x["caption"] for x in selected]
-    if config.mode == "dual_db_plus_frozen_qfes" and frozen_qfes_fn is not None:
-        pool_all = [x["caption"] for x in m_pool[:10]] + [x["caption"] for x in v_pool[:10]]
-        final_captions = frozen_qfes_fn(pool_all, final_captions)
+    qfes_applied = False
+    if config.mode == "dual_db_plus_frozen_qfes":
+        assert frozen_qfes_fn is not None
+        # Fixes I01 (P2): pass full combined 20+20 pool so every selected host caption is present in pool_all
+        pool_all = [x["caption"] for x in m_pool] + [x["caption"] for x in v_pool]
+        final_captions = list(frozen_qfes_fn(pool_all, final_captions))
+        if len(final_captions) != len(selected):
+            raise ValueError(
+                f"QFES_CALLBACK_COUNT_MISMATCH: expected {len(selected)} filtered captions, got {len(final_captions)}"
+            )
+        qfes_applied = True
 
     n_msrvtt = sum(1 for x in selected if x["source_db"] == "msrvtt_orig")
     n_videoufo = sum(1 for x in selected if x["source_db"] == "videoufo_full")
@@ -218,6 +260,8 @@ def fuse_dual_database_candidates(
         "routing_decision": routing_decision,
         "k_requested": k,
         "k_returned": len(final_captions),
+        "k_shortfall": max(0, k - len(final_captions)),
+        "qfes_applied": qfes_applied,
         "n_from_msrvtt": n_msrvtt,
         "n_from_videoufo": n_videoufo,
         "scale_mismatch_audit": scale_audit,

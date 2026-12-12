@@ -89,15 +89,21 @@ def score_sentence_entity_risk(
     for i, cap in enumerate(captions):
         if n > 1 and token_sets[i]:
             others_hit = sum(1 for j in range(n) if j != i and bool(token_sets[i] & token_sets[j]))
-            consensus = others_hit / float(n - 1)
+            consensus: float | None = others_hit / float(n - 1)
+            consensus_status = "COMPUTED"
+        elif n == 1:
+            # Fixes I02 (P2): singleton has no peer captions; NEVER fabricate consensus=1.0!
+            consensus = None
+            consensus_status = "UNKNOWN_SINGLETON"
         else:
-            consensus = 1.0 if token_sets[i] else 0.0
+            consensus = 0.0
+            consensus_status = "EMPTY_CORE_TOKENS"
 
         # Entity conflict flag: low core-entity alignment AND low cross-caption consensus
         # Combined trust score in [0, 1] approx; risk = 1 - trust
         ent_s = ent_sims[i]
         sent_s = sent_sims[i]
-        trust = entity_weight * ent_s + (1.0 - entity_weight) * consensus
+        trust = ent_s if consensus is None else (entity_weight * ent_s + (1.0 - entity_weight) * consensus)
         risk = round(1.0 - trust, 5)
         out.append(
             {
@@ -107,7 +113,8 @@ def score_sentence_entity_risk(
                 "core_tokens": extracted[i]["core_tokens"],
                 "sentence_visual_sim": round(sent_s, 5),
                 "core_entity_visual_sim": round(ent_s, 5),
-                "core_entity_consensus": round(consensus, 5),
+                "core_entity_consensus": round(consensus, 5) if consensus is not None else None,
+                "consensus_status": consensus_status,
                 "entity_risk_score": risk,
                 "visual_drop_entity_vs_sentence": round(sent_s - ent_s, 5),
             }
@@ -139,8 +146,13 @@ def apply_g1_entity_aware_qfes(
             "production_authorization": PRODUCTION_AUTHORIZATION_STATUS,
         }
 
+    if config.mode in {"frozen_qfes_span_only", "combined_entity_plus_span"} and span_filter_fn is None:
+        # Fixes I02 (P2): never silently degrade span-filtering modes into no-op when callback is absent!
+        raise ValueError(f"MISSING_REQUIRED_CALLBACK: mode='{config.mode}' requires a non-None `span_filter_fn`.")
+
     if config.mode == "frozen_qfes_span_only":
-        filt = span_filter_fn(orig) if span_filter_fn else orig
+        assert span_filter_fn is not None
+        filt = span_filter_fn(orig)
         return {
             "query_id": query_id,
             "mode": config.mode,
@@ -156,7 +168,10 @@ def apply_g1_entity_aware_qfes(
         r["index"]
         for r in scored
         if r["core_entity_visual_sim"] < config.min_entity_visual_sim
-        and r["core_entity_consensus"] < config.min_entity_consensus
+        and (
+            r["core_entity_consensus"] is None
+            or r["core_entity_consensus"] < config.min_entity_consensus
+        )
     ]
 
     if config.mode == "random_matched_budget":
