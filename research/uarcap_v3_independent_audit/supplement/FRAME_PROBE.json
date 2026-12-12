@@ -1,0 +1,156 @@
+{
+  "sha256": "846d53c08867db4a78a9ce9f1e9264ae599d5ac6d6c7e8db53274417fa19ead4",
+  "lines": {
+    "get_image_cap_index": 156,
+    "get_row_from_tsv": 159,
+    "get_caption_and_timeinfo_wrapper": 197,
+    "apply_augmentations": 225,
+    "get_image": 256,
+    "get_frames_from_tsv": 264,
+    "get_visual_data": 309,
+    "__getitem__": 330
+  },
+  "boundary": "Real frozen loader methods, valid synthetic RGB PNGs. PIL implements BGR input. Final transform only stacks images. No GPU, no production rows.",
+  "results": [
+    {
+      "provided": 16,
+      "video_route": true,
+      "raw_frames": 16,
+      "output_shape": [
+        16,
+        3,
+        224,
+        224
+      ],
+      "returned_keys": [
+        "image",
+        "image_id",
+        "text_input"
+      ],
+      "intensities": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "distinct_frames": 16
+    },
+    {
+      "provided": 15,
+      "video_route": false,
+      "raw_frames": 1,
+      "output_shape": [
+        16,
+        3,
+        224,
+        224
+      ],
+      "returned_keys": [
+        "image",
+        "image_id",
+        "text_input"
+      ],
+      "intensities": [
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15
+      ],
+      "distinct_frames": 1
+    },
+    {
+      "provided": 8,
+      "video_route": false,
+      "raw_frames": 1,
+      "output_shape": [
+        16,
+        3,
+        224,
+        224
+      ],
+      "returned_keys": [
+        "image",
+        "image_id",
+        "text_input"
+      ],
+      "intensities": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "distinct_frames": 1
+    },
+    {
+      "provided": 1,
+      "video_route": false,
+      "raw_frames": 1,
+      "output_shape": [
+        16,
+        3,
+        224,
+        224
+      ],
+      "returned_keys": [
+        "image",
+        "image_id",
+        "text_input"
+      ],
+      "intensities": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "distinct_frames": 1
+    }
+  ]
+}
