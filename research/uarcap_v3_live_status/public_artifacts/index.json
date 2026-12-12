@@ -1,8 +1,8 @@
 {
   "schema": "uarcap_v3.public_artifacts_index.v1",
-  "generated_utc": "2026-12-12T20:32:11.930431+00:00",
+  "generated_utc": "2026-12-12T21:02:16.120953+00:00",
   "note": "Predictions and split metrics are xz-compressed deterministically; raw files remain on the server. All content is caption/metric data only.",
-  "n_entries": 86,
+  "n_entries": 87,
   "entries": {
     "p0__msrvtt_orig__original__k7": {
       "task_id": "p0__msrvtt_orig__original__k7",
@@ -1567,6 +1567,29 @@
       "receipt": "receipts/p2__msrvtt_orig__f4_visual_only__k5.RUN_RECEIPT.json",
       "receipt_sha256": "e1677ef64511c3a84b9ead4f39dbbb4298a5c1b09e06107dc3946986a7dab893",
       "reused_from_previous_build": true
+    },
+    "p2__msrvtt_orig__f5_qfes_joint__k5": {
+      "task_id": "p2__msrvtt_orig__f5_qfes_joint__k5",
+      "phase": "P2",
+      "database": "msrvtt_orig",
+      "ranking": "original",
+      "k": 5,
+      "filter_method": "f5_qfes_joint",
+      "adaptive_policy": null,
+      "chain_id": null,
+      "split": "test2990",
+      "n_rows": 2990,
+      "source_prediction_path": "/home/bn/uarcap_v3_runtime/runs/p2__msrvtt_orig__f5_qfes_joint__k5/generated_captions.json",
+      "source_prediction_sha256": "177bc281627379d97f79e22644fe7ad5868c330de2eb5cb2515e503320c43fdb",
+      "prediction_xz": "predictions/p2__msrvtt_orig__f5_qfes_joint__k5.json.xz",
+      "prediction_xz_bytes": 672468,
+      "prediction_xz_sha256": "7e094aea61844bc2bf182c4997c6638d0c36050bac638d07e54f6366ee348c25",
+      "metrics_xz": "metrics/p2__msrvtt_orig__f5_qfes_joint__k5.METRICS_SPLITS.json.xz",
+      "metrics_xz_bytes": 100032,
+      "metrics_xz_sha256": "8aa0cdd2636bdcd2d5123d5e8534aa2aa08695e7305b37486731e9aa369854ef",
+      "receipt": "receipts/p2__msrvtt_orig__f5_qfes_joint__k5.RUN_RECEIPT.json",
+      "receipt_sha256": "8ad8839a4a4d62c10303e2b92a9f1e075effbb097f30345eaf746df00dc794cb",
+      "reused_from_previous_build": false
     },
     "p5__msrvtt_orig__hist_simgap_fair": {
       "task_id": "p5__msrvtt_orig__hist_simgap_fair",

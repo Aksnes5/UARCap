@@ -1,33 +1,38 @@
 {
-  "generated_utc": "2026-12-12T20:32:11.645416+00:00",
+  "generated_utc": "2026-12-12T21:02:14.732392+00:00",
   "worker_pid": 2210664,
   "worker_alive": true,
   "task_status": "RUNNING",
   "recovery_status": null,
   "gpu_idle_since_utc": null,
   "heartbeat": {
-    "epoch": 1797107514.841991,
-    "last_image_id": "datasets/MSRVTT-v2/videos/video9874.mp4",
+    "epoch": 1797107704.5277867,
     "pid": 2210664,
-    "samples_done": 2865,
-    "task_id": "p2__msrvtt_orig__f5_qfes_joint__k5",
-    "total_samples": 2990,
-    "utc": "2026-12-12T20:31:54.841994+00:00",
+    "task_id": "prep__p3_cross_scale_qfes_assets",
+    "utc": "2026-12-12T20:35:04.527790+00:00",
     "worker_activity": "GPU_INFERENCE_ACTIVE"
   },
-  "heartbeat_age_sec": 16.8,
-  "running_task": "p2__msrvtt_orig__f5_qfes_joint__k5",
+  "heartbeat_age_sec": 1630.2,
+  "running_task": "prep__p3_cross_scale_qfes_assets",
   "running_config": {
-    "config_id": "textonly_orig_v2_faithful",
-    "database": "msrvtt_orig",
-    "filter_method": "f5_qfes_joint",
-    "k": 5,
-    "phase": "P2",
-    "ranking": "original"
+    "budgets": [
+      5,
+      7
+    ],
+    "databases": [
+      "videoufo_10k",
+      "videoufo_100k",
+      "videoufo_250k",
+      "videoufo_500k"
+    ],
+    "methods": [
+      "f5_qfes_joint",
+      "f2a_random_span_seedA"
+    ]
   },
-  "samples_done": 2865,
-  "total_samples": 2990,
-  "observed_samples_per_sec": 0.77009,
-  "observed_s_per_sample": 1.2985,
-  "task_eta_hours_at_current_rate": 0.045
+  "samples_done": null,
+  "total_samples": null,
+  "observed_samples_per_sec": null,
+  "observed_s_per_sample": null,
+  "task_eta_hours_at_current_rate": null
 }

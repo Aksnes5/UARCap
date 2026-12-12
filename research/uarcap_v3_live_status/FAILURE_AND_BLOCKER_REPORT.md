@@ -1,15 +1,16 @@
 # Failure and Blocker Report
 
-Generated (UTC): `2026-12-12T20:32:11.988617+00:00` — **current snapshot only**. Historical incidents are in section 4.
+Generated (UTC): `2026-12-12T21:02:16.187002+00:00` — **current snapshot only**. Historical incidents are in section 4.
 
 ## 1. Current engineering failures
 
 | task | failure | attempts | GPU h | last event |
 |---|---|---:|---:|---|
 | `milestone__M4_P2_QFES_FREEZE` | UNHANDLED_EXCEPTION:RuntimeError:Delivery safety audit FAILED for M4_P2_QFES_FREEZE: [{'path': 'run_summaries/p5__msrvtt_orig__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__msrvtt_orig__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_100k__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_100k__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_full__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_full__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}] | 3 | 0.000 | 2026-12-11T13:54:33.600812+00:00 |
+| `milestone__M5_P2_QFES_CORE_24` | UNHANDLED_EXCEPTION:RuntimeError:Delivery safety audit FAILED for M5_P2_QFES_CORE_24: [{'path': 'run_summaries/p5__msrvtt_orig__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__msrvtt_orig__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_100k__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_100k__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_full__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_full__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}] | 3 | 0.000 | 2026-12-12T20:35:04.430773+00:00 |
 
-- DAG state counts: `{'COMPLETE_VERIFIED': 98, 'FAILED': 1, 'RUNNING': 1, 'PENDING': 92, 'READY': 57}`.
-- FAILED tasks: **1**; BLOCKED_BY_DEPENDENCY: **0**; BLOCKED_BY_ASSET: **0**.
+- DAG state counts: `{'COMPLETE_VERIFIED': 100, 'FAILED': 2, 'RUNNING': 1, 'PENDING': 89, 'READY': 57}`.
+- FAILED tasks: **2**; BLOCKED_BY_DEPENDENCY: **0**; BLOCKED_BY_ASSET: **0**.
 - P2 tokenizer engineering failure currently blocks **0** tasks.
 
 ## 2. Current blocked groups by reason
@@ -20,8 +21,8 @@ Generated (UTC): `2026-12-12T20:32:11.988617+00:00` — **current snapshot only*
 
 ## 3. Worker health (from this snapshot)
 
-- Worker PID `2210664`; alive=`True`; heartbeat age `16.8` s; current task `p2__msrvtt_orig__f5_qfes_joint__k5`; task status `RUNNING`.
-- GPU util `100.0`%; memory `18510.0` / `49140.0` MiB.
+- Worker PID `2210664`; alive=`True`; heartbeat age `1630.2` s; current task `prep__p3_cross_scale_qfes_assets`; task status `RUNNING`.
+- GPU util `2.0`%; memory `1914.0` / `49140.0` MiB.
 - Worker is alive; no false-alive anomaly detected by the deterministic checks.
 - A task that is legitimately long (e.g. `prep__p2_formal_qfes_assets`) is NOT declared stalled while its process keeps consuming CPU; see `watchdog.py` CPU-progress guard.
 
