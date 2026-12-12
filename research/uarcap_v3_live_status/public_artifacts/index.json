@@ -1,8 +1,8 @@
 {
   "schema": "uarcap_v3.public_artifacts_index.v1",
-  "generated_utc": "2026-12-12T06:47:11.487273+00:00",
+  "generated_utc": "2026-12-12T07:18:15.552818+00:00",
   "note": "Predictions and split metrics are xz-compressed deterministically; raw files remain on the server. All content is caption/metric data only.",
-  "n_entries": 74,
+  "n_entries": 75,
   "entries": {
     "p0__msrvtt_orig__original__k7": {
       "task_id": "p0__msrvtt_orig__original__k7",
@@ -1291,6 +1291,29 @@
       "receipt": "receipts/p2__videoufo_full__f4_visual_only__k5.RUN_RECEIPT.json",
       "receipt_sha256": "824c715edd799f593ab897187f1ac5eec46c6de46e66a49e81f5c221a62e124f",
       "reused_from_previous_build": true
+    },
+    "p2__videoufo_full__f5_qfes_joint__k5": {
+      "task_id": "p2__videoufo_full__f5_qfes_joint__k5",
+      "phase": "P2",
+      "database": "videoufo_full",
+      "ranking": "original",
+      "k": 5,
+      "filter_method": "f5_qfes_joint",
+      "adaptive_policy": null,
+      "chain_id": null,
+      "split": "test2990",
+      "n_rows": 2990,
+      "source_prediction_path": "/home/bn/uarcap_v3_runtime/runs/p2__videoufo_full__f5_qfes_joint__k5/generated_captions.json",
+      "source_prediction_sha256": "a31996e9da29c500f0c72b464378fd66faa96828a3f4647d5e71930eb8a2b53f",
+      "prediction_xz": "predictions/p2__videoufo_full__f5_qfes_joint__k5.json.xz",
+      "prediction_xz_bytes": 673624,
+      "prediction_xz_sha256": "b3748ca6e9350515b8f6383514506940f44c0888fa6af7afdb2c2833f185f8a6",
+      "metrics_xz": "metrics/p2__videoufo_full__f5_qfes_joint__k5.METRICS_SPLITS.json.xz",
+      "metrics_xz_bytes": 100608,
+      "metrics_xz_sha256": "06a1741a922d366709dc25cbfb37ed5f6763e1c90a227cace34345e362752342",
+      "receipt": "receipts/p2__videoufo_full__f5_qfes_joint__k5.RUN_RECEIPT.json",
+      "receipt_sha256": "cb93256ac5df32a235397ccf6ae7b977d04d703ab651cbc0f7bdf97ba2f276e4",
+      "reused_from_previous_build": false
     },
     "p5__msrvtt_orig__hist_simgap_fair": {
       "task_id": "p5__msrvtt_orig__hist_simgap_fair",
