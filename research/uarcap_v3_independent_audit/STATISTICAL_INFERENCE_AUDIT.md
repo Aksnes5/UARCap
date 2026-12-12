@@ -1,5 +1,7 @@
 # 逐样本独立复算
 
+**更新**　以下表格保留 128c4ed 的原始检验族。新增 FULL k5 后的完整阶段复算以 [配对统计](QFES_BUDGET_INTERACTION_REPORT.md) 为准。新增 MSR F2B 后 [跨库比较](CROSS_LIBRARY_K7.json) 为探索结果。
+
 在 128c4ed 的 public_artifacts 上，tools/recheck.py 校验压缩件、索引、原预测 SHA、metrics 内预测 SHA、CSV、receipt、一对一 ID、有序性与逐行参考。73 组 × 2990 = 218270 条字幕，三划分均完整，参考逐条相同。更强校验见 tools/raw_cider.py，以 Stanford PTB 3.4.1 重新分词，对每个 split 重新计算文档频率，独立实现 1–4 gram 截断 TF-IDF 余弦与 σ=6 长度惩罚。共 219 个组次，最大逐样本绝对误差 2.28×10⁻¹³ 以内（×100）。这证明交付分数与嵌入参考一致。未从外部重新认证参考来源、模型或 GPU。
 
 ## FULL k=7，test2690，10,000 次

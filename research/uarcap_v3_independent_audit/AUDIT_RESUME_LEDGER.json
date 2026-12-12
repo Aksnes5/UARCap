@@ -75,5 +75,31 @@
     "既有工作 A–E 影响、候选复评和姜老师可编辑图表",
     "逐包推送和终验"
   ],
-  "unchanged": "不改冻结方法、既有实验优先级和 DAG，不接触生产服务器。"
+  "unchanged": "不改冻结方法、既有实验优先级和 DAG，不接触生产服务器。",
+  "resumed_delivery": {
+    "initial_publication": "00b7682a9338548540ab286545031d06e833c484",
+    "latest_research_snapshot": "fe5909109c7b2123a1c62df3b415a53f7b1faa46",
+    "remote_audit_verified_before_final_summary": "945c57efd244d5aa874321c87696443ac58b1722",
+    "remote_fix_verified_unchanged": "4b564d0c0e69208db0b3b612dbd5ff87d89d6224",
+    "lineage": "RESUME_REFS_DELTA.json",
+    "pushed_in_order": {
+      "91dfff6": "核验 77 组，新增 4 组从字幕复算",
+      "4601e44": "三划分、逐视频配对、阶段确认族和探索交互",
+      "56e8b16": "联合评分、40 例共识回放、统一 IDF 与正式开发差异",
+      "a76a32b": "A–E 分级和最小只读导出",
+      "498e14e": "汇报表与公式驱动的图表",
+      "7cc48db": "78 组、MSR k7 F2B 与双库随机删减比较、更新图表",
+      "0f84367": "姜老师汇报解释",
+      "945c57e": "绑定正式预测、回执索引与两组查询 ID 并测试错误拒绝"
+    },
+    "final_check": "交付自身 SHA 不自引用。核对 git rev-parse HEAD、git ls-remote origin 两条 codex 分支、verify_delivery.py --head 与 git diff --check。",
+    "completed": "原始 A–L 项的本地可验证部分、此次增量、五个新增评估的 15 组次原始复算、双库表图与重放工具。原有 57 项按原 SHA 留存，不将估计量反转计为工程故障。",
+    "coverage": {"formal":78,"rows":233220,"independent_split_checks":234,"bootstrap_rows":246,"new_cross_library_rows":12,"p2":15,"p2_expected":24},
+    "outstanding": [
+      "尚无 MSR 剩余九组、A3 和完整确认族的最终结果。继续原计划，禁止按已见结果改协议。",
+      "实际删段分数、tokenizer、门内输入、处理顺序、特征与权重身份需受控副本。",
+      "生产锁、服务、RNG 和有限重复推理未实机验收。P7/P9 缺条件，候选补丁未部署。",
+      "REQUIRED_SERVER_EVIDENCE_EXPORT.json、REMAINING_GPU_VALIDATION.json 和 ISSUE_REGISTER.json 逐项注明边界。"
+    ]
+  }
 }

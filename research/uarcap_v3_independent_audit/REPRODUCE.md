@@ -1,5 +1,7 @@
 # 在独立副本重放
 
+**原始重放与续审分开。** 请在 Git 副本中先运行下文原始重放，续审步骤见末尾。验证原样交付时直接在完整独立 checkout 用 ¤python -B research/uarcap_v3_independent_audit/tools/verify_delivery.py --head¤，不需要重写文件。
+
 只在仓库的短路径独立副本运行，兄弟目录 auditdata 必须为本次专用。需能读取 origin 和全部历史 refs。用 Python 3.11、NumPy、pytest、Pillow、Matplotlib、项目所需科学计算包和 Java。保持原始 Git blob 换行，不用 Python -O。重放会重新生成副本中的同名审计表。正式签收目录保留原样。PTB 来自 pycocoevalcap 的 stanford-corenlp-3.4.1.jar，SHA256 2fcb91bb7a111f93d71e264f4ee0e3afd19ba0dde6d21b38605088df9e940399。无需模型权重。
 
 在新副本根执行，get.py、more.py、fixtures.py 只读 Git 树、按需 fetch blob、验证对象并提取到独立输入目录。lineage.py 用于新时点的分支索引，当前远端新增提交后会自然变化，原时点以已交付 ALL_REFS_GRAPH 与版本矩阵为准。
@@ -39,3 +41,31 @@ python -B -m pytest research -q -rs -p no:cacheprovider --tb=short
 ```
 
 test_evidence.py 读取此次本地日志命名生成 JSON，非重放必需。路径替换和运行时间会影响日志 SHA。公开交付只包含审计表、有限案例证据和源码，不再打包模型、数据集、服务器配置副本或完整预测。
+
+## 续审重放
+
+在上文准备好的副本根目录，Java 已在 PATH 中，PTB_JAR 指向已核文件。先生成第一批 12 个新增 split 的独立复算，再依据哈希复用这批结果，第二批仅算 3 个新增 split。新快照完整提取后不写运行目录。运行输入提取使用 Git，只访问仓库。
+
+```powershell
+$first = "a928fb114b112fce5c2b8ed8119f6df79dfae17d"
+$last = "fe5909109c7b2123a1c62df3b415a53f7b1faa46"
+$pat = '^research/uarcap_v3_live_status/.*(?<!\.jpg)(?<!\.png)$'
+python -B "$tool/get.py" latest $first $pat
+python -B "$tool/get.py" extra $last $pat
+python -B "$tool/incremental.py" "$d/latest" $first $env:PTB_JAR
+Copy-Item "$tool/../LATEST_SERVER_SNAPSHOT.json" "$tool/../SNAPSHOT_a928fb1.json" -Force
+python -B "$tool/interactions.py" "$d/latest"
+python -B "$tool/split_drift.py" "$d/latest"
+python -B "$tool/support_probe.py" "$d/latest"
+python -B "$tool/incremental.py" "$d/extra" $last $env:PTB_JAR "$d/latest"
+python -B "$tool/cross_library.py" "$d/extra"
+python -B "$tool/ppt_tables.py" "$d/extra"
+python -B "$tool/export_bindings.py" "$d/extra"
+python -B "$tool/test_export.py"
+```
+
+[导出脚本的真实环境参数](REQUIRED_SERVER_EVIDENCE_EXPORT.json) 仅供以后获得授权的只读副本。测试脚本不需要服务器。resume_refs.py 需要 origin 有完整 refs 和两个已公布的审计分支。它补充原始图，保留审计工作自身提交 945c57e 为截止点，不递归计入后续报告提交。
+
+### 重建汇报图表
+
+在已配置 @oai/artifact-tool 的独立 Node 目录执行 plot.mjs，参数为 PPT_READY_RESULTS 的绝对路径，可选第二个参数为已有的临时预览目录。复制脚本到能找到该依赖的目录运行。再执行 `python -B tools/check_charts.py PPT_READY_RESULTS/QFES.xlsx --fill-empty-cache`，使仅读取缓存的演示软件也可显示图表。生成时已检查每个数值、未完成臂的空白、恢复后的 G14/G19 公式。交付文件另经工作簿工具 set_default_font.py --middle --print-output QFES，Windows 缺少的 os.fchmod 仅跳过 POSIX 权限复制。样式、公式、打印设置和图表检查通过。未使用本机 Excel 或 PowerPoint 实机打开。工作簿压缩与样式环境会影响字节，核对重建结果应检查数据和公式。

@@ -1,5 +1,7 @@
 # 冻结协议与执行偏差
 
+更新至 fe59091，FULL 两档对照齐备，MSR 仅有 k7 的 F1 和 F2 双种子。两种口径分别具备 14/25 与 16/29 项，位置预留，尚未完成整个检验族。见 [续审配对报告](QFES_BUDGET_INTERACTION_REPORT.md)。下文为原时间点协议审计。
+
 基准为 29ec97d，research/uarcap_query_guided_selection 下 FROZEN_STATISTICAL_PROTOCOL.json 的 confirmatory_family、RESEARCH_PROTOCOL_V3.md 第 16–20、37–44 行、configs/protocol_v3_config.json、configs/qfes_frozen_config.json 和 TASK_DAG.json。统计补丁按 028e8bc 同目录 src/uarcap_qfes/analysis_pipeline.py 第 115–194 行复核。未改协议。
 
 |编号|可核实的原意|实际与偏差|

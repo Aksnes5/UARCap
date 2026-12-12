@@ -14,6 +14,11 @@ def git(*args):
     return subprocess.check_output(['git','-C',str(p),*args]).decode().strip()
 
 names=['EXECUTIVE_AUDIT_SUMMARY_ZH.md','SOURCE_LINEAGE_REPORT.md','DEPLOYMENT_VERSION_MATRIX.json','FULL_RESEARCH_AUDIT_REPORT.md','ISSUE_REGISTER.csv','ISSUE_REGISTER.json','FROZEN_PROTOCOL_COMPLIANCE.md','QFES_METHOD_AUDIT.md','QFES_ABLATION_FAIRNESS_REPORT.md','RANDOMNESS_REPRODUCIBILITY_AUDIT.md','STATISTICAL_INFERENCE_AUDIT.md','DATA_LEAKAGE_AUDIT.md','P7_P9_ASSET_AUDIT.md','P8_MECHANISM_AUDIT.md','K_INCREMENT_INFORMATION_DILUTION_REPORT.md','CANDIDATE_METHOD_READINESS_MATRIX.csv','TEST_EFFECTIVENESS_AUDIT.md','INDEPENDENT_TEST_RESULTS.json','WATCHDOG_DEPLOYMENT_AUDIT.md','SERVER_SAFE_DEPLOYMENT_RUNBOOK.md','PRIOR_RESULTS_IMPACT_ASSESSMENT.md','RESEARCH_PRIORITY_RECOMMENDATION.md','REMAINING_GPU_VALIDATION.json','SERVER_AGENT_MINIMAL_PROMPT.txt']
+names += ['AUDIT_RESUME_LEDGER.json','LATEST_SERVER_SNAPSHOT.json','QFES_K5_K7_RESULTS.csv',
+          'QFES_F4_F5_COMPONENT_AUDIT.md','QFES_BUDGET_INTERACTION_REPORT.md','QFES_DEV_FORMAL_CONSISTENCY_REPORT.md',
+          'QFES_LATEST_RESULTS_INTERPRETATION_ZH.md','QFES_INCREMENTAL_STATISTICAL_REPORT.json',
+          'REQUIRED_SERVER_EVIDENCE_EXPORT.json','PPT_READY_RESULTS/QFES.xlsx','PPT_READY_RESULTS/RESULTS_WIDE.csv',
+          'RESUME_REFS_DELTA.json','CROSS_LIBRARY_K7.json','EXPORT_BINDINGS.json']
 manifest='ARTIFACT_MANIFEST.json'
 sums='SHA256SUMS.txt'
 files={f.relative_to(p).as_posix():f for f in sorted(p.rglob('*')) if f.is_file() and '__pycache__' not in f.parts and f.name not in {manifest,sums}}
@@ -62,6 +67,24 @@ assert len(scores)==219 and max(float(r['max_error']) for r in scores)<1e-7
 assert len(j('COUNTEREXAMPLES.json'))==42 and len(j('P9_CONDITIONS.json'))==6
 assert sum(j('DAG_CROSSCHECK.json')['states'].values())==249
 assert len(rows('P5_EXPLORATORY.csv'))==18
+ledger=j('AUDIT_RESUME_LEDGER.json')['resumed_delivery']
+assert ledger['latest_research_snapshot']==snap['sha']==j('EXPORT_BINDINGS.json')['snapshot']
+assert ledger['coverage']['independent_split_checks']==len(scores)+len(extra)
+assert ledger['coverage']['rows']==2990*len(table)
+assert len(j('CROSS_LIBRARY_K7.json')['rows'])==ledger['coverage']['new_cross_library_rows']
+anchor=j('EXPORT_BINDINGS.json')
+assert anchor['receipt_index']==hashlib.sha256(json.dumps(j('QFES_RECEIPT_CHECK.json'),ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+ix={(r['database'],r['method'],r['k']):r for r in rows('QFES_K5_K7_RESULTS.csv')}
+assert len(ix)==28
+for source in j('PPT_READY_RESULTS/chart_data.json')['rows']:
+    for k in ('5','7'):
+        x=ix[source['database'],source['method'],k]
+        for split in ('dev300','test2690','test2990'):
+            y=source[split+'_k'+k]
+            assert (x[split]=='' and y is None) or (y is not None and abs(float(x[split])-y)<.000051)
+for line,entry in zip(rows('QFES_INCREMENTAL_PAIRS.csv'),stats['rows']):
+    assert all(line[k]==str(v) for k,v in entry.items())
+assert not j('RESUME_REFS_DELTA.json')['live_source_or_automation_changes']
 assets=j('ASSET_EVIDENCE.json')
 assert sum(sum(r['conditions'].values()) for k,r in assets.items() if k.endswith('.jsonl'))==16800
 expected=[dict(path=n,bytes=f.stat().st_size,sha256=sha(f)) for n,f in sorted(files.items())]
