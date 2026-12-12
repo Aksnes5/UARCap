@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess,json,collections
 out=Path(__file__).resolve().parents[1]
 def git(*a):return subprocess.check_output(['git',*a]).decode().strip()
-def save(p,x):(out/p).write_text(json.dumps(x,indent=2,ensure_ascii=False)+'\n',encoding='utf8')
+def save(p,x):(out/p).write_text(json.dumps(x,indent=2,ensure_ascii=False)+'\n',encoding='utf8',newline='\n')
 refs={r.split()[1][7:]:r.split()[0] for r in git('for-each-ref','--format=%(objectname) %(refname:short)','refs/remotes/origin').splitlines() if 'independent-cross-audit' not in r}
 graph={};time={}
 for line in git('log','--format=%H %ct %P',*refs.values()).splitlines():

@@ -50,4 +50,4 @@ result=dict(torch=torch.__version__,device="CPU",synthetic_rows=n,sizes=sizes,
             restored=r,default_streams_exact=a[:3]==b[:3],extra_generator_exact=a[3]==b[3],
             real_xclip=False)
 print(result)
-(P(__file__).resolve().parents[1]/'TORCH_CPU_CHECK.json').write_text(json.dumps(result,indent=2)+'\n')
+(P(__file__).resolve().parents[1]/'TORCH_CPU_CHECK.json').write_text(json.dumps(result,indent=2)+'\n',newline='\n')

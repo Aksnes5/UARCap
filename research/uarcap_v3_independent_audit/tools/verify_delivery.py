@@ -26,7 +26,7 @@ for n,f in files.items():
     elif n.endswith('.md'):
         for link in re.findall(r'\]\(([^)]+)\)', f.read_text(encoding='utf8')):
             assert (f.parent/link).is_file(),link
-    else: assert n.endswith('.txt')
+    else: assert n.endswith('.txt') or n=='.gitattributes'
     assert not re.search(rb'-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[a-zA-Z0-9]{32,}|github_pat_[A-Za-z0-9_]{45,}',f.read_bytes())
 issues=j('ISSUE_REGISTER.json')
 assert issues==rows('ISSUE_REGISTER.csv')

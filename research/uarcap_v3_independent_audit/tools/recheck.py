@@ -5,10 +5,10 @@ from pathlib import Path as P
 from collections import Counter
 import numpy as np
 out=P(__file__).resolve().parents[1]
-def save(n,d):(out/n).write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+def save(n,d):(out/n).write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n',encoding='utf8',newline='\n')
 def csvout(n,rs):
  with (out/n).open('w',newline='',encoding='utf8') as f:
-  w=csv.DictWriter(f,list(rs[0]));w.writeheader();w.writerows(rs)
+  w=csv.DictWriter(f,list(rs[0]),lineterminator='\n');w.writeheader();w.writerows(rs)
 def sha(b):return hashlib.sha256(b).hexdigest()
 def read(path):return json.loads(path.read_bytes())
 def inputs(l,root):

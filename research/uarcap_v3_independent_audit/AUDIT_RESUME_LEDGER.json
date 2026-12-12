@@ -1,0 +1,79 @@
+{
+  "recovered_at_cst": "2026-12-12T18:37:25+08:00",
+  "repository": "Aksnes5/UARCap",
+  "local_audit_head_on_resume": "6205a636372868e750baa3240ea54d5687b47e94",
+  "base": "29ec97deb49b3c355c80f11ad2577b68957b7358",
+  "local_audit_commits_on_resume": 12,
+  "audit_branch": "codex/uarcap-v3-independent-cross-audit-20261212",
+  "audit_remote_at_resume": null,
+  "fix_branch": "codex/uarcap-v3-audit-fixes-20261212",
+  "candidate_local_and_remote": "4b564d0c0e69208db0b3b612dbd5ff87d89d6224",
+  "candidate_deployed": false,
+  "prior_snapshot": "128c4ed9350bc8c8307323ad2d518cfe71859980",
+  "resume_fetch": "a928fb114b112fce5c2b8ed8119f6df79dfae17d",
+  "prior_scope": "A–L 均有实质报告及证据，69 文件已在原 HEAD 验签，GitHub 主审计分支未交付。已完成 73 组，新增 4 组。",
+  "prior_commits": {
+    "A": "92748f8",
+    "B_H": "0a42984",
+    "C_D": "c9df4be",
+    "E": [
+      "6fb808c",
+      "905a044"
+    ],
+    "F": "7f43d43",
+    "G": [
+      "86514e0",
+      "48bcb28"
+    ],
+    "I_K": "0ae95c6",
+    "J": "ffee638",
+    "L": "825188c",
+    "summary": "6205a63"
+  },
+  "prior_findings": {
+    "register": "ISSUE_REGISTER.json",
+    "count": 57,
+    "severity": {
+      "P0": 5,
+      "P1": 39,
+      "P2": 13
+    },
+    "critical_paths": [
+      "E01",
+      "E02",
+      "K01",
+      "G04",
+      "G05"
+    ],
+    "server_dependent": 5
+  },
+  "prior_tests": {
+    "log": "INDEPENDENT_TEST_RESULTS.json",
+    "CPU_only": "70 passed, 3 skipped",
+    "negative_probes": "18 met, 24 unmet of 42",
+    "extra_torch_cpu": 618,
+    "raw_cider_checks": 219
+  },
+  "candidate_patch": [
+    "M4 exact six paths",
+    "verify_started heartbeat owner",
+    "4 regression cases"
+  ],
+  "preserved_uncommitted": "22 CRLF 转 LF 的表文件、复现说明和五个脚本适配，新增 .gitattributes，重新封存。没有丢弃原始证据。",
+  "interrupted": [
+    "远端审计分支首次推送",
+    "行尾规范化后重建 SHA 与提交核验"
+  ],
+  "remaining_on_resume": [
+    "增量新组及原统计模板核查",
+    "真实 F4/F5 输入和随机轨迹仍需服务器提供"
+  ],
+  "new_scope": [
+    "动态快照、三划分和新增逐条原始复算",
+    "F4/F5、配对 k 交互、词面机制与开发门槛差异",
+    "最小只读证据导出脚本",
+    "既有工作 A–E 影响、候选复评和姜老师可编辑图表",
+    "逐包推送和终验"
+  ],
+  "unchanged": "不改冻结方法、既有实验优先级和 DAG，不接触生产服务器。"
+}

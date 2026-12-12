@@ -20,6 +20,9 @@ python -B "$tool/raw_cider.py" $l "$d/ready" $env:PTB_JAR
 python -B "$tool/chains.py" "$d/ready"
 python -B "$tool/cases.py" $d
 python -B "$tool/assets.py" $d
+python -B "$tool/conditions.py" $d
+python -B "$tool/p5_effects.py" $d
+python -B "$tool/p5_diagnostic.py" "$d/ready"
 python -B "$tool/toolkit_check.py" $d
 python -B "$tool/delivery_check.py" "$d/ready" "$d/server" "$d/fix" "$d/cand"
 python -B "$tool/counterexamples.py" "$d/ready"

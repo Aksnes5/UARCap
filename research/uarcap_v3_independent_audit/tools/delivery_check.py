@@ -29,4 +29,4 @@ with tempfile.TemporaryDirectory() as tmp:
               rendered=res['filtered_captions'],removable=res['n_legal_removable_spans'],
               code={P(d).name:verify_fixed_code(d)['reason'] for d in sys.argv[1:]})
     print(data)
-    (P(__file__).resolve().parents[1]/'DELIVERY_CHECK.json').write_text(json.dumps(data,indent=2)+'\n')
+    (P(__file__).resolve().parents[1]/'DELIVERY_CHECK.json').write_text(json.dumps(data,indent=2)+'\n',newline='\n')
