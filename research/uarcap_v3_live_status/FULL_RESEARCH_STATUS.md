@@ -1,6 +1,6 @@
 # UARCap V3.0 Full Research Status
 
-Generated (UTC): `2026-12-12T14:57:11.697472+00:00`
+Generated (UTC): `2026-12-12T15:27:15.866501+00:00`
 
 ## 1. Phase accounting
 
@@ -11,7 +11,7 @@ Generated (UTC): `2026-12-12T14:57:11.697472+00:00`
 | P0 | 28 | {'COMPLETE_VERIFIED': 28} | 28 | 0 | 36.204 |
 | P1 | 17 | {'COMPLETE_VERIFIED': 17} | 17 | 0 | 22.724 |
 | P10 | 40 | {'READY': 40} | 0 | 0 | 0.000 |
-| P2 | 26 | {'COMPLETE_VERIFIED': 20, 'RUNNING': 1, 'READY': 5} | 18 | 0 | 27.059 |
+| P2 | 26 | {'COMPLETE_VERIFIED': 21, 'RUNNING': 1, 'READY': 4} | 19 | 0 | 28.109 |
 | P3 | 18 | {'READY': 1, 'PENDING': 17} | 0 | 0 | 0.000 |
 | P4A | 14 | {'COMPLETE_VERIFIED': 8, 'READY': 6} | 6 | 0 | 10.479 |
 | P4B | 14 | {'READY': 2, 'PENDING': 12} | 0 | 0 | 0.000 |
@@ -86,7 +86,7 @@ Generated (UTC): `2026-12-12T14:57:11.697472+00:00`
 | P0 | 0 | 0 | 0 | 0 | 0 | 28 |
 | P1 | 0 | 0 | 0 | 0 | 0 | 17 |
 | P10 | 40 | 0 | 0 | 0 | 0 | 0 |
-| P2 | 5 | 0 | 1 | 0 | 0 | 20 |
+| P2 | 4 | 0 | 1 | 0 | 0 | 21 |
 | P3 | 1 | 17 | 0 | 0 | 0 | 0 |
 | P4A | 6 | 0 | 0 | 0 | 0 | 8 |
 | P4B | 2 | 12 | 0 | 0 | 0 | 0 |
@@ -104,7 +104,7 @@ Generated (UTC): `2026-12-12T14:57:11.697472+00:00`
 
 ## 7. Data integrity
 
-- Completed eval groups checked: 81; every prediction has 2,990/2,990
+- Completed eval groups checked: 82; every prediction has 2,990/2,990
   expected test IDs, zero empty rows, and a SHA-256 that matches the DAG receipt.
 - No completed prediction is missing its split metrics or run receipt.
 - Full per-task inventory: `TASK_STATUS_FULL.csv`; per-sample evidence:
