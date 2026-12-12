@@ -252,7 +252,8 @@ def verify_started(runtime_root: str | Path, heartbeat_epoch_before: float,
         except Exception:
             hb = {}
         last = {"pid": pid, "alive": alive, "heartbeat_epoch": hb.get("epoch"), "task_id": hb.get("task_id")}
-        if pid and alive and float(hb.get("epoch") or 0.0) > float(heartbeat_epoch_before):
+        if (pid and alive and hb.get("pid") == pid
+                and float(hb.get("epoch") or 0.0) > float(heartbeat_epoch_before)):
             last.update({"ok": True, "reason": "pid_alive_and_heartbeat_advanced"})
             return last
         sleep_fn(2.0)
