@@ -1,0 +1,268 @@
+[
+  {
+    "test": "original TypeError",
+    "expected": true,
+    "observed": true,
+    "status": "PASS"
+  },
+  {
+    "test": "BOS EOS pad mixed batch 2",
+    "expected": true,
+    "observed": true,
+    "status": "PASS"
+  },
+  {
+    "test": "batch singleton equivalence 2",
+    "expected": true,
+    "observed": true,
+    "status": "PASS"
+  },
+  {
+    "test": "BOS EOS pad mixed batch 7",
+    "expected": true,
+    "observed": true,
+    "status": "PASS"
+  },
+  {
+    "test": "batch singleton equivalence 7",
+    "expected": true,
+    "observed": true,
+    "status": "PASS"
+  },
+  {
+    "test": "BOS EOS pad mixed batch 77",
+    "expected": true,
+    "observed": true,
+    "status": "PASS"
+  },
+  {
+    "test": "batch singleton equivalence 77",
+    "expected": true,
+    "observed": true,
+    "status": "PASS"
+  },
+  {
+    "test": "native short equality",
+    "expected": true,
+    "observed": true,
+    "status": "PASS"
+  },
+  {
+    "test": "strict no truncation",
+    "expected": true,
+    "observed": true,
+    "status": "PASS"
+  },
+  {
+    "test": "reject context shorter than 2",
+    "expected": true,
+    "observed": false,
+    "status": "FAIL"
+  },
+  {
+    "test": "propagate unrelated tokenizer failure",
+    "expected": true,
+    "observed": false,
+    "status": "FAIL"
+  },
+  {
+    "test": "one row cannot pass SP02",
+    "expected": false,
+    "observed": true,
+    "status": "FAIL"
+  },
+  {
+    "test": "alias rejects foreign dataset",
+    "expected": null,
+    "observed": 0,
+    "status": "FAIL"
+  },
+  {
+    "test": "duplicate literal id rejected",
+    "expected": null,
+    "observed": 1,
+    "status": "FAIL"
+  },
+  {
+    "test": "ambiguous stem withheld",
+    "expected": null,
+    "observed": null,
+    "status": "PASS"
+  },
+  {
+    "test": "reject fake checkpoint name",
+    "expected": false,
+    "observed": true,
+    "status": "FAIL"
+  },
+  {
+    "test": "reject partial random seed pairing",
+    "expected": 0,
+    "observed": 1,
+    "status": "FAIL"
+  },
+  {
+    "test": "holm running max",
+    "expected": [
+      0.03,
+      0.04,
+      0.04
+    ],
+    "observed": [
+      0.03,
+      0.04,
+      0.04
+    ],
+    "status": "PASS"
+  },
+  {
+    "test": "A1 equivalent similarity units",
+    "expected": 0,
+    "observed": 7,
+    "status": "FAIL"
+  },
+  {
+    "test": "gate rejects zero variance and missing arms",
+    "expected": false,
+    "observed": true,
+    "status": "FAIL"
+  },
+  {
+    "test": "opposite sample errors cannot prove paired budget",
+    "expected": false,
+    "observed": true,
+    "status": "FAIL"
+  },
+  {
+    "test": "robotic arm remains",
+    "expected": true,
+    "observed": true,
+    "status": "PASS"
+  },
+  {
+    "test": "alpha extremes change evidence on conflicting signals",
+    "expected": true,
+    "observed": false,
+    "status": "FAIL"
+  },
+  {
+    "test": "F2 reproducible",
+    "expected": true,
+    "observed": true,
+    "status": "PASS"
+  },
+  {
+    "test": "verified opposed support and vision signals can switch removal",
+    "expected": true,
+    "observed": true,
+    "status": "PASS"
+  },
+  {
+    "test": "M4 exemption limited to exact component",
+    "expected": false,
+    "observed": true,
+    "status": "FAIL"
+  },
+  {
+    "test": "required producer p5__msrvtt_orig__a3_joint_qfes_adaptive",
+    "expected": true,
+    "observed": true,
+    "status": "PASS"
+  },
+  {
+    "test": "required producer p5__videoufo_100k__a3_joint_qfes_adaptive",
+    "expected": true,
+    "observed": false,
+    "status": "FAIL"
+  },
+  {
+    "test": "required producer p5__videoufo_full__a3_joint_qfes_adaptive",
+    "expected": true,
+    "observed": true,
+    "status": "PASS"
+  },
+  {
+    "test": "all eval_2990 request lock by dispatcher criterion",
+    "expected": 0,
+    "observed": 8,
+    "status": "FAIL"
+  },
+  {
+    "test": "reject contradictory row GT",
+    "expected": "REJECTED",
+    "observed": 1.0,
+    "status": "FAIL"
+  },
+  {
+    "test": "reject unmatched item with row GT",
+    "expected": "REJECTED",
+    "observed": 1.0,
+    "status": "FAIL"
+  },
+  {
+    "test": "reject duplicate question condition",
+    "expected": "REJECTED",
+    "observed": 1.0,
+    "status": "FAIL"
+  },
+  {
+    "test": "invalid scored as wrong",
+    "expected": 0,
+    "observed": 0.0,
+    "status": "PASS"
+  },
+  {
+    "test": "reject null prediction",
+    "expected": false,
+    "observed": true,
+    "status": "FAIL"
+  },
+  {
+    "test": "reject wrong evaluator missing IDs",
+    "expected": false,
+    "observed": true,
+    "status": "FAIL"
+  },
+  {
+    "test": "reject reversed ids and empty frame vectors",
+    "expected": false,
+    "observed": true,
+    "status": "FAIL"
+  },
+  {
+    "test": "no dev300 must block CONF8 without legacy",
+    "expected": null,
+    "observed": [
+      "p0__videoufo_full__original__k3",
+      "test2990_fallback_no_dev300"
+    ],
+    "status": "FAIL"
+  },
+  {
+    "test": "no dev300 must block CONF8 with legacy",
+    "expected": null,
+    "observed": [
+      "p0__videoufo_full__original__k5",
+      "dev300"
+    ],
+    "status": "FAIL"
+  },
+  {
+    "test": "reject heartbeat owned by other PID",
+    "expected": false,
+    "observed": true,
+    "status": "FAIL"
+  },
+  {
+    "test": "python and numpy round trip",
+    "expected": true,
+    "observed": true,
+    "status": "PASS"
+  },
+  {
+    "test": "reject state digest mismatch",
+    "expected": true,
+    "observed": false,
+    "status": "FAIL"
+  }
+]

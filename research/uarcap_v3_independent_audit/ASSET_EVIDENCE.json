@@ -1,0 +1,179 @@
+{
+  "source_sha256": "f9bb0a7b0a97e512fbdbe7f6c328a4477a939aff25f93b060222ac943c3ea720",
+  "questions": 600,
+  "clips": 598,
+  "sources": 554,
+  "presentation_remapped": 451,
+  "P7": {
+    "n_test_videos": 670,
+    "n_total_gt_captions": 27763,
+    "mean_refs_per_video": 41.44,
+    "msrvtt_leakage_count": 0,
+    "stems_sha256": "8d2c6c42af984fd02de95caffc7c6e4fafadeed81b5d99c8aa1584b12367a85c",
+    "sources": 522,
+    "empty_refs": 0,
+    "D3_hash": "7e5ffd63e5ce5a8f1ab041c333360af4277404eda73ffb4e61cb5640156400ee",
+    "manifest_source_overlap": 0
+  },
+  "windows_bytes_equal": {
+    "msvd_test670_canonical_ids.tsv": true,
+    "msvd_test670_gt_refs.json": true,
+    "msvd_test670_stems.txt": true,
+    "ach_mcq_shared600.json": true,
+    "shared600_clip_ids.txt": true,
+    "SHARED600_RECOVERY_RECEIPT.json": false,
+    "track_b_shared600_manifest.json": false,
+    "msvd_d3_real": true,
+    "frozen600": true
+  },
+  "lookup_hits": {
+    "question_id": 0,
+    "query_clip": 600
+  },
+  "committed_ids": {
+    "shared600_clip_ids.txt": true,
+    "msvd_test670_stems.txt": true
+  },
+  "bad_bg6": 0,
+  "uarcap_direction_d/results/formal_20261204/delivery/raw_predictions/track_b_mistral_predictions.jsonl": {
+    "models": [
+      "RedHatAI/Mistral-Small-3.2-24B-Instruct-2506-FP8"
+    ],
+    "conditions": {
+      "SWAP_COH_NEU_TOP1": 600,
+      "SWAP_COH_NEG_TOP1": 600,
+      "SWAP_COH_NEU_TOP7": 600,
+      "SWAP_COH_NEG_TOP7": 600,
+      "SWAP_DISP_NEU_TOP1": 600,
+      "SWAP_DISP_NEG_TOP1": 600,
+      "SWAP_DISP_NEU_TOP7": 600,
+      "SWAP_DISP_NEG_TOP7": 600
+    },
+    "correct_recomputed": {
+      "SWAP_COH_NEU_TOP1": 514,
+      "SWAP_COH_NEG_TOP1": 485,
+      "SWAP_COH_NEU_TOP7": 514,
+      "SWAP_COH_NEG_TOP7": 472,
+      "SWAP_DISP_NEU_TOP1": 516,
+      "SWAP_DISP_NEG_TOP1": 491,
+      "SWAP_DISP_NEU_TOP7": 518,
+      "SWAP_DISP_NEG_TOP7": 468
+    },
+    "invalid": 0,
+    "duplicates": 0,
+    "identity_mismatches": 0,
+    "same_counts_as_WPA": true,
+    "manifest_sha": [
+      "f9bb0a7b0a97e512fbdbe7f6c328a4477a939aff25f93b060222ac943c3ea720"
+    ],
+    "frames_example": "{'decoded_total_frames': 198, 'requested_frames': 16, 'frame_indices': [0, 13, 26, 39, 52, 65, 78, 91, 105, 118, 131, 144, 157, 170, 183, 19"
+  },
+  "uarcap_direction_d/results/formal_20261204/delivery/raw_predictions/track_b_qwen35_9b_predictions.jsonl": {
+    "models": [
+      "Qwen/Qwen3.5-9B"
+    ],
+    "conditions": {
+      "SWAP_COH_NEU_TOP1": 600,
+      "SWAP_COH_NEG_TOP1": 600,
+      "SWAP_COH_NEU_TOP7": 600,
+      "SWAP_COH_NEG_TOP7": 600,
+      "SWAP_DISP_NEU_TOP1": 600,
+      "SWAP_DISP_NEG_TOP1": 600,
+      "SWAP_DISP_NEU_TOP7": 600,
+      "SWAP_DISP_NEG_TOP7": 600
+    },
+    "correct_recomputed": {
+      "SWAP_COH_NEU_TOP1": 578,
+      "SWAP_COH_NEG_TOP1": 555,
+      "SWAP_COH_NEU_TOP7": 575,
+      "SWAP_COH_NEG_TOP7": 552,
+      "SWAP_DISP_NEU_TOP1": 577,
+      "SWAP_DISP_NEG_TOP1": 551,
+      "SWAP_DISP_NEU_TOP7": 576,
+      "SWAP_DISP_NEG_TOP7": 547
+    },
+    "invalid": 0,
+    "duplicates": 0,
+    "identity_mismatches": 0,
+    "same_counts_as_WPA": true,
+    "manifest_sha": [
+      "f9bb0a7b0a97e512fbdbe7f6c328a4477a939aff25f93b060222ac943c3ea720"
+    ],
+    "frames_example": "{'decoded_total_frames': 198, 'requested_frames': 16, 'frame_indices': [0, 13, 26, 39, 52, 65, 78, 91, 105, 118, 131, 144, 157, 170, 183, 19"
+  },
+  "uarcap_pkg2_strengthening/results/formal_20261204/formal/ereal_mistral/predictions.jsonl": {
+    "models": [
+      "RedHatAI/Mistral-Small-3.2-24B-Instruct-2506-FP8"
+    ],
+    "conditions": {
+      "S1_NEU": 600,
+      "S1_NEG": 600,
+      "R6_NEU_TOP1": 600,
+      "R6_NEG_TOP1": 600,
+      "R6_NEU_TOP7": 600,
+      "R6_NEG_TOP7": 600
+    },
+    "correct_recomputed": {
+      "S1_NEU": 510,
+      "S1_NEG": 462,
+      "R6_NEU_TOP1": 520,
+      "R6_NEG_TOP1": 499,
+      "R6_NEU_TOP7": 517,
+      "R6_NEG_TOP7": 496
+    },
+    "invalid": 0,
+    "duplicates": 0,
+    "identity_mismatches": 0,
+    "same_counts_as_WPA": true,
+    "manifest_sha": [
+      "aa1ef4901f3bc34fa8fbc6fda344c4dbfda9dca26616dad76d02aa8e9d45797c"
+    ],
+    "frames_example": "{'decoded_total_frames': 198, 'requested_frames': 16, 'frame_indices': [0, 13, 26, 39, 52, 65, 78, 91, 105, 118, 131, 144, 157, 170, 183, 19"
+  },
+  "uarcap_pkg2_strengthening/results/formal_20261204/formal/ereal_qwen35_9b/predictions.jsonl": {
+    "models": [
+      "Qwen/Qwen3.5-9B"
+    ],
+    "conditions": {
+      "S1_NEU": 600,
+      "S1_NEG": 600,
+      "R6_NEU_TOP1": 600,
+      "R6_NEG_TOP1": 600,
+      "R6_NEU_TOP7": 600,
+      "R6_NEG_TOP7": 600
+    },
+    "correct_recomputed": {
+      "S1_NEU": 577,
+      "S1_NEG": 546,
+      "R6_NEU_TOP1": 571,
+      "R6_NEG_TOP1": 556,
+      "R6_NEU_TOP7": 570,
+      "R6_NEG_TOP7": 559
+    },
+    "invalid": 0,
+    "duplicates": 0,
+    "identity_mismatches": 0,
+    "same_counts_as_WPA": true,
+    "manifest_sha": [
+      "aa1ef4901f3bc34fa8fbc6fda344c4dbfda9dca26616dad76d02aa8e9d45797c"
+    ],
+    "frames_example": "{'decoded_total_frames': 198, 'requested_frames': 16, 'frame_indices': [0, 13, 26, 39, 52, 65, 78, 91, 105, 118, 131, 144, 157, 170, 183, 19"
+  },
+  "original": [
+    "PASS",
+    "[]",
+    "{'pass': True, 'observed': 0, 'checked_against_ach_mcq': False}"
+  ],
+  "worker_json": "JSONDecodeError Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+  "export_with_recovered_gt": [
+    "FAIL",
+    "[{'check': 'C5_matches_ach_mcq_verbatim', 'observed': 600}]",
+    "{'pass': False, 'observed': 600, 'checked_against_ach_mcq': True}"
+  ],
+  "export_no_official_gt": [
+    "PASS",
+    "[]",
+    "{'pass': True, 'observed': 0, 'checked_against_ach_mcq': False}"
+  ],
+  "false_verbatim_pass": true
+}

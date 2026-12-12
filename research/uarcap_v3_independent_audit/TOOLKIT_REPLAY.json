@@ -1,0 +1,126 @@
+{
+  "snapshot": {
+    "completed": 2,
+    "decisions": "[{'database': 'videoufo_full', 'k': 7, 'scenario_code': 'PENDING_FORMAL_F5', 'scenario_title': 'Formal QFES (F5) Incomplete — Decision Deferred', 'evidence_boundary': 'Formal F5 test2690/test2990 inference has NOT finished yet. Completed controls (e.g. F1 / F2A) inform budget/random baselines ONLY and CANNOT establish QFES efficacy.', 'deltas': {'f1_minus_orig': 0.5789, 'f2a_mi",
+    "statuses": {
+      "PENDING": 41,
+      "POINT_ESTIMATE_ONLY": 3
+    },
+    "raw_p_present": 0,
+    "conf4_example": null
+  },
+  "live": {
+    "completed": 10,
+    "decisions": "[{'database': 'videoufo_full', 'k': 7, 'scenario_code': 'E', 'scenario_title': 'Case E: QFES Shows No Confirmed Gain Over Original (Null or Negative Result)', 'statistical_inference_present': True, 'scores_x100': {'original': 69.3642, 'f1_whole_budget': 69.9431, 'f2a_random_span_seedA': 70.4309, 'f2b_random_span_seedB': 70.2985, 'f3_consensus_only': 70.57, 'f4_visual_only': 70.",
+    "statuses": {
+      "PENDING": 29,
+      "POINT_ESTIMATE_ONLY": 15
+    },
+    "raw_p_present": 0,
+    "conf4_example": {
+      "comparison_id": "CONF_4_QFES_VS_ORIGINAL_FULL_K7",
+      "family": "CONFIRMATORY",
+      "database": "videoufo_full",
+      "k": "7",
+      "split": "test2690",
+      "arm_a": "F5_QFES",
+      "arm_b": "Original",
+      "status": "POINT_ESTIMATE_ONLY",
+      "mean_a": "70.792",
+      "mean_b": "69.3642",
+      "delta_a_minus_b": "1.4278",
+      "ci_95_lo": "",
+      "ci_95_hi": "",
+      "raw_p": "",
+      "holm_p": "",
+      "reject_holm": "",
+      "cohen_d": "",
+      "wins": "",
+      "losses": "",
+      "ties": ""
+    }
+  },
+  "unpacked": {
+    "completed": 10,
+    "decisions": "[{'database': 'videoufo_full', 'k': 7, 'scenario_code': 'B', 'scenario_title': 'Case B: QFES Beats Original, But Does NOT Beat Simple Whole-Caption Budget Control (F1)', 'statistical_inference_present': True, 'scores_x100': {'original': 69.3642, 'f1_whole_budget': 69.9431, 'f2a_random_span_seedA': 70.4309, 'f2b_random_span_seedB': 70.2985, 'f3_consensus_only': 70.57, 'f4_visual",
+    "statuses": {
+      "PENDING": 29,
+      "COMPLETE_WITH_BOOTSTRAP": 15
+    },
+    "raw_p_present": 15,
+    "conf4_example": {
+      "comparison_id": "CONF_4_QFES_VS_ORIGINAL_FULL_K7",
+      "family": "CONFIRMATORY",
+      "database": "videoufo_full",
+      "k": "7",
+      "split": "test2690",
+      "arm_a": "F5_QFES",
+      "arm_b": "Original",
+      "status": "COMPLETE_WITH_BOOTSTRAP",
+      "mean_a": "70.792",
+      "mean_b": "69.3642",
+      "delta_a_minus_b": "1.4278",
+      "ci_95_lo": "0.5746",
+      "ci_95_hi": "2.2663",
+      "raw_p": "0.002",
+      "holm_p": "0.01",
+      "reject_holm": "True",
+      "cohen_d": "0.0657",
+      "wins": "510",
+      "losses": "362",
+      "ties": "1818"
+    }
+  },
+  "repeat_cache": true,
+  "synthetic_bad_sha": {
+    "warnings": 1,
+    "accepted_score": 777.0
+  },
+  "paper_grid": [
+    {
+      "database": "videoufo_full",
+      "k": "7",
+      "original": "69.3642",
+      "f1_whole_budget": "69.9431",
+      "f2a_random_span_seedA": "70.4309",
+      "f2b_random_span_seedB": "70.2985",
+      "f3_consensus_only": "70.57",
+      "f4_visual_only": "70.7085",
+      "f5_qfes_joint": "70.792"
+    },
+    {
+      "database": "videoufo_full",
+      "k": "5",
+      "original": "70.5666",
+      "f1_whole_budget": "70.3426",
+      "f2a_random_span_seedA": "70.564",
+      "f2b_random_span_seedB": "70.4731",
+      "f3_consensus_only": "70.4376",
+      "f4_visual_only": "",
+      "f5_qfes_joint": ""
+    },
+    {
+      "database": "msrvtt_orig",
+      "k": "7",
+      "original": "71.6992",
+      "f1_whole_budget": "",
+      "f2a_random_span_seedA": "",
+      "f2b_random_span_seedB": "",
+      "f3_consensus_only": "",
+      "f4_visual_only": "",
+      "f5_qfes_joint": ""
+    },
+    {
+      "database": "msrvtt_orig",
+      "k": "5",
+      "original": "71.7738",
+      "f1_whole_budget": "",
+      "f2a_random_span_seedA": "",
+      "f2b_random_span_seedB": "",
+      "f3_consensus_only": "",
+      "f4_visual_only": "",
+      "f5_qfes_joint": ""
+    }
+  ],
+  "graphics_files": 12
+}
