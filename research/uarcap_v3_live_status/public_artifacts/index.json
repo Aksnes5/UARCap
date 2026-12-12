@@ -1,8 +1,8 @@
 {
   "schema": "uarcap_v3.public_artifacts_index.v1",
-  "generated_utc": "2026-12-12T08:51:11.528120+00:00",
+  "generated_utc": "2026-12-12T09:21:15.575378+00:00",
   "note": "Predictions and split metrics are xz-compressed deterministically; raw files remain on the server. All content is caption/metric data only.",
-  "n_entries": 76,
+  "n_entries": 77,
   "entries": {
     "p0__msrvtt_orig__original__k7": {
       "task_id": "p0__msrvtt_orig__original__k7",
@@ -1337,6 +1337,29 @@
       "receipt": "receipts/p2__msrvtt_orig__f1_whole_budget__k7.RUN_RECEIPT.json",
       "receipt_sha256": "5a4ac00a87d42f1d53552d947ad9d64dc7a42c7a04ff8682526f1eee7a24b546",
       "reused_from_previous_build": true
+    },
+    "p2__msrvtt_orig__f2a_random_span_seedA__k7": {
+      "task_id": "p2__msrvtt_orig__f2a_random_span_seedA__k7",
+      "phase": "P2",
+      "database": "msrvtt_orig",
+      "ranking": "original",
+      "k": 7,
+      "filter_method": "f2a_random_span_seedA",
+      "adaptive_policy": null,
+      "chain_id": null,
+      "split": "test2990",
+      "n_rows": 2990,
+      "source_prediction_path": "/home/bn/uarcap_v3_runtime/runs/p2__msrvtt_orig__f2a_random_span_seedA__k7/generated_captions.json",
+      "source_prediction_sha256": "827a08edcecdd29b104b60a55576bc77e7466aca32600a707af545f17324bd04",
+      "prediction_xz": "predictions/p2__msrvtt_orig__f2a_random_span_seedA__k7.json.xz",
+      "prediction_xz_bytes": 672520,
+      "prediction_xz_sha256": "1a8e8d286123f661c9b15a335eaa01cbd5c3d2ced9336fc9bb74c79ed00a61c3",
+      "metrics_xz": "metrics/p2__msrvtt_orig__f2a_random_span_seedA__k7.METRICS_SPLITS.json.xz",
+      "metrics_xz_bytes": 100092,
+      "metrics_xz_sha256": "3dc9bc0c531ee2fe51d8ecfcc92bad9b35173f1164db943aa4b48e403870be3f",
+      "receipt": "receipts/p2__msrvtt_orig__f2a_random_span_seedA__k7.RUN_RECEIPT.json",
+      "receipt_sha256": "4e2ffe19c34378f111c106bc32ac174a6198205c691cd4e3d4abf371d8ac8c39",
+      "reused_from_previous_build": false
     },
     "p5__msrvtt_orig__hist_simgap_fair": {
       "task_id": "p5__msrvtt_orig__hist_simgap_fair",
