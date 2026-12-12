@@ -1,10 +1,10 @@
 # UARCap V3.0 当前真实状态(自动生成)
 
-- 生成时间(UTC): `2026-12-12T12:24:11.684211+00:00`
-- Worker PID: `2210664`,alive=`True`,心跳年龄 `5.5` s
+- 生成时间(UTC): `2026-12-12T12:54:11.779302+00:00`
+- Worker PID: `2210664`,alive=`True`,心跳年龄 `14.1` s
 - 任务状态: `RUNNING`
 - GPU 空闲起点(最后心跳): `—`
-- 当前任务: `p2__msrvtt_orig__f4_visual_only__k7` 1695/2990 (0.693 samples/s, ETA 0.52 h)
+- 当前任务: `p2__msrvtt_orig__f4_visual_only__k7` 2955/2990 (0.696 samples/s, ETA 0.01 h)
 - 累计有效 GPU 工时: **111.562 h**
 - DAG 状态计数: `{'COMPLETE_VERIFIED': 91, 'FAILED': 1, 'RUNNING': 1, 'READY': 64, 'PENDING': 92}`
 - 已完成评估组: **79**;已完成任务总数 **91**
