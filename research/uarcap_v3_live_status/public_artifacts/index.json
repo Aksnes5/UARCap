@@ -1,8 +1,8 @@
 {
   "schema": "uarcap_v3.public_artifacts_index.v1",
-  "generated_utc": "2026-12-12T02:43:51.938661+00:00",
+  "generated_utc": "2026-12-12T03:14:15.531528+00:00",
   "note": "Predictions and split metrics are xz-compressed deterministically; raw files remain on the server. All content is caption/metric data only.",
-  "n_entries": 71,
+  "n_entries": 72,
   "entries": {
     "p0__msrvtt_orig__original__k7": {
       "task_id": "p0__msrvtt_orig__original__k7",
@@ -1222,6 +1222,29 @@
       "receipt": "receipts/p2__videoufo_full__f2a_random_span_seedA__k5.RUN_RECEIPT.json",
       "receipt_sha256": "22b50789cb6562c5bb67e067819a1f22f67515048ad55d34bf6b83db25a069e1",
       "reused_from_previous_build": true
+    },
+    "p2__videoufo_full__f2b_random_span_seedB__k5": {
+      "task_id": "p2__videoufo_full__f2b_random_span_seedB__k5",
+      "phase": "P2",
+      "database": "videoufo_full",
+      "ranking": "original",
+      "k": 5,
+      "filter_method": "f2b_random_span_seedB",
+      "adaptive_policy": null,
+      "chain_id": null,
+      "split": "test2990",
+      "n_rows": 2990,
+      "source_prediction_path": "/home/bn/uarcap_v3_runtime/runs/p2__videoufo_full__f2b_random_span_seedB__k5/generated_captions.json",
+      "source_prediction_sha256": "d54c849c675cb96bbe1075c746592ab40f2978f7ec34577c7e37e18ba1d3cd85",
+      "prediction_xz": "predictions/p2__videoufo_full__f2b_random_span_seedB__k5.json.xz",
+      "prediction_xz_bytes": 673544,
+      "prediction_xz_sha256": "cb409876a29904549017210b2a45874f0d62a69c81f463ca3a95a9f96cdea770",
+      "metrics_xz": "metrics/p2__videoufo_full__f2b_random_span_seedB__k5.METRICS_SPLITS.json.xz",
+      "metrics_xz_bytes": 100520,
+      "metrics_xz_sha256": "2294ce6b62d7dd97a0fe19cffb87060ed5e8732f3399e4835291743c95d56657",
+      "receipt": "receipts/p2__videoufo_full__f2b_random_span_seedB__k5.RUN_RECEIPT.json",
+      "receipt_sha256": "72b792821950e6dd115d4fa1f43c5b697a3bc9867641edcc7cf00ea03ba640d3",
+      "reused_from_previous_build": false
     },
     "p5__msrvtt_orig__hist_simgap_fair": {
       "task_id": "p5__msrvtt_orig__hist_simgap_fair",
