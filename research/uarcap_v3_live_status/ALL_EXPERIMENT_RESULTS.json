@@ -1,7 +1,7 @@
 {
-  "generated_utc": "2026-12-12T15:58:11.368831+00:00",
+  "generated_utc": "2026-12-12T16:28:11.395865+00:00",
   "split": "test2990",
-  "n_results": 82,
+  "n_results": 83,
   "results": [
     {
       "task_id": "p0__msrvtt_orig__original__k1",
@@ -1177,6 +1177,31 @@
       "prediction_sha256": "0e6dc0cff9b2df4710d63c6036156f6914de6e1d3b16807c1ad96644764652fd",
       "metrics_path": "/home/bn/uarcap_v3_runtime/runs/p2__msrvtt_orig__f1_whole_budget__k7/METRICS_SPLITS.json",
       "gpu_hours": 1.19947
+    },
+    {
+      "task_id": "p2__msrvtt_orig__f2a_random_span_seedA__k5",
+      "phase": "P2",
+      "database": "msrvtt_orig",
+      "ranking": "original",
+      "k": 5,
+      "filter_method": "f2a_random_span_seedA",
+      "adaptive_policy": null,
+      "chain_id": null,
+      "split": "test2990",
+      "n_queries": 2990,
+      "CIDEr_x100": 70.4437,
+      "Bleu_1": 0.859833,
+      "Bleu_2": 0.746388,
+      "Bleu_3": 0.620535,
+      "Bleu_4": 0.497206,
+      "METEOR": 0.322094,
+      "ROUGE_L": 0.663966,
+      "dev300_CIDEr_x100": 64.8679,
+      "test2690_CIDEr_x100": 71.436,
+      "prediction_path": "/home/bn/uarcap_v3_runtime/runs/p2__msrvtt_orig__f2a_random_span_seedA__k5/generated_captions.json",
+      "prediction_sha256": "c4d487bbb79683e25e7bb4ab95ad7d7a31250db83676ec271d639ef339172ad4",
+      "metrics_path": "/home/bn/uarcap_v3_runtime/runs/p2__msrvtt_orig__f2a_random_span_seedA__k5/METRICS_SPLITS.json",
+      "gpu_hours": 1.076131
     },
     {
       "task_id": "p2__msrvtt_orig__f2a_random_span_seedA__k7",
