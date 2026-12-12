@@ -1,24 +1,25 @@
 # UARCap V3.0 当前真实状态(自动生成)
 
-- 生成时间(UTC): `2026-12-12T00:11:11.738828+00:00`
-- Worker PID: `2210664`,alive=`True`,心跳年龄 `19.6` s
+- 生成时间(UTC): `2026-12-12T00:42:15.680229+00:00`
+- Worker PID: `2210664`,alive=`True`,心跳年龄 `8.0` s
 - 任务状态: `RUNNING`
 - GPU 空闲起点(最后心跳): `—`
-- 当前任务: `p2__videoufo_full__f1_whole_budget__k5` 2025/2990 (0.645 samples/s, ETA 0.41 h)
-- 累计有效 GPU 工时: **99.222 h**
-- DAG 状态计数: `{'COMPLETE_VERIFIED': 81, 'FAILED': 1, 'RUNNING': 1, 'READY': 74, 'PENDING': 92}`
-- 已完成评估组: **69**;已完成任务总数 **81**
+- 当前任务: `p2__videoufo_full__f2a_random_span_seedA__k5` 225/2990 (0.631 samples/s, ETA 1.22 h)
+- 累计有效 GPU 工时: **100.505 h**
+- DAG 状态计数: `{'COMPLETE_VERIFIED': 82, 'FAILED': 1, 'RUNNING': 1, 'READY': 73, 'PENDING': 92}`
+- 已完成评估组: **70**;已完成任务总数 **82**
 - 待验证/待评估: **0**
-- 最近 24 小时完成任务: **14**;最近 30 分钟: **0**
+- 最近 24 小时完成任务: **15**;最近 30 分钟: **1**
 
 ## 过去 30 分钟新增完成
 
-- 无
+- `p2__videoufo_full__f1_whole_budget__k5` (P2, 1.283 GPU-h)
 
 ## 最近完成任务
 
 | task_id | state | GPU h | finished_utc |
 |---|---|---:|---|
+| `p2__videoufo_full__f1_whole_budget__k5` | `COMPLETE_VERIFIED` | 1.283 | 2026-12-12T00:36:17.439777+00:00 |
 | `p2__videoufo_full__f5_qfes_joint__k7` | `COMPLETE_VERIFIED` | 1.544 | 2026-12-11T23:18:53.041403+00:00 |
 | `p2__videoufo_full__f4_visual_only__k7` | `COMPLETE_VERIFIED` | 1.541 | 2026-12-11T21:45:49.390605+00:00 |
 | `p2__videoufo_full__f3_consensus_only__k7` | `COMPLETE_VERIFIED` | 1.542 | 2026-12-11T20:12:55.656380+00:00 |
@@ -28,7 +29,6 @@
 | `milestone__M4_P2_QFES_FREEZE` | `FAILED` | 0.000 | 2026-12-11T13:54:33.600804+00:00 |
 | `prep__p2_formal_qfes_assets` | `COMPLETE_VERIFIED` | 1.042 | 2026-12-11T13:54:31.338940+00:00 |
 | `p2__dev300_qfes_gate_and_freeze` | `COMPLETE_VERIFIED` | 1.929 | 2026-12-11T08:03:30.456963+00:00 |
-| `prep__p4a__chain_c_manifests_retrieval_rerank` | `COMPLETE_VERIFIED` | 0.440 | 2026-12-11T06:04:33.369665+00:00 |
 
 ## 异常检查
 
@@ -48,9 +48,9 @@
 
 ## 预计剩余时间(仅当前可运行任务)
 
-- 乐观(实测吞吐): 184.91 h
-- 基准(DAG 估计): 198.84 h
-- 保守(+25%): 248.55 h
+- 乐观(实测吞吐): 183.53 h
+- 基准(DAG 估计): 197.47 h
+- 保守(+25%): 246.83 h
 - 阻塞任务若解除还需约 0.00 GPU-h(未计入以上 ETA)。
 
 > 本报告只依据 DAG 状态、心跳和已完成资产生成;GPU 100% 占用本身不构成“有效推进”的证据。
