@@ -1,0 +1,29 @@
+{
+  "status": "NOT_EXECUTED_ON_SERVER",
+  "scope": "仅在获准的一致性副本上读取，不访问在途任务、不调用模型、不下载、不上传。标准输出重定向到全新外部文件。",
+  "scripts": [
+    "tools/export_minimal.py",
+    "tools/test_export.py"
+  ],
+  "command_from_audit_directory": "(set -C; python3 -B tools/export_minimal.py --runtime \"$READONLY_RUNTIME_COPY\" --tokenizer \"$LOCAL_VICUNA_DIR\" --prompt \"$ORIGINAL_PROMPT\" > \"$NEW_PRIVATE_OUTPUT\")",
+  "without_tokenizer": "(set -C; python3 -B tools/export_minimal.py --runtime \"$READONLY_RUNTIME_COPY\" > \"$NEW_PRIVATE_OUTPUT\")",
+  "verification": "已通过合成两条、门内一条、计数替身、脱敏与 SHA 篡改反例。未执行许可环境真实 tokenizer。先检查命令成功并核文件，再考虑授权交付。",
+  "sources": [
+    "assets/reranked/chain_a_full_original.json",
+    "assets/qfes/videoufo_full__{f4_visual_only,f5_qfes_joint}__k{5,7}.json",
+    "runs/p2__videoufo_full__f5_qfes_joint__k7/{RUN_RECEIPT.json,generated_captions.json}",
+    "runs/dev300_qfes_grid/f5_dr20_a65_ext.json",
+    "runs/dev300_qfes_grid/f5_dr20_a65/{RUN_RECEIPT.json,generated_captions.json}"
+  ],
+  "output": "每视频哈希、证据是否相同、文本摘要、词数及两侧独有词数、真实模板计数和目标，门内与正式开发子集的输入/输出/参考对齐数。无 tokenizer 时不输出 token。ID 哈希用于关联，无法保证匿名，留在受控目录。",
+  "further_minimum_if_already_logged": [
+    "核对官方 dev300 有序 ID、模板及 tokenizer 文件、解析器版本、Top20 和行序 SHA、X-CLIP 和 EVCap 部署代码摘要。核门内指标、正式回执预测与公开 SHA。",
+    "按相同 ID 提供原段下标、可删掩码、删除集合、回退原因、原始和标准化 S/V、是否越过预算。无记录写 UNKNOWN，不能从相同字串猜测重复段下标。",
+    "核相同执行顺序、样本步号、实际模块 training 和每步 RNG 摘要。没有记录时先保留未知，另行申请有限复现。"
+  ],
+  "exclusions": [
+    "无视频/模型/原始 GT/凭证出库",
+    "不主动重建评分或推理",
+    "不改实验优先级、正式 DAG 或旧输出"
+  ]
+}
