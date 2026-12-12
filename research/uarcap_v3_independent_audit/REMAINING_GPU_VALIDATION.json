@@ -1,0 +1,66 @@
+{
+  "status": "NOT_AUTHORIZED_NOT_EXECUTED",
+  "current_action": "Local audit only. No deployment, inference, sharding or DAG changes.",
+  "basis": [
+    "RANDOMNESS_REPRODUCIBILITY_AUDIT.md",
+    "P7_P9_ASSET_AUDIT.md",
+    "SERVER_SAFE_DEPLOYMENT_RUNBOOK.md",
+    "P9_AND_P8_PREFLIGHT_ADDENDUM.md"
+  ],
+  "before_gpu": [
+    "签收运行版本、完整缺键和调用路径，核对权重、模板、清单和解释器",
+    "先对已存输入做预算与键序检查。未解决的问题不得用新推理掩盖",
+    "隔离 Linux 锁、心跳、子进程、推送失败与回滚测试，准备独立目录并取得真实授权"
+  ],
+  "checks": [
+    {
+      "id": "V1",
+      "scope": "P0/P2",
+      "test": "同一 30 个唯一视频整跑两次并回放 dev 前缀，记录层模式、CPU/CUDA RNG、token 和帧摘要",
+      "acceptance": "基线首个差异可定位，报告完全一致率与跨运行分布；eval 仅独立对照",
+      "status": "UNVERIFIED_SERVER_DEPENDENT"
+    },
+    {
+      "id": "V2",
+      "scope": "SP02",
+      "test": "通过 V1 后，隔离做整跑与中断恢复比对，覆盖多断点和游标校验",
+      "acceptance": "30/30 有序唯一 ID 且字幕逐字和指标一致。通过仍不自动授权正式续跑",
+      "status": "UNVERIFIED_SERVER_DEPENDENT"
+    },
+    {
+      "id": "V3",
+      "scope": "P2",
+      "test": "真实 tokenizer 和 checkpoint 比对短、边界、长、混合批输入，核直接分、去段分、最终输入与视频行",
+      "acceptance": "模型有效 token、EOT、mask 和嵌入可解释，无跨查询错位",
+      "status": "UNVERIFIED_SERVER_DEPENDENT"
+    },
+    {
+      "id": "V4",
+      "scope": "F4/F5",
+      "test": "仅经批准后按预定子样本重复同序推理，留同输入与异输入组",
+      "acceptance": "给出运行内与运行间差异，不用 dev 漂移替代正式误差，禁止择优",
+      "status": "UNVERIFIED_SERVER_DEPENDENT"
+    },
+    {
+      "id": "V5",
+      "scope": "P6",
+      "test": "用相同真实视觉输入验证解耦，覆盖正常及变更的外部特征并核指纹",
+      "acceptance": "不变对照满足冻结 max_abs_diff=0，实际视觉路径有响应",
+      "status": "UNVERIFIED_SERVER_DEPENDENT"
+    },
+    {
+      "id": "V6",
+      "scope": "P7",
+      "test": "670 逐键和来源审查通过后，使用真实 MSVD top3 权重、YAML 与特征小样回放",
+      "acceptance": "视频、参考、特征与输出逐一对应，参数和同源处理已核",
+      "status": "UNVERIFIED_SERVER_DEPENDENT"
+    },
+    {
+      "id": "V7",
+      "scope": "P9",
+      "test": "待官方 C5、题到 clip、条件数、唯一锁和历史对照闭环后，小批真实取帧及两模型 CLI",
+      "acceptance": "特征有序非零，输出严格符合已批准的条件集合，逐题独立 GT 对齐。未授权批量重算",
+      "status": "UNVERIFIED_SERVER_DEPENDENT"
+    }
+  ]
+}
