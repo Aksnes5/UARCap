@@ -10,7 +10,7 @@
 
 ## 资源互斥
 
-server_runner.py:102–147,404–431 在任务级持锁并写等待心跳。CUDA_PREP_TASK_TYPES 覆盖四类，另靠 est_gpu_hours > 0。冻结 DAG 中八个 eval_2990 为零估时，历史计划允许复用，后续政策不复用；若现场未重估有漏锁条件，须核实际 DAG。准备任务按查询间隔写心跳，不能表示单条内部持续进展。独立特征提取不受该调度器保护。
+server_runner.py:102–147,404–431 在任务级持锁并写等待心跳。CUDA_PREP_TASK_TYPES 覆盖四类，另靠 est_gpu_hours > 0。冻结 DAG 中八个 eval_2990 原为零估时，历史计划允许复用。实测 128c4ed 的八项均改为 1.375，已消除该触发条件（DAG_CROSSCHECK.json）。仅保留未来恢复旧配置的防回归风险。准备任务按查询间隔写心跳，不能表示单条内部持续进展。独立特征提取不受该调度器保护。
 
 P9 父调度器在锁内调用 eval_adapter.py:1571–1578 的独立子进程。历史 Qwen:54,327–338 和 Mistral:346–357 又获取 /home/bn/videoufo_research/gpu.lock。uarcap_q2/common/gpu_lock.py:70,105–155 的重入是进程内的，独立打开再 LOCK_NB 可能直接报忙，另有 idle 检查。静态确认同路径的二次获取，未在真实部署重现，不断言永久死锁。必须选定唯一持锁者，禁止简单删锁或看到 GPU 空闲就启动。
 

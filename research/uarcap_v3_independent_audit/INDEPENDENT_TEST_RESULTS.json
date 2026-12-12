@@ -1,0 +1,217 @@
+{
+  "environment": "Windows Python 3.11.9 numpy 2.3.5 pytest 9.1.1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 -B -p no:cacheprovider CPU only",
+  "production_changed": false,
+  "gpu_runs": 0,
+  "pytest": {
+    "base.full": {
+      "commit": "29ec97d",
+      "log_sha256": "fa6d9d6ea20fda41593024d3ff3f6442eeba515404e56f0730dbd3e6608f78ff",
+      "summary": "30 passed in 27.85s",
+      "failure_names": [],
+      "skips": []
+    },
+    "ready.full": {
+      "commit": "028e8bc",
+      "log_sha256": "b1458b4cf56bc05f655e9e78ac8c19bd924e4435c9ec31e34622e4ddfaf5ba98",
+      "summary": "60 passed, 3 skipped in 33.61s",
+      "failure_names": [],
+      "skips": [
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:32: could not import 'torch': No module named 'torch'",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_watchdog_recovery.py:116: could not import 'fcntl': No module named 'fcntl'",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_watchdog_recovery.py:128: could not import 'fcntl': No module named 'fcntl'"
+      ]
+    },
+    "tool.all": {
+      "commit": "f546e0b",
+      "log_sha256": "53effc4eedc99874571cceda37cb5e22d200dc9831107359f09032748e4918ff",
+      "summary": "5 passed in 2.78s",
+      "failure_names": [],
+      "skips": []
+    },
+    "next.all": {
+      "commit": "03d2986",
+      "log_sha256": "5bbda6ad55864b955d1513556f40c5205f4802c2695833da1351243a7cc72053",
+      "summary": "5 passed in 0.25s",
+      "failure_names": [],
+      "skips": []
+    },
+    "server.final": {
+      "commit": "1df47f0",
+      "log_sha256": "fec29271bf12391527c13609e09c7948142f8463abaf94a21ec66224e6b5dd96",
+      "summary": "6 failed, 43 passed in 25.13s",
+      "failure_names": [
+        "test_01_healthy_worker_not_intervened",
+        "test_02_crashed_worker_requests_restart",
+        "test_05_gpu_lock_held_blocks_restart",
+        "test_06_stale_lock_and_no_scheduler_identified",
+        "test_11_restart_uses_verified_fixed_code",
+        "test_12_cpu_progress_guard_prevents_false_stall"
+      ],
+      "skips": []
+    },
+    "fix.final": {
+      "commit": "ac3bd52",
+      "log_sha256": "827cbadb9fdd442e790538d8750203fe333944e36e4006b3278d1674bf6e4cdf",
+      "summary": "30 passed, 1 error in 28.13s",
+      "failure_names": [],
+      "skips": []
+    },
+    "cand": {
+      "commit": "4b564d0",
+      "log_sha256": "dca7bc3b2fc506cd821f70405fbf1855dda9d80feb509be5ad6830a59c469bf4",
+      "summary": "64 passed, 3 skipped in 36.77s",
+      "failure_names": [],
+      "skips": [
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:32: could not import 'torch': No module named 'torch'",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_watchdog_recovery.py:116: could not import 'fcntl': No module named 'fcntl'",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_watchdog_recovery.py:128: could not import 'fcntl': No module named 'fcntl'"
+      ]
+    },
+    "ready.torch2": {
+      "commit": "028e8bc",
+      "log_sha256": "ec9a96f73b495059e23cdab78db9c9b5ea8bece79c2cf11dc17a4a03f4f45a71",
+      "summary": "60 passed, 19 skipped in 42.22s",
+      "failure_names": [],
+      "skips": [
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:106: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:117: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:133: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:143: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:152: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:166: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:182: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:189: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:199: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:205: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:213: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:256: runtime assets missing",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:279: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:310: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:342: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:354: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:367: X-CLIP checkpoint unavailable",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_watchdog_recovery.py:116: could not import 'fcntl': No module named 'fcntl'",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_watchdog_recovery.py:128: could not import 'fcntl': No module named 'fcntl'"
+      ]
+    },
+    "fix.torch2": {
+      "commit": "ac3bd52",
+      "log_sha256": "f84775ff2e0947ddc75814b64e5527a269c9a48757f78405807c94d706e511e1",
+      "summary": "30 passed, 17 skipped in 22.79s",
+      "failure_names": [],
+      "skips": [
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:105: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:116: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:132: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:142: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:151: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:165: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:181: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:188: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:198: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:204: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:212: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:255: runtime assets missing",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:278: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:309: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:341: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:353: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:366: X-CLIP checkpoint unavailable"
+      ]
+    },
+    "cand.torch2": {
+      "commit": "4b564d0",
+      "log_sha256": "cb55fb22ec90408c4a0742f8397ee7343eb2bde9878c1bd720221d8704cef39b",
+      "summary": "64 passed, 19 skipped in 27.05s",
+      "failure_names": [],
+      "skips": [
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:106: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:117: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:133: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:143: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:152: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:166: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:182: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:189: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:199: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:205: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:213: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:256: runtime assets missing",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:279: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:310: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:342: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:354: frozen X-CLIP tokenizer not available at \\media\\bn\\37b77782-9321-42a0-8a20-f53b4ec9179d1\\xyl\\Display\\EvcapProject\\X-CLIP",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_p2_tokenizer_compat.py:367: X-CLIP checkpoint unavailable",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_watchdog_recovery.py:116: could not import 'fcntl': No module named 'fcntl'",
+        "SKIPPED [1] research\\uarcap_query_guided_selection\\tests\\test_watchdog_recovery.py:128: could not import 'fcntl': No module named 'fcntl'"
+      ]
+    }
+  },
+  "early_attempts": [
+    "Partial fixture trees and import/path issues resolved before signed runs",
+    "Before Torch finished staging and UARCAP_V3_REPO was set, collection failed. torch2 is the complete second environment."
+  ],
+  "latest_three_no_torch": {
+    "passed": 70,
+    "failed": 0,
+    "skipped": 3
+  },
+  "additional_torch": {
+    "torch": "2.8.0+cpu",
+    "device": "CPU",
+    "synthetic_rows": 618,
+    "sizes": [
+      2,
+      3,
+      5,
+      7,
+      16,
+      77
+    ],
+    "restored": {
+      "python": true,
+      "numpy": true,
+      "torch_cpu": true,
+      "torch_cuda": false
+    },
+    "default_streams_exact": true,
+    "extra_generator_exact": false,
+    "real_xclip": false
+  },
+  "interpreter_preflight": "No local frozen clip/clip.py or server checkpoint. With CPU Torch the module-level skip expands to 17 cases.",
+  "adversarial": {
+    "counts": {
+      "PASS": 18,
+      "FAIL": 24
+    },
+    "details": "COUNTEREXAMPLES.json",
+    "expected_exit": 1,
+    "not_independent_bug_count": true
+  },
+  "isolated_git": {
+    "push": "PENDING_RETRY",
+    "queue_written": true,
+    "committed": [
+      "stage/metric.json",
+      "unrelated.txt"
+    ],
+    "rendered": [
+      "the light is"
+    ],
+    "removable": 0,
+    "code": {
+      "ready": "verified_fix_present",
+      "server": "fix_marker_missing",
+      "fix": "verified_fix_present",
+      "cand": "verified_fix_present"
+    }
+  },
+  "other_checks": [
+    "TOOLKIT_REPLAY.json",
+    "ASSET_EVIDENCE.json",
+    "CASE_CHECK.json",
+    "RAW_CIDER_CHECK.csv",
+    "RUN_CROSSCHECK.csv",
+    "CHAIN_OVERLAP.json"
+  ]
+}
