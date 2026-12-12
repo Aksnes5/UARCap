@@ -7,7 +7,8 @@
   "hash_protocol": "Manifest enumerates payload. SHA256SUMS includes the manifest and payload. Self digest excluded.",
   "source_refs": "DEPLOYMENT_VERSION_MATRIX.json",
   "snapshot": "128c4ed9350bc8c8307323ad2d518cfe71859980",
-  "latest_snapshot": "fe5909109c7b2123a1c62df3b415a53f7b1faa46",
+  "baseline_report_snapshot": "fe5909109c7b2123a1c62df3b415a53f7b1faa46",
+  "latest_snapshot": "3e07336d67f0b516a265503cd9700bbde65ffecb",
   "branch": "codex/uarcap-v3-independent-cross-audit-20261212",
   "candidate": {
     "branch": "codex/uarcap-v3-audit-fixes-20261212",
@@ -19,12 +20,12 @@
     "P1": 39,
     "P2": 13
   },
-  "payload_count": 139,
+  "payload_count": 143,
   "files": [
     {
       "path": ".gitattributes",
-      "bytes": 28,
-      "sha256": "f39a449dd98884f5b8d89c5a614a3297466c50b052ace2014b8b7639fd2f6525"
+      "bytes": 41,
+      "sha256": "3cd50337b59bd439483be9c356b04fccd2da99db48a83009605abd856b423a47"
     },
     {
       "path": "ALL_REFS_GRAPH.json",
@@ -103,8 +104,8 @@
     },
     {
       "path": "EXECUTIVE_AUDIT_SUMMARY_ZH.md",
-      "bytes": 5293,
-      "sha256": "9c899d43c839b26919d503d2a5aaaee31972be2b784376b4aa26c6ba2493b0e0"
+      "bytes": 5519,
+      "sha256": "47867aa79bc71d4976c2a77f9ecb419968f28287e450d9122d6d0fa6ff484d08"
     },
     {
       "path": "EXPORT_BINDINGS.json",
@@ -372,6 +373,11 @@
       "sha256": "01bd56f59b532adb4edcae41ddc6e4d0b1224fd85fdc35e40723c085ef0fbc9e"
     },
     {
+      "path": "SUPPLEMENTARY_AUDIT_ZH.md",
+      "bytes": 16238,
+      "sha256": "d2387f4a488993d5eb4bbb0aa8060d367b27e995e473bf1065ff697441de775b"
+    },
+    {
       "path": "SUPPORT_PROBE_40.json",
       "bytes": 340,
       "sha256": "d861d3f9ce7384f7a51b31ada02ce6cabe4f5825bb158b5eda2dc5e25ead98a2"
@@ -407,6 +413,11 @@
       "sha256": "16f0eb22ed0c9b7248c9610dee915a1c3d5dcea6c00f39a12013a5b5c5681af7"
     },
     {
+      "path": "supplement/K7_EFFECTS.png",
+      "bytes": 188541,
+      "sha256": "786b2d24f38a3d8ac660291142bae22fbe4f0093bd50b4dc0ef72b3c73111f92"
+    },
+    {
       "path": "supplement/K7_METRIC_PROVENANCE.json",
       "bytes": 829,
       "sha256": "6df18516e931830d713a5b54c243b0c26a98dc5d5e3c7b2192e21a6dbcea63c5"
@@ -437,6 +448,11 @@
       "sha256": "426e205ee61fadac1024ba4339e878f183a5e75db71b8959fb44b7d1864888be"
     },
     {
+      "path": "supplement/README.md",
+      "bytes": 3877,
+      "sha256": "34972719776299b2dd01632a4b5add7791dfaf50206385baabc9c937b25920d3"
+    },
+    {
       "path": "supplement/REFERENCE_SENSITIVITY.json",
       "bytes": 24599,
       "sha256": "32d292ccebec352157275a637e743f1df9953544a5cbd63dd81de337547b77af"
@@ -455,6 +471,11 @@
       "path": "supplement/chains_followup.py",
       "bytes": 3517,
       "sha256": "2db7abe711dc5154cc062c43464db7ad413e0b49a17d690c3bf5272a0cf4dded"
+    },
+    {
+      "path": "supplement/effect_plot.py",
+      "bytes": 2971,
+      "sha256": "49e79e034e32c45053415ce9827949eb053e0cd9013599847fa427f99a708f02"
     },
     {
       "path": "supplement/exploratory26.csv",
@@ -713,8 +734,8 @@
     },
     {
       "path": "tools/verify_delivery.py",
-      "bytes": 7762,
-      "sha256": "95018a06bdda6da8ed1ca6ed3e267d5f7572751fa9af317c35b7d61df1d1be4e"
+      "bytes": 10762,
+      "sha256": "e7ee89e594de45f0c5f1afc43376e4a4ae68d880b1d291c287367dfee33752f3"
     }
   ]
 }
