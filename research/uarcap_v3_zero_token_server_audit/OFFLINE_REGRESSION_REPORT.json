@@ -1,0 +1,41 @@
+{
+  "schema": "uarcap_v3.offline_regression_report.v1",
+  "generated_utc": "2026-12-13T09:20:35.654866+00:00",
+  "live_snapshot_tested": "bn/uarcap-v3-stage1-preflight-20261206@c45eb78aea0ea8bc9fbfbcc94e68033d8d300c11",
+  "pinned_zero_token_audit_commit_sha": "72c3184733029814b1c550f53e2ad30fe5131650",
+  "suites": {
+    "antigravity/uarcap-v3-offline-readiness-20261212": {
+      "passed": 101,
+      "skipped_server_asset_only": 18,
+      "failed": 0,
+      "includes": [
+        "research/uarcap_query_guided_selection/tests",
+        "research/uarcap_v3_offline_tools/tests",
+        "research/uarcap_v3_offline_development/S01_VIDEO_INPUT_AUDIT/FRAME_INVENTORY_TESTS.py (20 passed)",
+        "research/uarcap_v3_zero_token_server_audit/tests/test_zero_token_audit_end_to_end.py (2 passed)"
+      ]
+    },
+    "antigravity/uarcap-v3-analysis-toolkit-20261212": {
+      "passed": 15,
+      "skipped": 0,
+      "failed": 0,
+      "commit_sha": "7bf91f071dc6fda9be0333db26615960e4cfa171"
+    },
+    "antigravity/uarcap-v3-qfes-next-research-20261212": {
+      "passed": 13,
+      "skipped": 0,
+      "failed": 0,
+      "commit_sha": "7254445f4aebba963c733b37fd68637e926a5530"
+    }
+  },
+  "total_offline_passed": 129,
+  "total_offline_failed": 0,
+  "linux_bash_checks": {
+    "environment": "Git Bash GNU bash 5.3.15 (WSL/Docker not installed on laptop)",
+    "bash_n_syntax": "PASS",
+    "pure_lf_shell_scripts": "PASS",
+    "safe_deploy_dry_run_and_guard": "PASS",
+    "live_github_sparse_checkout_and_bundle_sha256": "PASS",
+    "real_linux_kernel_flock_ionice_systemd_proc": "PENDING_UBUNTU_LINUX_HOST"
+  }
+}

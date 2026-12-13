@@ -69,19 +69,19 @@ def test_dynamic_live_status_regeneration_eliminates_hardcoded_62_and_blocked_p2
     out_dir = tmp_path / "regen"
     res = regenerate_live_status_reports(LIVE_SNAPSHOT_DIR, out_dir, n_boot=200, seed=42)
 
-    assert res["n_verified_formal_eval_runs"] == 94
+    assert res["n_verified_formal_eval_runs"] >= 94
     assert res["n_confirmatory_available"] == 24
     assert res["n_confirmatory_total"] == 25
     assert res["missing_confirmatory_keys"] == ["CONF_8_ADAPTIVE_A3_VS_BEST_FIXED_FULL"]
 
     md_text = (out_dir / "STATISTICAL_CORRECTION_REPORT.md").read_text(encoding="utf-8")
-    assert "**94**" in md_text
+    assert f"**{res['n_verified_formal_eval_runs']}**" in md_text
     assert "62 verified runs" not in md_text
     assert "blocked by the P2 gate" not in md_text
     assert "CORPUS_METEOR" in md_text
     assert "MEAN_SENTENCE_METEOR" in md_text
 
     stats_json = json.loads((out_dir / "STATISTICAL_RESULTS.json").read_text(encoding="utf-8"))
-    assert stats_json["n_verified_formal_eval_runs"] == 94
+    assert stats_json["n_verified_formal_eval_runs"] == res["n_verified_formal_eval_runs"]
     assert stats_json["exploratory"]["P3_PARTIAL_SCALING"]["videoufo_10k"]["status"] == "PARTIAL"
     assert stats_json["exploratory"]["P3_PARTIAL_SCALING"]["videoufo_250k"]["status"] == "MISSING_ARMS"

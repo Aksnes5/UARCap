@@ -1,0 +1,25 @@
+# UARCap V3 生产服务器一键零-Token只读核验命令（直接复制到 Ubuntu 终端执行）
+#
+# 固定已验证审计包提交 SHA（GitHub 远端已核验）：
+#   72c3184733029814b1c550f53e2ad30fe5131650
+#
+# 安全保证：
+# - 零服务器 LLM Token（无需 Claude Code / Codex / API）
+# - 严格只读：CUDA_VISIBLE_DEVICES=""、nice -n 19、ionice -c 3
+# - 仅稀疏拉取两个微型诊断目录到 /tmp 独立临时目录，绝不触碰生产仓库、DAG、gpu.lock 或正在运行的 Worker
+# - 自动校验 BUNDLE_SHA256SUMS.txt，运行 A–G 七个只读模块，输出脱敏 .tar.gz + .sha256 与中文摘要
+# - 默认仅生成本地脱敏压缩包；如需上传至独立诊断分支，请将末尾命令追加 `--push-audit-branch`
+
+bash -lc 'set -euo pipefail
+AUDIT_SHA="72c3184733029814b1c550f53e2ad30fe5131650"
+WORK_DIR="$(mktemp -d /tmp/uarcap_zero_token_audit_XXXXXX)"
+git clone --filter=blob:none --no-checkout --sparse https://github.com/Aksnes5/UARCap.git "${WORK_DIR}/repo"
+git -C "${WORK_DIR}/repo" sparse-checkout set --cone \
+  research/uarcap_v3_zero_token_server_audit \
+  research/uarcap_v3_offline_development/S01_VIDEO_INPUT_AUDIT
+git -C "${WORK_DIR}/repo" fetch --depth=1 origin "${AUDIT_SHA}"
+git -C "${WORK_DIR}/repo" checkout --detach "${AUDIT_SHA}"
+ACTUAL_SHA="$(git -C "${WORK_DIR}/repo" rev-parse HEAD)"
+test "${ACTUAL_SHA}" = "${AUDIT_SHA}"
+bash "${WORK_DIR}/repo/research/uarcap_v3_zero_token_server_audit/server_readonly_audit.sh"
+'
