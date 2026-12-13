@@ -1,6 +1,6 @@
 # Failure and Blocker Report
 
-Generated (UTC): `2026-12-13T16:16:12.124255+00:00` — **current snapshot only**. Historical incidents are in section 4.
+Generated (UTC): `2026-12-13T16:46:12.136326+00:00` — **current snapshot only**. Historical incidents are in section 4.
 
 ## 1. Current engineering failures
 
@@ -21,7 +21,7 @@ Generated (UTC): `2026-12-13T16:16:12.124255+00:00` — **current snapshot only*
 
 ## 3. Worker health (from this snapshot)
 
-- Worker PID `2210664`; alive=`True`; heartbeat age `25.3` s; current task `p3__videoufo_500k__f2a_random_span_seedA__k7`; task status `RUNNING`.
+- Worker PID `2210664`; alive=`True`; heartbeat age `7.9` s; current task `p3__videoufo_500k__f2a_random_span_seedA__k7`; task status `RUNNING`.
 - GPU util `100.0`%; memory `19472.0` / `49140.0` MiB.
 - Worker is alive; no false-alive anomaly detected by the deterministic checks.
 - A task that is legitimately long (e.g. `prep__p2_formal_qfes_assets`) is NOT declared stalled while its process keeps consuming CPU; see `watchdog.py` CPU-progress guard.
