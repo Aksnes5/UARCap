@@ -1,0 +1,36 @@
+# Server-Side Read-Only S01 Video Input Audit Prompt (Ubuntu A6000)
+
+You are executing a STRICTLY READ-ONLY CPU diagnostic on the Ubuntu A6000 server to determine whether real production video TSV rows trigger S01 (short rows < 18 columns silently routed to the single-image branch in `vision_language_tsv.py`).
+
+## Non-Negotiable Safety Constraints
+1. DO NOT stop, kill, restart, or touch the active GPU Worker (e.g. PID 2210664) or `gpu.lock`.
+2. DO NOT load PyTorch/CUDA models or run any GPU inference.
+3. DO NOT modify any files under `/home/bn/uarcap_original_baseline_deploy`, `/home/bn/videoufo_research`, `/media/bn/...`, or `/home/bn/uarcap_v3_runtime`.
+4. DO NOT apply `FRAME_READER_FIX.diff` or deploy any patch to production.
+5. DO NOT copy large TSV/video files; stream-read only.
+6. DO NOT read, print, or commit any credentials, environment tokens, or private keys.
+7. DO NOT modify the server live branch `bn/uarcap-v3-stage1-preflight-20261206`.
+
+## Exact Steps
+1. Fetch the read-only audit package from GitHub branch `antigravity/uarcap-v3-offline-readiness-20261212` into a temporary directory (e.g. `/tmp/s01_pkg`), WITHOUT touching the production repo checkout:
+   ```bash
+   mkdir -p /tmp/s01_pkg && cd /tmp/s01_pkg
+   git init && git remote add origin https://github.com/Aksnes5/UARCap.git
+   git fetch --depth 1 origin antigravity/uarcap-v3-offline-readiness-20261212
+   git checkout FETCH_HEAD -- research/uarcap_v3_offline_development/S01_VIDEO_INPUT_AUDIT
+   ```
+2. Run the strictly read-only check script (CPU only, ~10–60 seconds):
+   ```bash
+   OUT_DIR=/tmp/s01_readonly_result_$(date -u +%Y%m%dT%H%M%SZ)
+   bash research/uarcap_v3_offline_development/S01_VIDEO_INPUT_AUDIT/PRODUCTION_READONLY_CHECK.sh "$OUT_DIR"
+   ```
+   (If `msrvtt_test_16frames_audit.json` reports `single_image_branch > 0` or `empty_frame_field > 0`, also re-run with `S01_DECODE_MODE=anomalies` — already default — and preserve the flagged row IDs and column width histogram.)
+3. Return the exact contents of:
+   - `$OUT_DIR/msrvtt_test_16frames_audit.json`
+   - `$OUT_DIR/msvd_test_16frames_audit.json`
+   - `$OUT_DIR/p9_vidhalluc_alignment_audit.json`
+   and state explicitly which scenario holds on production data:
+   - **Scenario A**: All production MSR-VTT rows have >= 18 non-empty columns (`single_image_branch == 0`, `corrupt == 0`) -> 0 re-inference needed for the 130.8h completed GPU results.
+   - **Scenario B**: Some short/suspicious rows exist, route/impact still requires decoding/deployed-code confirmation.
+   - **Scenario C**: Confirmed limited subset of production MSR-VTT rows triggered single-image fallback -> list exact affected `video_id`s & map via `AFFECTED_TASK_MAPPING.json`.
+   - **Scenario D**: Systemic violation across a large share of production rows -> escalate for formal protocol review before any re-inference.

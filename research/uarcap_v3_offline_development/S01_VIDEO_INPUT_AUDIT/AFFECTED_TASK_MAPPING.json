@@ -1,0 +1,2066 @@
+{
+  "schema": "uarcap_v3.s01_affected_task_mapping.v1",
+  "live_snapshot_sha": "bb261ee36cf6189d81782acce366c762c56bd926",
+  "live_generated_utc": "2026-12-13T08:13:11.715708+00:00",
+  "production_trigger_rate": "UNKNOWN",
+  "total_dag_tasks": 249,
+  "summary_by_input_dependency": {
+    "msrvtt_textonly_test_yaml_16frames": {
+      "total_tasks": 185,
+      "complete_verified_tasks": 95,
+      "completed_actual_gpu_hours": 127.2133,
+      "depends_on_vision_language_tsv": true
+    },
+    "msrvtt_fusion_test_yaml_16frames": {
+      "total_tasks": 13,
+      "complete_verified_tasks": 0,
+      "completed_actual_gpu_hours": 0.0,
+      "depends_on_vision_language_tsv": true
+    },
+    "msvd_test_yaml_16frames": {
+      "total_tasks": 15,
+      "complete_verified_tasks": 0,
+      "completed_actual_gpu_hours": 0.0,
+      "depends_on_vision_language_tsv": true
+    },
+    "vidhalluc_independent_xclip_not_tsv_loader": {
+      "total_tasks": 7,
+      "complete_verified_tasks": 0,
+      "completed_actual_gpu_hours": 0.0,
+      "depends_on_vision_language_tsv": false
+    },
+    "cpu_prep_gate_delivery_no_tsv_visual_loader": {
+      "total_tasks": 29,
+      "complete_verified_tasks": 13,
+      "completed_actual_gpu_hours": 3.626,
+      "depends_on_vision_language_tsv": false
+    }
+  },
+  "input_asset_paths": {
+    "msrvtt_textonly_test_yaml_16frames": {
+      "yaml": "/home/bn/uarcap_original_baseline_deploy/datasets/MSRVTT-v2/test_16frames.yaml",
+      "loader_py": "/home/bn/uarcap_original_baseline_deploy/dataset/msrvtt/vision_language_tsv.py"
+    },
+    "msrvtt_fusion_test_yaml_16frames": {
+      "yaml": "/home/bn/uarcap_original_baseline_deploy/datasets/MSRVTT-v2/test_16frames.yaml",
+      "loader_py": "/home/bn/videoufo_research/evcap_external/dataset/msrvtt/vision_language_tsv.py"
+    },
+    "msvd_test_yaml_16frames": {
+      "yaml": "/home/bn/videoufo_research/evcap_external/datasets/MSVD/test_16frames.yaml",
+      "loader_py": "/home/bn/videoufo_research/evcap_external/dataset/msrvtt/vision_language_tsv.py"
+    },
+    "vidhalluc_independent_xclip_not_tsv_loader": {
+      "note": "Uses Mistral/Qwen VidHalluc evaluation scripts + X-CLIP embeddings; independent of vision_language_tsv.py"
+    }
+  },
+  "scenario_action_matrix": {
+    "A": "0 re-inference required across all 130.839h completed GPU tasks.",
+    "B": "Inspect deployed loader SHA256 + run decode_mode=anomalies on flagged rows before any re-inference decision.",
+    "C": "Scope impact strictly to confirmed short-row video_ids within dependent buckets (first run CPU sensitivity excluding flagged IDs; only re-run approved subset if needed).",
+    "D": "Pause publication claims on affected input bucket and require formal protocol approval for candidate reader + controlled re-inference."
+  },
+  "tasks_by_dependency": {
+    "msrvtt_textonly_test_yaml_16frames": [
+      {
+        "task_id": "p0__msrvtt_orig__original__k7",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.3139,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_10k__original__k7",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.7579,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_50k__original__k7",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.7791,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_100k__original__k7",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.7973,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_250k__original__k7",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.825,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_500k__original__k7",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.8456,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_full__original__k7",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.854,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__msrvtt_orig__original__k5",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.1282,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_10k__original__k5",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.3963,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_50k__original__k5",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.4085,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_100k__original__k5",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.4268,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_250k__original__k5",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.4439,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_500k__original__k5",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.4546,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_full__original__k5",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.4635,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__msrvtt_orig__original__k3",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.9733,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_10k__original__k3",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.1325,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_50k__original__k3",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.1398,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_100k__original__k3",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.1491,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_250k__original__k3",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.1551,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_500k__original__k3",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.1612,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_full__original__k3",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.1609,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__msrvtt_orig__original__k1",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.8598,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_10k__original__k1",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.9214,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_50k__original__k1",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.9253,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_100k__original__k1",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.9273,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_250k__original__k1",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.933,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_500k__original__k1",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.936,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p0__videoufo_full__original__k1",
+        "phase": "P0",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.9349,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p1__zero_text__none__k0",
+        "phase": "P1",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.7959,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p1__videoufo_full__d__k7",
+        "phase": "P1",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 2.1662,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p1__videoufo_full__d__k5",
+        "phase": "P1",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.7122,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p1__videoufo_full__d__k3",
+        "phase": "P1",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.29,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p1__videoufo_full__d__k1",
+        "phase": "P1",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.9839,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p1__videoufo_full__cf__k7",
+        "phase": "P1",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 2.226,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p1__videoufo_full__cf__k5",
+        "phase": "P1",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.7769,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p1__videoufo_full__cf__k3",
+        "phase": "P1",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.3172,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p1__videoufo_full__cf__k1",
+        "phase": "P1",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.9943,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p1__msrvtt_orig__d__k7",
+        "phase": "P1",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.4443,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p1__msrvtt_orig__d__k5",
+        "phase": "P1",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.2141,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p1__msrvtt_orig__d__k3",
+        "phase": "P1",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.0298,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p1__msrvtt_orig__d__k1",
+        "phase": "P1",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.8866,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p1__msrvtt_orig__cf__k7",
+        "phase": "P1",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.5623,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p1__msrvtt_orig__cf__k5",
+        "phase": "P1",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.3021,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p1__msrvtt_orig__cf__k3",
+        "phase": "P1",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.0954,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p1__msrvtt_orig__cf__k1",
+        "phase": "P1",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.9268,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__dev300_qfes_gate_and_freeze",
+        "phase": "P2",
+        "task_type": "dev300_qfes_gate",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.9288,
+        "est_gpu_hours": 2.13
+      },
+      {
+        "task_id": "p2__videoufo_full__f1_whole_budget__k7",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.6482,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__videoufo_full__f2a_random_span_seedA__k7",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.5425,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__videoufo_full__f2b_random_span_seedB__k7",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.5454,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__videoufo_full__f3_consensus_only__k7",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.5421,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__videoufo_full__f4_visual_only__k7",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.5414,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__videoufo_full__f5_qfes_joint__k7",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.5441,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__videoufo_full__f1_whole_budget__k5",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.2832,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__videoufo_full__f2a_random_span_seedA__k5",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.2562,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__videoufo_full__f2b_random_span_seedB__k5",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.2565,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__videoufo_full__f3_consensus_only__k5",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.2542,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__videoufo_full__f4_visual_only__k5",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.2579,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__videoufo_full__f5_qfes_joint__k5",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.2546,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__msrvtt_orig__f1_whole_budget__k7",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.1995,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__msrvtt_orig__f2a_random_span_seedA__k7",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.1922,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__msrvtt_orig__f2b_random_span_seedB__k7",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.1932,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__msrvtt_orig__f3_consensus_only__k7",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.1932,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__msrvtt_orig__f4_visual_only__k7",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.1914,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__msrvtt_orig__f5_qfes_joint__k7",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.1919,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__msrvtt_orig__f1_whole_budget__k5",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.05,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__msrvtt_orig__f2a_random_span_seedA__k5",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.0761,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__msrvtt_orig__f2b_random_span_seedB__k5",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.0752,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__msrvtt_orig__f3_consensus_only__k5",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.074,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__msrvtt_orig__f4_visual_only__k5",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.0738,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p2__msrvtt_orig__f5_qfes_joint__k5",
+        "phase": "P2",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.0738,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p3__videoufo_10k__f5_qfes_joint__k7",
+        "phase": "P3",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.4743,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p3__videoufo_10k__f2a_random_span_seedA__k7",
+        "phase": "P3",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.4727,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p3__videoufo_10k__f5_qfes_joint__k5",
+        "phase": "P3",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.2171,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p3__videoufo_10k__f2a_random_span_seedA__k5",
+        "phase": "P3",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.2167,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p3__videoufo_100k__f5_qfes_joint__k7",
+        "phase": "P3",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.4942,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p3__videoufo_100k__f2a_random_span_seedA__k7",
+        "phase": "P3",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.4988,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p3__videoufo_100k__f5_qfes_joint__k5",
+        "phase": "P3",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.2372,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p3__videoufo_100k__f2a_random_span_seedA__k5",
+        "phase": "P3",
+        "task_type": "eval_2990",
+        "state": "RUNNING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p3__videoufo_250k__f5_qfes_joint__k7",
+        "phase": "P3",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p3__videoufo_250k__f2a_random_span_seedA__k7",
+        "phase": "P3",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p3__videoufo_250k__f5_qfes_joint__k5",
+        "phase": "P3",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p3__videoufo_250k__f2a_random_span_seedA__k5",
+        "phase": "P3",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p3__videoufo_500k__f5_qfes_joint__k7",
+        "phase": "P3",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p3__videoufo_500k__f2a_random_span_seedA__k7",
+        "phase": "P3",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p3__videoufo_500k__f5_qfes_joint__k5",
+        "phase": "P3",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p3__videoufo_500k__f2a_random_span_seedA__k5",
+        "phase": "P3",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p5__msrvtt_orig__hist_simgap_fair",
+        "phase": "P5",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.0605,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p5__msrvtt_orig__a1_query_relevance_adaptive",
+        "phase": "P5",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.3043,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p5__msrvtt_orig__a2_marginal_info_gain_adaptive",
+        "phase": "P5",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.1976,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p5__msrvtt_orig__a3_joint_qfes_adaptive",
+        "phase": "P5",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p5__msrvtt_orig__fixed_mean_token_matched_ctrl",
+        "phase": "P5",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.2641,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p5__videoufo_100k__hist_simgap_fair",
+        "phase": "P5",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.2968,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p5__videoufo_100k__a1_query_relevance_adaptive",
+        "phase": "P5",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.5423,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p5__videoufo_100k__a2_marginal_info_gain_adaptive",
+        "phase": "P5",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.4442,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p5__videoufo_100k__a3_joint_qfes_adaptive",
+        "phase": "P5",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p5__videoufo_100k__fixed_mean_token_matched_ctrl",
+        "phase": "P5",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.4941,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p5__videoufo_full__hist_simgap_fair",
+        "phase": "P5",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.3271,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p5__videoufo_full__a1_query_relevance_adaptive",
+        "phase": "P5",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.6899,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p5__videoufo_full__a2_marginal_info_gain_adaptive",
+        "phase": "P5",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.3794,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p5__videoufo_full__a3_joint_qfes_adaptive",
+        "phase": "P5",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p5__videoufo_full__fixed_mean_token_matched_ctrl",
+        "phase": "P5",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.6337,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4a__chain_b_videoufo_10k__original__k7",
+        "phase": "P4A",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.73,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4a__chain_b_videoufo_10k__original__k5",
+        "phase": "P4A",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.3804,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4a__chain_b_videoufo_100k__original__k7",
+        "phase": "P4A",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.7915,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4a__chain_b_videoufo_100k__original__k5",
+        "phase": "P4A",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.4134,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4a__chain_b_videoufo_500k__original__k7",
+        "phase": "P4A",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.8373,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4a__chain_b_videoufo_500k__original__k5",
+        "phase": "P4A",
+        "task_type": "eval_2990",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.4482,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4a__chain_c_videoufo_10k__original__k7",
+        "phase": "P4A",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4a__chain_c_videoufo_10k__original__k5",
+        "phase": "P4A",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4a__chain_c_videoufo_100k__original__k7",
+        "phase": "P4A",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4a__chain_c_videoufo_100k__original__k5",
+        "phase": "P4A",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4a__chain_c_videoufo_500k__original__k7",
+        "phase": "P4A",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4a__chain_c_videoufo_500k__original__k5",
+        "phase": "P4A",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_500k__d__k7",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_500k__d__k5",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_500k__d__k3",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_500k__d__k1",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_500k__cf__k7",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_500k__cf__k5",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_500k__cf__k3",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_500k__cf__k1",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_250k__d__k7",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_250k__d__k5",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_250k__d__k3",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_250k__d__k1",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_250k__cf__k7",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_250k__cf__k5",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_250k__cf__k3",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_250k__cf__k1",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_100k__d__k7",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_100k__d__k5",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_100k__d__k3",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_100k__d__k1",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_100k__cf__k7",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_100k__cf__k5",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_100k__cf__k3",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_100k__cf__k1",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_50k__d__k7",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_50k__d__k5",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_50k__d__k3",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_50k__d__k1",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_50k__cf__k7",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_50k__cf__k5",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_50k__cf__k3",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_50k__cf__k1",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_10k__d__k7",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_10k__d__k5",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_10k__d__k3",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_10k__d__k1",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_10k__cf__k7",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_10k__cf__k5",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_10k__cf__k3",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p10__videoufo_10k__cf__k1",
+        "phase": "P10",
+        "task_type": "eval_2990",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4b__chain_d_videoufo_10k__original__k7",
+        "phase": "P4B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4b__chain_d_videoufo_10k__original__k5",
+        "phase": "P4B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4b__chain_d_videoufo_100k__original__k7",
+        "phase": "P4B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4b__chain_d_videoufo_100k__original__k5",
+        "phase": "P4B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4b__chain_d_videoufo_500k__original__k7",
+        "phase": "P4B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4b__chain_d_videoufo_500k__original__k5",
+        "phase": "P4B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4b__chain_e_videoufo_10k__original__k7",
+        "phase": "P4B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4b__chain_e_videoufo_10k__original__k5",
+        "phase": "P4B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4b__chain_e_videoufo_100k__original__k7",
+        "phase": "P4B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4b__chain_e_videoufo_100k__original__k5",
+        "phase": "P4B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4b__chain_e_videoufo_500k__original__k7",
+        "phase": "P4B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p4b__chain_e_videoufo_500k__original__k5",
+        "phase": "P4B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8a__msrvtt_orig__high_rel_low_red__k7",
+        "phase": "P8A",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8a__msrvtt_orig__high_rel_high_red__k7",
+        "phase": "P8A",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8a__msrvtt_orig__qfes_matched_low_red__k7",
+        "phase": "P8A",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8a__msrvtt_orig__high_rel_low_red__k5",
+        "phase": "P8A",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8a__msrvtt_orig__high_rel_high_red__k5",
+        "phase": "P8A",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8a__msrvtt_orig__qfes_matched_low_red__k5",
+        "phase": "P8A",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8a__videoufo_full__high_rel_low_red__k7",
+        "phase": "P8A",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8a__videoufo_full__high_rel_high_red__k7",
+        "phase": "P8A",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8a__videoufo_full__qfes_matched_low_red__k7",
+        "phase": "P8A",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8a__videoufo_full__high_rel_low_red__k5",
+        "phase": "P8A",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8a__videoufo_full__high_rel_high_red__k5",
+        "phase": "P8A",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8a__videoufo_full__qfes_matched_low_red__k5",
+        "phase": "P8A",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8b__msrvtt_orig__high_rel_high_sup__k5",
+        "phase": "P8B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8b__msrvtt_orig__high_rel_low_sup__k5",
+        "phase": "P8B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8b__msrvtt_orig__low_rel_high_sup__k5",
+        "phase": "P8B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8b__msrvtt_orig__low_rel_low_sup__k5",
+        "phase": "P8B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8b__videoufo_full__high_rel_high_sup__k5",
+        "phase": "P8B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8b__videoufo_full__high_rel_low_sup__k5",
+        "phase": "P8B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8b__videoufo_full__low_rel_high_sup__k5",
+        "phase": "P8B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      },
+      {
+        "task_id": "p8b__videoufo_full__low_rel_low_sup__k5",
+        "phase": "P8B",
+        "task_type": "eval_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.375
+      }
+    ],
+    "msrvtt_fusion_test_yaml_16frames": [
+      {
+        "task_id": "gate__p6_fusion_decoupled_invariance",
+        "phase": "P6",
+        "task_type": "fusion_gate",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.15
+      },
+      {
+        "task_id": "p6__msrvtt_orig__original__k7",
+        "phase": "P6",
+        "task_type": "eval_fusion_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.67
+      },
+      {
+        "task_id": "p6__msrvtt_orig__f5_qfes_joint__k7",
+        "phase": "P6",
+        "task_type": "eval_fusion_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.67
+      },
+      {
+        "task_id": "p6__msrvtt_orig__f2a_random_span_seedA__k7",
+        "phase": "P6",
+        "task_type": "eval_fusion_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.67
+      },
+      {
+        "task_id": "p6__msrvtt_orig__original__k5",
+        "phase": "P6",
+        "task_type": "eval_fusion_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.67
+      },
+      {
+        "task_id": "p6__msrvtt_orig__f5_qfes_joint__k5",
+        "phase": "P6",
+        "task_type": "eval_fusion_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.67
+      },
+      {
+        "task_id": "p6__msrvtt_orig__f2a_random_span_seedA__k5",
+        "phase": "P6",
+        "task_type": "eval_fusion_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.67
+      },
+      {
+        "task_id": "p6__videoufo_full__original__k7",
+        "phase": "P6",
+        "task_type": "eval_fusion_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.67
+      },
+      {
+        "task_id": "p6__videoufo_full__f5_qfes_joint__k7",
+        "phase": "P6",
+        "task_type": "eval_fusion_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.67
+      },
+      {
+        "task_id": "p6__videoufo_full__f2a_random_span_seedA__k7",
+        "phase": "P6",
+        "task_type": "eval_fusion_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.67
+      },
+      {
+        "task_id": "p6__videoufo_full__original__k5",
+        "phase": "P6",
+        "task_type": "eval_fusion_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.67
+      },
+      {
+        "task_id": "p6__videoufo_full__f5_qfes_joint__k5",
+        "phase": "P6",
+        "task_type": "eval_fusion_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.67
+      },
+      {
+        "task_id": "p6__videoufo_full__f2a_random_span_seedA__k5",
+        "phase": "P6",
+        "task_type": "eval_fusion_2990",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 1.67
+      }
+    ],
+    "msvd_test_yaml_16frames": [
+      {
+        "task_id": "gate__p7_msvd_authentic_assets",
+        "phase": "P7",
+        "task_type": "msvd_gate",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.1
+      },
+      {
+        "task_id": "p7__msvd_orig__original__k3",
+        "phase": "P7",
+        "task_type": "eval_msvd_670",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.35
+      },
+      {
+        "task_id": "p7__msvd_orig__original__k1",
+        "phase": "P7",
+        "task_type": "eval_msvd_670",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.35
+      },
+      {
+        "task_id": "p7__msvd_orig__original__k5",
+        "phase": "P7",
+        "task_type": "eval_msvd_670",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.35
+      },
+      {
+        "task_id": "p7__msvd_orig__f5_qfes_joint__k3",
+        "phase": "P7",
+        "task_type": "eval_msvd_670",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.35
+      },
+      {
+        "task_id": "p7__msvd_orig__f2a_random_span_seedA__k3",
+        "phase": "P7",
+        "task_type": "eval_msvd_670",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.35
+      },
+      {
+        "task_id": "p7__msvd_orig__f5_qfes_joint__k5",
+        "phase": "P7",
+        "task_type": "eval_msvd_670",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.35
+      },
+      {
+        "task_id": "p7__msvd_orig__f2a_random_span_seedA__k5",
+        "phase": "P7",
+        "task_type": "eval_msvd_670",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.35
+      },
+      {
+        "task_id": "p7__videoufo_full__original__k3",
+        "phase": "P7",
+        "task_type": "eval_msvd_670",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.35
+      },
+      {
+        "task_id": "p7__videoufo_full__original__k1",
+        "phase": "P7",
+        "task_type": "eval_msvd_670",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.35
+      },
+      {
+        "task_id": "p7__videoufo_full__original__k5",
+        "phase": "P7",
+        "task_type": "eval_msvd_670",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.35
+      },
+      {
+        "task_id": "p7__videoufo_full__f5_qfes_joint__k3",
+        "phase": "P7",
+        "task_type": "eval_msvd_670",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.35
+      },
+      {
+        "task_id": "p7__videoufo_full__f2a_random_span_seedA__k3",
+        "phase": "P7",
+        "task_type": "eval_msvd_670",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.35
+      },
+      {
+        "task_id": "p7__videoufo_full__f5_qfes_joint__k5",
+        "phase": "P7",
+        "task_type": "eval_msvd_670",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.35
+      },
+      {
+        "task_id": "p7__videoufo_full__f2a_random_span_seedA__k5",
+        "phase": "P7",
+        "task_type": "eval_msvd_670",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.35
+      }
+    ],
+    "vidhalluc_independent_xclip_not_tsv_loader": [
+      {
+        "task_id": "gate__p9_vidhalluc_assets_and_manifest",
+        "phase": "P9",
+        "task_type": "vidhalluc_gate",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.1
+      },
+      {
+        "task_id": "p9__vidhalluc__mistral__f5_qfes_span",
+        "phase": "P9",
+        "task_type": "eval_vidhalluc",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 2.5
+      },
+      {
+        "task_id": "p9__vidhalluc__mistral__f2a_random_span",
+        "phase": "P9",
+        "task_type": "eval_vidhalluc",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 2.5
+      },
+      {
+        "task_id": "p9__vidhalluc__mistral__a3_joint_adaptive",
+        "phase": "P9",
+        "task_type": "eval_vidhalluc",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 2.5
+      },
+      {
+        "task_id": "p9__vidhalluc__qwen35_9b__f5_qfes_span",
+        "phase": "P9",
+        "task_type": "eval_vidhalluc",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 2.5
+      },
+      {
+        "task_id": "p9__vidhalluc__qwen35_9b__f2a_random_span",
+        "phase": "P9",
+        "task_type": "eval_vidhalluc",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 2.5
+      },
+      {
+        "task_id": "p9__vidhalluc__qwen35_9b__a3_joint_adaptive",
+        "phase": "P9",
+        "task_type": "eval_vidhalluc",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 2.5
+      }
+    ],
+    "cpu_prep_gate_delivery_no_tsv_visual_loader": [
+      {
+        "task_id": "stage0__scientific_preflight",
+        "phase": "STAGE0",
+        "task_type": "preflight",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.25
+      },
+      {
+        "task_id": "prep__retrieval_chain_a_6scales",
+        "phase": "PREP",
+        "task_type": "prep_retrieval",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.285,
+        "est_gpu_hours": 0.45
+      },
+      {
+        "task_id": "prep__rerank_chain_a_6scales",
+        "phase": "PREP",
+        "task_type": "prep_rerank",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "prep__rerank_msrvtt_orig_d_cf",
+        "phase": "PREP",
+        "task_type": "prep_rerank",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "milestone__M1_P0_K7_CURVE",
+        "phase": "DELIVERY",
+        "task_type": "milestone_delivery",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "milestone__M2_P0_COMPLETE_28",
+        "phase": "DELIVERY",
+        "task_type": "milestone_delivery",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "milestone__M3_P1_CORE_RANKING",
+        "phase": "DELIVERY",
+        "task_type": "milestone_delivery",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "prep__p2_formal_qfes_assets",
+        "phase": "P2",
+        "task_type": "prep_p2_assets",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 1.0423,
+        "est_gpu_hours": 0.9
+      },
+      {
+        "task_id": "milestone__M4_P2_QFES_FREEZE",
+        "phase": "DELIVERY",
+        "task_type": "milestone_delivery",
+        "state": "FAILED",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "milestone__M5_P2_QFES_CORE_24",
+        "phase": "DELIVERY",
+        "task_type": "milestone_delivery",
+        "state": "FAILED",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "gate__qfes_extension_authorized",
+        "phase": "P3",
+        "task_type": "qfes_extension_gate",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "prep__p3_cross_scale_qfes_assets",
+        "phase": "P3",
+        "task_type": "prep_p2_assets",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.8597,
+        "est_gpu_hours": 0.9
+      },
+      {
+        "task_id": "milestone__M6_P3_QFES_SCALES",
+        "phase": "DELIVERY",
+        "task_type": "milestone_delivery",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "p5__dev300_adaptive_calibrate_and_prep",
+        "phase": "P5",
+        "task_type": "prep_p5_adaptive",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.5603,
+        "est_gpu_hours": 1.12
+      },
+      {
+        "task_id": "milestone__M7_P5_ADAPTIVE_15",
+        "phase": "DELIVERY",
+        "task_type": "milestone_delivery",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "milestone__M8_P6_FUSION_12",
+        "phase": "DELIVERY",
+        "task_type": "milestone_delivery",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "prep__p4a__chain_b_manifests_retrieval_rerank",
+        "phase": "P4A",
+        "task_type": "prep_nested_chain",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.4384,
+        "est_gpu_hours": 0.45
+      },
+      {
+        "task_id": "prep__p4a__chain_c_manifests_retrieval_rerank",
+        "phase": "P4A",
+        "task_type": "prep_nested_chain",
+        "state": "COMPLETE_VERIFIED",
+        "actual_gpu_hours": 0.4403,
+        "est_gpu_hours": 0.45
+      },
+      {
+        "task_id": "milestone__M9_P4A_INDEP_12",
+        "phase": "DELIVERY",
+        "task_type": "milestone_delivery",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "milestone__M10_P7_MSVD_14",
+        "phase": "DELIVERY",
+        "task_type": "milestone_delivery",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "milestone__M11_P9_VIDHALLUC_6",
+        "phase": "DELIVERY",
+        "task_type": "milestone_delivery",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "milestone__M12_P10_CFD_40",
+        "phase": "DELIVERY",
+        "task_type": "milestone_delivery",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "prep__p4b__chain_d_manifests_retrieval_rerank",
+        "phase": "P4B",
+        "task_type": "prep_nested_chain",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.45
+      },
+      {
+        "task_id": "prep__p4b__chain_e_manifests_retrieval_rerank",
+        "phase": "P4B",
+        "task_type": "prep_nested_chain",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.45
+      },
+      {
+        "task_id": "milestone__M13_P4B_INDEP_12",
+        "phase": "DELIVERY",
+        "task_type": "milestone_delivery",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "prep__p8a_relevance_redundancy_packs",
+        "phase": "P8A",
+        "task_type": "prep_p8a",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "prep__p8b_four_state_conflict_packs",
+        "phase": "P8B",
+        "task_type": "prep_p8b",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "milestone__M14_P8_MECHANISM_20",
+        "phase": "DELIVERY",
+        "task_type": "milestone_delivery",
+        "state": "PENDING",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      },
+      {
+        "task_id": "final__v3_unified_report_and_delivery",
+        "phase": "FINAL",
+        "task_type": "final_report",
+        "state": "READY",
+        "actual_gpu_hours": 0.0,
+        "est_gpu_hours": 0.0
+      }
+    ]
+  }
+}

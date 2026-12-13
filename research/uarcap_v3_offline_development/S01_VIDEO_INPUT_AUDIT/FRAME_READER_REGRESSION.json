@@ -1,0 +1,230 @@
+{
+  "schema": "uarcap_v3.s01_frame_reader_regression.v1",
+  "frozen_source_commit": "29ec97deb49b3c355c80f11ad2577b68957b7358",
+  "frozen_vision_tsv_sha256": "846d53c08867db4a78a9ce9f1e9264ae599d5ac6d6c7e8db53274417fa19ead4",
+  "production_trigger_rate": "UNKNOWN (synthetic CPU regression only; run PRODUCTION_READONLY_CHECK.sh on Ubuntu A6000)",
+  "frozen_reader_reproduction": [
+    {
+      "provided_frames": 16,
+      "video_route": true,
+      "raw_frames_read": 16,
+      "distinct_output_frames": 16,
+      "intensities": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "s01_temporal_collapse_triggered": false
+    },
+    {
+      "provided_frames": 15,
+      "video_route": false,
+      "raw_frames_read": 1,
+      "distinct_output_frames": 1,
+      "intensities": [
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15
+      ],
+      "s01_temporal_collapse_triggered": true
+    },
+    {
+      "provided_frames": 8,
+      "video_route": false,
+      "raw_frames_read": 1,
+      "distinct_output_frames": 1,
+      "intensities": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "s01_temporal_collapse_triggered": true
+    },
+    {
+      "provided_frames": 1,
+      "video_route": false,
+      "raw_frames_read": 1,
+      "distinct_output_frames": 1,
+      "intensities": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "s01_temporal_collapse_triggered": true
+    }
+  ],
+  "candidate_reader_frame_counts": [
+    {
+      "case": "video_0_frames_default_error",
+      "status": "REJECTED_EXPLICIT",
+      "error_type": "VideoFrameContractError",
+      "reason": "short_video_row_rejected",
+      "actual_frames": 0,
+      "expected_frames": 16
+    },
+    {
+      "case": "video_1_frames_default_error",
+      "status": "REJECTED_EXPLICIT",
+      "error_type": "VideoFrameContractError",
+      "reason": "short_video_row_rejected",
+      "actual_frames": 1,
+      "expected_frames": 16
+    },
+    {
+      "case": "video_8_frames_default_error",
+      "status": "REJECTED_EXPLICIT",
+      "error_type": "VideoFrameContractError",
+      "reason": "short_video_row_rejected",
+      "actual_frames": 8,
+      "expected_frames": 16
+    },
+    {
+      "case": "video_15_frames_default_error",
+      "status": "REJECTED_EXPLICIT",
+      "error_type": "VideoFrameContractError",
+      "reason": "short_video_row_rejected",
+      "actual_frames": 15,
+      "expected_frames": 16
+    },
+    {
+      "case": "video_16_frames_default_error",
+      "status": "ACCEPTED",
+      "distinct_output_frames": 16,
+      "visual_route": "preextracted_video_exact_or_subsampled",
+      "first_last": [
+        1,
+        16
+      ]
+    },
+    {
+      "case": "video_17_frames_default_error",
+      "status": "ACCEPTED",
+      "distinct_output_frames": 16,
+      "visual_route": "preextracted_video_exact_or_subsampled",
+      "first_last": [
+        1,
+        17
+      ]
+    }
+  ],
+  "candidate_reader_edge_cases": [
+    {
+      "case": "uniform_resample_8_frames",
+      "status": "ACCEPTED",
+      "is_video": true,
+      "visual_route": "preextracted_video_uniform_resample",
+      "distinct_frames": 8
+    },
+    {
+      "case": "uniform_resample_15_frames",
+      "status": "ACCEPTED",
+      "is_video": true,
+      "visual_route": "preextracted_video_uniform_resample",
+      "distinct_frames": 15
+    },
+    {
+      "case": "uniform_resample_1_frame_still_rejected",
+      "status": "REJECTED_EXPLICIT",
+      "error_type": "VideoFrameContractError",
+      "detail": "Video v (row 0) has only 1 frame(s); uniform_resample requires >= 2 distinct frame columns."
+    },
+    {
+      "case": "empty_frame_field_rejected",
+      "status": "REJECTED_EXPLICIT",
+      "error_type": "VideoFrameDecodeError",
+      "detail": "Empty frame field at column index 15 for video v"
+    },
+    {
+      "case": "corrupt_base64_rejected",
+      "status": "REJECTED_EXPLICIT",
+      "error_type": "VideoFrameDecodeError",
+      "detail": "Failed to decode frame 15 for v: Only base64 data is allowed"
+    },
+    {
+      "case": "invalid_image_bytes_rejected",
+      "status": "REJECTED_EXPLICIT",
+      "error_type": "VideoFrameDecodeError",
+      "detail": "Failed to decode frame 15 for v: cannot identify image file <_io.BytesIO object at 0x000001557F2A1D00>"
+    },
+    {
+      "case": "explicit_single_image_mode_preserved",
+      "status": "ACCEPTED",
+      "is_video": false,
+      "visual_route": "explicit_image_mode",
+      "distinct_frames": 1
+    },
+    {
+      "case": "online_decode_valid_preserved",
+      "status": "ACCEPTED",
+      "is_video": true,
+      "visual_route": "online_video_decode",
+      "distinct_frames": 16
+    },
+    {
+      "case": "composite_tsv_valid_preserved",
+      "status": "ACCEPTED",
+      "is_video": true,
+      "visual_route": "preextracted_video_exact_or_subsampled",
+      "distinct_frames": 16
+    },
+    {
+      "case": "static_16_identical_valid_frames_accepted",
+      "status": "ACCEPTED",
+      "is_video": true,
+      "visual_route": "preextracted_video_exact_or_subsampled",
+      "distinct_frames": 1
+    }
+  ]
+}

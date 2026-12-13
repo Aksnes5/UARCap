@@ -1,0 +1,55 @@
+--- a/evcap_external/dataset/msrvtt/vision_language_tsv.py
++++ b/evcap_external/dataset/msrvtt/vision_language_tsv.py
+@@ -81,6 +81,8 @@
+         self.img_feature_dim = args.img_feature_dim
+         self.decoder_target_fps = 3
+         self.decoder_num_frames = getattr(args, 'max_num_frames', 2)
++        self.input_modality = getattr(args, 'input_modality', 'video' if self.decoder_num_frames > 1 else 'image')
++        self.short_video_policy = getattr(args, 'short_video_policy', 'error')
+         self.decoder_multi_thread_decode = False
+ 
+         self.decoder_safeguard_duration = False
+@@ -266,9 +268,12 @@
+         frames = []
+         _C, _H, _W = 3, 224, 224
+         if self.decoder_num_frames > len(binary_frms):
+-            print(f"Corrupt videos, requested {self.decoder_num_frames} frames, "
+-                  f"but got only {len(binary_frms)} frames, will return all zeros instead")
+-            return np.zeros((self.decoder_num_frames, _C, _H, _W), dtype=np.int64)
++            if self.short_video_policy == 'error' or len(binary_frms) < 2:
++                raise ValueError(
++                    f"S01_FRAME_CONTRACT_ERROR: requested {self.decoder_num_frames} frames, "
++                    f"but got only {len(binary_frms)} frames (policy={self.short_video_policy}); "
++                    f"refusing silent single-image or all-zero fallback."
++                )
+ 
+         def sampling(start,end,n):
+             if n == 1:
+@@ -282,8 +287,7 @@
+             try:
+                 image = self.get_image(binary_frms[i])
+             except Exception as e:
+-                print(f"Corrupt frame at {i}")
+-                image = np.zeros((1, _C, _H, _W), dtype=np.int64)
++                raise ValueError(f"S01_FRAME_DECODE_ERROR: corrupt/empty frame at index {i}: {e}") from e
+             _, _C, _H, _W = image.shape
+             frames.append(image)
+         return np.vstack(frames)
+@@ -312,12 +316,13 @@
+         # extract video frames on-the-fly, and return a video-frame tensor
+         if row[0] == row[-1]: 
+             return self.decode_and_get_frames(row[-1], start, end), True
+-        # if the input is a video tsv with frames pre-extracted,
+-        # return a video-frame tensor
++        # Explicit video modality: NEVER silently route short video rows to single-image fallback
++        elif self.input_modality == 'video':
++            return self.get_frames_from_tsv(row[2:]), True
++        # Explicit single-image dataset mode preserved
+         elif len(row) >= self.decoder_num_frames + 2:
+             return self.get_frames_from_tsv(row[2:]), True
+-        # if the input is a image tsv, return image numpy array
+-        else: 
++        else:
+             return self.get_image(row[-1]), False
+ 
+     def get_feat(img_idx, start, end):
