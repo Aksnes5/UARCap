@@ -73,9 +73,11 @@ def extract_query_evidence_signals(
     """Extract strictly runtime-observable query signals (ZERO test-GT / ZERO test-CIDEr access!)."""
     scores = [float(x) for x in retrieval_scores[: len(captions)]]
     mean_rel = float(np.mean(scores)) if scores else 0.0
+    std_rel = float(np.std(scores)) if len(scores) >= 2 else 0.0
     rank_gap = float(scores[0] - scores[-1]) if len(scores) >= 2 else 0.0
 
     sets = [_content_words(c) for c in captions]
+    union_content = set().union(*sets) if sets else set()
     pair_j = [
         len(sets[i] & sets[j]) / float(max(1, len(sets[i] | sets[j])))
         for i in range(len(sets))
@@ -89,6 +91,7 @@ def extract_query_evidence_signals(
         total_evidence_tokens = int(sum(int(token_counter(str(c))) for c in captions))
     else:
         total_evidence_tokens = int(sum(len(str(c).split()) for c in captions))
+    evidence_lexical_density = float(len(union_content) / max(1, total_evidence_tokens))
     # Compact in-domain MSR-VTT k=5 averages ~33.8 words; noisy VideoUFO k=7 averages ~77.9 words.
     length_pressure_norm = float(np.clip((total_evidence_tokens - 35.0) / 50.0, 0.0, 1.0))
 
@@ -100,10 +103,12 @@ def extract_query_evidence_signals(
 
     return {
         "mean_relevance": round(mean_rel, 5),
+        "relevance_dispersion_std": round(std_rel, 5),
         "rank_gap": round(rank_gap, 5),
         "mean_redundancy_jaccard": round(redundancy, 5),
         "inter_caption_consensus": round(consensus, 5),
         "total_evidence_tokens": float(total_evidence_tokens),
+        "evidence_lexical_density": round(evidence_lexical_density, 5),
         "length_pressure_norm": round(length_pressure_norm, 5),
         "legal_removable_token_frac": round(removable_supply, 5),
         "low_rel_pressure_norm": round(low_rel_pressure, 5),

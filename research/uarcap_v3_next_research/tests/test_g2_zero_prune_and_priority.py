@@ -105,3 +105,25 @@ def test_reserve_matrix_candidate_priority_order_matches_section_22():
     assert by_id["OPT_G1_CORE_ENTITY_AWARE_QFES"]["priority"] == "P2_SECOND_PRIORITY_CANDIDATE_G1"
     assert by_id["OPT_G4_POOL_INVARIANT_STANDARDIZATION"]["priority"] == "P3_THIRD_PRIORITY_CANDIDATE_G4"
     assert by_id["OPT_G3_DUAL_DB_COMPLEMENTARY_FUSION"]["priority"] == "P4_FOURTH_PRIORITY_CANDIDATE_G3"
+
+
+def test_g2_signals_include_dispersion_and_density_and_entrypoint_blocks_unauthorized_gpu(tmp_path):
+    from uarcap_v3_next_research.run_isolated_candidate_entrypoint import build_execution_plan
+
+    cfg = G2AdaptiveDeletionConfig(mode="zero_prune_tiered_adaptive", allow_zero_prune=True)
+    res = select_adaptive_deletion_ratio(
+        "q_sig",
+        ["a man plays guitar in a studio", "a woman sings loudly on stage"],
+        [0.35, 0.15],
+        0.30,
+        cfg,
+    )
+    assert res["signals"]["relevance_dispersion_std"] > 0.0
+    assert 0.0 < res["signals"]["evidence_lexical_density"] <= 1.0
+
+    with pytest.raises(PermissionError, match="NOT_AUTHORIZED_FOR_PRODUCTION"):
+        build_execution_plan("G2", authorized_isolated=False, dry_run_cpu=False, out_dir=tmp_path)
+
+    plan = build_execution_plan("G2", authorized_isolated=False, dry_run_cpu=True, out_dir=tmp_path)
+    assert plan["priority_rank"] == 1
+    assert plan["production_dag_touched"] is False
