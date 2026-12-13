@@ -1,7 +1,7 @@
 {
-  "generated_utc": "2026-12-13T22:21:11.954712+00:00",
+  "generated_utc": "2026-12-13T22:51:12.035440+00:00",
   "split": "test2990",
-  "n_results": 104,
+  "n_results": 105,
   "results": [
     {
       "task_id": "p0__msrvtt_orig__original__k1",
@@ -2227,6 +2227,31 @@
       "prediction_sha256": "1098cd58fa3af9f359ff5ac1bdb160ea7de58bce31d37e0c79e4c035aa0735fa",
       "metrics_path": "/home/bn/uarcap_v3_runtime/runs/p4a__chain_b_videoufo_10k__original__k7/METRICS_SPLITS.json",
       "gpu_hours": 1.730021
+    },
+    {
+      "task_id": "p4a__chain_c_videoufo_10k__original__k5",
+      "phase": "P4A",
+      "database": "videoufo_10k",
+      "ranking": "original",
+      "k": 5,
+      "filter_method": null,
+      "adaptive_policy": null,
+      "chain_id": "chain_c",
+      "split": "test2990",
+      "n_queries": 2990,
+      "CIDEr_x100": 68.3867,
+      "Bleu_1": 0.863877,
+      "Bleu_2": 0.742015,
+      "Bleu_3": 0.611323,
+      "Bleu_4": 0.484981,
+      "METEOR": 0.322728,
+      "ROUGE_L": 0.657916,
+      "dev300_CIDEr_x100": 64.1747,
+      "test2690_CIDEr_x100": 69.2083,
+      "prediction_path": "/home/bn/uarcap_v3_runtime/runs/p4a__chain_c_videoufo_10k__original__k5/generated_captions.json",
+      "prediction_sha256": "42915b8047d76577a13747b169ea8e0f6d560c426a84a000eae9f3f206c5fa41",
+      "metrics_path": "/home/bn/uarcap_v3_runtime/runs/p4a__chain_c_videoufo_10k__original__k5/METRICS_SPLITS.json",
+      "gpu_hours": 1.380937
     },
     {
       "task_id": "p4a__chain_c_videoufo_10k__original__k7",
