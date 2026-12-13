@@ -1,10 +1,10 @@
 # UARCap V3.0 当前真实状态(自动生成)
 
-- 生成时间(UTC): `2026-12-13T03:41:11.980544+00:00`
-- Worker PID: `2210664`,alive=`True`,心跳年龄 `5.8` s
+- 生成时间(UTC): `2026-12-13T04:11:12.070450+00:00`
+- Worker PID: `2210664`,alive=`True`,心跳年龄 `13.8` s
 - 任务状态: `RUNNING`
 - GPU 空闲起点(最后心跳): `—`
-- 当前任务: `p3__videoufo_100k__f5_qfes_joint__k7` 1665/2990 (0.555 samples/s, ETA 0.66 h)
+- 当前任务: `p3__videoufo_100k__f5_qfes_joint__k7` 2670/2990 (0.556 samples/s, ETA 0.16 h)
 - 累计有效 GPU 工时: **126.609 h**
 - DAG 状态计数: `{'COMPLETE_VERIFIED': 105, 'FAILED': 2, 'RUNNING': 1, 'READY': 68, 'PENDING': 73}`
 - 已完成评估组: **91**;已完成任务总数 **105**
