@@ -1,6 +1,6 @@
 # Statistical Correction and Risk Report
 
-Generated (UTC): `2026-12-13T14:42:19.362293+00:00`
+Generated (UTC): `2026-12-13T15:15:38.045199+00:00`
 
 ## 1. Registered risks and disposition
 
