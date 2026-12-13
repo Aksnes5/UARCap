@@ -1,0 +1,135 @@
+{
+  "schema": "uarcap_v3.updated_server_validation_requirements.v2",
+  "generated_utc": "2026-12-13T08:41:54.932081+00:00",
+  "live_snapshot_reference": "bn/uarcap-v3-stage1-preflight-20261206@bb261ee36cf6189d81782acce366c762c56bd926",
+  "total_tracked_issues": 62,
+  "status_counts": {
+    "FIXED_CPU_VERIFIED": 47,
+    "PROTOCOL_DOCUMENTED_WITH_SENSITIVITY": 1,
+    "FIXED_ISOLATED_CANDIDATE_CPU_VERIFIED": 3,
+    "HARDENED_WITH_DIAGNOSTICS_AND_OPTIN": 2,
+    "SERVER_GPU_VERIFICATION_REQUIRED": 5,
+    "PROTOCOL_DOCUMENTED_WITH_DIAGNOSTICS": 1,
+    "SERVER_ACTION_PENDING_WITH_FIX_READY": 1,
+    "CANDIDATE_FIXED_CPU_VERIFIED_PROD_AUDIT_READY": 1,
+    "FIXED_CPU_VERIFIED_HISTORY_PRESERVED": 1
+  },
+  "strict_operator_rules": [
+    "NEVER stop, restart, or perturb currently running Worker PID 2210664 mid-task.",
+    "NEVER re-run completed COMPLETE_VERIFIED GPU tasks unless real server audit proves production data corruption.",
+    "ALL P0/P1 diagnostic scripts run strictly read-only with zero GPU load."
+  ],
+  "priority_1_immediate_readonly_audits": [
+    {
+      "id": "S01_PROD_TSV_FRAME_AUDIT",
+      "related_issue_ids": [
+        "S01"
+      ],
+      "command": "bash research/uarcap_v3_offline_development/S01_VIDEO_INPUT_AUDIT/PRODUCTION_READONLY_CHECK.sh",
+      "gpu_required": false,
+      "mutates_production": false,
+      "goal": "Classify actual MSR-VTT/MSVD/VidHalluc production video rows into Scenario A/B/C/D and record deployed vision_language_tsv.py SHA-256.",
+      "decision_gate": "Only if Scenario C/D is confirmed on real production TSV rows may an explicit GPU rerun scope be proposed."
+    },
+    {
+      "id": "S02_S03_P5_CALIB_CAND_RECEIPT_CHECK",
+      "related_issue_ids": [
+        "S02",
+        "S03"
+      ],
+      "gpu_required": false,
+      "mutates_production": false,
+      "goal": "Read-only check of historical /home/bn/uarcap_v3_runtime/p5_adaptive/calib_cand_* files to confirm all historical dev300 calibration candidates had 300/300 unique dev300 IDs."
+    },
+    {
+      "id": "CROSS_SPLIT_MEDIA_METADATA_AUDIT",
+      "related_issue_ids": [
+        "CROSS_SPLIT_OVERLAP"
+      ],
+      "gpu_required": false,
+      "mutates_production": false,
+      "goal": "Run cross_split_near_duplicate_audit with official test_videodatainfo.json (YouTube url/start/end) and msrvtt_test_video_xclip_faithful_v2_video_fp16.npy to resolve the 4 dev300/test2690 high-overlap caption pairs (e.g. video7351 vs video9859)."
+    },
+    {
+      "id": "HOST_RUNTIME_EVIDENCE_PROBES",
+      "related_issue_ids": [
+        "B02",
+        "D01",
+        "G10",
+        "J05",
+        "J09"
+      ],
+      "gpu_required": false,
+      "mutates_production": false,
+      "goal": "Run server_runtime_evidence_probe.py read-only on Ubuntu host to inspect checkpoint missing-keys, resident code tree SHA vs git commit, P9 script gpu.lock references, and /proc child CPU ticks."
+    }
+  ],
+  "priority_2_authorized_clean_window_ops": [
+    {
+      "id": "M4_M5_AUTHORIZED_DELIVERY_RECOVERY",
+      "related_issue_ids": [
+        "J02",
+        "J03",
+        "J07",
+        "J10"
+      ],
+      "gpu_required": false,
+      "goal": "At a clean worker boundary, deploy verified milestone_delivery.py (exact 6-path _PATH_TOKEN_ALLOWLIST) and requeue ONLY milestone__M4_P2_QFES_FREEZE & milestone__M5_P2_QFES_CORE_24 (0 GPU reruns)."
+    },
+    {
+      "id": "LIVE_STATUS_AUTO_STATS_DEPLOYMENT",
+      "related_issue_ids": [
+        "E07",
+        "E08",
+        "S05"
+      ],
+      "gpu_required": false,
+      "goal": "Deploy live_status_report_regenerator logic into server live_status_collect/render so STATISTICAL_CORRECTION_REPORT.md reflects all 94+ runs and CONF_1..CONF_7 dynamically."
+    }
+  ],
+  "priority_3_gpu_integration_and_external_assets": [
+    {
+      "id": "D01_A6000_DETERMINISM_REPLAY",
+      "related_issue_ids": [
+        "D01",
+        "B02"
+      ],
+      "gpu_required": true,
+      "goal": "Controlled same-input replay on Ubuntu A6000 to verify dev300 205/300 & SP02 27/30 nondeterminism root cause and certify checkpoint missing keys."
+    },
+    {
+      "id": "P7_MSVD_AND_P9_VIDHALLUC_GPU_SMOKE",
+      "related_issue_ids": [
+        "G03",
+        "G07",
+        "G09",
+        "G10",
+        "G11",
+        "G12"
+      ],
+      "gpu_required": true,
+      "goal": "Verify server MSVD checkpoint SHA, extract P9 shared600 X-CLIP features on GPU, and run minimal GPU smoke tests before unblocking P7/P9."
+    }
+  ],
+  "protocol_approval_required_items": [
+    "E06",
+    "H01"
+  ],
+  "all_server_or_gpu_followup_issue_ids": [
+    "B02",
+    "D01",
+    "G03",
+    "G07",
+    "G09",
+    "G10",
+    "G11",
+    "G12",
+    "J05",
+    "J07",
+    "J09",
+    "J10",
+    "S01",
+    "S02",
+    "S03"
+  ]
+}
