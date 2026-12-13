@@ -1,0 +1,56 @@
+{
+  "schema": "uarcap_v3.s01_actual_loader_identity.v1",
+  "generated_utc": "2026-12-13T09:55:05.248710+00:00",
+  "resolved_yaml": "/home/bn/uarcap_original_baseline_deploy/datasets/MSRVTT-v2/test_16frames.yaml",
+  "resolved_manifest": "/home/bn/UARCap_v3_repo/manifests/msrvtt_test2990.tsv",
+  "code_provenance_4tier": {
+    "tier_1_github_frozen_reference": {
+      "commit_sha": "29ec97deb49b3c355c80f11ad2577b68957b7358",
+      "vision_language_tsv_lf_sha256": "846d53c08867db4a78a9ce9f1e9264ae599d5ac6d6c7e8db53274417fa19ead4"
+    },
+    "tier_2_server_disk_files": [
+      {
+        "path": "/home/bn/uarcap_original_baseline_deploy/dataset/msrvtt/vision_language_tsv.py",
+        "exists": true,
+        "sha256_raw": "846d53c08867db4a78a9ce9f1e9264ae599d5ac6d6c7e8db53274417fa19ead4",
+        "sha256_lf": "846d53c08867db4a78a9ce9f1e9264ae599d5ac6d6c7e8db53274417fa19ead4",
+        "matches_frozen_29ec97d_vision_tsv": true
+      },
+      {
+        "path": "/home/bn/uarcap_original_baseline_deploy/dataset/msrvtt/vl_dataloader.py",
+        "exists": true,
+        "sha256_raw": "9453db8c0c2b7a60472426ba696c5b57bd0866021e8a0f80198bd3343c702ddc",
+        "sha256_lf": "9453db8c0c2b7a60472426ba696c5b57bd0866021e8a0f80198bd3343c702ddc",
+        "matches_frozen_29ec97d_vision_tsv": false
+      },
+      {
+        "path": "/home/bn/videoufo_research/evcap_external/dataset/msrvtt/vision_language_tsv.py",
+        "exists": true,
+        "sha256_raw": "edc6ad0d2eeb10f29acdc422c8e2d112496b5b798f50fd7e5f71f0baf659d618",
+        "sha256_lf": "edc6ad0d2eeb10f29acdc422c8e2d112496b5b798f50fd7e5f71f0baf659d618",
+        "matches_frozen_29ec97d_vision_tsv": false
+      },
+      {
+        "path": "/home/bn/videoufo_research/evcap_external/dataset/msrvtt/vl_dataloader.py",
+        "exists": true,
+        "sha256_raw": "9453db8c0c2b7a60472426ba696c5b57bd0866021e8a0f80198bd3343c702ddc",
+        "sha256_lf": "9453db8c0c2b7a60472426ba696c5b57bd0866021e8a0f80198bd3343c702ddc",
+        "matches_frozen_29ec97d_vision_tsv": false
+      }
+    ],
+    "tier_3_resident_worker_live_code": {
+      "status": "UNKNOWN_WITHOUT_LIVE_PROCESS_PROOF",
+      "note": "Disk file SHA alone does NOT prove the resident Worker loaded this exact version in memory. Attaching a debugger is prohibited."
+    },
+    "tier_4_historical_run_receipts": {
+      "n_receipts_inspected": 96,
+      "recorded_git_commits": {
+        "NOT_RECORDED_IN_RECEIPT": 96
+      },
+      "recorded_loader_shas": {
+        "NOT_RECORDED_IN_RECEIPT": 96
+      },
+      "can_prove_historical_loader_from_disk_alone": false
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "uarcap_v3.server_audit_manifest.v1",
+  "generated_utc": "2026-12-13T09:55:08.937089+00:00",
+  "strictly_readonly": true,
+  "discovery": {
+    "runtime_root": "/tmp/uarcap_audit_rt",
+    "repo_root": "/home/bn/UARCap_v3_repo",
+    "server_paths_sources": [
+      "/tmp/audit_flat_server_paths.json",
+      "/home/bn/UARCap_v3_repo/research/uarcap_query_guided_selection/configs/server_paths.json"
+    ],
+    "n_run_receipts_found": 96,
+    "discovered_from_receipts": {}
+  },
+  "module_statuses": {
+    "A_S01_VIDEO": "REVIEW_REQUIRED",
+    "B_P5_CALIBRATION": "VERIFIED_EXACT_DEV300",
+    "C_F4_F5_INPUT": "OK",
+    "D_RUNTIME_IDENTITY": "OK",
+    "E_CROSS_SPLIT_MEDIA": "OK",
+    "F_P7_P9_ASSETS": "REVIEW_REQUIRED",
+    "G_M4_M5_READINESS": "OK"
+  },
+  "s01_headline": {
+    "overall_verdict": "REVIEW_REQUIRED",
+    "scenario_code": "B_REVIEW_REQUIRED",
+    "affected_video_ids_total": 0,
+    "rerun_recommendation": "HOLD_DO_NOT_RERUN_COMPLETE_MISSING_VERIFICATION_FIRST"
+  }
+}

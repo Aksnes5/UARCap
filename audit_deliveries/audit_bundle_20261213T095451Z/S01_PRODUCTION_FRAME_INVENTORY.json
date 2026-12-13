@@ -1,0 +1,94 @@
+{
+  "yaml_path": "/home/bn/uarcap_original_baseline_deploy/datasets/MSRVTT-v2/test_16frames.yaml",
+  "yaml_sha256": "6e4fc9437fb14a60f96686e735d2f9ebc15e308f4fbdc76344ce63f28c15c7d8",
+  "is_composite": false,
+  "yaml_layout_known": false,
+  "unknown_yaml_keys": [
+    "alternate_img",
+    "caption_coco_format"
+  ],
+  "resolved_paths": {
+    "img": "/home/bn/uarcap_original_baseline_deploy/datasets/MSRVTT-v2/test_16frm/frame_tsv/test_16frames_img_size224.img.tsv",
+    "caption": "/home/bn/uarcap_original_baseline_deploy/datasets/MSRVTT-v2/test.caption.tsv",
+    "label": "/home/bn/uarcap_original_baseline_deploy/datasets/MSRVTT-v2/test.label.tsv",
+    "caption_linelist": null
+  },
+  "visual_stability": {
+    "exists": true,
+    "stable": true,
+    "size_bytes": 1378294858,
+    "mtime_ns": 1765852107059097006,
+    "path": "/home/bn/uarcap_original_baseline_deploy/datasets/MSRVTT-v2/test_16frm/frame_tsv/test_16frames_img_size224.img.tsv"
+  },
+  "mode": "single_tsv",
+  "visual_tsv": "/home/bn/uarcap_original_baseline_deploy/datasets/MSRVTT-v2/test_16frm/frame_tsv/test_16frames_img_size224.img.tsv",
+  "visual_sha256": "ee0a372585c3bfa7aad9feb0a990e6c22b7e5f42209efb1d7427b008a7dfbb7e",
+  "visual_stat_pre": {
+    "exists": true,
+    "path": "/home/bn/uarcap_original_baseline_deploy/datasets/MSRVTT-v2/test_16frm/frame_tsv/test_16frames_img_size224.img.tsv",
+    "size_bytes": 1378294858,
+    "mtime_ns": 1765852107059097006
+  },
+  "visual_stat_post": {
+    "exists": true,
+    "path": "/home/bn/uarcap_original_baseline_deploy/datasets/MSRVTT-v2/test_16frm/frame_tsv/test_16frames_img_size224.img.tsv",
+    "size_bytes": 1378294858,
+    "mtime_ns": 1765852107059097006
+  },
+  "stable_during_scan": true,
+  "expected_frames": 16,
+  "decode_mode": "all",
+  "pillow_available": true,
+  "decode_summary": {
+    "decode_mode": "all",
+    "decode_scope": "FULL_ALL_ROWS",
+    "n_normal_rows_total": 2990,
+    "n_normal_rows_decoded": 2990,
+    "total_frames_decoded": 47840,
+    "total_base64_ok": 47840,
+    "total_image_verified": 47840
+  },
+  "n_rows": 2990,
+  "n_unique_ids": 2990,
+  "manifest_path": "/home/bn/UARCap_v3_repo/manifests/msrvtt_test2990.tsv",
+  "manifest_sha256": "d826647b1f2ca16c75b117287d9a0b23bd7359753f987f6a7022f769a890ef8d",
+  "manifest_n": 2990,
+  "missing_ids_sample": [],
+  "affected_video_ids": [],
+  "affected_video_ids_total": 0,
+  "caption_alignment": {
+    "caption_tsv": "/home/bn/uarcap_original_baseline_deploy/datasets/MSRVTT-v2/test.caption.tsv",
+    "caption_sha256": "5ca73d0e9d91388d793460cc0e5b227de5b0c74a569855e731c495af26ef5e18",
+    "caption_n_rows": 2990,
+    "caption_duplicate_keys": 0,
+    "caption_stable_during_scan": true,
+    "caption_row_id_mismatches": 0,
+    "caption_row_count_mismatch": 0
+  },
+  "widths": {
+    "18": 2990
+  },
+  "routes": {
+    "video_branch_nonempty": 2990
+  },
+  "counts": {
+    "video_branch_nonempty": 2990,
+    "missing_ids": 0
+  },
+  "flags_truncated": false,
+  "flags": [],
+  "review": true,
+  "layout_status": "REVIEW_REQUIRED",
+  "decode_status": "DECODE_PASS",
+  "identity_status": "REVIEW_REQUIRED",
+  "identity_unknowns": [],
+  "overall_verdict": "REVIEW_REQUIRED",
+  "impact_scenario": {
+    "code": "B_REVIEW_REQUIRED",
+    "label": "0 short rows, but layout/ID/alignment/corrupt/stability violations detected."
+  },
+  "blockers": [
+    "unknown_yaml_layout"
+  ],
+  "limits": "Static identical frames are NOT treated as errors. decode_mode=all, decode_status=DECODE_PASS, identity_status=REVIEW_REQUIRED."
+}

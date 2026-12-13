@@ -1,0 +1,99 @@
+{
+  "schema": "uarcap_v3.runtime_identity_audit.v1",
+  "generated_utc": "2026-12-13T09:55:08.888658+00:00",
+  "debugger_attached": false,
+  "proc_environ_read": false,
+  "worker": {
+    "pid": 2210664,
+    "alive": true,
+    "cmdline_sanitized": "/home/bn/uarcap_v3_runtime/venv_preflight/bin/python -m uarcap_qfes.server_runner --runtime-root /home/bn/uarcap_v3_runtime --repo-root /home/bn/UARCap_v3_repo --mode server --push-to-git"
+  },
+  "heartbeat": {
+    "epoch": 1797155701.148603,
+    "last_image_id": "datasets/MSRVTT-v2/videos/video7084.mp4",
+    "pid": 2210664,
+    "samples_done": 75,
+    "task_id": "p3__videoufo_250k__f2a_random_span_seedA__k7",
+    "total_samples": 2990,
+    "utc": "2026-12-13T09:55:01.148606+00:00",
+    "worker_activity": "GPU_INFERENCE_ACTIVE"
+  },
+  "watchdog_latest": null,
+  "gpu_lock": {
+    "path": "/tmp/uarcap_audit_rt/gpu.lock",
+    "exists": false,
+    "size_bytes": null
+  },
+  "model_load_audit_from_receipts": {
+    "n_receipts": 96,
+    "checkpoint_sha256": {
+      "0bb883f88db8a9292e27e19e000a7cd06b37d9fabc728d65568e2d19d851673e": 96
+    },
+    "prompt_sha256": {
+      "119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc": 95,
+      "cd1779aa6ea82237c52d0f96299bf773fec3b3d58032c31758cd6419cd140ea6": 1
+    },
+    "n_missing_keys": {
+      "1112": 96
+    },
+    "n_unexpected_keys": {
+      "0": 96
+    },
+    "model_eval_called": {
+      "False": 96
+    },
+    "missing_keys_sample": [
+      "visual_encoder.cls_token",
+      "visual_encoder.pos_embed",
+      "visual_encoder.patch_embed.proj.weight",
+      "visual_encoder.patch_embed.proj.bias",
+      "visual_encoder.blocks.0.norm1.weight",
+      "visual_encoder.blocks.0.norm1.bias",
+      "visual_encoder.blocks.0.attn.q_bias",
+      "visual_encoder.blocks.0.attn.v_bias",
+      "visual_encoder.blocks.0.attn.qkv.weight",
+      "visual_encoder.blocks.0.attn.proj.weight",
+      "visual_encoder.blocks.0.attn.proj.bias",
+      "visual_encoder.blocks.0.norm2.weight",
+      "visual_encoder.blocks.0.norm2.bias",
+      "visual_encoder.blocks.0.mlp.fc1.weight",
+      "visual_encoder.blocks.0.mlp.fc1.bias",
+      "visual_encoder.blocks.0.mlp.fc2.weight",
+      "visual_encoder.blocks.0.mlp.fc2.bias",
+      "visual_encoder.blocks.1.norm1.weight",
+      "visual_encoder.blocks.1.norm1.bias",
+      "visual_encoder.blocks.1.attn.q_bias"
+    ]
+  },
+  "git_repo": {
+    "repo_root": "/home/bn/UARCap_v3_repo",
+    "head_sha": {
+      "returncode": 0,
+      "stdout": "1df47f068129cff4a32b354165048e19a388a6eb",
+      "stderr": ""
+    },
+    "branch": {
+      "returncode": 0,
+      "stdout": "HEAD",
+      "stderr": ""
+    },
+    "status_short": {
+      "returncode": 0,
+      "stdout": "D manifests/SHA256SUMS\n D manifests/clips_100k.tsv\n D manifests/clips_10k.tsv\n D manifests/clips_250k.tsv\n D manifests/clips_500k.tsv\n D manifests/clips_50k.tsv\n D manifests/clips_full.tsv\n D manifests/clips_repB50k.tsv\n D manifests/clips_repC50k.tsv\n D manifests/clips_repD250k.tsv\n D manifests/loo_val150.json\n D manifests/manifest_stats.json\n D manifests/msrvtt_test2990.tsv\n D manifests/msrvtt_untouched2690.tsv\n D manifests/msrvtt_untouched2690_stats.json\n D research/original_paper_faithful_baseline/MANIFEST.json\n D research/original_paper_faithful_baseline/SHA256SUMS.txt\n D research/original_paper_faithful_baseline/scripts/bench_xclip.py\n D research/original_paper_faithful_baseline/scripts/build_tier_rerank.py\n D research/original_paper_faithful_baseline/scripts/build_tier_sims.py\n D research/original_paper_faithful_baseline/scripts/eval_textonly_original.py\n D research/original_paper_faithful_baseline/scripts/queue_textonly_v2.sh\n D research/original_paper_faithful_baseline/scripts/retrieve_nested.py\n D research/original_paper_faithful_baseline/scripts/run_textonly_v2.sh\n D research/original_paper_faithful_baseline/scripts/validate_rerank.py\n D research/original_paper_faithful_baseline/scripts/validate_retrieval.py\n D research/original_paper_faithful_baseline/scripts/watch.py\n D research/original_paper_faithful_baseline/scripts/watchdog_watch.py\n M research/uarcap_query_guided_selection/configs/server_paths.json\n M research/uarcap_query_guided_selection/src/uarcap_qfes/eval_adapter.py\n?? manifests\n?? research/original_paper_faithful_baseline\n?? research/uarcap_query_guided_selection/deliveries/M4_P2_QFES_FREEZE/\n?? research/uarcap_query_guided_selection/deliveries/M5_P2_QFES_CORE_24/\n?? research/uarcap_query_guided_selection/scripts/run_p2_tokenizer_compat_tests.py\n?? research/uarcap_query_guided_selection/tests/test_p2_tokenizer_compat.py",
+      "stderr": ""
+    }
+  },
+  "systemd_readonly": {
+    "uarcap-v3-watchdog.timer": {
+      "returncode": 4,
+      "stdout": "inactive",
+      "stderr": ""
+    },
+    "uarcap-v3-stage-deliver.timer": {
+      "returncode": 4,
+      "stdout": "inactive",
+      "stderr": ""
+    }
+  },
+  "status": "OK"
+}

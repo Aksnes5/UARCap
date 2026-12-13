@@ -1,0 +1,54 @@
+{
+  "schema": "uarcap_v3.f4_f5_real_input_evidence.v1",
+  "generated_utc": "2026-12-13T09:55:05.252274+00:00",
+  "span_trace_status": "UNKNOWN_NOT_SAVED",
+  "tokenizer_mode": "LOCAL_CPU_VICUNA_TOKENIZER",
+  "by_k": {
+    "5": {
+      "status": "OK",
+      "n_shared_queries": 2990,
+      "f4_file_sha256": "35efc2bace705d3b8a843e055cc2d17e789c9a231ded99b23bb7778c110fe3bb",
+      "f5_file_sha256": "2d71a162dbfd5540b1fb8eeca71219f8620a3dac56f1aa5a4811265317844000",
+      "n_identical_input_evidence": 1948,
+      "n_different_input_evidence": 1042,
+      "identical_input_rate": 0.65151,
+      "mean_words_original": 53.4054,
+      "mean_words_f4": 39.3184,
+      "mean_words_f5": 39.4575,
+      "mean_word_reduction_f4_pct": 26.377,
+      "mean_word_reduction_f5_pct": 26.117,
+      "mean_prompt_tokens_original": 94.8973,
+      "mean_prompt_tokens_f4": 78.6783,
+      "mean_prompt_tokens_f5": 78.6605,
+      "mean_token_delta_f5_minus_f4": -0.0177
+    },
+    "7": {
+      "status": "OK",
+      "n_shared_queries": 2990,
+      "f4_file_sha256": "d74d397f1e78b7af820c107b3cf8588844593c3cba3980f017e3b2841f945fd0",
+      "f5_file_sha256": "f1259a09c87258b87aed0804cbe7357e989d090efae1cf2b7b04e68d723b6985",
+      "n_identical_input_evidence": 1519,
+      "n_different_input_evidence": 1471,
+      "identical_input_rate": 0.50803,
+      "mean_words_original": 77.9401,
+      "mean_words_f4": 57.8843,
+      "mean_words_f5": 58.1181,
+      "mean_word_reduction_f4_pct": 25.732,
+      "mean_word_reduction_f5_pct": 25.432,
+      "mean_prompt_tokens_original": 128.204,
+      "mean_prompt_tokens_f4": 105.1659,
+      "mean_prompt_tokens_f5": 105.1067,
+      "mean_token_delta_f5_minus_f4": -0.0592
+    }
+  },
+  "dev300_gate_vs_formal": {
+    "status": "OK",
+    "n_dev_compared": 300,
+    "n_identical_input_evidence": 297,
+    "gate_ext_sha256": "ccc180891124edbc2728058786f9ff59f3382aadafda737bd389b335e2607cd4"
+  },
+  "tokenizer_dir": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
+  "prompt_sha256": "119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc",
+  "span_trace_files_found": [],
+  "status": "OK"
+}
