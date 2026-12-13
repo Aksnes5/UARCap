@@ -1,0 +1,45 @@
+{
+  "schema": "uarcap_v3.s03_dev300_coverage_regression.v1",
+  "production_omission_status": "UNPROVEN_REQUIRES_CALIB_CAND_PREDICTION_RECEIPTS_ON_SERVER",
+  "cases": [
+    {
+      "case": "1_sample_high_score_rejected",
+      "outcome": "REJECTED",
+      "error_type": "RuntimeError",
+      "message": "S03_INCOMPLETE_DEV300_COVERAGE: candidate[1] covered 1/300 unique dev300 IDs (299 missing, e.g. ['video7001', 'video7002', 'video7003'])"
+    },
+    {
+      "case": "299_samples_missing_1_rejected",
+      "outcome": "REJECTED",
+      "error_type": "RuntimeError",
+      "message": "S03_INCOMPLETE_DEV300_COVERAGE: candidate[1] covered 299/300 unique dev300 IDs (1 missing, e.g. ['video7299'])"
+    },
+    {
+      "case": "duplicate_ids_faking_300_rejected",
+      "outcome": "REJECTED",
+      "error_type": "RuntimeError",
+      "message": "S03_DUPLICATE_IDS_BLOCKED: candidate[1] has 300 entries but only 299 unique IDs"
+    },
+    {
+      "case": "test_split_contamination_rejected",
+      "outcome": "REJECTED",
+      "error_type": "RuntimeError",
+      "message": "DATA LEAKAGE BLOCKED: candidate[1] contains 1 non-dev300 ID(s), e.g. ['video9999_test']"
+    },
+    {
+      "case": "wrong_evaluator_rejected",
+      "outcome": "REJECTED",
+      "error_type": "RuntimeError",
+      "message": "S03_WRONG_EVALUATOR_BLOCKED: candidate[1] used unauthorized evaluator {'evaluator': 'mock_proxy', 'is_official_cocoeval': False}"
+    },
+    {
+      "case": "300_valid_unique_samples_accepted",
+      "outcome": "ACCEPTED",
+      "status": "FROZEN_FROM_DEV300",
+      "selected_params": {
+        "a1_abstain_sim": 0.2
+      },
+      "dev300_full_coverage_verified": true
+    }
+  ]
+}

@@ -16,7 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Mapping
 
-from .adaptive_budget import compute_exploratory_oracle_upper_bound
+from .adaptive_budget import compute_dual_scope_oracle_report, compute_exploratory_oracle_upper_bound
 from .atomic_io import atomic_write_json, load_json, utc_now_iso
 from .capacity_estimator import estimate_gpu_capacity
 from .constants import PROTOCOL_VERSION, REPO_ROOT, REUSED_BASELINE_TASK_MAP
@@ -302,16 +302,34 @@ def collect_and_analyze_v3_results(
             p5_pols[plbl] = float(msrvtt_runs[tid]["CIDEr_x100"])
     if p5_pols:
         fixed_k_scores = {k: float(msrvtt_runs[f"p0__videoufo_full__original__k{k}"]["CIDEr_x100"]) for k in (1, 3, 5, 7) if f"p0__videoufo_full__original__k{k}" in msrvtt_runs}
-        # Compute strictly non-deployable Oracle upper bound if per-sample CIDEr exists across fixed budgets
+        # Compute strictly non-deployable dual-scope Oracle upper bound (fixes S04: complete 4-tier vs 5-tier + ties)
         oracle_val = None
-        cider_by_k = {k: _per_sample(msrvtt_runs, f"p0__videoufo_full__original__k{k}") for k in (1, 3, 5, 7)}
-        cider_by_k_clean = {k: v for k, v in cider_by_k.items() if v}
-        if len(cider_by_k_clean) >= 2:
-            common_q = sorted(set.intersection(*(set(v.keys()) for v in cider_by_k_clean.values())))
-            if common_q:
-                orc = compute_exploratory_oracle_upper_bound(cider_by_k_clean, common_q)
-                oracle_val = float(orc["oracle_mean_cider_x100"])
-                stats_report["exploratory_oracle_upper_bound_full"] = orc
+        cider_by_k_full: dict[int, dict[str, float]] = {}
+        prompt_sha_by_k: dict[int, str] = {}
+        for k in (1, 3, 5, 7):
+            tid_k = f"p0__videoufo_full__original__k{k}"
+            ps = _per_sample(msrvtt_runs, tid_k)
+            if ps:
+                cider_by_k_full[k] = ps
+                if tid_k in msrvtt_runs and msrvtt_runs[tid_k].get("prompt_sha256"):
+                    prompt_sha_by_k[k] = str(msrvtt_runs[tid_k]["prompt_sha256"])
+        tid_k0 = "p1__zero_text__none__k0"
+        ps_k0 = _per_sample(msrvtt_runs, tid_k0)
+        if ps_k0:
+            cider_by_k_full[0] = ps_k0
+            if tid_k0 in msrvtt_runs and msrvtt_runs[tid_k0].get("prompt_sha256"):
+                prompt_sha_by_k[0] = str(msrvtt_runs[tid_k0]["prompt_sha256"])
+
+        if all(k in cider_by_k_full for k in (1, 3, 5, 7)):
+            ref_q = sorted(cider_by_k_full[1].keys())
+            if all(set(cider_by_k_full[k].keys()) == set(ref_q) for k in (3, 5, 7)):
+                if 0 in cider_by_k_full and set(cider_by_k_full[0].keys()) != set(ref_q):
+                    cider_by_k_full.pop(0)
+                dual_orc = compute_dual_scope_oracle_report(
+                    cider_by_k_full, ref_q, prompt_sha_by_k=prompt_sha_by_k or None
+                )
+                oracle_val = float(dual_orc["four_tier_positive_k"]["oracle_mean_cider_x100"])
+                stats_report["exploratory_oracle_upper_bound_full"] = dual_orc
         rq4_adaptive = {"policy_scores": p5_pols, "fixed_scores_by_k": fixed_k_scores, "oracle_upper_bound": oracle_val}
 
     summary_data: dict[str, Any] = {}

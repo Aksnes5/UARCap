@@ -23,7 +23,13 @@ import time
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
-from .adaptive_budget import build_adaptive_ext_payload, calibrate_adaptive_policy_on_dev300, select_k_a3_joint_qfes
+from .adaptive_budget import (
+    build_adaptive_ext_payload,
+    calibrate_adaptive_policy_on_dev300,
+    load_single_source_calibration_grid,
+    select_k_a3_joint_qfes,
+    validate_calibration_grid_consistency,
+)
 from .analysis_pipeline import collect_and_analyze_v3_results
 from .asset_reuse import IdenticalInputPredictionRegistry, load_frozen_splits
 from .atomic_io import atomic_write_json, load_json, sha256_file, utc_now_iso
@@ -716,11 +722,9 @@ class V3TaskDispatcher:
             util_full = load_json(util_p) if util_p.exists() else None
             calib_pol = "a3_joint_qfes_adaptive" if util_full is not None else "a1_query_relevance_adaptive"
 
-            cand_grid = [
-                {"a1_abstain_sim": 0.18, "a1_rel_drop_ratio": 0.85, "a2_novel_gain_min": 0.35, "a3_joint_stop": 0.20},
-                {"a1_abstain_sim": 0.20, "a1_rel_drop_ratio": 0.85, "a2_novel_gain_min": 0.40, "a3_joint_stop": 0.25},
-                {"a1_abstain_sim": 0.22, "a1_rel_drop_ratio": 0.90, "a2_novel_gain_min": 0.45, "a3_joint_stop": 0.30},
-            ]
+            cand_grid, grid_meta = load_single_source_calibration_grid(
+                self.adaptive_cfg, use_historical_29ec97d_grid=False
+            )
             calib_rows: list[dict[str, Any]] = []
             for idx, cp in enumerate(cand_grid):
                 ext_d, diag_d = build_adaptive_ext_payload(
@@ -736,11 +740,34 @@ class V3TaskDispatcher:
                     heartbeat_fn=self._make_sample_heartbeat_fn(tid),
                 )
                 cider = require_split_cider_x100(ev, "dev300")
-                calib_rows.append({"params": cp, "dev300_cider": cider, "mean_k": diag_d["mean_k"], "evaluated_query_ids": list(self.splits["dev300"])})
+                per_sample_dev = ev.get("splits", {}).get("dev300", {}).get("per_sample_cider")
+                eval_ids_actual = sorted(per_sample_dev.keys()) if isinstance(per_sample_dev, dict) else list(self.splits["dev300"])
+                calib_rows.append(
+                    {
+                        "params": cp,
+                        "dev300_cider": cider,
+                        "mean_k": diag_d["mean_k"],
+                        "evaluated_query_ids": eval_ids_actual,
+                        "per_sample_scores": per_sample_dev,
+                        "evaluator_identity": ev.get("evaluator_identity"),
+                    }
+                )
 
-            frozen_cal = calibrate_adaptive_policy_on_dev300(calib_rows, self.splits["dev300_set"], cand_grid[1])
-            # Fixes F02 (P1): pin exact calibration policy & utility SHA in receipt so provenance never drifts!
+            default_fb = self.adaptive_cfg.get("finite_dev300_calibration_grid", {}).get("default_fallback", cand_grid[len(cand_grid) // 2])
+            frozen_cal = calibrate_adaptive_policy_on_dev300(
+                calib_rows,
+                self.splits["dev300_set"],
+                default_fb,
+                expected_num_candidates=len(cand_grid),
+            )
+            # Fixes F02 + S02: pin exact calibration policy, grid provenance, consistency check, and A2 inheritance disclosure!
             frozen_cal["calibration_policy_used"] = calib_pol
+            frozen_cal["a2_parameter_inheritance_only"] = True
+            frozen_cal["calibration_grid_meta"] = grid_meta
+            frozen_cal["executed_calibration_grid"] = cand_grid
+            frozen_cal["grid_consistency"] = validate_calibration_grid_consistency(
+                self.adaptive_cfg, cand_grid, frozen_cal.get("params")
+            )
             frozen_cal["calibration_utility_present"] = util_full is not None
             frozen_cal["calibration_utility_sha256"] = sha256_file(util_p) if util_p.exists() else None
             frozen_params = dict(frozen_cal["params"])

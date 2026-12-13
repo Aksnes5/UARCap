@@ -1,0 +1,487 @@
+{
+  "schema": "uarcap_v3.s04_oracle_tie_aware_report.v1",
+  "classification": "EXPLORATORY_POST_HOC_UPPER_BOUND_NON_DEPLOYABLE",
+  "source_live_snapshot_sha": "bb261ee36cf6189d81782acce366c762c56bd926",
+  "recomputed_from_verified_public_artifacts": true,
+  "gpu_used": false,
+  "videoufo_full_by_split": {
+    "test2690": {
+      "schema": "uarcap_v3.oracle_dual_scope.v1",
+      "classification": "EXPLORATORY_POST_HOC_UPPER_BOUND_NON_DEPLOYABLE",
+      "four_tier_positive_k": {
+        "classification": "EXPLORATORY_UPPER_BOUND_NON_DEPLOYABLE",
+        "is_post_hoc_upper_bound": true,
+        "scope_name": "four_tier_positive_k_1_3_5_7",
+        "candidate_ks": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "disclaimer": "Post-hoc offline upper bound using per-query ground-truth CIDEr; strictly analytical and NEVER a deployable adaptive algorithm or hyperparameter selection rule.",
+        "n_queries": 2690,
+        "coverage_by_k": {
+          "1": 2690,
+          "3": 2690,
+          "5": 2690,
+          "7": 2690
+        },
+        "prompt_sha_by_k": {
+          "1": "",
+          "3": "",
+          "5": "",
+          "7": ""
+        },
+        "mixed_prompt_templates": false,
+        "oracle_mean_cider_x100": 77.6253,
+        "best_fixed_k": 5,
+        "best_fixed_mean_cider_x100": 70.5666,
+        "oracle_headroom_cider_x100": 7.0587,
+        "fixed_means_cider_x100": {
+          "1": 69.0535,
+          "3": 70.5235,
+          "5": 70.5666,
+          "7": 69.3642
+        },
+        "n_multiple_best_ties": 2018,
+        "tie_rate": 0.750186,
+        "strict_unique_wins_by_k": {
+          "1": 235,
+          "3": 106,
+          "5": 133,
+          "7": 198
+        },
+        "tied_at_best_by_k": {
+          "1": 1577,
+          "3": 1764,
+          "5": 1796,
+          "7": 1646
+        },
+        "min_k_tiebreak_assignment_by_k": {
+          "1": 1812,
+          "3": 395,
+          "5": 285,
+          "7": 198
+        },
+        "oracle_k_distribution": {
+          "1": 1812,
+          "3": 395,
+          "5": 285,
+          "7": 198
+        }
+      },
+      "five_tier_with_k0": {
+        "classification": "EXPLORATORY_UPPER_BOUND_NON_DEPLOYABLE",
+        "is_post_hoc_upper_bound": true,
+        "scope_name": "five_tier_with_no_retrieval_k0_0_1_3_5_7",
+        "candidate_ks": [
+          0,
+          1,
+          3,
+          5,
+          7
+        ],
+        "disclaimer": "Post-hoc offline upper bound using per-query ground-truth CIDEr; strictly analytical and NEVER a deployable adaptive algorithm or hyperparameter selection rule.",
+        "n_queries": 2690,
+        "coverage_by_k": {
+          "0": 2690,
+          "1": 2690,
+          "3": 2690,
+          "5": 2690,
+          "7": 2690
+        },
+        "prompt_sha_by_k": {
+          "0": "",
+          "1": "",
+          "3": "",
+          "5": "",
+          "7": ""
+        },
+        "mixed_prompt_templates": false,
+        "oracle_mean_cider_x100": 80.3101,
+        "best_fixed_k": 5,
+        "best_fixed_mean_cider_x100": 70.5666,
+        "oracle_headroom_cider_x100": 9.7434,
+        "fixed_means_cider_x100": {
+          "0": 66.9183,
+          "1": 69.0535,
+          "3": 70.5235,
+          "5": 70.5666,
+          "7": 69.3642
+        },
+        "n_multiple_best_ties": 1881,
+        "tie_rate": 0.699257,
+        "strict_unique_wins_by_k": {
+          "0": 356,
+          "1": 118,
+          "3": 73,
+          "5": 102,
+          "7": 160
+        },
+        "tied_at_best_by_k": {
+          "0": 1111,
+          "1": 1431,
+          "3": 1546,
+          "5": 1575,
+          "7": 1437
+        },
+        "min_k_tiebreak_assignment_by_k": {
+          "0": 1467,
+          "1": 581,
+          "3": 257,
+          "5": 225,
+          "7": 160
+        },
+        "oracle_k_distribution": {
+          "0": 1467,
+          "1": 581,
+          "3": 257,
+          "5": 225,
+          "7": 160
+        }
+      },
+      "five_minus_four_cider_x100": 2.6848,
+      "template_confounding_note": "5-tier minus 4-tier difference (+2.6848 CIDEr x100) simultaneously changes BOTH candidate evidence range (adding k=0) AND prompt template (k=0 uses dedicated no-retrieval template); it MUST NOT be interpreted as deployable abstention gain. Moreover, out of 1467 queries assigned to k=0 under min-k tie-break, only 356 are strict unique wins (1111 are ties with positive k)."
+    },
+    "dev300": {
+      "schema": "uarcap_v3.oracle_dual_scope.v1",
+      "classification": "EXPLORATORY_POST_HOC_UPPER_BOUND_NON_DEPLOYABLE",
+      "four_tier_positive_k": {
+        "classification": "EXPLORATORY_UPPER_BOUND_NON_DEPLOYABLE",
+        "is_post_hoc_upper_bound": true,
+        "scope_name": "four_tier_positive_k_1_3_5_7",
+        "candidate_ks": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "disclaimer": "Post-hoc offline upper bound using per-query ground-truth CIDEr; strictly analytical and NEVER a deployable adaptive algorithm or hyperparameter selection rule.",
+        "n_queries": 300,
+        "coverage_by_k": {
+          "1": 300,
+          "3": 300,
+          "5": 300,
+          "7": 300
+        },
+        "prompt_sha_by_k": {
+          "1": "",
+          "3": "",
+          "5": "",
+          "7": ""
+        },
+        "mixed_prompt_templates": false,
+        "oracle_mean_cider_x100": 73.0246,
+        "best_fixed_k": 1,
+        "best_fixed_mean_cider_x100": 65.7166,
+        "oracle_headroom_cider_x100": 7.308,
+        "fixed_means_cider_x100": {
+          "1": 65.7166,
+          "3": 64.5093,
+          "5": 65.5194,
+          "7": 64.4496
+        },
+        "n_multiple_best_ties": 210,
+        "tie_rate": 0.7,
+        "strict_unique_wins_by_k": {
+          "1": 35,
+          "3": 9,
+          "5": 17,
+          "7": 29
+        },
+        "tied_at_best_by_k": {
+          "1": 172,
+          "3": 180,
+          "5": 187,
+          "7": 173
+        },
+        "min_k_tiebreak_assignment_by_k": {
+          "1": 207,
+          "3": 33,
+          "5": 31,
+          "7": 29
+        },
+        "oracle_k_distribution": {
+          "1": 207,
+          "3": 33,
+          "5": 31,
+          "7": 29
+        }
+      },
+      "five_tier_with_k0": {
+        "classification": "EXPLORATORY_UPPER_BOUND_NON_DEPLOYABLE",
+        "is_post_hoc_upper_bound": true,
+        "scope_name": "five_tier_with_no_retrieval_k0_0_1_3_5_7",
+        "candidate_ks": [
+          0,
+          1,
+          3,
+          5,
+          7
+        ],
+        "disclaimer": "Post-hoc offline upper bound using per-query ground-truth CIDEr; strictly analytical and NEVER a deployable adaptive algorithm or hyperparameter selection rule.",
+        "n_queries": 300,
+        "coverage_by_k": {
+          "0": 300,
+          "1": 300,
+          "3": 300,
+          "5": 300,
+          "7": 300
+        },
+        "prompt_sha_by_k": {
+          "0": "",
+          "1": "",
+          "3": "",
+          "5": "",
+          "7": ""
+        },
+        "mixed_prompt_templates": false,
+        "oracle_mean_cider_x100": 75.0583,
+        "best_fixed_k": 1,
+        "best_fixed_mean_cider_x100": 65.7166,
+        "oracle_headroom_cider_x100": 9.3417,
+        "fixed_means_cider_x100": {
+          "0": 60.811,
+          "1": 65.7166,
+          "3": 64.5093,
+          "5": 65.5194,
+          "7": 64.4496
+        },
+        "n_multiple_best_ties": 199,
+        "tie_rate": 0.663333,
+        "strict_unique_wins_by_k": {
+          "0": 36,
+          "1": 22,
+          "3": 6,
+          "5": 12,
+          "7": 25
+        },
+        "tied_at_best_by_k": {
+          "0": 111,
+          "1": 157,
+          "3": 159,
+          "5": 168,
+          "7": 158
+        },
+        "min_k_tiebreak_assignment_by_k": {
+          "0": 147,
+          "1": 78,
+          "3": 28,
+          "5": 22,
+          "7": 25
+        },
+        "oracle_k_distribution": {
+          "0": 147,
+          "1": 78,
+          "3": 28,
+          "5": 22,
+          "7": 25
+        }
+      },
+      "five_minus_four_cider_x100": 2.0337,
+      "template_confounding_note": "5-tier minus 4-tier difference (+2.0337 CIDEr x100) simultaneously changes BOTH candidate evidence range (adding k=0) AND prompt template (k=0 uses dedicated no-retrieval template); it MUST NOT be interpreted as deployable abstention gain. Moreover, out of 147 queries assigned to k=0 under min-k tie-break, only 36 are strict unique wins (111 are ties with positive k)."
+    },
+    "test2990": {
+      "schema": "uarcap_v3.oracle_dual_scope.v1",
+      "classification": "EXPLORATORY_POST_HOC_UPPER_BOUND_NON_DEPLOYABLE",
+      "four_tier_positive_k": {
+        "classification": "EXPLORATORY_UPPER_BOUND_NON_DEPLOYABLE",
+        "is_post_hoc_upper_bound": true,
+        "scope_name": "four_tier_positive_k_1_3_5_7",
+        "candidate_ks": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "disclaimer": "Post-hoc offline upper bound using per-query ground-truth CIDEr; strictly analytical and NEVER a deployable adaptive algorithm or hyperparameter selection rule.",
+        "n_queries": 2990,
+        "coverage_by_k": {
+          "1": 2990,
+          "3": 2990,
+          "5": 2990,
+          "7": 2990
+        },
+        "prompt_sha_by_k": {
+          "1": "",
+          "3": "",
+          "5": "",
+          "7": ""
+        },
+        "mixed_prompt_templates": false,
+        "oracle_mean_cider_x100": 76.8119,
+        "best_fixed_k": 5,
+        "best_fixed_mean_cider_x100": 69.7137,
+        "oracle_headroom_cider_x100": 7.0982,
+        "fixed_means_cider_x100": {
+          "1": 68.4083,
+          "3": 69.6049,
+          "5": 69.7137,
+          "7": 68.5313
+        },
+        "n_multiple_best_ties": 2226,
+        "tie_rate": 0.744482,
+        "strict_unique_wins_by_k": {
+          "1": 269,
+          "3": 115,
+          "5": 152,
+          "7": 228
+        },
+        "tied_at_best_by_k": {
+          "1": 1747,
+          "3": 1940,
+          "5": 1983,
+          "7": 1820
+        },
+        "min_k_tiebreak_assignment_by_k": {
+          "1": 2016,
+          "3": 427,
+          "5": 319,
+          "7": 228
+        },
+        "oracle_k_distribution": {
+          "1": 2016,
+          "3": 427,
+          "5": 319,
+          "7": 228
+        }
+      },
+      "five_tier_with_k0": {
+        "classification": "EXPLORATORY_UPPER_BOUND_NON_DEPLOYABLE",
+        "is_post_hoc_upper_bound": true,
+        "scope_name": "five_tier_with_no_retrieval_k0_0_1_3_5_7",
+        "candidate_ks": [
+          0,
+          1,
+          3,
+          5,
+          7
+        ],
+        "disclaimer": "Post-hoc offline upper bound using per-query ground-truth CIDEr; strictly analytical and NEVER a deployable adaptive algorithm or hyperparameter selection rule.",
+        "n_queries": 2990,
+        "coverage_by_k": {
+          "0": 2990,
+          "1": 2990,
+          "3": 2990,
+          "5": 2990,
+          "7": 2990
+        },
+        "prompt_sha_by_k": {
+          "0": "",
+          "1": "",
+          "3": "",
+          "5": "",
+          "7": ""
+        },
+        "mixed_prompt_templates": false,
+        "oracle_mean_cider_x100": 79.4185,
+        "best_fixed_k": 5,
+        "best_fixed_mean_cider_x100": 69.7137,
+        "oracle_headroom_cider_x100": 9.7048,
+        "fixed_means_cider_x100": {
+          "0": 65.9761,
+          "1": 68.4083,
+          "3": 69.6049,
+          "5": 69.7137,
+          "7": 68.5313
+        },
+        "n_multiple_best_ties": 2079,
+        "tie_rate": 0.695318,
+        "strict_unique_wins_by_k": {
+          "0": 390,
+          "1": 141,
+          "3": 80,
+          "5": 116,
+          "7": 184
+        },
+        "tied_at_best_by_k": {
+          "0": 1220,
+          "1": 1589,
+          "3": 1704,
+          "5": 1745,
+          "7": 1594
+        },
+        "min_k_tiebreak_assignment_by_k": {
+          "0": 1610,
+          "1": 662,
+          "3": 285,
+          "5": 249,
+          "7": 184
+        },
+        "oracle_k_distribution": {
+          "0": 1610,
+          "1": 662,
+          "3": 285,
+          "5": 249,
+          "7": 184
+        }
+      },
+      "five_minus_four_cider_x100": 2.6066,
+      "template_confounding_note": "5-tier minus 4-tier difference (+2.6066 CIDEr x100) simultaneously changes BOTH candidate evidence range (adding k=0) AND prompt template (k=0 uses dedicated no-retrieval template); it MUST NOT be interpreted as deployable abstention gain. Moreover, out of 1610 queries assigned to k=0 under min-k tie-break, only 390 are strict unique wins (1220 are ties with positive k)."
+    }
+  },
+  "msrvtt_orig_test2690_four_tier": {
+    "schema": "uarcap_v3.oracle_dual_scope.v1",
+    "classification": "EXPLORATORY_POST_HOC_UPPER_BOUND_NON_DEPLOYABLE",
+    "four_tier_positive_k": {
+      "classification": "EXPLORATORY_UPPER_BOUND_NON_DEPLOYABLE",
+      "is_post_hoc_upper_bound": true,
+      "scope_name": "four_tier_positive_k_1_3_5_7",
+      "candidate_ks": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "disclaimer": "Post-hoc offline upper bound using per-query ground-truth CIDEr; strictly analytical and NEVER a deployable adaptive algorithm or hyperparameter selection rule.",
+      "n_queries": 2690,
+      "coverage_by_k": {
+        "1": 2690,
+        "3": 2690,
+        "5": 2690,
+        "7": 2690
+      },
+      "prompt_sha_by_k": {},
+      "mixed_prompt_templates": false,
+      "oracle_mean_cider_x100": 77.7575,
+      "best_fixed_k": 5,
+      "best_fixed_mean_cider_x100": 71.7738,
+      "oracle_headroom_cider_x100": 5.9838,
+      "fixed_means_cider_x100": {
+        "1": 69.9688,
+        "3": 70.9241,
+        "5": 71.7738,
+        "7": 71.6992
+      },
+      "n_multiple_best_ties": 2094,
+      "tie_rate": 0.778439,
+      "strict_unique_wins_by_k": {
+        "1": 193,
+        "3": 99,
+        "5": 116,
+        "7": 188
+      },
+      "tied_at_best_by_k": {
+        "1": 1696,
+        "3": 1834,
+        "5": 1899,
+        "7": 1856
+      },
+      "min_k_tiebreak_assignment_by_k": {
+        "1": 1889,
+        "3": 370,
+        "5": 243,
+        "7": 188
+      },
+      "oracle_k_distribution": {
+        "1": 1889,
+        "3": 370,
+        "5": 243,
+        "7": 188
+      }
+    },
+    "five_tier_with_k0": null,
+    "five_minus_four_cider_x100": null,
+    "template_confounding_note": null
+  }
+}

@@ -392,3 +392,113 @@ def run_unified_statistical_suite(
             "action-conflict labels (as cross-task generalization)."
         ),
     }
+
+
+# ---------------------------------------------------------------------------
+# S05: Explicit Metric Estimand Separation (CORPUS vs MEAN_SENTENCE)
+# ---------------------------------------------------------------------------
+
+METRIC_ESTIMAND_CONTRACT: dict[str, dict[str, Any]] = {
+    "CORPUS_METEOR": {
+        "aggregation": "corpus_sufficient_statistics",
+        "per_sample_bootstrap_valid": False,
+        "ci_policy": "POINT_ESTIMATE_ONLY_UNLESS_CORPUS_RESAMPLED",
+        "note": "Java METEOR 1.5 corpus score aggregates chunk/alignment counts across corpus; NEVER attach per-sample mean bootstrap CI.",
+    },
+    "MEAN_SENTENCE_METEOR": {
+        "aggregation": "arithmetic_mean_per_video",
+        "per_sample_bootstrap_valid": True,
+        "ci_policy": "PER_SAMPLE_PAIRED_BOOTSTRAP_VALID",
+        "note": "Mean of per-video METEOR scores; can move in the opposite direction from CORPUS_METEOR.",
+    },
+    "CORPUS_BLEU": {
+        "aggregation": "corpus_clipped_ngrams_and_bp",
+        "per_sample_bootstrap_valid": False,
+        "ci_policy": "CORPUS_CLUSTER_BOOTSTRAP_OR_POINT_ESTIMATE_ONLY",
+        "note": "Corpus BLEU-1..4 MUST be resampled via corpus sufficient-statistic re-aggregation, never sentence mean.",
+    },
+    "MEAN_SENTENCE_BLEU": {
+        "aggregation": "arithmetic_mean_per_video",
+        "per_sample_bootstrap_valid": True,
+        "ci_policy": "OPT_IN_EXPLORATORY_ONLY",
+        "note": "Sentence-level BLEU mean; distinct estimand from official CORPUS_BLEU.",
+    },
+    "MEAN_SENTENCE_ROUGE_L": {
+        "aggregation": "arithmetic_mean_per_video",
+        "per_sample_bootstrap_valid": True,
+        "ci_policy": "PER_SAMPLE_PAIRED_BOOTSTRAP_VALID",
+        "note": "COCO ROUGE-L overall equals arithmetic mean of per-video ROUGE-L.",
+    },
+    "CIDER_FIXED_IDF_MEAN": {
+        "aggregation": "arithmetic_mean_per_video_fixed_split_idf",
+        "per_sample_bootstrap_valid": True,
+        "ci_policy": "PER_SAMPLE_PAIRED_BOOTSTRAP_FIXED_IDF",
+        "note": "Per-video CIDEr under split fixed IDF.",
+    },
+}
+
+
+def summarize_metric_estimand_paired(
+    estimand: str,
+    *,
+    corpus_score_a: float | None = None,
+    corpus_score_b: float | None = None,
+    per_sample_a: Mapping[str, float] | None = None,
+    per_sample_b: Mapping[str, float] | None = None,
+    cluster_by_query: Mapping[str, str] | None = None,
+    n_boot: int = 10000,
+    seed: int = 42,
+    scale_factor: float = 1.0,
+    allow_per_sample_ci_on_corpus: bool = False,
+) -> dict[str, Any]:
+    """Enforce S05 estimand separation: never apply per-sample bootstrap CI to CORPUS_METEOR / CORPUS_BLEU."""
+    if estimand not in METRIC_ESTIMAND_CONTRACT:
+        raise ValueError(f"Unknown metric estimand: {estimand!r}. Allowed: {sorted(METRIC_ESTIMAND_CONTRACT)}")
+    spec = METRIC_ESTIMAND_CONTRACT[estimand]
+
+    if not spec["per_sample_bootstrap_valid"]:
+        if allow_per_sample_ci_on_corpus:
+            raise ValueError(
+                f"S05_ESTIMAND_VIOLATION: Per-sample paired bootstrap CI is strictly forbidden for {estimand}; "
+                f"re-aggregate corpus sufficient statistics per resample or report point estimate only."
+            )
+        if corpus_score_a is None or corpus_score_b is None:
+            raise ValueError(f"{estimand} requires explicit corpus_score_a and corpus_score_b")
+        diff = (float(corpus_score_a) - float(corpus_score_b)) * scale_factor
+        return {
+            "estimand": estimand,
+            "aggregation": spec["aggregation"],
+            "ci_status": "POINT_ESTIMATE_ONLY_CORPUS_ESTIMAND",
+            "score_a": round(float(corpus_score_a) * scale_factor, 6),
+            "score_b": round(float(corpus_score_b) * scale_factor, 6),
+            "diff_a_minus_b": round(diff, 6),
+            "ci95_low": None,
+            "ci95_high": None,
+            "note": spec["note"],
+        }
+
+    if per_sample_a is None or per_sample_b is None:
+        raise ValueError(f"{estimand} requires per_sample_a and per_sample_b mappings")
+    boot = source_clustered_bootstrap_paired(
+        per_sample_a,
+        per_sample_b,
+        cluster_by_query=cluster_by_query,
+        n_boot=n_boot,
+        seed=seed,
+        scale_factor=scale_factor,
+    )
+    return {
+        "estimand": estimand,
+        "aggregation": spec["aggregation"],
+        "ci_status": "PER_SAMPLE_PAIRED_BOOTSTRAP",
+        "score_a": boot["mean_a"],
+        "score_b": boot["mean_b"],
+        "diff_a_minus_b": boot["mean_diff"],
+        "ci95_low": boot["ci95_low"],
+        "ci95_high": boot["ci95_high"],
+        "p_two_sided": boot["p_two_sided"],
+        "p_plus_one": boot["p_plus_one"],
+        "n_queries": boot["n_queries"],
+        "n_boot": boot["n_boot"],
+        "note": spec["note"],
+    }

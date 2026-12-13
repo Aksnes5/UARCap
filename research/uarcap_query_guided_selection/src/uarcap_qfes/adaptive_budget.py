@@ -257,24 +257,207 @@ def build_adaptive_ext_payload(
     return ext_out, diag
 
 
+# Historical 3-point grid actually executed by frozen 29ec97d server_runner.py (recorded for S02 provenance only;
+# NEVER retroactively overwrite configs/adaptive_budget_config.json to hide the historical discrepancy).
+HISTORICAL_29EC97D_CALIBRATION_GRID: tuple[dict[str, float], ...] = (
+    {"a1_abstain_sim": 0.18, "a1_rel_drop_ratio": 0.85, "a2_novel_gain_min": 0.35, "a3_joint_stop": 0.20},
+    {"a1_abstain_sim": 0.20, "a1_rel_drop_ratio": 0.85, "a2_novel_gain_min": 0.40, "a3_joint_stop": 0.25},
+    {"a1_abstain_sim": 0.22, "a1_rel_drop_ratio": 0.90, "a2_novel_gain_min": 0.45, "a3_joint_stop": 0.30},
+)
+
+
+def load_single_source_calibration_grid(
+    adaptive_cfg: Mapping[str, Any],
+    *,
+    use_historical_29ec97d_grid: bool = False,
+) -> tuple[list[dict[str, float]], dict[str, Any]]:
+    """Load P5 dev300 calibration candidates from ONE single config source (fixes S02).
+
+    - Preserves historical `configs/adaptive_budget_config.json` intact without falsifying past receipts.
+    - Future runs read candidates directly from `adaptive_cfg` (`calibration_candidates` if present, else
+      paired 3-point diagonal from `finite_dev300_calibration_grid`) instead of hardcoded lists in server_runner.py.
+    """
+    if use_historical_29ec97d_grid:
+        grid = [dict(r) for r in HISTORICAL_29EC97D_CALIBRATION_GRID]
+        return grid, {
+            "grid_source": "HISTORICAL_29EC97D_EXPLICIT_REPLAY",
+            "matches_config_json": False,
+            "note": "Explicitly opted into historical 29ec97d 3-point grid for provenance replay.",
+        }
+
+    if "calibration_candidates" in adaptive_cfg and adaptive_cfg["calibration_candidates"]:
+        grid = [dict(r) for r in adaptive_cfg["calibration_candidates"]]
+        return grid, {
+            "grid_source": "config:calibration_candidates",
+            "matches_config_json": True,
+        }
+
+    fg = adaptive_cfg.get("finite_dev300_calibration_grid", {})
+    a1_abs = list(fg.get("a1_abstain_sim_thresholds", []))
+    a1_rel = list(fg.get("a1_marginal_rel_drop_ratios", []))
+    a2_nov = list(fg.get("a2_novel_content_gain_thresholds", []))
+    a3_stp = list(fg.get("a3_joint_stop_thresholds", []))
+    if not (len(a1_abs) == len(a1_rel) == len(a2_nov) == len(a3_stp) and len(a1_abs) > 0):
+        raise ValueError("Invalid finite_dev300_calibration_grid in adaptive_budget_config.json")
+    grid = [
+        {
+            "a1_abstain_sim": float(a1_abs[i]),
+            "a1_rel_drop_ratio": float(a1_rel[i]),
+            "a2_novel_gain_min": float(a2_nov[i]),
+            "a3_joint_stop": float(a3_stp[i]),
+        }
+        for i in range(len(a1_abs))
+    ]
+    return grid, {
+        "grid_source": "config:finite_dev300_calibration_grid",
+        "matches_config_json": True,
+    }
+
+
+def validate_calibration_grid_consistency(
+    adaptive_cfg: Mapping[str, Any],
+    executed_grid: Sequence[Mapping[str, Any]],
+    selected_params: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Check strict consistency between config JSON, executed grid, and selected receipt params (S02)."""
+    cfg_grid, _ = load_single_source_calibration_grid(adaptive_cfg, use_historical_29ec97d_grid=False)
+    exec_norm = [{k: float(v) for k, v in row.items()} for row in executed_grid]
+    cfg_norm = [{k: float(v) for k, v in row.items()} for row in cfg_grid]
+    grid_matches_config = exec_norm == cfg_norm
+
+    selected_in_executed = None
+    selected_in_config = None
+    off_config_fields: dict[str, dict[str, Any]] = {}
+    if selected_params is not None:
+        sel_norm = {k: float(selected_params[k]) for k in ("a1_abstain_sim", "a1_rel_drop_ratio", "a2_novel_gain_min", "a3_joint_stop") if k in selected_params}
+        selected_in_executed = any(all(abs(r.get(k, -999.0) - v) <= 1e-9 for k, v in sel_norm.items()) for r in exec_norm)
+        selected_in_config = any(all(abs(r.get(k, -999.0) - v) <= 1e-9 for k, v in sel_norm.items()) for r in cfg_norm)
+        fg = adaptive_cfg.get("finite_dev300_calibration_grid", {})
+        key_map = {
+            "a1_abstain_sim": "a1_abstain_sim_thresholds",
+            "a1_rel_drop_ratio": "a1_marginal_rel_drop_ratios",
+            "a2_novel_gain_min": "a2_novel_content_gain_thresholds",
+            "a3_joint_stop": "a3_joint_stop_thresholds",
+        }
+        for pk, ck in key_map.items():
+            if pk in sel_norm:
+                allowed = [float(x) for x in fg.get(ck, [])]
+                if not any(abs(sel_norm[pk] - a) <= 1e-9 for a in allowed):
+                    off_config_fields[pk] = {"selected": sel_norm[pk], "config_candidates": allowed}
+
+    return {
+        "consistent": bool(grid_matches_config and (selected_in_config is not False) and not off_config_fields),
+        "grid_matches_config": grid_matches_config,
+        "selected_in_executed_grid": selected_in_executed,
+        "selected_in_config_grid": selected_in_config,
+        "off_config_fields": off_config_fields,
+        "n_config_candidates": len(cfg_norm),
+        "n_executed_candidates": len(exec_norm),
+    }
+
+
 def calibrate_adaptive_policy_on_dev300(
     candidate_evals: Sequence[Mapping[str, Any]],
     allowed_dev300_ids: set[str],
     default_params: Mapping[str, Any],
+    *,
+    expected_num_candidates: int | None = None,
+    require_official_evaluator: bool = False,
 ) -> dict[str, Any]:
-    """Select best adaptive parameters strictly on dev300; hard-block any non-dev300 query ID."""
-    for row in candidate_evals:
-        eval_ids = set(row.get("evaluated_query_ids", []))
-        if not eval_ids or (eval_ids - allowed_dev300_ids):
-            raise RuntimeError("DATA LEAKAGE BLOCKED: Adaptive calibration attempted outside dev300!")
+    """Select best adaptive parameters strictly on FULL dev300 (fixes S03).
+
+    Hard guards:
+    - Rejects any non-dev300 / test-split ID (data leakage).
+    - Rejects incomplete dev300 coverage (e.g. 1/300 or 299/300 samples).
+    - Rejects duplicate IDs masquerading as full 300 count.
+    - Rejects missing expected candidates if `expected_num_candidates` is declared.
+    - Verifies `per_sample_scores` exact key set and mean consistency when provided.
+    - Rejects non-official / wrong evaluators when `evaluator_identity` is supplied or required.
+    """
+    if not allowed_dev300_ids:
+        raise RuntimeError("INVALID_DEV300_MANIFEST: allowed_dev300_ids is empty")
+
     if not candidate_evals:
+        if expected_num_candidates is not None and expected_num_candidates > 0:
+            raise RuntimeError(
+                f"INCOMPLETE_CALIBRATION_GRID: 0 candidates supplied, expected {expected_num_candidates}"
+            )
         return {"status": "FALLBACK_DEFAULT", "params": dict(default_params), "selection_split": "dev300"}
+
+    if expected_num_candidates is not None and len(candidate_evals) < expected_num_candidates:
+        raise RuntimeError(
+            f"INCOMPLETE_CALIBRATION_GRID: got {len(candidate_evals)} candidates < expected {expected_num_candidates}"
+        )
+
+    verified_candidates: list[dict[str, Any]] = []
+    for idx, row in enumerate(candidate_evals):
+        raw_ids = list(row.get("evaluated_query_ids", []))
+        if not raw_ids:
+            raise RuntimeError(f"S03_COVERAGE_BLOCKED: candidate[{idx}] has empty evaluated_query_ids")
+        eval_set = set(raw_ids)
+        extra_ids = eval_set - allowed_dev300_ids
+        if extra_ids:
+            raise RuntimeError(
+                f"DATA LEAKAGE BLOCKED: candidate[{idx}] contains {len(extra_ids)} non-dev300 ID(s), e.g. {sorted(extra_ids)[:3]}"
+            )
+        if len(raw_ids) != len(eval_set):
+            raise RuntimeError(
+                f"S03_DUPLICATE_IDS_BLOCKED: candidate[{idx}] has {len(raw_ids)} entries but only {len(eval_set)} unique IDs"
+            )
+        missing_ids = allowed_dev300_ids - eval_set
+        if missing_ids:
+            raise RuntimeError(
+                f"S03_INCOMPLETE_DEV300_COVERAGE: candidate[{idx}] covered {len(eval_set)}/{len(allowed_dev300_ids)} "
+                f"unique dev300 IDs ({len(missing_ids)} missing, e.g. {sorted(missing_ids)[:3]})"
+            )
+
+        ev_id = row.get("evaluator_identity")
+        if require_official_evaluator and not isinstance(ev_id, Mapping):
+            raise RuntimeError(f"S03_EVALUATOR_MISSING: candidate[{idx}] missing verified evaluator_identity")
+        if isinstance(ev_id, Mapping):
+            is_official = ev_id.get("is_official_cocoeval", ev_id.get("is_official", True))
+            ev_name = str(ev_id.get("evaluator", ev_id.get("name", ""))).lower()
+            if (is_official is False) or (ev_name and not any(tok in ev_name for tok in ("cocoeval", "pycocoevalcap", "official"))):
+                raise RuntimeError(
+                    f"S03_WRONG_EVALUATOR_BLOCKED: candidate[{idx}] used unauthorized evaluator {dict(ev_id)}"
+                )
+
+        per_sample = row.get("per_sample_scores")
+        if per_sample is not None:
+            if not isinstance(per_sample, Mapping) or set(per_sample.keys()) != allowed_dev300_ids:
+                raise RuntimeError(
+                    f"S03_PER_SAMPLE_MISMATCH: candidate[{idx}] per_sample_scores keys do not exactly match dev300"
+                )
+            vals = [float(per_sample[k]) for k in sorted(allowed_dev300_ids)]
+            mean_raw = float(np.mean(vals))
+            reported = float(row["dev300_cider"])
+            # Support both 0..10 raw CIDEr (x100) and already x100 representations
+            if abs(mean_raw * 100.0 - reported) > 0.05 and abs(mean_raw - reported) > 0.05:
+                raise RuntimeError(
+                    f"S03_SCORE_RECONCILIATION_FAILED: candidate[{idx}] reported dev300_cider={reported} "
+                    f"inconsistent with per_sample mean={mean_raw:.6f} (x100={mean_raw * 100.0:.4f})"
+                )
+
+        verified_candidates.append(
+            {
+                "candidate_idx": idx,
+                "params": dict(row["params"]),
+                "dev300_cider": float(row["dev300_cider"]),
+                "mean_k": float(row.get("mean_k", 7.0)),
+                "n_unique_dev300_verified": len(eval_set),
+            }
+        )
+
     best = max(candidate_evals, key=lambda r: (float(r["dev300_cider"]), -float(r.get("mean_k", 7.0))))
     return {
         "status": "FROZEN_FROM_DEV300",
         "params": dict(best["params"]),
         "dev300_cider": float(best["dev300_cider"]),
         "selection_split": "dev300",
+        "dev300_expected_n": len(allowed_dev300_ids),
+        "dev300_full_coverage_verified": True,
+        "n_candidates_verified": len(verified_candidates),
+        "verified_candidates": verified_candidates,
         "test2690_accessed": False,
     }
 
@@ -282,25 +465,132 @@ def calibrate_adaptive_policy_on_dev300(
 def compute_exploratory_oracle_upper_bound(
     cider_by_k: Mapping[int, Mapping[str, float]],
     query_ids: Sequence[str],
+    *,
+    expected_ks: Sequence[int] | None = None,
+    prompt_sha_by_k: Mapping[int, str] | None = None,
+    scope_name: str = "custom",
+    tie_eps: float = 1e-12,
 ) -> dict[str, Any]:
-    """Offline exploratory Oracle budget upper bound ONLY — strictly non-deployable (§10)."""
-    ks = sorted(cider_by_k.keys())
-    oracle_vals = []
-    best_ks = []
-    for q in query_ids:
+    """Tie-aware offline exploratory Oracle budget upper bound ONLY — strictly non-deployable (fixes S04)."""
+    if expected_ks is not None:
+        missing_ks = [int(k) for k in expected_ks if int(k) not in cider_by_k]
+        if missing_ks:
+            raise ValueError(f"S04_INCOMPLETE_ORACLE_CANDIDATES: missing k arms {missing_ks} for scope={scope_name}")
+        ks = sorted(int(k) for k in expected_ks)
+    else:
+        ks = sorted(int(k) for k in cider_by_k.keys())
+
+    if len(ks) < 2:
+        raise ValueError(f"Oracle requires at least 2 k arms, got {ks}")
+
+    q_list = list(query_ids)
+    if not q_list or len(q_list) != len(set(q_list)):
+        raise ValueError("S04_INVALID_QUERY_IDS: query_ids must be non-empty and unique")
+    q_set = set(q_list)
+
+    coverage_by_k: dict[str, int] = {}
+    for k in ks:
+        arm_keys = set(cider_by_k[k].keys())
+        missing_q = q_set - arm_keys
+        if missing_q:
+            raise ValueError(
+                f"S04_INCOMPLETE_QUERY_COVERAGE: arm k={k} missing {len(missing_q)} queries (e.g. {sorted(missing_q)[:3]})"
+            )
+        coverage_by_k[str(k)] = len(q_list)
+
+    oracle_vals: list[float] = []
+    min_k_assignment: list[int] = []
+    strict_wins = {k: 0 for k in ks}
+    tied_at_best = {k: 0 for k in ks}
+    n_multiple_best = 0
+
+    for q in q_list:
         vals = [float(cider_by_k[k][q]) for k in ks]
         mx = max(vals)
         oracle_vals.append(mx)
-        best_ks.append(ks[vals.index(mx)])
-    fixed_means = {k: float(np.mean([cider_by_k[k][q] for q in query_ids])) for k in ks}
+        winners = [ks[i] for i, v in enumerate(vals) if abs(v - mx) <= tie_eps]
+        min_k_assignment.append(winners[0])
+        if len(winners) == 1:
+            strict_wins[winners[0]] += 1
+        else:
+            n_multiple_best += 1
+            for w in winners:
+                tied_at_best[w] += 1
+
+    fixed_means = {k: float(np.mean([float(cider_by_k[k][q]) for q in q_list])) for k in ks}
     best_fixed_k = max(ks, key=lambda k: fixed_means[k])
+    oracle_mean = float(np.mean(oracle_vals))
+
+    prompt_map = {str(k): str(prompt_sha_by_k[k]) for k in ks if prompt_sha_by_k and k in prompt_sha_by_k}
+    unique_prompts = sorted(set(prompt_map.values()))
+    mixed_templates = len(unique_prompts) > 1 or (0 in ks and len(ks) > 1 and not prompt_map)
+
     return {
         "classification": "EXPLORATORY_UPPER_BOUND_NON_DEPLOYABLE",
-        "disclaimer": "Uses per-query test CIDEr; strictly an analytical ceiling and NEVER a deployable method.",
-        "n_queries": len(query_ids),
-        "oracle_mean_cider_x100": round(float(np.mean(oracle_vals)) * 100.0, 4),
+        "is_post_hoc_upper_bound": True,
+        "scope_name": scope_name,
+        "candidate_ks": ks,
+        "disclaimer": (
+            "Post-hoc offline upper bound using per-query ground-truth CIDEr; strictly analytical and NEVER a "
+            "deployable adaptive algorithm or hyperparameter selection rule."
+        ),
+        "n_queries": len(q_list),
+        "coverage_by_k": coverage_by_k,
+        "prompt_sha_by_k": prompt_map,
+        "mixed_prompt_templates": mixed_templates,
+        "oracle_mean_cider_x100": round(oracle_mean * 100.0, 4),
         "best_fixed_k": best_fixed_k,
         "best_fixed_mean_cider_x100": round(fixed_means[best_fixed_k] * 100.0, 4),
-        "oracle_headroom_cider_x100": round((float(np.mean(oracle_vals)) - fixed_means[best_fixed_k]) * 100.0, 4),
-        "oracle_k_distribution": {str(k): best_ks.count(k) for k in ks},
+        "oracle_headroom_cider_x100": round((oracle_mean - fixed_means[best_fixed_k]) * 100.0, 4),
+        "fixed_means_cider_x100": {str(k): round(fixed_means[k] * 100.0, 4) for k in ks},
+        "n_multiple_best_ties": n_multiple_best,
+        "tie_rate": round(n_multiple_best / float(len(q_list)), 6),
+        "strict_unique_wins_by_k": {str(k): strict_wins[k] for k in ks},
+        "tied_at_best_by_k": {str(k): tied_at_best[k] for k in ks},
+        "min_k_tiebreak_assignment_by_k": {str(k): min_k_assignment.count(k) for k in ks},
+        "oracle_k_distribution": {str(k): min_k_assignment.count(k) for k in ks},
     }
+
+
+def compute_dual_scope_oracle_report(
+    cider_by_k: Mapping[int, Mapping[str, float]],
+    query_ids: Sequence[str],
+    *,
+    prompt_sha_by_k: Mapping[int, str] | None = None,
+) -> dict[str, Any]:
+    """Report 4-tier (k in {1,3,5,7}) and 5-tier (k in {0,1,3,5,7}) offline Oracles separately (S04)."""
+    four_tier = compute_exploratory_oracle_upper_bound(
+        cider_by_k,
+        query_ids,
+        expected_ks=(1, 3, 5, 7),
+        prompt_sha_by_k=prompt_sha_by_k,
+        scope_name="four_tier_positive_k_1_3_5_7",
+    )
+    out: dict[str, Any] = {
+        "schema": "uarcap_v3.oracle_dual_scope.v1",
+        "classification": "EXPLORATORY_POST_HOC_UPPER_BOUND_NON_DEPLOYABLE",
+        "four_tier_positive_k": four_tier,
+        "five_tier_with_k0": None,
+        "five_minus_four_cider_x100": None,
+        "template_confounding_note": None,
+    }
+    if 0 in cider_by_k:
+        five_tier = compute_exploratory_oracle_upper_bound(
+            cider_by_k,
+            query_ids,
+            expected_ks=(0, 1, 3, 5, 7),
+            prompt_sha_by_k=prompt_sha_by_k,
+            scope_name="five_tier_with_no_retrieval_k0_0_1_3_5_7",
+        )
+        diff = round(five_tier["oracle_mean_cider_x100"] - four_tier["oracle_mean_cider_x100"], 4)
+        out["five_tier_with_k0"] = five_tier
+        out["five_minus_four_cider_x100"] = diff
+        out["template_confounding_note"] = (
+            f"5-tier minus 4-tier difference ({diff:+.4f} CIDEr x100) simultaneously changes BOTH candidate "
+            f"evidence range (adding k=0) AND prompt template (k=0 uses dedicated no-retrieval template); "
+            f"it MUST NOT be interpreted as deployable abstention gain. Moreover, out of "
+            f"{five_tier['min_k_tiebreak_assignment_by_k']['0']} queries assigned to k=0 under min-k tie-break, "
+            f"only {five_tier['strict_unique_wins_by_k']['0']} are strict unique wins "
+            f"({five_tier['tied_at_best_by_k']['0']} are ties with positive k)."
+        )
+    return out
