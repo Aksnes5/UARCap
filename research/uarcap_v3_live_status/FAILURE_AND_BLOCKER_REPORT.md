@@ -1,6 +1,6 @@
 # Failure and Blocker Report
 
-Generated (UTC): `2026-12-13T20:51:12.176265+00:00` — **current snapshot only**. Historical incidents are in section 4.
+Generated (UTC): `2026-12-13T21:21:16.248945+00:00` — **current snapshot only**. Historical incidents are in section 4.
 
 ## 1. Current engineering failures
 
@@ -11,7 +11,7 @@ Generated (UTC): `2026-12-13T20:51:12.176265+00:00` — **current snapshot only*
 | `milestone__M6_P3_QFES_SCALES` | UNHANDLED_EXCEPTION:RuntimeError:Delivery safety audit FAILED for M6_P3_QFES_SCALES: [{'path': 'run_summaries/p5__msrvtt_orig__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__msrvtt_orig__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_100k__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_100k__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_full__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_full__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}] | 3 | 0.000 | 2026-12-13T19:31:41.188747+00:00 |
 | `gate__p6_fusion_decoupled_invariance` | UNHANDLED_EXCEPTION:OSError:Can't load tokenizer for 'vicuna-7b-v1.3'. If you were trying to load it from 'https://huggingface.co/models', make sure you don't have a local directory with the same name. Otherwise, make sure 'vicuna-7b-v1.3' is the correct path to a directory containing all relevant files for a LlamaTokenizer tokenizer. | 3 | 0.000 | 2026-12-13T19:32:02.708882+00:00 |
 
-- DAG state counts: `{'COMPLETE_VERIFIED': 117, 'FAILED': 4, 'BLOCKED_BY_ASSET': 3, 'BLOCKED_BY_DEPENDENCY': 14, 'RUNNING': 1, 'READY': 52, 'PENDING': 58}`.
+- DAG state counts: `{'COMPLETE_VERIFIED': 118, 'FAILED': 4, 'BLOCKED_BY_ASSET': 3, 'BLOCKED_BY_DEPENDENCY': 14, 'RUNNING': 1, 'READY': 51, 'PENDING': 58}`.
 - FAILED tasks: **4**; BLOCKED_BY_DEPENDENCY: **14**; BLOCKED_BY_ASSET: **3**.
 - P2 tokenizer engineering failure currently blocks **0** tasks.
 
@@ -28,8 +28,8 @@ Generated (UTC): `2026-12-13T20:51:12.176265+00:00` — **current snapshot only*
 
 ## 3. Worker health (from this snapshot)
 
-- Worker PID `2210664`; alive=`True`; heartbeat age `9.4` s; current task `p4a__chain_c_videoufo_10k__original__k7`; task status `RUNNING`.
-- GPU util `100.0`%; memory `19928.0` / `49140.0` MiB.
+- Worker PID `2210664`; alive=`True`; heartbeat age `11.6` s; current task `p4a__chain_c_videoufo_10k__original__k5`; task status `RUNNING`.
+- GPU util `100.0`%; memory `18890.0` / `49140.0` MiB.
 - Worker is alive; no false-alive anomaly detected by the deterministic checks.
 - A task that is legitimately long (e.g. `prep__p2_formal_qfes_assets`) is NOT declared stalled while its process keeps consuming CPU; see `watchdog.py` CPU-progress guard.
 
