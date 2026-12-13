@@ -1,0 +1,60 @@
+{
+  "schema": "uarcap_v3.server_audit_config.v1",
+  "audit_version": "1.0.0",
+  "default_runtime_roots": [
+    "/home/bn/uarcap_v3_runtime"
+  ],
+  "default_repo_roots": [
+    "/home/bn/UARCap",
+    "/home/bn/uarcap_v3_repo",
+    "/home/bn/work/UARCap"
+  ],
+  "server_paths_config_candidates": [
+    "research/uarcap_query_guided_selection/configs/server_paths.json",
+    "research/uarcap_query_guided_selection/configs/server_paths.p9_candidate.json"
+  ],
+  "frozen_reference": {
+    "commit_sha": "29ec97deb49b3c355c80f11ad2577b68957b7358",
+    "vision_language_tsv_lf_sha256": "846d53c08867db4a78a9ce9f1e9264ae599d5ac6d6c7e8db53274417fa19ead4"
+  },
+  "s01_defaults": {
+    "expected_frames": 16,
+    "expected_msrvtt_query_count": 2990,
+    "default_decode_mode": "sample",
+    "default_sample_size": 64,
+    "default_sample_seed": 42,
+    "stability_wait_seconds": 0.5
+  },
+  "p9_expected_structure": {
+    "expected_questions": 600,
+    "expected_unique_videos": 598
+  },
+  "cross_split_high_overlap_pairs": [
+    {
+      "test_video": "video7351",
+      "dev_video": "video9859",
+      "shared_distinct_ptb_refs": 9
+    },
+    {
+      "test_video": "video7101",
+      "dev_video": "video7919",
+      "shared_distinct_ptb_refs": 6
+    },
+    {
+      "test_video": "video8010",
+      "dev_video": "video7919",
+      "shared_distinct_ptb_refs": 5
+    },
+    {
+      "test_video": "video9586",
+      "dev_video": "video8459",
+      "shared_distinct_ptb_refs": 5
+    }
+  ],
+  "optional_upload": {
+    "enabled_by_default": false,
+    "target_branch": "bn/uarcap-v3-production-readonly-audit-20261213",
+    "max_single_file_mb": 10.0,
+    "never_modify_production_branch": "bn/uarcap-v3-stage1-preflight-20261206"
+  }
+}

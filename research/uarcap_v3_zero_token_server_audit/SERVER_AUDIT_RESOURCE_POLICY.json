@@ -1,0 +1,50 @@
+{
+  "schema": "uarcap_v3.server_audit_resource_policy.v1",
+  "strictly_readonly": true,
+  "gpu_policy": {
+    "cuda_visible_devices": "",
+    "load_gpu_models": false,
+    "run_gpu_inference": false,
+    "touch_gpu_lock": false
+  },
+  "process_priority": {
+    "nice_level": 19,
+    "ionice_class": 3,
+    "ionice_fallback_if_unavailable": true,
+    "omp_num_threads": 1,
+    "openblas_num_threads": 1,
+    "tokenizers_parallelism": "false"
+  },
+  "io_and_memory_guards": {
+    "streaming_single_pass_tsv": true,
+    "avoid_duplicate_tsv_scans": true,
+    "copy_large_video_or_feature_files": false,
+    "install_dependencies": false,
+    "max_per_module_wall_seconds": 900
+  },
+  "security_and_isolation": {
+    "attach_debugger": false,
+    "read_proc_environ": false,
+    "read_or_print_credentials": false,
+    "modify_worker_or_dag": false,
+    "modify_production_code": false,
+    "auto_deploy": false,
+    "on_resource_contention": "ABORT_AUDIT_PROCESS_ONLY_NEVER_TOUCH_WORKER"
+  },
+  "prohibited_output_patterns": [
+    "*.pt",
+    "*.pth",
+    "*.bin",
+    "*.safetensors",
+    "*.mp4",
+    "*.avi",
+    "*.mkv",
+    "*.npy",
+    "*.npz",
+    "*secret*",
+    "*credential*",
+    "*id_rsa*",
+    "*.pem",
+    "*.key"
+  ]
+}

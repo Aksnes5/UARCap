@@ -306,8 +306,11 @@ def test_static_video_16_identical_valid_frames_not_flagged_corrupt(tmp_path: Pa
 
     inv = inspect_single_visual_tsv(visual, manifest=ids, expected_frames=16, decode_mode="all")
     assert inv["review"] is False
-    assert inv["impact_scenario"]["code"] == "A"
+    assert inv["layout_status"] == "LAYOUT_PASS"
+    assert inv["decode_status"] == "DECODE_PASS"
     assert inv["routes"]["video_branch_nonempty"] == 1
+    # Without caption_tsv & loader verification, strict Scenario A must NOT be prematurely granted
+    assert inv["impact_scenario"]["code"] == "B_INCOMPLETE_CERTIFICATION"
 
     reader = _make_candidate([["video_static", "meta"] + [same_png] * 16])
     item = reader[0]
@@ -383,8 +386,170 @@ def test_inventory_tool_yaml_single_online_composite_and_vidhalluc(tmp_path: Pat
     vh_man = tmp_path / "track_b_shared600_manifest.json"
     vh_ids = tmp_path / "vidhalluc_shared600_xclip_ids.txt"
     vh_mcq = tmp_path / "ach_mcq_shared600.json"
-    vh_man.write_text(json.dumps([{"video_id": "vh1"}, {"video_id": "vh2"}]), encoding="utf-8")
+    vh_man.write_text(json.dumps([{"question_id": "q1", "video_id": "vh1"}, {"question_id": "q2", "video_id": "vh2"}]), encoding="utf-8")
     vh_ids.write_text("vh1\nvh2\n", encoding="utf-8")
-    vh_mcq.write_text(json.dumps([{"video_id": "vh1"}, {"video_id": "vh2"}]), encoding="utf-8")
+    vh_mcq.write_text(json.dumps([{"question_id": "q1", "video_id": "vh1", "answer": "A"}, {"question_id": "q2", "video_id": "vh2", "answer": "B"}]), encoding="utf-8")
     res_vh = inspect_vidhalluc_alignment(vh_man, vh_ids, vh_mcq)
     assert res_vh["review"] is False and res_vh["order_exact_match"] is True
+
+
+def test_section_2_1_strict_scenario_a_blocked_when_identity_or_decode_incomplete(tmp_path: Path):
+    from FRAME_INVENTORY_TOOL import inspect_single_visual_tsv
+
+    ok16 = [_make_png_b64(i) for i in range(1, 17)]
+    vis = tmp_path / "clean.tsv"
+    cap = tmp_path / "clean_cap.tsv"
+    ids = tmp_path / "ids.txt"
+    vis.write_text("\n".join(["\t".join([f"v{i}", "m"] + ok16) for i in range(1, 5)]) + "\n", encoding="utf-8")
+    cap.write_text("\n".join([f"v{i}\t[]" for i in range(1, 5)]) + "\n", encoding="utf-8")
+    ids.write_text("v1\nv2\nv3\nv4\n", encoding="utf-8")
+
+    # Missing manifest + loader unverified + no decode -> CANNOT claim Scenario A!
+    res_lax = inspect_single_visual_tsv(vis, manifest=None, caption_tsv=None, decode_mode="none", loader_identity_verified=False)
+    assert res_lax["layout_status"] == "LAYOUT_PASS"
+    assert res_lax["impact_scenario"]["code"] != "A"
+    assert res_lax["identity_status"] == "UNKNOWN"
+
+    # Full manifest + caption + loader verified + full decode -> strict PRODUCTION_CONTRACT_VERIFIED & Scenario A!
+    res_strict = inspect_single_visual_tsv(
+        vis,
+        manifest=ids,
+        caption_tsv=cap,
+        decode_mode="all",
+        expected_query_count=4,
+        loader_identity_verified=True,
+    )
+    assert res_strict["layout_status"] == "LAYOUT_PASS"
+    assert res_strict["decode_status"] == "DECODE_PASS"
+    assert res_strict["identity_status"] == "IDENTITY_VERIFIED"
+    assert res_strict["overall_verdict"] == "PRODUCTION_CONTRACT_VERIFIED"
+    assert res_strict["impact_scenario"]["code"] == "A"
+
+
+def test_section_2_2_sample_decode_and_pillow_missing_never_equals_image_valid(tmp_path: Path):
+    from FRAME_INVENTORY_TOOL import inspect_single_visual_tsv
+
+    ok16 = [_make_png_b64(i) for i in range(1, 17)]
+    # Valid base64 syntax, but corrupt image payload inside a normal 16-frame row!
+    bad_img_b64 = base64.b64encode(b"NOT_A_VALID_PNG_OR_JPEG_HEADER_12345").decode("ascii")
+    vis = tmp_path / "normal_width_corrupt.tsv"
+    vis.write_text(
+        "\n".join(
+            [
+                "\t".join(["v1", "m"] + ok16),
+                "\t".join(["v2", "m"] + ok16[:15] + [bad_img_b64]),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    # Without Pillow: valid base64 MUST NOT be reported as DECODE_PASS!
+    res_nopil = inspect_single_visual_tsv(vis, decode_mode="all", pil_module=None)
+    assert res_nopil["pillow_available"] is False
+    assert res_nopil["decode_status"] == "BASE64_ONLY_NOT_IMAGE_VERIFIED"
+    assert res_nopil["impact_scenario"]["code"] != "A"
+    assert res_nopil["review"] is True
+
+    # With Pillow under deterministic 'sample' mode (sample_size=2): catches normal-width corrupt image!
+    res_sample = inspect_single_visual_tsv(vis, decode_mode="sample", sample_size=2, sample_seed=42)
+    assert res_sample["counts"]["corrupt_or_invalid_frame"] == 1
+    assert res_sample["decode_status"] == "REVIEW_REQUIRED"
+    assert res_sample["impact_scenario"]["code"] != "A"
+
+    # Clean sample mode NEVER masquerades as full 'all' decode
+    vis_clean = tmp_path / "clean_sample.tsv"
+    vis_clean.write_text("\n".join(["\t".join([f"v{i}", "m"] + ok16) for i in range(1, 11)]) + "\n", encoding="utf-8")
+    res_clean_sample = inspect_single_visual_tsv(vis_clean, decode_mode="sample", sample_size=3, sample_seed=42)
+    assert res_clean_sample["decode_status"] == "DECODE_PASS_SAMPLE_ONLY"
+    assert res_clean_sample["decode_summary"]["n_normal_rows_decoded"] == 3
+
+
+def test_section_2_3_four_tier_code_provenance_separation(tmp_path: Path):
+    from FRAME_INVENTORY_TOOL import inspect_four_tier_code_provenance
+
+    rec = tmp_path / "RUN_RECEIPT.json"
+    rec.write_text(json.dumps({"task_id": "p0__test", "git_commit": "29ec97d"}), encoding="utf-8")
+    fake_src = tmp_path / "vision_language_tsv.py"
+    fake_src.write_text("# modified", encoding="utf-8")
+
+    prov = inspect_four_tier_code_provenance([fake_src], historical_receipt_paths=[rec])
+    assert "tier_1_github_frozen_reference" in prov
+    assert "tier_2_server_disk_files" in prov
+    assert prov["tier_3_resident_worker_live_code"]["status"] == "UNKNOWN_WITHOUT_LIVE_PROCESS_PROOF"
+    assert prov["tier_4_historical_run_receipts"]["can_prove_historical_loader_from_disk_alone"] is False
+    assert prov["tier_4_historical_run_receipts"]["n_receipts_inspected"] == 1
+
+
+def test_section_2_4_p9_vidhalluc_600_questions_598_unique_videos_legitimate(tmp_path: Path):
+    # Real P9 structure: 600 unique questions mapped to 598 unique videos (2 videos legitimately shared by 2 questions each!)
+    items = []
+    mcq = []
+    for i in range(600):
+        qid = f"ach_q_{i:04d}"
+        if i == 598:
+            vid = "vid_0000"  # legitimate shared video #1
+        elif i == 599:
+            vid = "vid_0001"  # legitimate shared video #2
+        else:
+            vid = f"vid_{i:04d}"
+        items.append({"question_id": qid, "video_id": vid})
+        mcq.append({"question_id": qid, "video_id": vid, "answer": "A" if i % 2 == 0 else "B"})
+
+    man_p = tmp_path / "track_b_shared600_manifest.json"
+    xclip_p = tmp_path / "vidhalluc_shared600_xclip_ids.txt"
+    mcq_p = tmp_path / "ach_mcq_shared600.json"
+    man_p.write_text(json.dumps(items), encoding="utf-8")
+    xclip_p.write_text("\n".join(f"vid_{i:04d}" for i in range(598)) + "\n", encoding="utf-8")
+    mcq_p.write_text(json.dumps(mcq), encoding="utf-8")
+
+    res = inspect_vidhalluc_alignment(man_p, xclip_p, mcq_p, expected_questions=600, expected_unique_videos=598)
+    assert res["status"] == "OK"
+    assert res["review"] is False
+    assert res["n_unique_questions"] == 600
+    assert res["n_unique_videos"] == 598
+    assert res["shared_videos_legitimate_many_to_one"] == {"vid_0000": 2, "vid_0001": 2}
+    assert res["video_coverage_ok"] is True
+    assert res["feature_order_matches_unique_manifest"] is True
+
+    # Negative check: duplicate question_id MUST still be rejected!
+    bad_items = list(items)
+    bad_items[-1] = {"question_id": "ach_q_0000", "video_id": "vid_0001"}
+    man_p.write_text(json.dumps(bad_items), encoding="utf-8")
+    res_bad = inspect_vidhalluc_alignment(man_p, xclip_p, mcq_p, expected_questions=600, expected_unique_videos=598)
+    assert res_bad["review"] is True
+    assert "duplicate_or_conflicting_question_ids" in res_bad["problems"]
+
+
+def test_section_2_5_p5_historical_calibration_audit_missing_and_coverage(tmp_path: Path):
+    from FRAME_INVENTORY_TOOL import inspect_p5_historical_calibration
+
+    # 1. Missing dir -> EVIDENCE_MISSING
+    r_miss = inspect_p5_historical_calibration(tmp_path / "no_such_dir")
+    assert r_miss["status"] == "EVIDENCE_MISSING"
+
+    # 2. Dir with receipt but no calib_cand_* -> CALIB_CAND_EVIDENCE_MISSING
+    p5_dir = tmp_path / "p5_adaptive"
+    p5_dir.mkdir()
+    (p5_dir / "P5_DEV300_CALIBRATION_RECEIPT.json").write_text(
+        json.dumps({"best_dev300_cider": 64.4657, "selected_params": {"a": 0.22}}), encoding="utf-8"
+    )
+    r_nocand = inspect_p5_historical_calibration(p5_dir)
+    assert r_nocand["status"] == "CALIB_CAND_EVIDENCE_MISSING"
+
+    # 3. Incomplete calib_cand (only 1 sample) -> REVIEW_REQUIRED_COVERAGE_GAP
+    dev_ids = [f"video{i}" for i in range(300)]
+    c1 = p5_dir / "calib_cand_0"
+    c1.mkdir()
+    (c1 / "generated_captions.json").write_text(json.dumps([{"image_name": "video0", "prediction": "a"}]), encoding="utf-8")
+    r_gap = inspect_p5_historical_calibration(p5_dir, dev300_ids=dev_ids)
+    assert r_gap["status"] == "REVIEW_REQUIRED_COVERAGE_GAP"
+    assert r_gap["candidates"][0]["n_missing_dev300"] == 299
+
+    # 4. Exact 300 unique dev300 IDs -> VERIFIED_EXACT_DEV300
+    (c1 / "generated_captions.json").write_text(
+        json.dumps([{"image_name": vid, "prediction": "a"} for vid in dev_ids]), encoding="utf-8"
+    )
+    r_ok = inspect_p5_historical_calibration(p5_dir, dev300_ids=dev_ids)
+    assert r_ok["status"] == "VERIFIED_EXACT_DEV300"
+    assert r_ok["all_candidates_exact_dev300"] is True

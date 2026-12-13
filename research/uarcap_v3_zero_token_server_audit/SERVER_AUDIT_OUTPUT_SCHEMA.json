@@ -1,0 +1,47 @@
+{
+  "schema": "uarcap_v3.server_audit_output_schema.v1",
+  "required_bundle_files": [
+    "PRODUCTION_READONLY_AUDIT_SUMMARY_ZH.md",
+    "S01_PRODUCTION_FRAME_INVENTORY.json",
+    "S01_ACTUAL_LOADER_IDENTITY.json",
+    "S01_AFFECTED_VIDEO_IDS.json",
+    "S01_PRIOR_RESULTS_IMPACT.json",
+    "P5_HISTORICAL_CALIBRATION_AUDIT.json",
+    "F4_F5_REAL_INPUT_EVIDENCE.json",
+    "CROSS_SPLIT_MEDIA_AUDIT.json",
+    "RUNTIME_IDENTITY_AUDIT.json",
+    "P7_P9_REAL_ASSET_STATUS.json",
+    "M4_M5_RECOVERY_READINESS.json",
+    "AUDIT_RESOURCE_USAGE.json",
+    "AUDIT_MANIFEST.json",
+    "SHA256SUMS.txt"
+  ],
+  "allowed_s01_verdicts": [
+    "PRODUCTION_CONTRACT_VERIFIED",
+    "DECODE_PASS",
+    "LAYOUT_PASS",
+    "IDENTITY_VERIFIED",
+    "REVIEW_REQUIRED",
+    "UNKNOWN"
+  ],
+  "allowed_s01_scenarios": [
+    "A",
+    "B_INCOMPLETE_CERTIFICATION",
+    "B_REVIEW_REQUIRED",
+    "C_LIMITED",
+    "D_SYSTEMIC",
+    "UNKNOWN"
+  ],
+  "allowed_module_statuses": [
+    "OK",
+    "REVIEW_REQUIRED",
+    "EVIDENCE_MISSING",
+    "SKIPPED",
+    "ERROR"
+  ],
+  "sanitization_guarantees": [
+    "No raw video frames, base64 blobs, model weights, or raw feature arrays",
+    "No /proc/*/environ dumps, SSH keys, API tokens, or credentials",
+    "All files listed with exact SHA-256 in SHA256SUMS.txt"
+  ]
+}
