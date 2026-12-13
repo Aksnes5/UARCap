@@ -1,6 +1,6 @@
 # Failure and Blocker Report
 
-Generated (UTC): `2026-12-13T19:20:12.160638+00:00` — **current snapshot only**. Historical incidents are in section 4.
+Generated (UTC): `2026-12-13T19:50:16.179945+00:00` — **current snapshot only**. Historical incidents are in section 4.
 
 ## 1. Current engineering failures
 
@@ -8,21 +8,28 @@ Generated (UTC): `2026-12-13T19:20:12.160638+00:00` — **current snapshot only*
 |---|---|---:|---:|---|
 | `milestone__M4_P2_QFES_FREEZE` | UNHANDLED_EXCEPTION:RuntimeError:Delivery safety audit FAILED for M4_P2_QFES_FREEZE: [{'path': 'run_summaries/p5__msrvtt_orig__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__msrvtt_orig__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_100k__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_100k__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_full__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_full__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}] | 3 | 0.000 | 2026-12-11T13:54:33.600812+00:00 |
 | `milestone__M5_P2_QFES_CORE_24` | UNHANDLED_EXCEPTION:RuntimeError:Delivery safety audit FAILED for M5_P2_QFES_CORE_24: [{'path': 'run_summaries/p5__msrvtt_orig__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__msrvtt_orig__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_100k__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_100k__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_full__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_full__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}] | 3 | 0.000 | 2026-12-12T20:35:04.430773+00:00 |
+| `milestone__M6_P3_QFES_SCALES` | UNHANDLED_EXCEPTION:RuntimeError:Delivery safety audit FAILED for M6_P3_QFES_SCALES: [{'path': 'run_summaries/p5__msrvtt_orig__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__msrvtt_orig__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_100k__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_100k__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_full__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_full__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}] | 3 | 0.000 | 2026-12-13T19:31:41.188747+00:00 |
+| `gate__p6_fusion_decoupled_invariance` | UNHANDLED_EXCEPTION:OSError:Can't load tokenizer for 'vicuna-7b-v1.3'. If you were trying to load it from 'https://huggingface.co/models', make sure you don't have a local directory with the same name. Otherwise, make sure 'vicuna-7b-v1.3' is the correct path to a directory containing all relevant files for a LlamaTokenizer tokenizer. | 3 | 0.000 | 2026-12-13T19:32:02.708882+00:00 |
 
-- DAG state counts: `{'COMPLETE_VERIFIED': 116, 'FAILED': 2, 'RUNNING': 1, 'PENDING': 73, 'READY': 57}`.
-- FAILED tasks: **2**; BLOCKED_BY_DEPENDENCY: **0**; BLOCKED_BY_ASSET: **0**.
+- DAG state counts: `{'COMPLETE_VERIFIED': 117, 'FAILED': 4, 'BLOCKED_BY_ASSET': 3, 'BLOCKED_BY_DEPENDENCY': 14, 'RUNNING': 1, 'READY': 52, 'PENDING': 58}`.
+- FAILED tasks: **4**; BLOCKED_BY_DEPENDENCY: **14**; BLOCKED_BY_ASSET: **3**.
 - P2 tokenizer engineering failure currently blocks **0** tasks.
 
 ## 2. Current blocked groups by reason
 
-- none
+- 12 tasks: `UPSTREAM_NON_RUNNABLE:gate__p6_fusion_decoupled_invariance`
+- 1 tasks: `EVIDENCE_PACK_NOT_BUILT_OR_BLOCKED:msrvtt_orig__a3_joint_qfes_adaptive.json`
+- 1 tasks: `EVIDENCE_PACK_NOT_BUILT_OR_BLOCKED:videoufo_100k__a3_joint_qfes_adaptive.json`
+- 1 tasks: `EVIDENCE_PACK_NOT_BUILT_OR_BLOCKED:videoufo_full__a3_joint_qfes_adaptive.json`
+- 1 tasks: `UPSTREAM_NON_RUNNABLE:p5__msrvtt_orig__a3_joint_qfes_adaptive`
+- 1 tasks: `UPSTREAM_NON_RUNNABLE:p6__msrvtt_orig__original__k7,p6__msrvtt_orig__f5_qfes_joint__k7,p6__msrvtt_orig__f2a_random_span_seedA__k7,p6__msrvtt_orig__original__k5,p6__msrvtt_orig__f5_qfes_joint__k5,p6__msrvtt_orig__f2a_random_span_seedA__k5,p6__videoufo_full__original__k7,p6__videoufo_full__f5_qfes_joint__k7,p6__videoufo_full__f2a_random_span_seedA__k7,p6__videoufo_full__original__k5,p6__videoufo_full__f5_qfes_joint__k5,p6__videoufo_full__f2a_random_span_seedA__k5`
 
 - P9 VidHalluc remains independently asset-blocked: `/home/bn/uarcap_q2_runtime/vidhalluc/ach_mcq_shared600.json`, `/home/bn/uarcap_direction_d_runtime/manifests/track_b_shared600_manifest.json`, `/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_video_fp16.npy`, `/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_imgfeat_fp16.npy`, `/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_ids.txt`. The tokenizer fix does not supply these assets.
 
 ## 3. Worker health (from this snapshot)
 
-- Worker PID `2210664`; alive=`True`; heartbeat age `23.6` s; current task `p3__videoufo_500k__f2a_random_span_seedA__k5`; task status `RUNNING`.
-- GPU util `100.0`%; memory `18894.0` / `49140.0` MiB.
+- Worker PID `2210664`; alive=`True`; heartbeat age `14.9` s; current task `p4a__chain_c_videoufo_10k__original__k7`; task status `RUNNING`.
+- GPU util `100.0`%; memory `19430.0` / `49140.0` MiB.
 - Worker is alive; no false-alive anomaly detected by the deterministic checks.
 - A task that is legitimately long (e.g. `prep__p2_formal_qfes_assets`) is NOT declared stalled while its process keeps consuming CPU; see `watchdog.py` CPU-progress guard.
 

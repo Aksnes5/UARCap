@@ -1,22 +1,22 @@
 # UARCap V3.0 Full Research Status
 
-Generated (UTC): `2026-12-13T19:20:12.160497+00:00`
+Generated (UTC): `2026-12-13T19:50:16.179799+00:00`
 
 ## 1. Phase accounting
 
 | phase | total | states | completed eval groups | pending verification | GPU h |
 |---|---:|---|---:|---:|---:|
-| DELIVERY | 14 | {'COMPLETE_VERIFIED': 3, 'FAILED': 2, 'PENDING': 9} | 0 | 0 | 0.000 |
+| DELIVERY | 14 | {'COMPLETE_VERIFIED': 3, 'FAILED': 3, 'BLOCKED_BY_DEPENDENCY': 2, 'PENDING': 6} | 0 | 0 | 0.000 |
 | FINAL | 1 | {'READY': 1} | 0 | 0 | 0.000 |
 | P0 | 28 | {'COMPLETE_VERIFIED': 28} | 28 | 0 | 36.204 |
 | P1 | 17 | {'COMPLETE_VERIFIED': 17} | 17 | 0 | 22.724 |
 | P10 | 40 | {'READY': 40} | 0 | 0 | 0.000 |
 | P2 | 26 | {'COMPLETE_VERIFIED': 26} | 24 | 0 | 33.482 |
-| P3 | 18 | {'COMPLETE_VERIFIED': 17, 'RUNNING': 1} | 15 | 0 | 21.580 |
-| P4A | 14 | {'COMPLETE_VERIFIED': 8, 'READY': 6} | 6 | 0 | 10.479 |
+| P3 | 18 | {'COMPLETE_VERIFIED': 18} | 16 | 0 | 22.833 |
+| P4A | 14 | {'COMPLETE_VERIFIED': 8, 'RUNNING': 1, 'READY': 5} | 6 | 0 | 10.479 |
 | P4B | 14 | {'READY': 2, 'PENDING': 12} | 0 | 0 | 0.000 |
-| P5 | 16 | {'COMPLETE_VERIFIED': 13, 'READY': 3} | 12 | 0 | 17.194 |
-| P6 | 13 | {'READY': 1, 'PENDING': 12} | 0 | 0 | 0.000 |
+| P5 | 16 | {'COMPLETE_VERIFIED': 13, 'BLOCKED_BY_ASSET': 3} | 12 | 0 | 17.194 |
+| P6 | 13 | {'FAILED': 1, 'BLOCKED_BY_DEPENDENCY': 12} | 0 | 0 | 0.000 |
 | P7 | 15 | {'READY': 1, 'PENDING': 14} | 0 | 0 | 0.000 |
 | P8A | 13 | {'READY': 1, 'PENDING': 12} | 0 | 0 | 0.000 |
 | P8B | 9 | {'READY': 1, 'PENDING': 8} | 0 | 0 | 0.000 |
@@ -81,17 +81,17 @@ Generated (UTC): `2026-12-13T19:20:12.160497+00:00`
 
 | phase | READY | PENDING | RUNNING | BLOCKED_DEP | BLOCKED_ASSET | COMPLETE |
 |---|---:|---:|---:|---:|---:|---:|
-| DELIVERY | 0 | 9 | 0 | 0 | 0 | 3 |
+| DELIVERY | 0 | 6 | 0 | 2 | 0 | 3 |
 | FINAL | 1 | 0 | 0 | 0 | 0 | 0 |
 | P0 | 0 | 0 | 0 | 0 | 0 | 28 |
 | P1 | 0 | 0 | 0 | 0 | 0 | 17 |
 | P10 | 40 | 0 | 0 | 0 | 0 | 0 |
 | P2 | 0 | 0 | 0 | 0 | 0 | 26 |
-| P3 | 0 | 0 | 1 | 0 | 0 | 17 |
-| P4A | 6 | 0 | 0 | 0 | 0 | 8 |
+| P3 | 0 | 0 | 0 | 0 | 0 | 18 |
+| P4A | 5 | 0 | 1 | 0 | 0 | 8 |
 | P4B | 2 | 12 | 0 | 0 | 0 | 0 |
-| P5 | 3 | 0 | 0 | 0 | 0 | 13 |
-| P6 | 1 | 12 | 0 | 0 | 0 | 0 |
+| P5 | 0 | 0 | 0 | 0 | 3 | 13 |
+| P6 | 0 | 0 | 0 | 12 | 0 | 0 |
 | P7 | 1 | 14 | 0 | 0 | 0 | 0 |
 | P8A | 1 | 12 | 0 | 0 | 0 | 0 |
 | P8B | 1 | 8 | 0 | 0 | 0 | 0 |
@@ -104,7 +104,7 @@ Generated (UTC): `2026-12-13T19:20:12.160497+00:00`
 
 ## 7. Data integrity
 
-- Completed eval groups checked: 102; every prediction has 2,990/2,990
+- Completed eval groups checked: 103; every prediction has 2,990/2,990
   expected test IDs, zero empty rows, and a SHA-256 that matches the DAG receipt.
 - No completed prediction is missing its split metrics or run receipt.
 - Full per-task inventory: `TASK_STATUS_FULL.csv`; per-sample evidence:
