@@ -1,0 +1,912 @@
+{
+  "schema": "uarcap_v3.cross_scale_and_gain_taxonomy.v1",
+  "live_snapshot_sha": "c45eb78aea0ea8bc9fbfbcc94e68033d8d300c11",
+  "cross_scale_p3": {
+    "videoufo_10k": {
+      "by_k": {
+        "k5": {
+          "arms": {
+            "Original": {
+              "task_id": "p0__videoufo_10k__original__k5",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 68.692,
+              "dev300_CIDEr_x100": 63.6906
+            },
+            "F2A": {
+              "task_id": "p3__videoufo_10k__f2a_random_span_seedA__k5",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 69.8931,
+              "dev300_CIDEr_x100": 63.875
+            },
+            "F2B": {
+              "task_id": "p3__videoufo_10k__f2b_random_span_seedB__k5",
+              "status": "MISSING_ARM",
+              "test2690_CIDEr_x100": null
+            },
+            "F5": {
+              "task_id": "p3__videoufo_10k__f5_qfes_joint__k5",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 69.6075,
+              "dev300_CIDEr_x100": 62.8811
+            }
+          },
+          "paired_vs_original": {
+            "F2A": {
+              "n": 2690,
+              "mean_diff_x100": 1.2011,
+              "ci95_low_x100": 0.5481,
+              "ci95_high_x100": 1.8648,
+              "p_two_sided": 0.0
+            },
+            "F5": {
+              "n": 2690,
+              "mean_diff_x100": 0.9155,
+              "ci95_low_x100": 0.2517,
+              "ci95_high_x100": 1.5804,
+              "p_two_sided": 0.004
+            }
+          },
+          "paired_f5_vs_f2a": {
+            "n": 2690,
+            "mean_diff_x100": -0.2856,
+            "ci95_low_x100": -0.8077,
+            "ci95_high_x100": 0.2263,
+            "p_two_sided": 0.262
+          }
+        },
+        "k7": {
+          "arms": {
+            "Original": {
+              "task_id": "p0__videoufo_10k__original__k7",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 68.1296,
+              "dev300_CIDEr_x100": 63.8038
+            },
+            "F2A": {
+              "task_id": "p3__videoufo_10k__f2a_random_span_seedA__k7",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 68.8978,
+              "dev300_CIDEr_x100": 62.8643
+            },
+            "F2B": {
+              "task_id": "p3__videoufo_10k__f2b_random_span_seedB__k7",
+              "status": "MISSING_ARM",
+              "test2690_CIDEr_x100": null
+            },
+            "F5": {
+              "task_id": "p3__videoufo_10k__f5_qfes_joint__k7",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 69.0695,
+              "dev300_CIDEr_x100": 63.4234
+            }
+          },
+          "paired_vs_original": {
+            "F2A": {
+              "n": 2690,
+              "mean_diff_x100": 0.7682,
+              "ci95_low_x100": 0.0252,
+              "ci95_high_x100": 1.5099,
+              "p_two_sided": 0.04
+            },
+            "F5": {
+              "n": 2690,
+              "mean_diff_x100": 0.9398,
+              "ci95_low_x100": 0.2037,
+              "ci95_high_x100": 1.6866,
+              "p_two_sided": 0.016
+            }
+          },
+          "paired_f5_vs_f2a": {
+            "n": 2690,
+            "mean_diff_x100": 0.1717,
+            "ci95_low_x100": -0.3418,
+            "ci95_high_x100": 0.7088,
+            "p_two_sided": 0.511
+          }
+        }
+      },
+      "cross_k_delta_k7_minus_k5": {
+        "Original": {
+          "n": 2690,
+          "mean_diff_x100": -0.5623,
+          "ci95_low_x100": -1.3187,
+          "ci95_high_x100": 0.1823,
+          "p_two_sided": 0.156
+        },
+        "F2A": {
+          "n": 2690,
+          "mean_diff_x100": -0.9953,
+          "ci95_low_x100": -1.6925,
+          "ci95_high_x100": -0.3029,
+          "p_two_sided": 0.004
+        },
+        "F2B": "MISSING_ARM",
+        "F5": {
+          "n": 2690,
+          "mean_diff_x100": -0.538,
+          "ci95_low_x100": -1.2394,
+          "ci95_high_x100": 0.1433,
+          "p_two_sided": 0.127
+        }
+      }
+    },
+    "videoufo_100k": {
+      "by_k": {
+        "k5": {
+          "arms": {
+            "Original": {
+              "task_id": "p0__videoufo_100k__original__k5",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 70.0585,
+              "dev300_CIDEr_x100": 65.1867
+            },
+            "F2A": {
+              "task_id": "p3__videoufo_100k__f2a_random_span_seedA__k5",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 70.3553,
+              "dev300_CIDEr_x100": 64.8775
+            },
+            "F2B": {
+              "task_id": "p3__videoufo_100k__f2b_random_span_seedB__k5",
+              "status": "MISSING_ARM",
+              "test2690_CIDEr_x100": null
+            },
+            "F5": {
+              "task_id": "p3__videoufo_100k__f5_qfes_joint__k5",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 70.3952,
+              "dev300_CIDEr_x100": 65.319
+            }
+          },
+          "paired_vs_original": {
+            "F2A": {
+              "n": 2690,
+              "mean_diff_x100": 0.2969,
+              "ci95_low_x100": -0.411,
+              "ci95_high_x100": 0.9967,
+              "p_two_sided": 0.415
+            },
+            "F5": {
+              "n": 2690,
+              "mean_diff_x100": 0.3368,
+              "ci95_low_x100": -0.3097,
+              "ci95_high_x100": 1.0058,
+              "p_two_sided": 0.299
+            }
+          },
+          "paired_f5_vs_f2a": {
+            "n": 2690,
+            "mean_diff_x100": 0.0399,
+            "ci95_low_x100": -0.4578,
+            "ci95_high_x100": 0.5609,
+            "p_two_sided": 0.83
+          }
+        },
+        "k7": {
+          "arms": {
+            "Original": {
+              "task_id": "p0__videoufo_100k__original__k7",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 69.0477,
+              "dev300_CIDEr_x100": 65.9845
+            },
+            "F2A": {
+              "task_id": "p3__videoufo_100k__f2a_random_span_seedA__k7",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 70.4461,
+              "dev300_CIDEr_x100": 65.0932
+            },
+            "F2B": {
+              "task_id": "p3__videoufo_100k__f2b_random_span_seedB__k7",
+              "status": "MISSING_ARM",
+              "test2690_CIDEr_x100": null
+            },
+            "F5": {
+              "task_id": "p3__videoufo_100k__f5_qfes_joint__k7",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 70.3621,
+              "dev300_CIDEr_x100": 65.273
+            }
+          },
+          "paired_vs_original": {
+            "F2A": {
+              "n": 2690,
+              "mean_diff_x100": 1.3984,
+              "ci95_low_x100": 0.6392,
+              "ci95_high_x100": 2.1228,
+              "p_two_sided": 0.0
+            },
+            "F5": {
+              "n": 2690,
+              "mean_diff_x100": 1.3144,
+              "ci95_low_x100": 0.5006,
+              "ci95_high_x100": 2.0373,
+              "p_two_sided": 0.001
+            }
+          },
+          "paired_f5_vs_f2a": {
+            "n": 2690,
+            "mean_diff_x100": -0.084,
+            "ci95_low_x100": -0.5269,
+            "ci95_high_x100": 0.3362,
+            "p_two_sided": 0.719
+          }
+        }
+      },
+      "cross_k_delta_k7_minus_k5": {
+        "Original": {
+          "n": 2690,
+          "mean_diff_x100": -1.0107,
+          "ci95_low_x100": -1.7464,
+          "ci95_high_x100": -0.2526,
+          "p_two_sided": 0.011
+        },
+        "F2A": {
+          "n": 2690,
+          "mean_diff_x100": 0.0908,
+          "ci95_low_x100": -0.6661,
+          "ci95_high_x100": 0.7749,
+          "p_two_sided": 0.815
+        },
+        "F2B": "MISSING_ARM",
+        "F5": {
+          "n": 2690,
+          "mean_diff_x100": -0.0332,
+          "ci95_low_x100": -0.7253,
+          "ci95_high_x100": 0.6378,
+          "p_two_sided": 0.904
+        }
+      }
+    },
+    "videoufo_250k": {
+      "by_k": {
+        "k5": {
+          "arms": {
+            "Original": {
+              "task_id": "p0__videoufo_250k__original__k5",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 70.2313,
+              "dev300_CIDEr_x100": 64.5816
+            },
+            "F2A": {
+              "task_id": "p3__videoufo_250k__f2a_random_span_seedA__k5",
+              "status": "MISSING_ARM",
+              "test2690_CIDEr_x100": null
+            },
+            "F2B": {
+              "task_id": "p3__videoufo_250k__f2b_random_span_seedB__k5",
+              "status": "MISSING_ARM",
+              "test2690_CIDEr_x100": null
+            },
+            "F5": {
+              "task_id": "p3__videoufo_250k__f5_qfes_joint__k5",
+              "status": "MISSING_ARM",
+              "test2690_CIDEr_x100": null
+            }
+          },
+          "paired_vs_original": {},
+          "paired_f5_vs_f2a": null
+        },
+        "k7": {
+          "arms": {
+            "Original": {
+              "task_id": "p0__videoufo_250k__original__k7",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 69.2921,
+              "dev300_CIDEr_x100": 64.9186
+            },
+            "F2A": {
+              "task_id": "p3__videoufo_250k__f2a_random_span_seedA__k7",
+              "status": "MISSING_ARM",
+              "test2690_CIDEr_x100": null
+            },
+            "F2B": {
+              "task_id": "p3__videoufo_250k__f2b_random_span_seedB__k7",
+              "status": "MISSING_ARM",
+              "test2690_CIDEr_x100": null
+            },
+            "F5": {
+              "task_id": "p3__videoufo_250k__f5_qfes_joint__k7",
+              "status": "MISSING_ARM",
+              "test2690_CIDEr_x100": null
+            }
+          },
+          "paired_vs_original": {},
+          "paired_f5_vs_f2a": null
+        }
+      },
+      "cross_k_delta_k7_minus_k5": {
+        "Original": {
+          "n": 2690,
+          "mean_diff_x100": -0.9392,
+          "ci95_low_x100": -1.6815,
+          "ci95_high_x100": -0.1587,
+          "p_two_sided": 0.015
+        },
+        "F2A": "MISSING_ARM",
+        "F2B": "MISSING_ARM",
+        "F5": "MISSING_ARM"
+      }
+    },
+    "videoufo_500k": {
+      "by_k": {
+        "k5": {
+          "arms": {
+            "Original": {
+              "task_id": "p0__videoufo_500k__original__k5",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 70.4043,
+              "dev300_CIDEr_x100": 64.9864
+            },
+            "F2A": {
+              "task_id": "p3__videoufo_500k__f2a_random_span_seedA__k5",
+              "status": "MISSING_ARM",
+              "test2690_CIDEr_x100": null
+            },
+            "F2B": {
+              "task_id": "p3__videoufo_500k__f2b_random_span_seedB__k5",
+              "status": "MISSING_ARM",
+              "test2690_CIDEr_x100": null
+            },
+            "F5": {
+              "task_id": "p3__videoufo_500k__f5_qfes_joint__k5",
+              "status": "MISSING_ARM",
+              "test2690_CIDEr_x100": null
+            }
+          },
+          "paired_vs_original": {},
+          "paired_f5_vs_f2a": null
+        },
+        "k7": {
+          "arms": {
+            "Original": {
+              "task_id": "p0__videoufo_500k__original__k7",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 68.7838,
+              "dev300_CIDEr_x100": 64.6638
+            },
+            "F2A": {
+              "task_id": "p3__videoufo_500k__f2a_random_span_seedA__k7",
+              "status": "MISSING_ARM",
+              "test2690_CIDEr_x100": null
+            },
+            "F2B": {
+              "task_id": "p3__videoufo_500k__f2b_random_span_seedB__k7",
+              "status": "MISSING_ARM",
+              "test2690_CIDEr_x100": null
+            },
+            "F5": {
+              "task_id": "p3__videoufo_500k__f5_qfes_joint__k7",
+              "status": "MISSING_ARM",
+              "test2690_CIDEr_x100": null
+            }
+          },
+          "paired_vs_original": {},
+          "paired_f5_vs_f2a": null
+        }
+      },
+      "cross_k_delta_k7_minus_k5": {
+        "Original": {
+          "n": 2690,
+          "mean_diff_x100": -1.6205,
+          "ci95_low_x100": -2.423,
+          "ci95_high_x100": -0.8579,
+          "p_two_sided": 0.0
+        },
+        "F2A": "MISSING_ARM",
+        "F2B": "MISSING_ARM",
+        "F5": "MISSING_ARM"
+      }
+    },
+    "videoufo_full": {
+      "by_k": {
+        "k5": {
+          "arms": {
+            "Original": {
+              "task_id": "p0__videoufo_full__original__k5",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 70.5666,
+              "dev300_CIDEr_x100": 65.5194
+            },
+            "F2A": {
+              "task_id": "p2__videoufo_full__f2a_random_span_seedA__k5",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 70.564,
+              "dev300_CIDEr_x100": 64.8472
+            },
+            "F2B": {
+              "task_id": "p2__videoufo_full__f2b_random_span_seedB__k5",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 70.4731,
+              "dev300_CIDEr_x100": 66.0739
+            },
+            "F5": {
+              "task_id": "p2__videoufo_full__f5_qfes_joint__k5",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 70.3867,
+              "dev300_CIDEr_x100": 66.4982
+            }
+          },
+          "paired_vs_original": {
+            "F2A": {
+              "n": 2690,
+              "mean_diff_x100": -0.0027,
+              "ci95_low_x100": -0.7074,
+              "ci95_high_x100": 0.6782,
+              "p_two_sided": 0.99
+            },
+            "F2B": {
+              "n": 2690,
+              "mean_diff_x100": -0.0936,
+              "ci95_low_x100": -0.7593,
+              "ci95_high_x100": 0.5716,
+              "p_two_sided": 0.803
+            },
+            "F5": {
+              "n": 2690,
+              "mean_diff_x100": -0.1799,
+              "ci95_low_x100": -0.9305,
+              "ci95_high_x100": 0.5295,
+              "p_two_sided": 0.6
+            }
+          },
+          "paired_f5_vs_f2a": {
+            "n": 2690,
+            "mean_diff_x100": -0.1773,
+            "ci95_low_x100": -0.5923,
+            "ci95_high_x100": 0.2537,
+            "p_two_sided": 0.395
+          }
+        },
+        "k7": {
+          "arms": {
+            "Original": {
+              "task_id": "p0__videoufo_full__original__k7",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 69.3642,
+              "dev300_CIDEr_x100": 64.4496
+            },
+            "F2A": {
+              "task_id": "p2__videoufo_full__f2a_random_span_seedA__k7",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 70.4309,
+              "dev300_CIDEr_x100": 65.52
+            },
+            "F2B": {
+              "task_id": "p2__videoufo_full__f2b_random_span_seedB__k7",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 70.2985,
+              "dev300_CIDEr_x100": 65.5281
+            },
+            "F5": {
+              "task_id": "p2__videoufo_full__f5_qfes_joint__k7",
+              "status": "COMPLETE_VERIFIED",
+              "test2690_CIDEr_x100": 70.792,
+              "dev300_CIDEr_x100": 65.8764
+            }
+          },
+          "paired_vs_original": {
+            "F2A": {
+              "n": 2690,
+              "mean_diff_x100": 1.0667,
+              "ci95_low_x100": 0.2193,
+              "ci95_high_x100": 1.884,
+              "p_two_sided": 0.017
+            },
+            "F2B": {
+              "n": 2690,
+              "mean_diff_x100": 0.9343,
+              "ci95_low_x100": 0.1348,
+              "ci95_high_x100": 1.7523,
+              "p_two_sided": 0.022
+            },
+            "F5": {
+              "n": 2690,
+              "mean_diff_x100": 1.4278,
+              "ci95_low_x100": 0.5746,
+              "ci95_high_x100": 2.2663,
+              "p_two_sided": 0.002
+            }
+          },
+          "paired_f5_vs_f2a": {
+            "n": 2690,
+            "mean_diff_x100": 0.3611,
+            "ci95_low_x100": -0.1435,
+            "ci95_high_x100": 0.877,
+            "p_two_sided": 0.158
+          }
+        }
+      },
+      "cross_k_delta_k7_minus_k5": {
+        "Original": {
+          "n": 2690,
+          "mean_diff_x100": -1.2024,
+          "ci95_low_x100": -2.0027,
+          "ci95_high_x100": -0.4338,
+          "p_two_sided": 0.005
+        },
+        "F2A": {
+          "n": 2690,
+          "mean_diff_x100": -0.133,
+          "ci95_low_x100": -0.8929,
+          "ci95_high_x100": 0.5939,
+          "p_two_sided": 0.732
+        },
+        "F2B": {
+          "n": 2690,
+          "mean_diff_x100": -0.1745,
+          "ci95_low_x100": -0.9626,
+          "ci95_high_x100": 0.5442,
+          "p_two_sided": 0.651
+        },
+        "F5": {
+          "n": 2690,
+          "mean_diff_x100": 0.4053,
+          "ci95_low_x100": -0.3334,
+          "ci95_high_x100": 1.1298,
+          "p_two_sided": 0.275
+        }
+      }
+    }
+  },
+  "qfes_gain_taxonomy": {
+    "videoufo_full__k5": {
+      "n_queries": 2690,
+      "net_delta_cider_x100": -0.18,
+      "mutually_exclusive_buckets": {
+        "unchanged_caption": {
+          "n": 1940,
+          "cider_contrib_x100": 0.0
+        },
+        "returned_to_k5_original": {
+          "n": 0,
+          "cider_contrib_x100": 0.0,
+          "wins": 0,
+          "losses": 0
+        },
+        "stylistic_high_overlap_shift": {
+          "n": 193,
+          "cider_contrib_x100": -0.0528,
+          "wins": 98,
+          "losses": 94
+        },
+        "genuinely_new_improved": {
+          "n": 249,
+          "cider_contrib_x100": 2.6063
+        },
+        "genuinely_new_degraded_or_tie": {
+          "n": 308,
+          "cider_contrib_x100": -2.7335
+        }
+      },
+      "ref_supported_words_added_total": 676,
+      "ref_supported_words_removed_total": 946,
+      "ref_supported_words_net": -270,
+      "n_potential_core_entity_drop_proxy": 64,
+      "top5_potential_core_entity_drop_examples": [
+        {
+          "video_id": "video8171",
+          "delta_cider_x100": -139.91,
+          "orig_pred": "a man is working on the floor",
+          "f5_pred": "a man is laying flooring",
+          "dropped_ref_supported_words": [
+            "floor",
+            "working"
+          ]
+        },
+        {
+          "video_id": "video8206",
+          "delta_cider_x100": -101.6,
+          "orig_pred": "a man is playing a cello and a woman is playing a piano",
+          "f5_pred": "a man is playing a cello",
+          "dropped_ref_supported_words": [
+            "piano",
+            "woman"
+          ]
+        },
+        {
+          "video_id": "video7016",
+          "delta_cider_x100": -100.48,
+          "orig_pred": "a woman is showing how to make easter eggs",
+          "f5_pred": "a woman is showing how to make play dough",
+          "dropped_ref_supported_words": [
+            "easter",
+            "eggs"
+          ]
+        },
+        {
+          "video_id": "video8411",
+          "delta_cider_x100": -92.93,
+          "orig_pred": "a man is applying makeup to another man s face",
+          "f5_pred": "a man is painting another man s face",
+          "dropped_ref_supported_words": [
+            "applying",
+            "makeup"
+          ]
+        },
+        {
+          "video_id": "video7804",
+          "delta_cider_x100": -91.54,
+          "orig_pred": "a man is talking about baby monitors",
+          "f5_pred": "a man is talking about babies",
+          "dropped_ref_supported_words": [
+            "baby",
+            "monitors"
+          ]
+        }
+      ],
+      "proxy_disclaimer": "Automatic lexical proxies ONLY — NOT human-verified semantic correctness or factuality."
+    },
+    "videoufo_full__k7": {
+      "n_queries": 2690,
+      "net_delta_cider_x100": 1.4278,
+      "mutually_exclusive_buckets": {
+        "unchanged_caption": {
+          "n": 1818,
+          "cider_contrib_x100": 0.0
+        },
+        "returned_to_k5_original": {
+          "n": 380,
+          "cider_contrib_x100": 1.0437,
+          "wins": 239,
+          "losses": 141
+        },
+        "stylistic_high_overlap_shift": {
+          "n": 137,
+          "cider_contrib_x100": -0.0194,
+          "wins": 70,
+          "losses": 67
+        },
+        "genuinely_new_improved": {
+          "n": 201,
+          "cider_contrib_x100": 1.8979
+        },
+        "genuinely_new_degraded_or_tie": {
+          "n": 154,
+          "cider_contrib_x100": -1.4944
+        }
+      },
+      "ref_supported_words_added_total": 770,
+      "ref_supported_words_removed_total": 1108,
+      "ref_supported_words_net": -338,
+      "n_potential_core_entity_drop_proxy": 37,
+      "top5_potential_core_entity_drop_examples": [
+        {
+          "video_id": "video9145",
+          "delta_cider_x100": -255.25,
+          "orig_pred": "a man is showing how to make a paper sword",
+          "f5_pred": "a person is folding a piece of paper",
+          "dropped_ref_supported_words": [
+            "how",
+            "make",
+            "man",
+            "showing",
+            "sword"
+          ]
+        },
+        {
+          "video_id": "video8315",
+          "delta_cider_x100": -108.6,
+          "orig_pred": "three men are sitting at a table and talking to each other",
+          "f5_pred": "a man is talking to two other men",
+          "dropped_ref_supported_words": [
+            "each",
+            "sitting",
+            "table",
+            "three"
+          ]
+        },
+        {
+          "video_id": "video7985",
+          "delta_cider_x100": -83.52,
+          "orig_pred": "a woman is posing for the camera",
+          "f5_pred": "a woman is standing in front of a statue",
+          "dropped_ref_supported_words": [
+            "camera",
+            "posing"
+          ]
+        },
+        {
+          "video_id": "video8182",
+          "delta_cider_x100": -79.48,
+          "orig_pred": "someone is playing a video game",
+          "f5_pred": "a video game is being played",
+          "dropped_ref_supported_words": [
+            "playing",
+            "someone"
+          ]
+        },
+        {
+          "video_id": "video7754",
+          "delta_cider_x100": -77.51,
+          "orig_pred": "a clip from a late night talk show",
+          "f5_pred": "a man is talking on a talk show",
+          "dropped_ref_supported_words": [
+            "clip",
+            "late",
+            "night"
+          ]
+        }
+      ],
+      "proxy_disclaimer": "Automatic lexical proxies ONLY — NOT human-verified semantic correctness or factuality."
+    },
+    "msrvtt_orig__k5": {
+      "n_queries": 2690,
+      "net_delta_cider_x100": -0.1611,
+      "mutually_exclusive_buckets": {
+        "unchanged_caption": {
+          "n": 2264,
+          "cider_contrib_x100": 0.0
+        },
+        "returned_to_k5_original": {
+          "n": 0,
+          "cider_contrib_x100": 0.0,
+          "wins": 0,
+          "losses": 0
+        },
+        "stylistic_high_overlap_shift": {
+          "n": 114,
+          "cider_contrib_x100": -0.2504,
+          "wins": 34,
+          "losses": 80
+        },
+        "genuinely_new_improved": {
+          "n": 149,
+          "cider_contrib_x100": 1.5521
+        },
+        "genuinely_new_degraded_or_tie": {
+          "n": 163,
+          "cider_contrib_x100": -1.4628
+        }
+      },
+      "ref_supported_words_added_total": 421,
+      "ref_supported_words_removed_total": 510,
+      "ref_supported_words_net": -89,
+      "n_potential_core_entity_drop_proxy": 32,
+      "top5_potential_core_entity_drop_examples": [
+        {
+          "video_id": "video7567",
+          "delta_cider_x100": -153.54,
+          "orig_pred": "a man is talking about a car",
+          "f5_pred": "a man is sitting on a motorcycle",
+          "dropped_ref_supported_words": [
+            "car",
+            "talking"
+          ]
+        },
+        {
+          "video_id": "video8072",
+          "delta_cider_x100": -121.32,
+          "orig_pred": "a man is talking on stage",
+          "f5_pred": "a man is giving a speech",
+          "dropped_ref_supported_words": [
+            "stage",
+            "talking"
+          ]
+        },
+        {
+          "video_id": "video8138",
+          "delta_cider_x100": -113.13,
+          "orig_pred": "a movie trailer for world war z is shown",
+          "f5_pred": "a movie trailer is being shown",
+          "dropped_ref_supported_words": [
+            "war",
+            "world"
+          ]
+        },
+        {
+          "video_id": "video9254",
+          "delta_cider_x100": -95.19,
+          "orig_pred": "a group of people are dancing and singing",
+          "f5_pred": "a man is singing",
+          "dropped_ref_supported_words": [
+            "dancing",
+            "group",
+            "people"
+          ]
+        },
+        {
+          "video_id": "video7651",
+          "delta_cider_x100": -88.09,
+          "orig_pred": "two men are singing a song",
+          "f5_pred": "a man is singing",
+          "dropped_ref_supported_words": [
+            "men",
+            "song",
+            "two"
+          ]
+        }
+      ],
+      "proxy_disclaimer": "Automatic lexical proxies ONLY — NOT human-verified semantic correctness or factuality."
+    },
+    "msrvtt_orig__k7": {
+      "n_queries": 2690,
+      "net_delta_cider_x100": -0.6791,
+      "mutually_exclusive_buckets": {
+        "unchanged_caption": {
+          "n": 2131,
+          "cider_contrib_x100": 0.0
+        },
+        "returned_to_k5_original": {
+          "n": 227,
+          "cider_contrib_x100": -0.2696,
+          "wins": 100,
+          "losses": 127
+        },
+        "stylistic_high_overlap_shift": {
+          "n": 81,
+          "cider_contrib_x100": -0.0969,
+          "wins": 35,
+          "losses": 46
+        },
+        "genuinely_new_improved": {
+          "n": 118,
+          "cider_contrib_x100": 0.9491
+        },
+        "genuinely_new_degraded_or_tie": {
+          "n": 133,
+          "cider_contrib_x100": -1.2617
+        }
+      },
+      "ref_supported_words_added_total": 484,
+      "ref_supported_words_removed_total": 653,
+      "ref_supported_words_net": -169,
+      "n_potential_core_entity_drop_proxy": 25,
+      "top5_potential_core_entity_drop_examples": [
+        {
+          "video_id": "video9575",
+          "delta_cider_x100": -132.22,
+          "orig_pred": "a woman in a purple shirt is talking to the camera",
+          "f5_pred": "a woman is talking to the camera",
+          "dropped_ref_supported_words": [
+            "purple",
+            "shirt"
+          ]
+        },
+        {
+          "video_id": "video8404",
+          "delta_cider_x100": -99.07,
+          "orig_pred": "a woman is mixing dough in a bowl",
+          "f5_pred": "a woman is cooking",
+          "dropped_ref_supported_words": [
+            "bowl",
+            "dough",
+            "mixing"
+          ]
+        },
+        {
+          "video_id": "video8258",
+          "delta_cider_x100": -89.6,
+          "orig_pred": "a woman is demonstrating a baby stroller",
+          "f5_pred": "a woman demonstrates how to fold a stroller",
+          "dropped_ref_supported_words": [
+            "baby",
+            "demonstrating"
+          ]
+        },
+        {
+          "video_id": "video8950",
+          "delta_cider_x100": -81.92,
+          "orig_pred": "there is a woman is dancing in the living room",
+          "f5_pred": "a dog is barking",
+          "dropped_ref_supported_words": [
+            "living",
+            "room"
+          ]
+        },
+        {
+          "video_id": "video9930",
+          "delta_cider_x100": -77.51,
+          "orig_pred": "two men are talking on a news show",
+          "f5_pred": "a man is talking to another man on a talk show",
+          "dropped_ref_supported_words": [
+            "men",
+            "news",
+            "two"
+          ]
+        }
+      ],
+      "proxy_disclaimer": "Automatic lexical proxies ONLY — NOT human-verified semantic correctness or factuality."
+    }
+  }
+}
