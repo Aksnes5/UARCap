@@ -1,6 +1,6 @@
 # UARCap V3.0 Full Research Status
 
-Generated (UTC): `2026-12-14T12:31:12.384722+00:00`
+Generated (UTC): `2026-12-14T13:02:16.636965+00:00`
 
 ## 1. Phase accounting
 
@@ -15,9 +15,9 @@ Generated (UTC): `2026-12-14T12:31:12.384722+00:00`
 | P3 | 18 | {'COMPLETE_VERIFIED': 18} | 16 | 0 | 22.833 |
 | P4A | 14 | {'COMPLETE_VERIFIED': 14} | 12 | 0 | 20.078 |
 | P4B | 14 | {'READY': 2, 'PENDING': 12} | 0 | 0 | 0.000 |
-| P5 | 16 | {'COMPLETE_VERIFIED': 15, 'RUNNING': 1} | 14 | 0 | 19.943 |
+| P5 | 16 | {'COMPLETE_VERIFIED': 16} | 15 | 0 | 21.514 |
 | P6 | 13 | {'COMPLETE_VERIFIED': 1, 'BLOCKED_BY_DEPENDENCY': 12} | 0 | 0 | 0.003 |
-| P7 | 15 | {'COMPLETE_VERIFIED': 1, 'READY': 6, 'BLOCKED_BY_ASSET': 4, 'FAILED': 4} | 0 | 0 | 0.000 |
+| P7 | 15 | {'COMPLETE_VERIFIED': 1, 'RUNNING': 1, 'READY': 5, 'BLOCKED_BY_ASSET': 4, 'FAILED': 4} | 0 | 0 | 0.000 |
 | P8A | 13 | {'READY': 1, 'PENDING': 12} | 0 | 0 | 0.000 |
 | P8B | 9 | {'READY': 1, 'PENDING': 8} | 0 | 0 | 0.000 |
 | P9 | 7 | {'BLOCKED_BY_ASSET': 1, 'BLOCKED_BY_DEPENDENCY': 6} | 0 | 0 | 0.000 |
@@ -96,9 +96,9 @@ Generated (UTC): `2026-12-14T12:31:12.384722+00:00`
 | P3 | 0 | 0 | 0 | 0 | 0 | 18 |
 | P4A | 0 | 0 | 0 | 0 | 0 | 14 |
 | P4B | 2 | 12 | 0 | 0 | 0 | 0 |
-| P5 | 0 | 0 | 1 | 0 | 0 | 15 |
+| P5 | 0 | 0 | 0 | 0 | 0 | 16 |
 | P6 | 0 | 0 | 0 | 12 | 0 | 1 |
-| P7 | 6 | 0 | 0 | 0 | 4 | 1 |
+| P7 | 5 | 0 | 1 | 0 | 4 | 1 |
 | P8A | 1 | 12 | 0 | 0 | 0 | 0 |
 | P8B | 1 | 8 | 0 | 0 | 0 | 0 |
 | P9 | 0 | 0 | 0 | 6 | 1 | 0 |
@@ -110,7 +110,7 @@ Generated (UTC): `2026-12-14T12:31:12.384722+00:00`
 
 ## 7. Data integrity
 
-- Completed eval groups checked: 112; every prediction has 2,990/2,990
+- Completed eval groups checked: 113; every prediction has 2,990/2,990
   expected test IDs, zero empty rows, and a SHA-256 that matches the DAG receipt.
 - No completed prediction is missing its split metrics or run receipt.
 - Full per-task inventory: `TASK_STATUS_FULL.csv`; per-sample evidence:

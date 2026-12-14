@@ -1,32 +1,33 @@
 {
-  "generated_utc": "2026-12-14T12:31:11.947732+00:00",
+  "generated_utc": "2026-12-14T13:02:15.080597+00:00",
   "worker_pid": 1346586,
   "worker_alive": true,
   "task_status": "RUNNING",
   "recovery_status": null,
   "gpu_idle_since_utc": null,
   "heartbeat": {
-    "epoch": 1797251448.8676298,
-    "last_image_id": "datasets/MSRVTT-v2/videos/video9349.mp4",
+    "epoch": 1797253317.888802,
+    "last_image_id": "datasets/MSVD/videos/rw9h_574HxE_127_133.avi",
     "pid": 1346586,
-    "samples_done": 2340,
-    "task_id": "p5__videoufo_full__a3_joint_qfes_adaptive",
-    "total_samples": 2990,
-    "utc": "2026-12-14T12:30:48.867635+00:00",
+    "samples_done": 435,
+    "task_id": "p7__msvd_orig__original__k3",
+    "total_samples": 670,
+    "utc": "2026-12-14T13:01:57.888806+00:00",
     "worker_activity": "GPU_INFERENCE_ACTIVE"
   },
-  "heartbeat_age_sec": 23.1,
-  "running_task": "p5__videoufo_full__a3_joint_qfes_adaptive",
+  "heartbeat_age_sec": 17.2,
+  "running_task": "p7__msvd_orig__original__k3",
   "running_config": {
-    "adaptive_policy": "a3_joint_qfes_adaptive",
-    "config_id": "textonly_orig_v2_faithful",
-    "database": "videoufo_full",
-    "k": 7,
-    "phase": "P5"
+    "config_id": "msvd_top3_fusion_decoupled_v3",
+    "database": "msvd_orig",
+    "dataset": "msvd",
+    "filter_method": "original",
+    "k": 3,
+    "phase": "P7"
   },
-  "samples_done": 2340,
-  "total_samples": 2990,
-  "observed_samples_per_sec": 0.52424,
-  "observed_s_per_sample": 1.9075,
-  "task_eta_hours_at_current_rate": 0.344
+  "samples_done": 435,
+  "total_samples": 670,
+  "observed_samples_per_sec": 0.67299,
+  "observed_s_per_sample": 1.4859,
+  "task_eta_hours_at_current_rate": 0.097
 }
