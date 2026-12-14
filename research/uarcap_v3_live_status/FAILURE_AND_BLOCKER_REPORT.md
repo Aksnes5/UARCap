@@ -1,38 +1,44 @@
 # Failure and Blocker Report
 
-Generated (UTC): `2026-12-14T07:57:16.357722+00:00` — **current snapshot only**. Historical incidents are in section 4.
+Generated (UTC): `2026-12-14T08:27:56.976397+00:00` — **current snapshot only**. Historical incidents are in section 4.
 
 ## 1. Current engineering failures
 
 | task | failure | attempts | GPU h | last event |
 |---|---|---:|---:|---|
+| `p5__msrvtt_orig__a3_joint_qfes_adaptive` | UNHANDLED_EXCEPTION:AttributeError:'Namespace' object has no attribute 'random_seed' | 4 | 0.000 | 2026-12-14T08:19:43.071746+00:00 |
+| `p5__videoufo_100k__a3_joint_qfes_adaptive` | UNHANDLED_EXCEPTION:AttributeError:'Namespace' object has no attribute 'random_seed' | 4 | 0.000 | 2026-12-14T08:20:11.873237+00:00 |
+| `p5__videoufo_full__a3_joint_qfes_adaptive` | UNHANDLED_EXCEPTION:AttributeError:'Namespace' object has no attribute 'random_seed' | 4 | 0.000 | 2026-12-14T08:20:40.790466+00:00 |
 | `p7__msvd_orig__f2a_random_span_seedA__k3` | UNHANDLED_EXCEPTION:OSError:Can't load tokenizer for 'vicuna-7b-v1.3'. If you were trying to load it from 'https://huggingface.co/models', make sure you don't have a local directory with the same name. Otherwise, make sure 'vicuna-7b-v1.3' is the correct path to a directory containing all relevant files for a LlamaTokenizer tokenizer. | 3 | 0.000 | 2026-12-14T05:16:54.880106+00:00 |
 | `p7__msvd_orig__f2a_random_span_seedA__k5` | UNHANDLED_EXCEPTION:OSError:Can't load tokenizer for 'vicuna-7b-v1.3'. If you were trying to load it from 'https://huggingface.co/models', make sure you don't have a local directory with the same name. Otherwise, make sure 'vicuna-7b-v1.3' is the correct path to a directory containing all relevant files for a LlamaTokenizer tokenizer. | 3 | 0.000 | 2026-12-14T05:17:16.307239+00:00 |
+| `p7__videoufo_full__original__k3` | UNHANDLED_EXCEPTION:TypeError:validate_msvd_authentic_config() got an unexpected keyword argument 'require_exists' | 6 | 0.000 | 2026-12-14T08:21:31.394418+00:00 |
+| `p7__videoufo_full__original__k1` | UNHANDLED_EXCEPTION:TypeError:validate_msvd_authentic_config() got an unexpected keyword argument 'require_exists' | 6 | 0.000 | 2026-12-14T08:21:31.539697+00:00 |
+| `p7__videoufo_full__original__k5` | UNHANDLED_EXCEPTION:TypeError:validate_msvd_authentic_config() got an unexpected keyword argument 'require_exists' | 6 | 0.000 | 2026-12-14T08:21:31.685014+00:00 |
 | `p7__videoufo_full__f2a_random_span_seedA__k3` | UNHANDLED_EXCEPTION:OSError:Can't load tokenizer for 'vicuna-7b-v1.3'. If you were trying to load it from 'https://huggingface.co/models', make sure you don't have a local directory with the same name. Otherwise, make sure 'vicuna-7b-v1.3' is the correct path to a directory containing all relevant files for a LlamaTokenizer tokenizer. | 3 | 0.000 | 2026-12-14T05:18:40.714047+00:00 |
 | `p7__videoufo_full__f2a_random_span_seedA__k5` | UNHANDLED_EXCEPTION:OSError:Can't load tokenizer for 'vicuna-7b-v1.3'. If you were trying to load it from 'https://huggingface.co/models', make sure you don't have a local directory with the same name. Otherwise, make sure 'vicuna-7b-v1.3' is the correct path to a directory containing all relevant files for a LlamaTokenizer tokenizer. | 3 | 0.000 | 2026-12-14T05:19:01.697295+00:00 |
 
-- DAG state counts: `{'COMPLETE_VERIFIED': 125, 'PENDING': 50, 'BLOCKED_BY_DEPENDENCY': 21, 'BLOCKED_BY_ASSET': 5, 'FAILED': 4, 'RUNNING': 1, 'READY': 43}`.
-- FAILED tasks: **4**; BLOCKED_BY_DEPENDENCY: **21**; BLOCKED_BY_ASSET: **5**.
+- DAG state counts: `{'COMPLETE_VERIFIED': 130, 'FAILED': 10, 'BLOCKED_BY_DEPENDENCY': 22, 'BLOCKED_BY_ASSET': 8, 'READY': 44, 'PENDING': 35}`.
+- FAILED tasks: **10**; BLOCKED_BY_DEPENDENCY: **22**; BLOCKED_BY_ASSET: **8**.
 - P2 tokenizer engineering failure currently blocks **0** tasks.
 
 ## 2. Current blocked groups by reason
 
 - 12 tasks: `UPSTREAM_NON_RUNNABLE:gate__p6_fusion_decoupled_invariance`
 - 6 tasks: `UPSTREAM_NON_RUNNABLE:gate__p9_vidhalluc_assets_and_manifest`
+- 3 tasks: `SP09_MSVD_EXPECTED_670_UNIQUE_IDS_GOT_1870`
+- 1 tasks: `UPSTREAM_NON_RUNNABLE:p5__msrvtt_orig__a3_joint_qfes_adaptive`
 - 1 tasks: `UPSTREAM_NON_RUNNABLE:p6__msrvtt_orig__original__k7,p6__msrvtt_orig__f5_qfes_joint__k7,p6__msrvtt_orig__f2a_random_span_seedA__k7,p6__msrvtt_orig__original__k5,p6__msrvtt_orig__f5_qfes_joint__k5,p6__msrvtt_orig__f2a_random_span_seedA__k5,p6__videoufo_full__original__k7,p6__videoufo_full__f5_qfes_joint__k7,p6__videoufo_full__f2a_random_span_seedA__k7,p6__videoufo_full__original__k5,p6__videoufo_full__f5_qfes_joint__k5,p6__videoufo_full__f2a_random_span_seedA__k5`
 - 1 tasks: `SP09_MSVD_XCLIP_QUERY_SCORER_MISSING_FOR_REAL_QFES:msvd_orig__f5_qfes_joint__k3.json`
 - 1 tasks: `SP09_MSVD_XCLIP_QUERY_SCORER_MISSING_FOR_REAL_QFES:msvd_orig__f5_qfes_joint__k5.json`
 - 1 tasks: `SP09_MSVD_XCLIP_QUERY_SCORER_MISSING_FOR_REAL_QFES:videoufo_full__f5_qfes_joint__k3.json`
-- 1 tasks: `SP09_MSVD_XCLIP_QUERY_SCORER_MISSING_FOR_REAL_QFES:videoufo_full__f5_qfes_joint__k5.json`
-- 1 tasks: `UPSTREAM_NON_RUNNABLE:p7__msvd_orig__original__k3`
 
 - P9 VidHalluc remains independently asset-blocked: `/home/bn/uarcap_q2_runtime/vidhalluc/ach_mcq_shared600.json`, `/home/bn/uarcap_direction_d_runtime/manifests/track_b_shared600_manifest.json`, `/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_video_fp16.npy`, `/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_imgfeat_fp16.npy`, `/home/bn/uarcap_q2_runtime/vidhalluc/vidhalluc_shared600_xclip_ids.txt`. The tokenizer fix does not supply these assets.
 
 ## 3. Worker health (from this snapshot)
 
-- Worker PID `2210664`; alive=`False`; heartbeat age `1756.3` s; current task `p10__videoufo_500k__d__k5`; task status `ORPHAN_RUNNING`.
-- GPU util `97.0`%; memory `21982.0` / `49140.0` MiB.
-- **CRITICAL: worker is not alive; the DAG task is an orphan RUNNING and the GPU is idle since `2026-12-14T07:27:58.569582+00:00`. Automatic recovery must be verified.**
+- Worker PID `1334470`; alive=`False`; heartbeat age `384.8` s; current task `None`; task status `None`.
+- GPU util `0.0`%; memory `33.0` / `49140.0` MiB.
+- **CRITICAL: worker is not alive; the DAG task is an orphan RUNNING and the GPU is idle since `2026-12-14T08:21:31.729831+00:00`. Automatic recovery must be verified.**
 - A task that is legitimately long (e.g. `prep__p2_formal_qfes_assets`) is NOT declared stalled while its process keeps consuming CPU; see `watchdog.py` CPU-progress guard.
 
 ## 4. Historical incidents (resolved; audit only, NOT current status)
