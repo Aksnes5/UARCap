@@ -1,0 +1,48 @@
+{
+  "expansion_batches": [
+    {
+      "batch_id": "v2_exp1_reserve_assets_2048",
+      "cumulative_train_sources": 2048,
+      "cumulative_train_videos": 2849,
+      "new_source_clusters": 1536,
+      "new_videos": 2140
+    },
+    {
+      "batch_id": "v2_exp2_reserve_assets_3972",
+      "cumulative_train_sources": 3972,
+      "cumulative_train_videos": 5539,
+      "new_source_clusters": 1924,
+      "new_videos": 2690
+    }
+  ],
+  "generated_at_utc": "2026-12-14T18:57:40Z",
+  "pretraining_exposure_note": "Internal source isolation does not prove frozen EVCap never saw official MSR-VTT training clips during upstream pretraining.",
+  "schema_version": "uarcap_v2_reserve_source_expansion_plan_v1",
+  "source_split_baseline": {
+    "dev_300": {
+      "role": "frozen_internal_dev",
+      "source_clusters": 300,
+      "videos": 408
+    },
+    "probe_96": {
+      "role": "frozen_protected",
+      "source_clusters": 96,
+      "videos": 141
+    },
+    "replication_300": {
+      "role": "frozen_internal_replication",
+      "source_clusters": 300,
+      "videos": 425
+    },
+    "reserve_train_pool": {
+      "role": "staged_source_ordered_expansion",
+      "source_clusters": 3460,
+      "videos": 4830
+    },
+    "train_512": {
+      "role": "existing_base_train",
+      "source_clusters": 512,
+      "videos": 709
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "caveat": "B1 1.29s/record is a mixed stage timing and is NOT applied uniformly across generation vs backward-pass training tasks.",
+  "empirical_anchors_from_ea436a7": {
+    "a0_dispute_gate_2attempts": {
+      "actual_gpu_hours": 0.306651,
+      "approx_sec_per_gen_pure": 0.45,
+      "gens_per_attempt": 1224,
+      "videos": 408
+    },
+    "b0_consistency": {
+      "actual_gpu_hours": 0.017783,
+      "gens": 60,
+      "sec_total": 64.0,
+      "videos": 30
+    },
+    "b1_probe_96": {
+      "actual_gpu_hours": 0.127284,
+      "candidate_records": 355,
+      "sec_per_record": 1.29,
+      "sec_total": 458.2,
+      "videos": 141
+    },
+    "manual_crossdb_retrieval_cpu": {
+      "counted_as_gpu_hours": 0.0,
+      "elapsed_sec_cpu": 569.2,
+      "videos": 1683
+    }
+  },
+  "generated_at_utc": "2026-12-14T18:57:40Z",
+  "profiles": {
+    "fast_conservative_for_capacity": {
+      "beam3_generate_sec_per_unique_context": 0.45,
+      "lightweight_head_sec_per_1000_steps": 18.0,
+      "llama_proj_backward_sec_per_step": 1.8,
+      "model_load_overhead_sec": 35.0,
+      "qformer_extract_sec_per_video": 0.35,
+      "teacher_forcing_sec_per_pass": 0.12
+    },
+    "medium_expected_a6000": {
+      "beam3_generate_sec_per_unique_context": 0.85,
+      "lightweight_head_sec_per_1000_steps": 30.0,
+      "llama_proj_backward_sec_per_step": 3.2,
+      "model_load_overhead_sec": 45.0,
+      "qformer_extract_sec_per_video": 0.65,
+      "teacher_forcing_sec_per_pass": 0.22
+    },
+    "slow_worst_case_runtime": {
+      "beam3_generate_sec_per_unique_context": 1.35,
+      "lightweight_head_sec_per_1000_steps": 50.0,
+      "llama_proj_backward_sec_per_step": 5.2,
+      "model_load_overhead_sec": 60.0,
+      "qformer_extract_sec_per_video": 1.1,
+      "teacher_forcing_sec_per_pass": 0.38
+    }
+  },
+  "schema_version": "uarcap_v2_real_throughput_profile_v1"
+}

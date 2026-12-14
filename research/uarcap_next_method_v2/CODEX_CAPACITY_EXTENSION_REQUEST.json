@@ -1,0 +1,40 @@
+{
+  "exhausted_or_rejected_hypotheses": [
+    "Original EDES double-difference tau (rejected in B1: mean_tau_corr=0.022 < placebo=0.047)",
+    "Legacy QFES span deletion F5 vs F2A (0/10 statistically significant across scale)"
+  ],
+  "generated_at_utc": "2026-12-14T18:57:40Z",
+  "needed_under_fast_conservative_throughput": true,
+  "needed_under_medium_expected_throughput": true,
+  "requested_codex_design_if_fast_multi_failure_occurs": "If A, C, and N2 all fail scientifically simultaneously AND server throughput matches the conservative-fast profile (0.45s/gen, 1.8s/backward-step), remaining valid routes (U + N1/D + N3) total ~16.8h Fast / ~29.7h Medium. Recommend Codex pre-design one independent decoding-time counterfactual suppression method (Codex Route H) or external unseen-dataset (VATEX/ActivityNet-Captions) zero-leakage validation protocol.",
+  "schema_version": "uarcap_v2_codex_capacity_extension_request_v1",
+  "shortfall_scenarios_fast": [
+    {
+      "fast_gpu_hours": 20.621,
+      "gap_h": 3.379,
+      "scenario": "3_A_pass_C_fail"
+    },
+    {
+      "fast_gpu_hours": 19.595,
+      "gap_h": 4.405,
+      "scenario": "4_A_and_C_both_fail_U_N2_N1D_N3_active"
+    },
+    {
+      "fast_gpu_hours": 22.023,
+      "gap_h": 1.977,
+      "scenario": "5_N2_fail_N1D_and_others_active"
+    },
+    {
+      "fast_gpu_hours": 12.298,
+      "gap_h": 11.702,
+      "scenario": "6_multi_route_fail_A_C_N2_fail_U_N1D_N3_only"
+    }
+  ],
+  "shortfall_scenarios_medium": [
+    {
+      "gap_h": 1.486,
+      "medium_gpu_hours": 22.514,
+      "scenario": "6_multi_route_fail_A_C_N2_fail_U_N1D_N3_only"
+    }
+  ]
+}

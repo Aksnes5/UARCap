@@ -1,0 +1,530 @@
+{
+  "double_counting_rules": {
+    "completed_inferences_counted": false,
+    "cpu_checks_counted_as_gpu": false,
+    "shared_caches_counted": false,
+    "technical_retries_counted_as_effective_capacity": false
+  },
+  "generated_at_utc": "2026-12-14T18:57:40Z",
+  "rejected_routes_permanently_excluded": [
+    {
+      "evidence_sha": "ea436a7",
+      "reason": "B1 failed scientifically on both source halves (mean_tau_corr=0.022364 < placebo=0.046585).",
+      "route": "Original_Method_B_EDES_DoubleDiff_Tau"
+    }
+  ],
+  "schema_version": "uarcap_v2_unique_computation_ledger_v1",
+  "tasks": [
+    {
+      "depends_on": [],
+      "est_gpu_hours": 0.0155,
+      "est_gpu_hours_fast": 0.0114,
+      "est_gpu_hours_medium": 0.0155,
+      "est_gpu_hours_slow": 0.0215,
+      "order_index": 1,
+      "phase": "EnvAcceptance",
+      "priority": 5,
+      "requires_gpu": true,
+      "route": "ENV",
+      "stall_timeout_sec": 1200,
+      "task_id": "v2_s0_env_acceptance",
+      "wait_after_terminal": [],
+      "work_ledger": {
+        "cache_reuse_note": "Runs in isolated acceptance dir; verifies official pycocoevalcap, visual encode, gen, TF, train step, ckpt reload, lock, service/timer.",
+        "independent_sources": 4,
+        "n_model_loads": 1,
+        "unique_backbone_backward_steps": 2,
+        "unique_evidence_actions": 4,
+        "unique_generations": 2,
+        "unique_lightweight_head_steps": 50,
+        "unique_qformer_videos_to_extract": 1,
+        "unique_tf_forwards": 2,
+        "unique_videos": 4
+      }
+    },
+    {
+      "depends_on": [
+        "v2_s0_env_acceptance"
+      ],
+      "est_gpu_hours": 0.3989,
+      "est_gpu_hours_fast": 0.2178,
+      "est_gpu_hours_medium": 0.3989,
+      "est_gpu_hours_slow": 0.6706,
+      "order_index": 2,
+      "phase": "ReserveExpansion1",
+      "priority": 10,
+      "requires_gpu": true,
+      "route": "EXP",
+      "stall_timeout_sec": 3600,
+      "task_id": "v2_exp1_reserve_assets_2048",
+      "wait_after_terminal": [],
+      "work_ledger": {
+        "cache_reuse_note": "Strictly new reserve videos beyond existing 1,683 cached videos (brings train pool 512 -> 2,048 sources). CPU retrieval pooling not counted as GPU h.",
+        "independent_sources": 1536,
+        "n_model_loads": 1,
+        "unique_backbone_backward_steps": 0,
+        "unique_evidence_actions": 0,
+        "unique_generations": 0,
+        "unique_lightweight_head_steps": 0,
+        "unique_qformer_videos_to_extract": 2140,
+        "unique_tf_forwards": 0,
+        "unique_videos": 2140
+      }
+    },
+    {
+      "depends_on": [
+        "v2_s0_env_acceptance"
+      ],
+      "est_gpu_hours": 0.1088,
+      "est_gpu_hours_fast": 0.0607,
+      "est_gpu_hours_medium": 0.1088,
+      "est_gpu_hours_slow": 0.1697,
+      "order_index": 3,
+      "phase": "RouteA_Gate",
+      "priority": 15,
+      "requires_gpu": true,
+      "route": "A",
+      "stall_timeout_sec": 2400,
+      "task_id": "v2_a0_dispute_gate",
+      "wait_after_terminal": [],
+      "work_ledger": {
+        "cache_reuse_note": "Reuses cached A0 base/cross generations where valid; computes missing in-db-alt control + fixed official pycocoevalcap >=1.0 CIDEr ceiling gate.",
+        "independent_sources": 300,
+        "n_model_loads": 1,
+        "unique_backbone_backward_steps": 0,
+        "unique_evidence_actions": 1224,
+        "unique_generations": 408,
+        "unique_lightweight_head_steps": 0,
+        "unique_qformer_videos_to_extract": 0,
+        "unique_tf_forwards": 0,
+        "unique_videos": 408
+      }
+    },
+    {
+      "depends_on": [
+        "v2_a0_dispute_gate"
+      ],
+      "est_gpu_hours": 0.5647,
+      "est_gpu_hours_fast": 0.3056,
+      "est_gpu_hours_medium": 0.5647,
+      "est_gpu_hours_slow": 0.8976,
+      "order_index": 4,
+      "phase": "RouteA_Train512",
+      "priority": 20,
+      "requires_gpu": true,
+      "route": "A",
+      "stall_timeout_sec": 3600,
+      "task_id": "v2_a1_lcev_512",
+      "wait_after_terminal": [],
+      "work_ledger": {
+        "cache_reuse_note": "512 train sources (709v x 3 unique contexts) + semantic opposite-event training donors + 3-seed verifier + 9-arm dev_300 eval.",
+        "independent_sources": 812,
+        "n_model_loads": 1,
+        "unique_backbone_backward_steps": 0,
+        "unique_evidence_actions": 3351,
+        "unique_generations": 2127,
+        "unique_lightweight_head_steps": 6000,
+        "unique_qformer_videos_to_extract": 0,
+        "unique_tf_forwards": 0,
+        "unique_videos": 1117
+      }
+    },
+    {
+      "depends_on": [
+        "v2_a1_lcev_512",
+        "v2_exp1_reserve_assets_2048"
+      ],
+      "est_gpu_hours": 1.3403,
+      "est_gpu_hours_fast": 0.7197,
+      "est_gpu_hours_medium": 1.3403,
+      "est_gpu_hours_slow": 2.1333,
+      "order_index": 5,
+      "phase": "RouteA_ScaleRep",
+      "priority": 25,
+      "requires_gpu": true,
+      "route": "A",
+      "stall_timeout_sec": 5400,
+      "task_id": "v2_a2_lcev_scale_1536_and_rep",
+      "wait_after_terminal": [],
+      "work_ledger": {
+        "cache_reuse_note": "Conditional on A1 pass: +1,024 reserve train sources + replication_300 (425v) + core window/donor/fallback ablations.",
+        "independent_sources": 1836,
+        "n_model_loads": 1,
+        "unique_backbone_backward_steps": 0,
+        "unique_evidence_actions": 6200,
+        "unique_generations": 5200,
+        "unique_lightweight_head_steps": 12000,
+        "unique_qformer_videos_to_extract": 0,
+        "unique_tf_forwards": 0,
+        "unique_videos": 2525
+      }
+    },
+    {
+      "depends_on": [
+        "v2_exp1_reserve_assets_2048"
+      ],
+      "est_gpu_hours": 0.0694,
+      "est_gpu_hours_fast": 0.0417,
+      "est_gpu_hours_medium": 0.0694,
+      "est_gpu_hours_slow": 0.1091,
+      "order_index": 6,
+      "phase": "RouteC_Gate",
+      "priority": 30,
+      "requires_gpu": true,
+      "route": "C",
+      "stall_timeout_sec": 1800,
+      "task_id": "v2_c0_expand_role_pairs_and_probe",
+      "wait_after_terminal": [],
+      "work_ledger": {
+        "cache_reuse_note": "Scans 2,048+ train sources keeping strict >=256 source gate (old C0 receipt preserved untouched) + 32-pair llama_proj & LoRA VRAM/grad probe.",
+        "independent_sources": 2048,
+        "n_model_loads": 1,
+        "unique_backbone_backward_steps": 64,
+        "unique_evidence_actions": 64,
+        "unique_generations": 0,
+        "unique_lightweight_head_steps": 0,
+        "unique_qformer_videos_to_extract": 0,
+        "unique_tf_forwards": 0,
+        "unique_videos": 2849
+      }
+    },
+    {
+      "depends_on": [
+        "v2_c0_expand_role_pairs_and_probe"
+      ],
+      "est_gpu_hours": 4.7608,
+      "est_gpu_hours_fast": 2.6647,
+      "est_gpu_hours_medium": 4.7608,
+      "est_gpu_hours_slow": 7.715,
+      "order_index": 7,
+      "phase": "RouteC_TrainCore",
+      "priority": 35,
+      "requires_gpu": true,
+      "route": "C",
+      "stall_timeout_sec": 7200,
+      "task_id": "v2_c1_mrrb_256_and_512_controls",
+      "wait_after_terminal": [],
+      "work_ledger": {
+        "cache_reuse_note": "5 matched controls (frozen, plain FT, hard-neg FT, MRRB, no-role-loss ablation) x 1,200 real Vicuna-7B llama_proj steps + dev_300 408v gens.",
+        "independent_sources": 812,
+        "n_model_loads": 1,
+        "unique_backbone_backward_steps": 4800,
+        "unique_evidence_actions": 2040,
+        "unique_generations": 2040,
+        "unique_lightweight_head_steps": 0,
+        "unique_qformer_videos_to_extract": 0,
+        "unique_tf_forwards": 0,
+        "unique_videos": 1117
+      }
+    },
+    {
+      "depends_on": [
+        "v2_c1_mrrb_256_and_512_controls"
+      ],
+      "est_gpu_hours": 10.7926,
+      "est_gpu_hours_fast": 6.0345,
+      "est_gpu_hours_medium": 10.7926,
+      "est_gpu_hours_slow": 17.4909,
+      "order_index": 8,
+      "phase": "RouteC_ScaleRep",
+      "priority": 40,
+      "requires_gpu": true,
+      "route": "C",
+      "stall_timeout_sec": 7200,
+      "task_id": "v2_c2_mrrb_scale_1024_and_rep",
+      "wait_after_terminal": [],
+      "work_ledger": {
+        "cache_reuse_note": "Conditional on C1 pass: 1,024-source MRRB (3 fixed seeds 42/43/44 x 2,400 steps) + plain FT + pre-checked LoRA control + dev_300 & replication_300 evals.",
+        "independent_sources": 1624,
+        "n_model_loads": 1,
+        "unique_backbone_backward_steps": 10800,
+        "unique_evidence_actions": 4998,
+        "unique_generations": 4998,
+        "unique_lightweight_head_steps": 0,
+        "unique_qformer_videos_to_extract": 0,
+        "unique_tf_forwards": 0,
+        "unique_videos": 2233
+      }
+    },
+    {
+      "depends_on": [
+        "v2_s0_env_acceptance"
+      ],
+      "est_gpu_hours": 1.4562,
+      "est_gpu_hours_fast": 0.7828,
+      "est_gpu_hours_medium": 1.4562,
+      "est_gpu_hours_slow": 2.3194,
+      "order_index": 9,
+      "phase": "RouteU_Gate512",
+      "priority": 45,
+      "requires_gpu": true,
+      "route": "U",
+      "stall_timeout_sec": 5400,
+      "task_id": "v2_u1_gen_utility_512",
+      "wait_after_terminal": [],
+      "work_ledger": {
+        "cache_reuse_note": "512 train sources (709v x 5 deduplicated pre-specified actions) + 5 matched predictors (3 seeds) + dev_300 (408v x 5). Gate: visual > text-only.",
+        "independent_sources": 812,
+        "n_model_loads": 1,
+        "unique_backbone_backward_steps": 0,
+        "unique_evidence_actions": 5585,
+        "unique_generations": 5585,
+        "unique_lightweight_head_steps": 15000,
+        "unique_qformer_videos_to_extract": 0,
+        "unique_tf_forwards": 0,
+        "unique_videos": 1117
+      }
+    },
+    {
+      "depends_on": [
+        "v2_u1_gen_utility_512",
+        "v2_exp1_reserve_assets_2048"
+      ],
+      "est_gpu_hours": 3.7723,
+      "est_gpu_hours_fast": 2.0178,
+      "est_gpu_hours_medium": 3.7723,
+      "est_gpu_hours_slow": 6.0077,
+      "order_index": 10,
+      "phase": "RouteU_Scale2048",
+      "priority": 50,
+      "requires_gpu": true,
+      "route": "U",
+      "stall_timeout_sec": 7200,
+      "task_id": "v2_u2_gen_utility_scale_2048",
+      "wait_after_terminal": [],
+      "work_ledger": {
+        "cache_reuse_note": "Conditional on U1 pass: +1,536 reserve train sources (2,140v x 5 unique actions) + 5-predictor suite + dev_300 & replication_300.",
+        "independent_sources": 2136,
+        "n_model_loads": 1,
+        "unique_backbone_backward_steps": 0,
+        "unique_evidence_actions": 14865,
+        "unique_generations": 14865,
+        "unique_lightweight_head_steps": 30000,
+        "unique_qformer_videos_to_extract": 0,
+        "unique_tf_forwards": 0,
+        "unique_videos": 2973
+      }
+    },
+    {
+      "depends_on": [
+        "v2_u1_gen_utility_512"
+      ],
+      "est_gpu_hours": 2.9197,
+      "est_gpu_hours_fast": 1.6241,
+      "est_gpu_hours_medium": 2.9197,
+      "est_gpu_hours_slow": 4.7305,
+      "order_index": 11,
+      "phase": "RouteN2_Gate256",
+      "priority": 55,
+      "requires_gpu": true,
+      "route": "N2",
+      "stall_timeout_sec": 7200,
+      "task_id": "v2_n2_vgkd_gate_256",
+      "wait_after_terminal": [],
+      "work_ledger": {
+        "cache_reuse_note": "256 train sources x 5 teacher conditions + 5 trainable student arms x 500 real backward steps + 6-arm no-retrieval dev_300 eval + rare-word audit.",
+        "independent_sources": 556,
+        "n_model_loads": 1,
+        "unique_backbone_backward_steps": 2500,
+        "unique_evidence_actions": 1750,
+        "unique_generations": 2448,
+        "unique_lightweight_head_steps": 0,
+        "unique_qformer_videos_to_extract": 0,
+        "unique_tf_forwards": 1750,
+        "unique_videos": 758
+      }
+    },
+    {
+      "depends_on": [
+        "v2_n2_vgkd_gate_256",
+        "v2_exp1_reserve_assets_2048"
+      ],
+      "est_gpu_hours": 13.091,
+      "est_gpu_hours_fast": 7.2968,
+      "est_gpu_hours_medium": 13.091,
+      "est_gpu_hours_slow": 21.2697,
+      "order_index": 12,
+      "phase": "RouteN2_ScaleRep",
+      "priority": 60,
+      "requires_gpu": true,
+      "route": "N2",
+      "stall_timeout_sec": 7200,
+      "task_id": "v2_n2_vgkd_scale_1536_and_rep",
+      "wait_after_terminal": [],
+      "work_ledger": {
+        "cache_reuse_note": "Conditional on N2 gate pass: 1,536 train sources (2,100v x 5 teacher passes) + 5 trainable arms (1,500 steps) + 3-seed replication of joint VGKD vs stability-only + dev/rep evals.",
+        "independent_sources": 2136,
+        "n_model_loads": 1,
+        "unique_backbone_backward_steps": 12000,
+        "unique_evidence_actions": 10500,
+        "unique_generations": 7497,
+        "unique_lightweight_head_steps": 0,
+        "unique_qformer_videos_to_extract": 0,
+        "unique_tf_forwards": 10500,
+        "unique_videos": 2933
+      }
+    },
+    {
+      "depends_on": [
+        "v2_exp1_reserve_assets_2048"
+      ],
+      "est_gpu_hours": 0.9045,
+      "est_gpu_hours_fast": 0.4837,
+      "est_gpu_hours_medium": 0.9045,
+      "est_gpu_hours_slow": 1.4353,
+      "order_index": 13,
+      "phase": "RouteN1D_Probe",
+      "priority": 65,
+      "requires_gpu": true,
+      "route": "N1D",
+      "stall_timeout_sec": 5400,
+      "task_id": "v2_n1d_temporal_probe_1024",
+      "wait_after_terminal": [],
+      "work_ledger": {
+        "cache_reuse_note": "Real [16,32,768] frame-level temporal bank (1,024 train sources); compares 5 D multi-granularity + 4 N1 state-change/reversed/static/random arms on dev_300.",
+        "independent_sources": 1324,
+        "n_model_loads": 1,
+        "unique_backbone_backward_steps": 0,
+        "unique_evidence_actions": 3672,
+        "unique_generations": 3672,
+        "unique_lightweight_head_steps": 3000,
+        "unique_qformer_videos_to_extract": 0,
+        "unique_tf_forwards": 0,
+        "unique_videos": 1824
+      }
+    },
+    {
+      "depends_on": [
+        "v2_n1d_temporal_probe_1024"
+      ],
+      "est_gpu_hours": 1.8576,
+      "est_gpu_hours_fast": 0.9918,
+      "est_gpu_hours_medium": 1.8576,
+      "est_gpu_hours_slow": 2.953,
+      "order_index": 14,
+      "phase": "RouteN1D_ScaleRep",
+      "priority": 70,
+      "requires_gpu": true,
+      "route": "N1D",
+      "stall_timeout_sec": 7200,
+      "task_id": "v2_n1d_temporal_learn_scale_rep",
+      "wait_after_terminal": [],
+      "work_ledger": {
+        "cache_reuse_note": "Conditional on N1D probe pass: learnable TorchStateChangeQueryHead (3 seeds) on 2,048-source temporal bank + dev_300 & replication_300.",
+        "independent_sources": 2648,
+        "n_model_loads": 1,
+        "unique_backbone_backward_steps": 0,
+        "unique_evidence_actions": 7497,
+        "unique_generations": 7497,
+        "unique_lightweight_head_steps": 9000,
+        "unique_qformer_videos_to_extract": 0,
+        "unique_tf_forwards": 0,
+        "unique_videos": 3682
+      }
+    },
+    {
+      "depends_on": [
+        "v2_exp1_reserve_assets_2048"
+      ],
+      "est_gpu_hours": 0.4982,
+      "est_gpu_hours_fast": 0.2712,
+      "est_gpu_hours_medium": 0.4982,
+      "est_gpu_hours_slow": 0.8386,
+      "order_index": 15,
+      "phase": "ReserveExpansion2",
+      "priority": 72,
+      "requires_gpu": true,
+      "route": "EXP",
+      "stall_timeout_sec": 5400,
+      "task_id": "v2_exp2_reserve_assets_3972",
+      "wait_after_terminal": [
+        "v2_u1_gen_utility_512"
+      ],
+      "work_ledger": {
+        "cache_reuse_note": "Batch 2 reserve expansion (2,048 -> 3,972 independent training sources; 2,690 new videos) for scaled U/N3.",
+        "independent_sources": 1924,
+        "n_model_loads": 1,
+        "unique_backbone_backward_steps": 0,
+        "unique_evidence_actions": 0,
+        "unique_generations": 0,
+        "unique_lightweight_head_steps": 0,
+        "unique_qformer_videos_to_extract": 2690,
+        "unique_tf_forwards": 0,
+        "unique_videos": 2690
+      }
+    },
+    {
+      "depends_on": [
+        "v2_u2_gen_utility_scale_2048",
+        "v2_exp2_reserve_assets_3972"
+      ],
+      "est_gpu_hours": 2.8031,
+      "est_gpu_hours_fast": 1.5047,
+      "est_gpu_hours_medium": 2.8031,
+      "est_gpu_hours_slow": 4.4683,
+      "order_index": 16,
+      "phase": "RouteU_Scale3972",
+      "priority": 75,
+      "requires_gpu": true,
+      "route": "U",
+      "stall_timeout_sec": 7200,
+      "task_id": "v2_u3_gen_utility_scale_3972",
+      "wait_after_terminal": [],
+      "work_ledger": {
+        "cache_reuse_note": "Conditional on U2 pass: remaining 1,924 reserve train sources (2,690v x 4 deduplicated actions) + cross-source ranking ablations.",
+        "independent_sources": 1924,
+        "n_model_loads": 1,
+        "unique_backbone_backward_steps": 0,
+        "unique_evidence_actions": 10760,
+        "unique_generations": 10760,
+        "unique_lightweight_head_steps": 30000,
+        "unique_qformer_videos_to_extract": 0,
+        "unique_tf_forwards": 0,
+        "unique_videos": 2690
+      }
+    },
+    {
+      "depends_on": [
+        "v2_exp1_reserve_assets_2048"
+      ],
+      "est_gpu_hours": 7.7099,
+      "est_gpu_hours_fast": 4.2907,
+      "est_gpu_hours_medium": 7.7099,
+      "est_gpu_hours_slow": 12.4708,
+      "order_index": 17,
+      "phase": "RouteN3_Reserve",
+      "priority": 80,
+      "requires_gpu": true,
+      "route": "N3",
+      "stall_timeout_sec": 7200,
+      "task_id": "v2_n3_ecai_reserve_train_eval",
+      "wait_after_terminal": [
+        "v2_a0_dispute_gate",
+        "v2_c0_expand_role_pairs_and_probe",
+        "v2_u1_gen_utility_512"
+      ],
+      "work_ledger": {
+        "cache_reuse_note": "Conditional reserve N3: official multi-ref equivalence groups + 4 controls (plain FT, aug, synonym, no-attr) + 3-seed N3 attribution-invariant training + dev/rep evals.",
+        "independent_sources": 1324,
+        "n_model_loads": 1,
+        "unique_backbone_backward_steps": 7000,
+        "unique_evidence_actions": 6248,
+        "unique_generations": 6248,
+        "unique_lightweight_head_steps": 0,
+        "unique_qformer_videos_to_extract": 0,
+        "unique_tf_forwards": 0,
+        "unique_videos": 1857
+      }
+    }
+  ],
+  "totals_across_17_tasks": {
+    "gpu_hours_fast": 29.32,
+    "gpu_hours_medium": 53.063,
+    "gpu_hours_slow": 85.701,
+    "total_unique_backbone_backward_steps": 37166,
+    "total_unique_generations": 73347,
+    "total_unique_lightweight_head_steps": 105050,
+    "total_unique_qformer_extractions": 4831,
+    "total_unique_tf_forwards": 12252
+  }
+}

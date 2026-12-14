@@ -1,0 +1,168 @@
+{
+  "generated_at_utc": "2026-12-14T18:57:40Z",
+  "hard_cap_gpu_hours": 36.0,
+  "scenarios": {
+    "1_A_pass_C_pass_full_normal": {
+      "active_task_count": 17,
+      "capped_at_36h_gpu_hours": {
+        "fast": 29.32,
+        "medium": 36.0,
+        "slow": 36.0
+      },
+      "gap_below_24h_fast": 0.0,
+      "gap_below_24h_medium": 0.0,
+      "meets_24h_fast": true,
+      "meets_24h_medium": true,
+      "skipped_by_gate_tasks": [],
+      "uncapped_gpu_hours": {
+        "fast": 29.32,
+        "medium": 53.063,
+        "slow": 85.701
+      }
+    },
+    "2_A_fail_C_pass": {
+      "active_task_count": 15,
+      "capped_at_36h_gpu_hours": {
+        "fast": 28.294,
+        "medium": 36.0,
+        "slow": 36.0
+      },
+      "gap_below_24h_fast": 0.0,
+      "gap_below_24h_medium": 0.0,
+      "meets_24h_fast": true,
+      "meets_24h_medium": true,
+      "skipped_by_gate_tasks": [
+        "v2_a1_lcev_512",
+        "v2_a2_lcev_scale_1536_and_rep"
+      ],
+      "uncapped_gpu_hours": {
+        "fast": 28.294,
+        "medium": 51.158,
+        "slow": 82.67
+      }
+    },
+    "3_A_pass_C_fail": {
+      "active_task_count": 15,
+      "capped_at_36h_gpu_hours": {
+        "fast": 20.621,
+        "medium": 36.0,
+        "slow": 36.0
+      },
+      "gap_below_24h_fast": 3.379,
+      "gap_below_24h_medium": 0.0,
+      "meets_24h_fast": false,
+      "meets_24h_medium": true,
+      "skipped_by_gate_tasks": [
+        "v2_c1_mrrb_256_and_512_controls",
+        "v2_c2_mrrb_scale_1024_and_rep"
+      ],
+      "uncapped_gpu_hours": {
+        "fast": 20.621,
+        "medium": 37.51,
+        "slow": 60.495
+      }
+    },
+    "4_A_and_C_both_fail_U_N2_N1D_N3_active": {
+      "active_task_count": 13,
+      "capped_at_36h_gpu_hours": {
+        "fast": 19.595,
+        "medium": 35.605,
+        "slow": 36.0
+      },
+      "gap_below_24h_fast": 4.405,
+      "gap_below_24h_medium": 0.0,
+      "meets_24h_fast": false,
+      "meets_24h_medium": true,
+      "skipped_by_gate_tasks": [
+        "v2_a1_lcev_512",
+        "v2_a2_lcev_scale_1536_and_rep",
+        "v2_c1_mrrb_256_and_512_controls",
+        "v2_c2_mrrb_scale_1024_and_rep"
+      ],
+      "uncapped_gpu_hours": {
+        "fast": 19.595,
+        "medium": 35.605,
+        "slow": 57.464
+      }
+    },
+    "5_N2_fail_N1D_and_others_active": {
+      "active_task_count": 16,
+      "capped_at_36h_gpu_hours": {
+        "fast": 22.023,
+        "medium": 36.0,
+        "slow": 36.0
+      },
+      "gap_below_24h_fast": 1.977,
+      "gap_below_24h_medium": 0.0,
+      "meets_24h_fast": false,
+      "meets_24h_medium": true,
+      "skipped_by_gate_tasks": [
+        "v2_n2_vgkd_scale_1536_and_rep"
+      ],
+      "uncapped_gpu_hours": {
+        "fast": 22.023,
+        "medium": 39.972,
+        "slow": 64.431
+      }
+    },
+    "6_multi_route_fail_A_C_N2_fail_U_N1D_N3_only": {
+      "active_task_count": 12,
+      "capped_at_36h_gpu_hours": {
+        "fast": 12.298,
+        "medium": 22.514,
+        "slow": 36.0
+      },
+      "gap_below_24h_fast": 11.702,
+      "gap_below_24h_medium": 1.486,
+      "meets_24h_fast": false,
+      "meets_24h_medium": false,
+      "skipped_by_gate_tasks": [
+        "v2_a1_lcev_512",
+        "v2_a2_lcev_scale_1536_and_rep",
+        "v2_c1_mrrb_256_and_512_controls",
+        "v2_c2_mrrb_scale_1024_and_rep",
+        "v2_n2_vgkd_scale_1536_and_rep"
+      ],
+      "uncapped_gpu_hours": {
+        "fast": 12.298,
+        "medium": 22.514,
+        "slow": 36.195
+      }
+    }
+  },
+  "schema_version": "uarcap_v2_capacity_by_scientific_outcome_v1",
+  "shortfall_scenarios_fast": [
+    {
+      "fast_gpu_hours": 20.621,
+      "gap_h": 3.379,
+      "scenario": "3_A_pass_C_fail"
+    },
+    {
+      "fast_gpu_hours": 19.595,
+      "gap_h": 4.405,
+      "scenario": "4_A_and_C_both_fail_U_N2_N1D_N3_active"
+    },
+    {
+      "fast_gpu_hours": 22.023,
+      "gap_h": 1.977,
+      "scenario": "5_N2_fail_N1D_and_others_active"
+    },
+    {
+      "fast_gpu_hours": 12.298,
+      "gap_h": 11.702,
+      "scenario": "6_multi_route_fail_A_C_N2_fail_U_N1D_N3_only"
+    }
+  ],
+  "shortfall_scenarios_medium": [
+    {
+      "gap_h": 1.486,
+      "medium_gpu_hours": 22.514,
+      "scenario": "6_multi_route_fail_A_C_N2_fail_U_N1D_N3_only"
+    }
+  ],
+  "total_conditional_reserve_pool_gpu_hours": {
+    "fast": 29.32,
+    "medium": 53.063,
+    "slow": 85.701
+  }
+}
