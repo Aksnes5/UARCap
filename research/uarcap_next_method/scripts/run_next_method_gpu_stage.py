@@ -21,6 +21,7 @@ Fixes implemented:
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import time
 from collections import defaultdict
@@ -120,20 +121,78 @@ def load_real_evcap_model_and_bridge(
     ckpt_path = Path(runtime_cfg["evcap_msrvtt_checkpoint"])
     tokenizer = load_production_prompt_tokenizer(vicuna_dir, allow_local_proxy=False)
 
-    from models.old.evcap_fix_video_llama_xclip_msrvtt_smallcap_quality import EVCap  # type: ignore
+    # On-site compatibility fix: production EVCap resolves relative pretrained weight paths
+    # (download/videollama/baseline_2_7B_Pretrained.pth) from its deploy root, and its
+    # constructor uses the real production signature (prompt_path/retriever/frames, no
+    # `prompt`/`device` kwargs).  We construct the frozen model with retriever=False because
+    # the next-method bridge renders its own evidence prompt, and restore cwd immediately.
+    prev_cwd = os.getcwd()
+    os.chdir(str(evcap_root))
+    try:
+        # On-site compatibility fix: the frozen production model file passes
+        # repo_type='lmsys' to LlamaForCausalLM.from_pretrained, which transformers 4.46
+        # forwards to the constructor and rejects.  Strip this legacy kwarg for local paths.
+        from models.modeling_llama import LlamaForCausalLM as _ProdLlamaForCausalLM  # type: ignore
 
-    model = EVCap(
-        ext_path=runtime_cfg.get("ext_path", ""),
-        vit_model=runtime_cfg.get("vit_model", "eva_clip_g"),
-        q_former_model=runtime_cfg.get("q_former_model", ""),
-        llama_model=str(vicuna_dir),
-        prompt=tokenizer.prompt_template,
-        max_txt_len=int(runtime_cfg.get("max_txt_len", 32)),
-        device="cuda:0",
-    )
+        if not getattr(_ProdLlamaForCausalLM, "_nm_repo_type_compat_patched", False):
+            _orig_lm_from_pretrained = _ProdLlamaForCausalLM.from_pretrained.__func__
+
+            def _lm_from_pretrained_compat(cls, *args, **kwargs):
+                kwargs.pop("repo_type", None)
+                return _orig_lm_from_pretrained(cls, *args, **kwargs)
+
+            _ProdLlamaForCausalLM.from_pretrained = classmethod(_lm_from_pretrained_compat)
+            _ProdLlamaForCausalLM._nm_repo_type_compat_patched = True
+
+        from models.old.evcap_fix_video_llama_xclip_msrvtt_smallcap_quality import EVCap  # type: ignore
+
+        model = EVCap(
+            ext_path="",
+            vit_model=runtime_cfg.get("vit_model", "eva_clip_g"),
+            q_former_model=runtime_cfg.get(
+                "q_former_model",
+                "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/BLIP2/blip2_pretrained_flant5xxl.pth",
+            ),
+            img_size=224,
+            drop_path_rate=0,
+            use_grad_checkpoint=False,
+            vit_precision=str(runtime_cfg.get("vit_precision", "fp16")),
+            freeze_vit=True,
+            freeze_qformer=True,
+            num_query_token=32,
+            num_query_token_txt=8,
+            topn=9,
+            llama_model=str(vicuna_dir),
+            prompt_path=None,
+            prompt_template=tokenizer.prompt_template,
+            max_txt_len=int(runtime_cfg.get("max_txt_len", 32)),
+            end_sym="\n",
+            low_resource=False,
+            device_8bit=0,
+            bs=1,
+            frames=16,
+            retriever=False,
+            num_video_query_token=32,
+            freeze_video_qformer=True,
+            freeze_qformer_txt=True,
+        )
+    finally:
+        os.chdir(prev_cwd)
+
     ckpt = torch.load(str(ckpt_path), map_location="cpu")
     state_dict = ckpt.get("model", ckpt)
-    model.load_state_dict(state_dict, strict=False)
+    state_dict = {
+        (k[7:] if str(k).startswith("module.") else str(k)): v for k, v in state_dict.items()
+    }
+    load_res = model.load_state_dict(state_dict, strict=False)
+    missing_in_model = list(getattr(load_res, "missing_keys", []))
+    unexpected_in_ckpt = list(getattr(load_res, "unexpected_keys", []))
+    print(
+        f"[EVCAP_LOAD] stripped_module_prefix=True n_state_keys={len(state_dict)} "
+        f"missing_keys={len(missing_in_model)} unexpected_keys={len(unexpected_in_ckpt)} "
+        f"missing_sample={missing_in_model[:6]} unexpected_sample={unexpected_in_ckpt[:6]}",
+        flush=True,
+    )
     model = model.to("cuda:0")
     model.eval()
 

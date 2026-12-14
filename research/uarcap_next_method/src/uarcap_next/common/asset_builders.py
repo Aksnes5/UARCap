@@ -58,15 +58,28 @@ def decode_16frame_tsv_row_to_tensor(tsv_row: str) -> Any:
     if len(parts) < 18:
         raise ValueError(f"Short visual TSV row ({len(parts)} cols < 18); refusing silent single-frame fallback (S01).")
     b64_frames = parts[2:18]
-    mean = np.array([0.48145466, 0.4578275, 0.40821073], dtype=np.float32).reshape(3, 1, 1)
-    std = np.array([0.26862954, 0.26130258, 0.27577711], dtype=np.float32).reshape(3, 1, 1)
+    # On-site preprocessing fix: match production EVCap vision_language_tsv.py transform
+    # (Resize shortest side 224 with nearest, CenterCrop 224x224, ImageNet mean/std) instead
+    # of squashing aspect ratio and applying CLIP mean/std.
+    mean = np.array([0.485, 0.456, 0.406], dtype=np.float32).reshape(3, 1, 1)
+    std = np.array([0.229, 0.224, 0.225], dtype=np.float32).reshape(3, 1, 1)
 
     tensors = []
     for f_idx, b64 in enumerate(b64_frames):
         if not b64 or not b64.strip():
             raise ValueError(f"Empty frame field at frame {f_idx} for {parts[0]}.")
         raw = base64.b64decode(b64)
-        img = Image.open(io.BytesIO(raw)).convert("RGB").resize((224, 224), Image.BICUBIC)
+        img = Image.open(io.BytesIO(raw)).convert("RGB")
+        w, h = img.size
+        if min(w, h) != 224:
+            if w < h:
+                img = img.resize((224, max(224, int(round(h * 224 / w)))), Image.NEAREST)
+            else:
+                img = img.resize((max(224, int(round(w * 224 / h))), 224), Image.NEAREST)
+            w, h = img.size
+        x1 = int(round((w - 224) / 2.0))
+        y1 = int(round((h - 224) / 2.0))
+        img = img.crop((x1, y1, x1 + 224, y1 + 224))
         arr = np.asarray(img, dtype=np.float32).transpose(2, 0, 1) / 255.0
         arr = (arr - mean) / std
         tensors.append(arr)
@@ -85,10 +98,17 @@ def build_tsv_byte_offset_index(tsv_path: Path, target_ids: set[str]) -> dict[st
             tab = line.find(b"\t")
             if tab > 0:
                 vid = line[:tab].decode("utf-8", errors="ignore").strip()
-                if vid in target_ids:
-                    offsets[vid] = pos
-                    if len(offsets) == len(target_ids):
-                        break
+                # On-site format fix: real MSR-VTT TSV rows store full relative paths
+                # (datasets/MSRVTT-v2/videos/video0.mp4) while split manifests use bare
+                # video ids (video0).  Match either exact id or basename stem.
+                stem = Path(vid).name
+                if stem.lower().endswith(".mp4"):
+                    stem = stem[:-4]
+                for key in (vid, stem):
+                    if key in target_ids and key not in offsets:
+                        offsets[key] = pos
+                if len(offsets) == len(target_ids):
+                    break
     return offsets
 
 
