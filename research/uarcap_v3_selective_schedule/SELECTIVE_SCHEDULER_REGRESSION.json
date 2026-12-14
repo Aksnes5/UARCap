@@ -1,0 +1,50 @@
+{
+  "schema": "uarcap_v3.selective_scheduler_regression.v1",
+  "generated_utc": "2026-12-14T04:59:00Z",
+  "branch": "antigravity/uarcap-v3-selective-research-schedule-20261214",
+  "code_and_deploy_commit_sha": "bcef8b4ebb4878cc295165ac9d8bb5854c711be4",
+  "execution_environment": {
+    "os": "Windows 11 (win32)",
+    "python": "3.11.9",
+    "pytest": "9.1.1",
+    "wsl_available": false,
+    "note": "Offline CPU regression verified on Windows; Linux kernel flock/systemd/proc and A6000 CUDA behaviors are explicitly tagged as REQUIRES_LINUX_A6000_SERVER_VERIFICATION."
+  },
+  "pytest_results": {
+    "selective_19_invariants_suite": {
+      "file": "research/uarcap_v3_selective_schedule/tests/test_selective_scheduler_19_invariants.py",
+      "passed": 10,
+      "skipped": 0,
+      "failed": 0,
+      "elapsed_sec": 4.91
+    },
+    "full_branch_regression_suite": {
+      "passed": 119,
+      "skipped": 18,
+      "failed": 0,
+      "elapsed_sec": 48.75,
+      "skipped_reason": "16 tests require real Ubuntu server data assets (/media/bn/...); 2 tests require Linux fcntl.flock."
+    }
+  },
+  "section_14_control_flow_coverage": [
+    {"id": 1, "control_flow": "Completed tasks never re-run", "offline_status": "VERIFIED_CPU", "test": "test_01_03_04_05_06_07_08_full_249_dag_selective_execution_and_hold"},
+    {"id": 2, "control_flow": "Currently RUNNING task finishes cleanly before drain/handoff", "offline_status": "VERIFIED_CPU_MOCK_SIGNAL", "server_verification_needed": "Real Linux SIGTERM handoff on live PID 2210664 after p4a receipt persistence", "test": "test_02_running_task_completes_cleanly_before_drain_and_legacy_handoff"},
+    {"id": 3, "control_flow": "Tasks outside allowlist are never claimed", "offline_status": "VERIFIED_CPU", "test": "test_01_03_04_05_06_07_08_full_249_dag_selective_execution_and_hold"},
+    {"id": 4, "control_flow": "P5 A3 recovers after zero-GPU asset build + CONF8 dev300 guard", "offline_status": "VERIFIED_CPU", "server_verification_needed": "Real server A3 pack build + 3 A6000 eval runs", "test": "test_01_03_04_05_06_07_08_full_249_dag_selective_execution_and_hold + test_04_p5_conf8_requires_dev300_fixed_k"},
+    {"id": 5, "control_flow": "P6 Gate pass does not auto-release 12 formal P6 evals or M8", "offline_status": "VERIFIED_CPU", "server_verification_needed": "Real CUDA SP08 fusion invariance gate pass on A6000", "test": "test_01_03_04_05_06_07_08_full_249_dag_selective_execution_and_hold"},
+    {"id": 6, "control_flow": "P7 runs only gate + 6 Original baselines (not 8 QFES/F2A)", "offline_status": "VERIFIED_CPU", "server_verification_needed": "Real MSVD test670 asset authentication + 6 Original A6000 runs", "test": "test_01_03_04_05_06_07_08_full_249_dag_selective_execution_and_hold"},
+    {"id": 7, "control_flow": "P10 (40 READY D/CF tasks) never automatically claimed", "offline_status": "VERIFIED_CPU", "test": "test_01_03_04_05_06_07_08_full_249_dag_selective_execution_and_hold"},
+    {"id": 8, "control_flow": "P8A/P8B/P9/P4B do not auto-start after authorized work ends", "offline_status": "VERIFIED_CPU", "test": "test_01_03_04_05_06_07_08_full_249_dag_selective_execution_and_hold"},
+    {"id": 9, "control_flow": "M4/M5/M6 zero-GPU milestone delivery passes safety audit", "offline_status": "VERIFIED_CPU", "server_verification_needed": "Real server milestone packaging & git push", "test": "test_09_m4_m5_m6_zero_gpu_safety_audit_passes"},
+    {"id": 10, "control_flow": "Incomplete P7 (6 Original) never forged as complete M10", "offline_status": "VERIFIED_CPU", "test": "test_10_p7_partial_report_never_forges_m10_complete"},
+    {"id": 11, "control_flow": "Intentional MAINTENANCE_HOLD / RESEARCH_HOLD never triggers Watchdog restart or CRITICAL", "offline_status": "VERIFIED_CPU", "server_verification_needed": "Real systemd user timer patrol under RESEARCH_HOLD.json", "test": "test_11_watchdog_recognizes_maintenance_and_research_hold_without_restart"},
+    {"id": 12, "control_flow": "Worker restart obeys persisted ACTIVE_EXECUTION_POLICY.json", "offline_status": "VERIFIED_CPU", "test": "test_12_13_14_worker_restart_reboot_persistence_and_explicit_phase_resume"},
+    {"id": 13, "control_flow": "OS reboot does not resume deferred tasks under RESEARCH_HOLD.json", "offline_status": "VERIFIED_CPU", "server_verification_needed": "Real Linux systemd boot/timer verification", "test": "test_12_13_14_worker_restart_reboot_persistence_and_explicit_phase_resume"},
+    {"id": 14, "control_flow": "Explicit operator resume releases only requested deferred phase", "offline_status": "VERIFIED_CPU", "test": "test_12_13_14_worker_restart_reboot_persistence_and_explicit_phase_resume"},
+    {"id": 15, "control_flow": "Deployment failure / revert cleanly rolls back code and policy", "offline_status": "VERIFIED_CPU", "test": "test_15_16_17_18_deploy_singleton_symlink_preservation_and_progress_preserving_rollback"},
+    {"id": 16, "control_flow": "Rollback preserves all post-deploy DAG progress, predictions and receipts", "offline_status": "VERIFIED_CPU", "test": "test_15_16_17_18_deploy_singleton_symlink_preservation_and_progress_preserving_rollback"},
+    {"id": 17, "control_flow": "Singleton guard prevents duplicate workers", "offline_status": "VERIFIED_CPU_MOCK", "server_verification_needed": "Real Linux flock on v3_worker_singleton.lock & /proc scan", "test": "test_15_16_17_18_deploy_singleton_symlink_preservation_and_progress_preserving_rollback"},
+    {"id": 18, "control_flow": "Production symlinks and local server_paths.json preserved untouched", "offline_status": "VERIFIED_CPU", "server_verification_needed": "Real POSIX symlink verification on /home/bn/UARCap_v3_repo", "test": "test_15_16_17_18_deploy_singleton_symlink_preservation_and_progress_preserving_rollback"},
+    {"id": 19, "control_flow": "30-video GPU probe obeys isolated output dir and shared gpu.lock", "offline_status": "VERIFIED_CPU_MOCK", "server_verification_needed": "Real Linux fcntl.flock on /home/bn/videoufo_research/gpu.lock + A6000 execution", "test": "test_19_30video_replay_respects_isolation_and_gpu_lock"}
+  ]
+}
