@@ -1,19 +1,19 @@
 # UARCap Next-Method V2 Live Status
-- Updated (UTC): `2026-12-14T19:54:50Z`
-- Current Task: `v2_a1_lcev_512` (`GPU_ACTIVE` 276/709, step=0)
+- Updated (UTC): `2026-12-14T20:10:00Z`
+- Current Task: `v2_c1_mrrb_256_and_512_controls` (`STARTING` 0/0, step=0)
 - Hold Status: `None` | Watchdog: `NOOP_HEALTHY`
-- Effective GPU Compute: `0.406493h` / `36.0h` (Est Remaining: `32.838h`)
-- Segregated Non-Effective Time: retry=`0.0h`, load=`0.006059h`, cpu=`0.0h`, wait=`0.0h`
+- Effective GPU Compute: `0.792808h` / `36.0h` (Est Remaining: `31.604h`)
+- Segregated Non-Effective Time: retry=`0.0h`, load=`0.011228h`, cpu=`0.0h`, wait=`0.0h`
 
 | Task | Route | State | Outcome | Eff GPU h | Retry h |
 |---|---|---|---|---:|---:|
 | `v2_s0_env_acceptance` | ENV | `COMPLETE_VERIFIED` | `PASS` | 0.009477 | 0.0 |
 | `v2_exp1_reserve_assets_2048` | EXP | `COMPLETE_VERIFIED` | `PASS` | 0.099709 | 0.0 |
 | `v2_a0_dispute_gate` | A | `COMPLETE_VERIFIED` | `PASS` | 0.297307 | 0.0 |
-| `v2_a1_lcev_512` | A | `RUNNING` | `None` | 0.0 | 0.0 |
-| `v2_a2_lcev_scale_1536_and_rep` | A | `PENDING` | `None` | 0.0 | 0.0 |
-| `v2_c0_expand_role_pairs_and_probe` | C | `PENDING` | `None` | 0.0 | 0.0 |
-| `v2_c1_mrrb_256_and_512_controls` | C | `PENDING` | `None` | 0.0 | 0.0 |
+| `v2_a1_lcev_512` | A | `FAILED_SCIENTIFIC` | `FAILED_SCIENTIFIC_LCEV_NO_ADVANTAGE` | 0.383666 | 0.0 |
+| `v2_a2_lcev_scale_1536_and_rep` | A | `SKIPPED_BY_GATE` | `None` | 0.0 | 0.0 |
+| `v2_c0_expand_role_pairs_and_probe` | C | `COMPLETE_VERIFIED` | `PASS` | 0.002649 | 0.0 |
+| `v2_c1_mrrb_256_and_512_controls` | C | `RUNNING` | `None` | 0.0 | 0.0 |
 | `v2_c2_mrrb_scale_1024_and_rep` | C | `PENDING` | `None` | 0.0 | 0.0 |
 | `v2_u1_gen_utility_512` | U | `PENDING` | `None` | 0.0 | 0.0 |
 | `v2_u2_gen_utility_scale_2048` | U | `PENDING` | `None` | 0.0 | 0.0 |

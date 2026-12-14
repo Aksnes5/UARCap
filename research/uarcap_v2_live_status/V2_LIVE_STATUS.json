@@ -1,18 +1,20 @@
 {
-  "current_status": "GPU_ACTIVE",
-  "current_task_id": "v2_a1_lcev_512",
-  "estimated_remaining_gpu_hours": 32.838,
-  "generated_at_utc": "2026-12-14T19:54:50Z",
+  "current_status": "STARTING",
+  "current_task_id": "v2_c1_mrrb_256_and_512_controls",
+  "estimated_remaining_gpu_hours": 31.604,
+  "generated_at_utc": "2026-12-14T20:10:00Z",
   "hold_status": null,
   "max_effective_gpu_hours": 36.0,
-  "progress_done": 276,
-  "progress_total": 709,
+  "progress_done": 0,
+  "progress_total": 0,
   "schema_version": "uarcap_v2_live_status_v1",
-  "substantive_state_sha256": "3f60b03da0538f63ecefea8f491a1b0c1c74169c35513d10b12a90b062bfea62",
+  "substantive_state_sha256": "b71ceaf3682e74b9babd58734e26cf40d1baad6ad7a806bfb2d89e5c02e23427",
   "task_state_counts": {
-    "COMPLETE_VERIFIED": 3,
-    "PENDING": 13,
-    "RUNNING": 1
+    "COMPLETE_VERIFIED": 4,
+    "FAILED_SCIENTIFIC": 1,
+    "PENDING": 10,
+    "RUNNING": 1,
+    "SKIPPED_BY_GATE": 1
   },
   "tasks": [
     {
@@ -43,12 +45,12 @@
       "task_id": "v2_a0_dispute_gate"
     },
     {
-      "effective_gpu_hours": 0.0,
+      "effective_gpu_hours": 0.383666,
       "error_signature": null,
       "retry_gpu_hours": 0.0,
       "route": "A",
-      "scientific_outcome": null,
-      "state": "RUNNING",
+      "scientific_outcome": "FAILED_SCIENTIFIC_LCEV_NO_ADVANTAGE",
+      "state": "FAILED_SCIENTIFIC",
       "task_id": "v2_a1_lcev_512"
     },
     {
@@ -57,16 +59,16 @@
       "retry_gpu_hours": 0.0,
       "route": "A",
       "scientific_outcome": null,
-      "state": "PENDING",
+      "state": "SKIPPED_BY_GATE",
       "task_id": "v2_a2_lcev_scale_1536_and_rep"
     },
     {
-      "effective_gpu_hours": 0.0,
+      "effective_gpu_hours": 0.002649,
       "error_signature": null,
       "retry_gpu_hours": 0.0,
       "route": "C",
-      "scientific_outcome": null,
-      "state": "PENDING",
+      "scientific_outcome": "PASS",
+      "state": "COMPLETE_VERIFIED",
       "task_id": "v2_c0_expand_role_pairs_and_probe"
     },
     {
@@ -75,7 +77,7 @@
       "retry_gpu_hours": 0.0,
       "route": "C",
       "scientific_outcome": null,
-      "state": "PENDING",
+      "state": "RUNNING",
       "task_id": "v2_c1_mrrb_256_and_512_controls"
     },
     {
@@ -171,9 +173,9 @@
   ],
   "timing_breakdown_hours": {
     "cpu_analysis_hours": 0.0,
-    "effective_gpu_compute_hours": 0.406493,
+    "effective_gpu_compute_hours": 0.792808,
     "gpu_wait_hours": 0.0,
-    "model_load_hours": 0.006059,
+    "model_load_hours": 0.011228,
     "technical_failure_retry_hours": 0.0
   },
   "train_step": 0,
