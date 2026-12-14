@@ -1,23 +1,32 @@
 {
-  "generated_utc": "2026-12-14T08:27:56.548547+00:00",
-  "worker_pid": 1334470,
-  "worker_alive": false,
-  "task_status": null,
-  "recovery_status": "NO_RUNNING_TASK",
-  "gpu_idle_since_utc": "2026-12-14T08:21:31.729831+00:00",
+  "generated_utc": "2026-12-14T08:58:11.892919+00:00",
+  "worker_pid": 1346586,
+  "worker_alive": true,
+  "task_status": "RUNNING",
+  "recovery_status": null,
+  "gpu_idle_since_utc": null,
   "heartbeat": {
-    "epoch": 1797236491.7298288,
-    "pid": 1334470,
-    "task_id": null,
-    "utc": "2026-12-14T08:21:31.729831+00:00",
-    "worker_activity": "RESEARCH_HOLD"
+    "epoch": 1797238672.4652057,
+    "last_image_id": "datasets/MSRVTT-v2/videos/video8044.mp4",
+    "pid": 1346586,
+    "samples_done": 1035,
+    "task_id": "p5__msrvtt_orig__a3_joint_qfes_adaptive",
+    "total_samples": 2990,
+    "utc": "2026-12-14T08:57:52.465209+00:00",
+    "worker_activity": "GPU_INFERENCE_ACTIVE"
   },
-  "heartbeat_age_sec": 384.8,
-  "running_task": null,
-  "running_config": null,
-  "samples_done": null,
-  "total_samples": null,
-  "observed_samples_per_sec": null,
-  "observed_s_per_sample": null,
-  "task_eta_hours_at_current_rate": null
+  "heartbeat_age_sec": 19.4,
+  "running_task": "p5__msrvtt_orig__a3_joint_qfes_adaptive",
+  "running_config": {
+    "adaptive_policy": "a3_joint_qfes_adaptive",
+    "config_id": "textonly_orig_v2_faithful",
+    "database": "msrvtt_orig",
+    "k": 7,
+    "phase": "P5"
+  },
+  "samples_done": 1035,
+  "total_samples": 2990,
+  "observed_samples_per_sec": 0.63569,
+  "observed_s_per_sample": 1.5731,
+  "task_eta_hours_at_current_rate": 0.854
 }
