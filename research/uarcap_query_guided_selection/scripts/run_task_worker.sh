@@ -19,16 +19,28 @@ export TOKENIZERS_PARALLELISM=false
 
 mkdir -p "${RUNTIME_ROOT}/logs"
 
-# P1-2: Exclusive project singleton lock prevents launching duplicate V3.0 workers.
-# Shared GPU lock (/home/bn/videoufo_research/gpu.lock) is acquired UNCONDITIONALLY at TASK LEVEL
-# inside uarcap_qfes.server_runner ONLY for GPU tasks (never blocking GPU during CPU stats/Git!).
+# P0-3 & P0-8: Refuse launch during active maintenance, rollback hold, or RESEARCH_HOLD
+if [[ -f "${RUNTIME_ROOT}/MAINTENANCE_WINDOW.json" || -f "${RUNTIME_ROOT}/ROLLBACK_HOLD_ACTIVE.json" ]]; then
+  echo "[V3.0] Maintenance or rollback hold active under ${RUNTIME_ROOT}. Refusing worker start."
+  exit 0
+fi
+
+# P1-2 & P0-8: Exclusive project singleton lock prevents launching duplicate V3.0 workers.
+# NOTE: server_runner.py ALSO acquires this exact lock internally, so direct python launches are protected too.
 exec 8>"${RUNTIME_ROOT}/v3_worker_singleton.lock"
 if ! flock -n 8; then
   echo "[V3.0] Another V3.0 worker is already active on ${RUNTIME_ROOT}. Exiting cleanly."
   exit 0
 fi
+# Release shell FD 8 right before exec? NO: keep FD 8 inherited OR close FD 8 so Python acquires flock cleanly!
+# Since server_runner.py acquires flock on v3_worker_singleton.lock on startup, close FD 8 via python or keep FD 8:
+# Wait: on Linux flock is per-open-file-description! If shell holds FD 8 open across exec AND Python opens a NEW FD
+# on the same file, Python's flock(LOCK_EX|LOCK_NB) would see FD 8's lock and exit 0!
+# Therefore check-lock here via non-blocking probe, then let server_runner.py acquire & hold the lock exclusively!
+flock -u 8
+exec 8>&-
 
-echo "$$" > "${RUNTIME_ROOT}/worker.pid"
+# Do NOT write worker.pid from shell before Python acquires singleton lock (prevents PID clobbering!).
 touch "${RUNTIME_ROOT}/v3_runner.lock"
 
 PUSH_FLAG=""

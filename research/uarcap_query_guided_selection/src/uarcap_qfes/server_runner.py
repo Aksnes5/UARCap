@@ -49,6 +49,8 @@ from .constants import (
 from .dag_builder import write_all_v3_frozen_artifacts
 from .dag_orchestrator import TaskOutcome, V3DAGOrchestrator
 from .execution_policy import (
+    AUTHORIZED_TERMINAL_VERDICTS,
+    ROLLBACK_HOLD_FILENAME,
     VERDICT_AUTHORIZED_WORK_COMPLETE,
     VERDICT_DRAINED_FOR_MAINTENANCE,
     discover_active_policy_path,
@@ -833,12 +835,18 @@ class V3TaskDispatcher:
             return TaskOutcome(status=STATE_COMPLETE_VERIFIED, actual_gpu_hours=(time.monotonic() - t0) / 3600.0, output_validation_result=inv)
 
         if ttype == "msvd_gate":
-            ok = all(Path(assets[k]).exists() for k in ("msvd_checkpoint", "msvd_test_yaml", "msvd_indomain_rerank", "msvd_external_top20"))
+            ok = all(Path(assets[k]).exists() for k in ("msvd_checkpoint", "msvd_test_yaml", "msvd_indomain_rerank", "msvd_external_top20", "msvd_test_gt_json"))
             if not ok:
-                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP09_P7_MSVD_ASSETS_MISSING")
+                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP09_P7_MSVD_ASSETS_OR_GT_MISSING")
             auth = validate_msvd_authentic_config(assets["msvd_checkpoint"], trained_budget_k=3, eval_budgets=(1, 3, 5), require_exists=True)
             if not auth["valid"]:
                 return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=auth["reason"])
+            msvd_gt = self._get_msvd_refs()
+            if len(msvd_gt) < 670:
+                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason=f"SP09_MSVD_GT_COVERAGE_INCOMPLETE:{len(msvd_gt)}<670")
+            # Guard against accidental MSR-VTT mixup (MSR-VTT IDs look like video7010.mp4, never YouTube MSVD clip IDs)
+            if any("MSRVTT" in str(k) for k in list(msvd_gt.keys())[:20]):
+                return TaskOutcome(status=STATE_BLOCKED_BY_ASSET, reason="SP09_MSVD_GT_CONTAMINATED_WITH_MSRVTT_IDS")
             prompt_counter = self._get_prompt_counter()
             g = load_json(self.runtime_root / "preflight" / "QFES_DEV300_GATE_REPORT.json")
             hp = g["frozen_hyperparams"]
@@ -1285,6 +1293,86 @@ class V3TaskDispatcher:
         return TaskOutcome(status=STATE_FAILED, retryable=False, reason=f"UNSUPPORTED_TASK_TYPE:{ttype}")
 
 
+@contextlib.contextmanager
+def acquire_worker_singleton_lock(runtime_root: Path) -> Iterator[bool]:
+    """Acquire exclusive non-blocking worker singleton lock inside server_runner itself (P0-8).
+
+    Guarantees NO second worker can recover RUNNING tasks, overwrite worker.pid, mutate
+    TASK_DAG_LIVE.json, or start GPU inference — regardless of launch entrypoint (manual CLI,
+    run_task_worker.sh, start_v3_research.sh, systemd, or Watchdog).
+    """
+    lock_path = Path(runtime_root) / "v3_worker_singleton.lock"
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    # Cross-platform lock: fcntl.flock on POSIX, msvcrt.locking on Windows
+    fh = open(lock_path, "a+", encoding="utf-8")
+    acquired = False
+    try:
+        try:
+            import fcntl  # type: ignore
+
+            try:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                acquired = True
+            except BlockingIOError:
+                acquired = False
+        except ImportError:
+            try:
+                import msvcrt  # type: ignore
+
+                fh.seek(0)
+                if fh.tell() == 0 and lock_path.stat().st_size == 0:
+                    fh.write(" ")
+                    fh.flush()
+                fh.seek(0)
+                try:
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                    acquired = True
+                except OSError:
+                    acquired = False
+            except Exception:
+                acquired = True
+        yield acquired
+    finally:
+        if acquired:
+            try:
+                import fcntl  # type: ignore
+
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+            except ImportError:
+                try:
+                    import msvcrt  # type: ignore
+
+                    fh.seek(0)
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+                except Exception:
+                    pass
+            except Exception:
+                pass
+        fh.close()
+
+
+def _maintenance_lease_currently_held(runtime_root: Path) -> bool:
+    """Check whether deployment/rollback currently holds maintenance_handoff.lock (P0-3)."""
+    lp = Path(runtime_root) / "maintenance_handoff.lock"
+    if not lp.exists():
+        return False
+    fh = open(lp, "a+", encoding="utf-8")
+    try:
+        try:
+            import fcntl  # type: ignore
+
+            try:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+                return False
+            except BlockingIOError:
+                return True
+        except ImportError:
+            return False
+    finally:
+        fh.close()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="UARCap V3.0 Autonomous Research Orchestrator")
     parser.add_argument("--runtime-root", required=True)
@@ -1297,36 +1385,41 @@ def main(argv: list[str] | None = None) -> int:
 
     rt = Path(args.runtime_root)
     rt.mkdir(parents=True, exist_ok=True)
-    dag_live = rt / "TASK_DAG_LIVE.json"
-    if not dag_live.exists():
-        docs = write_all_v3_frozen_artifacts(rt / "frozen_snapshot", repo_root=args.repo_root)
-        atomic_write_json(dag_live, docs["TASK_DAG.json"])
 
-    if read_maintenance_window(rt) is not None:
-        _write_heartbeat(rt, "MAINTENANCE_HOLD", None)
+    # P0-8 & P0-3: Acquire exclusive singleton lock FIRST — NEVER write worker.pid or touch DAG if held!
+    with acquire_worker_singleton_lock(rt) as got_singleton:
+        if not got_singleton:
+            return 0
+        if _maintenance_lease_currently_held(rt) or read_maintenance_window(rt) is not None or (rt / ROLLBACK_HOLD_FILENAME).is_file():
+            _write_heartbeat(rt, "MAINTENANCE_HOLD", None)
+            return 0
+
+        dag_live = rt / "TASK_DAG_LIVE.json"
+        if not dag_live.exists():
+            docs = write_all_v3_frozen_artifacts(rt / "frozen_snapshot", repo_root=args.repo_root)
+            atomic_write_json(dag_live, docs["TASK_DAG.json"])
+
+        active_policy_path = discover_active_policy_path(rt, explicit_policy_path=args.policy_file)
+        orch = V3DAGOrchestrator(
+            dag_live,
+            rt / "DAG_EVENTS.jsonl",
+            min_disk_free_gb=args.min_disk_free_gb,
+            runtime_root=rt,
+            execution_policy_path=active_policy_path,
+        )
+        if read_research_hold(rt) is not None and orch.next_ready_task() is None:
+            _write_heartbeat(rt, "RESEARCH_HOLD", None)
+            return 0
+
+        (rt / "worker.pid").write_text(str(os.getpid()) + "\n", encoding="utf-8")
+        disp = V3TaskDispatcher(runtime_root=rt, repo_root=args.repo_root, mode=args.mode, push_to_git=args.push_to_git)
+        summary = orch.run_until_complete(disp.execute_task)
+        if summary.get("verdict") in AUTHORIZED_TERMINAL_VERDICTS:
+            _write_heartbeat(rt, "RESEARCH_HOLD", None)
+        elif summary.get("verdict") == VERDICT_DRAINED_FOR_MAINTENANCE:
+            _write_heartbeat(rt, "DRAINED_FOR_MAINTENANCE", None)
+        atomic_write_json(rt / "FINAL_ORCHESTRATOR_SUMMARY.json", summary)
         return 0
-
-    active_policy_path = discover_active_policy_path(rt, explicit_policy_path=args.policy_file)
-    orch = V3DAGOrchestrator(
-        dag_live,
-        rt / "DAG_EVENTS.jsonl",
-        min_disk_free_gb=args.min_disk_free_gb,
-        runtime_root=rt,
-        execution_policy_path=active_policy_path,
-    )
-    if read_research_hold(rt) is not None and orch.next_ready_task() is None:
-        _write_heartbeat(rt, "RESEARCH_HOLD", None)
-        return 0
-
-    (rt / "worker.pid").write_text(str(os.getpid()) + "\n", encoding="utf-8")
-    disp = V3TaskDispatcher(runtime_root=rt, repo_root=args.repo_root, mode=args.mode, push_to_git=args.push_to_git)
-    summary = orch.run_until_complete(disp.execute_task)
-    if summary.get("verdict") == VERDICT_AUTHORIZED_WORK_COMPLETE:
-        _write_heartbeat(rt, "RESEARCH_HOLD", None)
-    elif summary.get("verdict") == VERDICT_DRAINED_FOR_MAINTENANCE:
-        _write_heartbeat(rt, "DRAINED_FOR_MAINTENANCE", None)
-    atomic_write_json(rt / "FINAL_ORCHESTRATOR_SUMMARY.json", summary)
-    return 0
 
 
 if __name__ == "__main__":

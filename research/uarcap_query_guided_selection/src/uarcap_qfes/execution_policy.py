@@ -22,10 +22,13 @@ from typing import Any, Mapping, Sequence
 
 from .atomic_io import atomic_write_json, load_json, sha256_file, utc_now_iso
 from .constants import (
+    STATE_BLOCKED_BY_ASSET,
     STATE_BLOCKED_BY_DEPENDENCY,
+    STATE_FAILED,
     STATE_PENDING,
     STATE_READY,
     STATE_RUNNING,
+    STATE_SCIENTIFIC_FAIL,
     TERMINAL_SUCCESS_STATES,
 )
 
@@ -36,10 +39,23 @@ DRAIN_REQUEST_FILENAME = "DRAIN_AFTER_CURRENT_TASK.json"
 DRAIN_REACHED_FILENAME = "DRAIN_BOUNDARY_REACHED.json"
 MAINTENANCE_WINDOW_FILENAME = "MAINTENANCE_WINDOW.json"
 RESEARCH_HOLD_FILENAME = "RESEARCH_HOLD.json"
+DEPLOYMENT_BASELINE_FILENAME = "DEPLOYMENT_BASELINE_STATE.json"
+ROLLBACK_HOLD_FILENAME = "ROLLBACK_HOLD_ACTIVE.json"
 
 VERDICT_AUTHORIZED_WORK_COMPLETE = "AUTHORIZED_WORK_COMPLETE"
+VERDICT_AUTHORIZED_WORK_BLOCKED = "AUTHORIZED_WORK_BLOCKED"
+VERDICT_AUTHORIZED_WORK_FAILED = "AUTHORIZED_WORK_FAILED"
 VERDICT_RESEARCH_HOLD = "RESEARCH_HOLD"
 VERDICT_DRAINED_FOR_MAINTENANCE = "DRAINED_FOR_MAINTENANCE"
+
+AUTHORIZED_TERMINAL_VERDICTS = frozenset(
+    {
+        VERDICT_AUTHORIZED_WORK_COMPLETE,
+        VERDICT_AUTHORIZED_WORK_BLOCKED,
+        VERDICT_AUTHORIZED_WORK_FAILED,
+        VERDICT_RESEARCH_HOLD,
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -393,21 +409,43 @@ def compute_policy_partition_in_dag(
         return {
             "policy_active": False,
             "policy_id": None,
+            "authorized_total": 0,
+            "authorized_succeeded": 0,
             "authorized_in_flight": 0,
             "authorized_ready": 0,
+            "authorized_failed": 0,
+            "authorized_blocked": 0,
+            "authorized_scientific_fail": 0,
+            "authorized_failed_ids": [],
+            "authorized_blocked_ids": [],
+            "authorized_scientific_fail_ids": [],
             "deferred_remaining": 0,
         }
+    auth_total = 0
+    auth_succeeded = 0
     auth_in_flight = 0
     auth_ready = 0
+    auth_failed_ids: list[str] = []
+    auth_blocked_ids: list[str] = []
+    auth_sci_fail_ids: list[str] = []
     deferred_rem = 0
     for t in tasks:
         tid = str(t["task_id"])
         st = str(t.get("state", ""))
         if policy.is_task_authorized(tid):
-            if st in {STATE_PENDING, STATE_READY, STATE_RUNNING}:
+            auth_total += 1
+            if st in TERMINAL_SUCCESS_STATES:
+                auth_succeeded += 1
+            elif st in {STATE_PENDING, STATE_READY, STATE_RUNNING}:
                 auth_in_flight += 1
-            if st == STATE_READY:
-                auth_ready += 1
+                if st == STATE_READY:
+                    auth_ready += 1
+            elif st == STATE_FAILED:
+                auth_failed_ids.append(tid)
+            elif st == STATE_SCIENTIFIC_FAIL:
+                auth_sci_fail_ids.append(tid)
+            elif st in {STATE_BLOCKED_BY_ASSET, STATE_BLOCKED_BY_DEPENDENCY}:
+                auth_blocked_ids.append(tid)
         elif policy.is_task_deferred(tid):
             if st in {STATE_PENDING, STATE_READY, STATE_BLOCKED_BY_DEPENDENCY}:
                 deferred_rem += 1
@@ -415,7 +453,15 @@ def compute_policy_partition_in_dag(
         "policy_active": True,
         "policy_id": policy.policy_id,
         "policy_sha256": policy.policy_sha256,
+        "authorized_total": auth_total,
+        "authorized_succeeded": auth_succeeded,
         "authorized_in_flight": auth_in_flight,
         "authorized_ready": auth_ready,
+        "authorized_failed": len(auth_failed_ids),
+        "authorized_blocked": len(auth_blocked_ids),
+        "authorized_scientific_fail": len(auth_sci_fail_ids),
+        "authorized_failed_ids": auth_failed_ids,
+        "authorized_blocked_ids": auth_blocked_ids,
+        "authorized_scientific_fail_ids": auth_sci_fail_ids,
         "deferred_remaining": deferred_rem,
     }

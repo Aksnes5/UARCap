@@ -24,7 +24,11 @@ from .atomic_io import append_jsonl_fsync, atomic_write_json, disk_free_gb, load
 from .capacity_estimator import estimate_gpu_capacity
 from .constants import PROTOCOL_VERSION, STATE_RUNNING
 from .execution_policy import (
+    AUTHORIZED_TERMINAL_VERDICTS,
+    ROLLBACK_HOLD_FILENAME,
+    VERDICT_AUTHORIZED_WORK_BLOCKED,
     VERDICT_AUTHORIZED_WORK_COMPLETE,
+    VERDICT_AUTHORIZED_WORK_FAILED,
     VERDICT_DRAINED_FOR_MAINTENANCE,
     VERDICT_RESEARCH_HOLD,
     read_drain_reached,
@@ -40,12 +44,7 @@ TERMINAL_VERDICTS = frozenset(
         "PARTIAL_COMPLETE_WITH_FAILURES",
     }
 )
-HOLD_VERDICTS = frozenset(
-    {
-        VERDICT_AUTHORIZED_WORK_COMPLETE,
-        VERDICT_RESEARCH_HOLD,
-    }
-)
+HOLD_VERDICTS = AUTHORIZED_TERMINAL_VERDICTS
 
 
 def _default_pid_alive(pid: int) -> bool:
@@ -195,12 +194,13 @@ def inspect_runtime_health(
     pending_git = [k for k, v in git_q.get("entries", {}).items() if v.get("status") == "PENDING_RETRY"]
 
     maint = read_maintenance_window(rt)
+    rollback_hold = (rt / ROLLBACK_HOLD_FILENAME).is_file()
     drain_req = read_drain_request(rt)
     drain_reached = read_drain_reached(rt)
     research_hold = read_research_hold(rt)
 
     actions_taken: list[str] = []
-    if maint is not None:
+    if maint is not None or rollback_hold:
         health_status = "MAINTENANCE_HOLD"
         recommended_action = "MAINTENANCE_HOLD_NO_INTERVENTION"
     elif (drain_req is not None or verdict == VERDICT_DRAINED_FOR_MAINTENANCE) and (not worker_alive) and (drain_reached is not None or verdict == VERDICT_DRAINED_FOR_MAINTENANCE):

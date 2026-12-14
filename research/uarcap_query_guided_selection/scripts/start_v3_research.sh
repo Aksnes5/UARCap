@@ -13,6 +13,12 @@ PYTHON_BIN="${UARCAP_V3_PYTHON_BIN:-/home/bn/anaconda3/envs/videollama2/bin/pyth
 PUSH_GIT="${UARCAP_V3_PUSH_GIT:-1}"
 
 mkdir -p "${RUNTIME_ROOT}/logs" "${RUNTIME_ROOT}/preflight"
+
+if [[ -f "${RUNTIME_ROOT}/MAINTENANCE_WINDOW.json" || -f "${RUNTIME_ROOT}/ROLLBACK_HOLD_ACTIVE.json" || -f "${RUNTIME_ROOT}/RESEARCH_HOLD.json" ]]; then
+  echo "[V3.0] Refusing start_v3_research.sh: maintenance/rollback/research hold marker active under ${RUNTIME_ROOT}."
+  exit 0
+fi
+
 export PYTHONPATH="${PKG_ROOT}/src:${PYTHONPATH:-}"
 export HF_HOME="/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/hf_cache"
 export TRANSFORMERS_CACHE="${HF_HOME}"

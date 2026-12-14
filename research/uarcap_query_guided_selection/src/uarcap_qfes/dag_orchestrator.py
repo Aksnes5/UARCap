@@ -41,7 +41,10 @@ from .constants import (
     TERMINAL_SUCCESS_STATES,
 )
 from .execution_policy import (
+    AUTHORIZED_TERMINAL_VERDICTS,
+    VERDICT_AUTHORIZED_WORK_BLOCKED,
     VERDICT_AUTHORIZED_WORK_COMPLETE,
+    VERDICT_AUTHORIZED_WORK_FAILED,
     VERDICT_DRAINED_FOR_MAINTENANCE,
     ExecutionPolicy,
     compute_policy_partition_in_dag,
@@ -162,8 +165,15 @@ class V3DAGOrchestrator:
         part = compute_policy_partition_in_dag(tasks, policy)
         in_flight = counts[STATE_PENDING] + counts[STATE_READY] + counts[STATE_RUNNING]
         if part["policy_active"]:
+            # Strictly distinguish COMPLETE vs FAILED vs BLOCKED/SCIENTIFIC_FAIL (P1-1)!
             if part["authorized_in_flight"] > 0:
+                # Check if any authorized task is actually runnable or waiting only on authorized deps;
+                # if authorized_ready == 0 and none running, inspect whether all in-flight are stuck on deferred deps.
                 verdict = "IN_PROGRESS"
+            elif part["authorized_failed"] > 0:
+                verdict = VERDICT_AUTHORIZED_WORK_FAILED
+            elif (part["authorized_blocked"] + part["authorized_scientific_fail"]) > 0:
+                verdict = VERDICT_AUTHORIZED_WORK_BLOCKED
             elif part["deferred_remaining"] > 0:
                 verdict = VERDICT_AUTHORIZED_WORK_COMPLETE
             elif counts[STATE_FAILED] > 0:
@@ -312,7 +322,7 @@ class V3DAGOrchestrator:
             self.save()
             policy = self.active_policy()
             if (
-                summary["verdict"] == VERDICT_AUTHORIZED_WORK_COMPLETE
+                summary["verdict"] in AUTHORIZED_TERMINAL_VERDICTS
                 and self.runtime_root is not None
                 and policy is not None
             ):
@@ -320,8 +330,18 @@ class V3DAGOrchestrator:
                     self.runtime_root,
                     policy=policy,
                     summary=summary,
-                    reason=VERDICT_AUTHORIZED_WORK_COMPLETE,
+                    reason=str(summary["verdict"]),
                 )
-                self._log("RESEARCH_HOLD_ENTERED", {"policy_id": policy.policy_id, "deferred_remaining": summary.get("execution_policy", {}).get("deferred_remaining")})
+                self._log(
+                    "RESEARCH_HOLD_ENTERED",
+                    {
+                        "policy_id": policy.policy_id,
+                        "verdict": summary["verdict"],
+                        "deferred_remaining": summary.get("execution_policy", {}).get("deferred_remaining"),
+                        "authorized_failed": summary.get("execution_policy", {}).get("authorized_failed"),
+                        "authorized_blocked": summary.get("execution_policy", {}).get("authorized_blocked"),
+                        "authorized_scientific_fail": summary.get("execution_policy", {}).get("authorized_scientific_fail"),
+                    },
+                )
         self._log("ORCHESTRATOR_TERMINATED", summary)
         return summary
