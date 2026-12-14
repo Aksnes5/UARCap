@@ -1,17 +1,17 @@
 {
   "current_status": "GPU_ACTIVE",
-  "current_task_id": "v2_a0_dispute_gate",
-  "estimated_remaining_gpu_hours": 32.906,
-  "generated_at_utc": "2026-12-14T19:37:50Z",
+  "current_task_id": "v2_a1_lcev_512",
+  "estimated_remaining_gpu_hours": 32.838,
+  "generated_at_utc": "2026-12-14T19:54:50Z",
   "hold_status": null,
   "max_effective_gpu_hours": 36.0,
-  "progress_done": 226,
-  "progress_total": 408,
+  "progress_done": 276,
+  "progress_total": 709,
   "schema_version": "uarcap_v2_live_status_v1",
-  "substantive_state_sha256": "8446700f32f61a17ef930a18c0eeb40182098bcfe2de20ce28b39988b8065882",
+  "substantive_state_sha256": "3f60b03da0538f63ecefea8f491a1b0c1c74169c35513d10b12a90b062bfea62",
   "task_state_counts": {
-    "COMPLETE_VERIFIED": 2,
-    "PENDING": 14,
+    "COMPLETE_VERIFIED": 3,
+    "PENDING": 13,
     "RUNNING": 1
   },
   "tasks": [
@@ -34,12 +34,12 @@
       "task_id": "v2_exp1_reserve_assets_2048"
     },
     {
-      "effective_gpu_hours": 0.0,
+      "effective_gpu_hours": 0.297307,
       "error_signature": null,
       "retry_gpu_hours": 0.0,
       "route": "A",
-      "scientific_outcome": null,
-      "state": "RUNNING",
+      "scientific_outcome": "PASS",
+      "state": "COMPLETE_VERIFIED",
       "task_id": "v2_a0_dispute_gate"
     },
     {
@@ -48,7 +48,7 @@
       "retry_gpu_hours": 0.0,
       "route": "A",
       "scientific_outcome": null,
-      "state": "PENDING",
+      "state": "RUNNING",
       "task_id": "v2_a1_lcev_512"
     },
     {
@@ -171,9 +171,9 @@
   ],
   "timing_breakdown_hours": {
     "cpu_analysis_hours": 0.0,
-    "effective_gpu_compute_hours": 0.109186,
+    "effective_gpu_compute_hours": 0.406493,
     "gpu_wait_hours": 0.0,
-    "model_load_hours": 0.003427,
+    "model_load_hours": 0.006059,
     "technical_failure_retry_hours": 0.0
   },
   "train_step": 0,

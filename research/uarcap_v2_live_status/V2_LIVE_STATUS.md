@@ -1,16 +1,16 @@
 # UARCap Next-Method V2 Live Status
-- Updated (UTC): `2026-12-14T19:37:50Z`
-- Current Task: `v2_a0_dispute_gate` (`GPU_ACTIVE` 226/408, step=0)
+- Updated (UTC): `2026-12-14T19:54:50Z`
+- Current Task: `v2_a1_lcev_512` (`GPU_ACTIVE` 276/709, step=0)
 - Hold Status: `None` | Watchdog: `NOOP_HEALTHY`
-- Effective GPU Compute: `0.109186h` / `36.0h` (Est Remaining: `32.906h`)
-- Segregated Non-Effective Time: retry=`0.0h`, load=`0.003427h`, cpu=`0.0h`, wait=`0.0h`
+- Effective GPU Compute: `0.406493h` / `36.0h` (Est Remaining: `32.838h`)
+- Segregated Non-Effective Time: retry=`0.0h`, load=`0.006059h`, cpu=`0.0h`, wait=`0.0h`
 
 | Task | Route | State | Outcome | Eff GPU h | Retry h |
 |---|---|---|---|---:|---:|
 | `v2_s0_env_acceptance` | ENV | `COMPLETE_VERIFIED` | `PASS` | 0.009477 | 0.0 |
 | `v2_exp1_reserve_assets_2048` | EXP | `COMPLETE_VERIFIED` | `PASS` | 0.099709 | 0.0 |
-| `v2_a0_dispute_gate` | A | `RUNNING` | `None` | 0.0 | 0.0 |
-| `v2_a1_lcev_512` | A | `PENDING` | `None` | 0.0 | 0.0 |
+| `v2_a0_dispute_gate` | A | `COMPLETE_VERIFIED` | `PASS` | 0.297307 | 0.0 |
+| `v2_a1_lcev_512` | A | `RUNNING` | `None` | 0.0 | 0.0 |
 | `v2_a2_lcev_scale_1536_and_rep` | A | `PENDING` | `None` | 0.0 | 0.0 |
 | `v2_c0_expand_role_pairs_and_probe` | C | `PENDING` | `None` | 0.0 | 0.0 |
 | `v2_c1_mrrb_256_and_512_controls` | C | `PENDING` | `None` | 0.0 | 0.0 |
