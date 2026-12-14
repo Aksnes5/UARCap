@@ -1,7 +1,7 @@
 # UARCap V3.0 当前真实状态(自动生成)
 
-- 生成时间(UTC): `2026-12-14T15:03:15.700951+00:00`
-- Worker PID: `1641949`,alive=`False`,心跳年龄 `912.9` s
+- 生成时间(UTC): `2026-12-14T15:33:30.110835+00:00`
+- Worker PID: `1641949`,alive=`False`,心跳年龄 `2727.5` s
 - 任务状态: `—`
 - GPU 空闲起点(最后心跳): `2026-12-14T14:48:02.117073+00:00`
 - 当前任务: 无
@@ -9,12 +9,11 @@
 - DAG 状态计数: `{'COMPLETE_VERIFIED': 140, 'BLOCKED_BY_DEPENDENCY': 21, 'BLOCKED_BY_ASSET': 5, 'FAILED': 4, 'READY': 44, 'PENDING': 35}`
 - 已完成评估组: **119**;已完成任务总数 **140**
 - 待验证/待评估: **6**
-- 最近 24 小时完成任务: **57**;最近 30 分钟: **2**
+- 最近 24 小时完成任务: **56**;最近 30 分钟: **0**
 
 ## 过去 30 分钟新增完成
 
-- `milestone__M7_P5_ADAPTIVE_15` (DELIVERY, 0.000 GPU-h)
-- `p7__videoufo_full__original__k5` (P7, 0.397 GPU-h)
+- 无
 
 ## 最近完成任务
 
@@ -34,7 +33,7 @@
 ## 异常检查
 
 - CRITICAL: worker process is not alive
-- heartbeat stale: 912.9 s
+- heartbeat stale: 2727.5 s
 
 ## 阻塞与失败
 
