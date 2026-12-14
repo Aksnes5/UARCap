@@ -23,12 +23,27 @@ from typing import Any, Callable, Mapping
 from .atomic_io import append_jsonl_fsync, atomic_write_json, disk_free_gb, load_json, utc_now_iso
 from .capacity_estimator import estimate_gpu_capacity
 from .constants import PROTOCOL_VERSION, STATE_RUNNING
+from .execution_policy import (
+    VERDICT_AUTHORIZED_WORK_COMPLETE,
+    VERDICT_DRAINED_FOR_MAINTENANCE,
+    VERDICT_RESEARCH_HOLD,
+    read_drain_reached,
+    read_drain_request,
+    read_maintenance_window,
+    read_research_hold,
+)
 
 TERMINAL_VERDICTS = frozenset(
     {
         "ALL_COMPLETE_VERIFIED",
         "COMPLETE_WITH_SCIENTIFIC_OR_ASSET_BLOCKS",
         "PARTIAL_COMPLETE_WITH_FAILURES",
+    }
+)
+HOLD_VERDICTS = frozenset(
+    {
+        VERDICT_AUTHORIZED_WORK_COMPLETE,
+        VERDICT_RESEARCH_HOLD,
     }
 )
 
@@ -179,8 +194,35 @@ def inspect_runtime_health(
     git_q = load_json(git_q_path) if git_q_path.exists() else {"entries": {}}
     pending_git = [k for k, v in git_q.get("entries", {}).items() if v.get("status") == "PENDING_RETRY"]
 
+    maint = read_maintenance_window(rt)
+    drain_req = read_drain_request(rt)
+    drain_reached = read_drain_reached(rt)
+    research_hold = read_research_hold(rt)
+
     actions_taken: list[str] = []
-    if verdict in TERMINAL_VERDICTS:
+    if maint is not None:
+        health_status = "MAINTENANCE_HOLD"
+        recommended_action = "MAINTENANCE_HOLD_NO_INTERVENTION"
+    elif (drain_req is not None or verdict == VERDICT_DRAINED_FOR_MAINTENANCE) and (not worker_alive) and (drain_reached is not None or verdict == VERDICT_DRAINED_FOR_MAINTENANCE):
+        health_status = "DRAINED_FOR_MAINTENANCE"
+        recommended_action = "MAINTENANCE_HOLD_NO_INTERVENTION"
+    elif research_hold is not None or verdict in HOLD_VERDICTS:
+        health_status = "AUTHORIZED_RESEARCH_HOLD"
+        recommended_action = "RESEARCH_HOLD_NO_RESTART"
+        hold_receipt = {
+            "schema": "uarcap_v3.research_hold_watchdog_receipt.v1",
+            "protocol_version": PROTOCOL_VERSION,
+            "generated_utc": utc_now_iso(),
+            "dag_verdict": verdict,
+            "hold_file_present": research_hold is not None,
+            "policy_id": (research_hold or {}).get("policy_id") or (summary.get("execution_policy") or {}).get("policy_id"),
+            "pending_git_deliveries": pending_git,
+            "worker_alive": worker_alive,
+            "watchdog_restart_suppressed": True,
+        }
+        atomic_write_json(rt / "RESEARCH_HOLD_WATCHDOG_RECEIPT.json", hold_receipt)
+        actions_taken.append("OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART")
+    elif verdict in TERMINAL_VERDICTS:
         if pending_git:
             # Fixes J04 (P1): NEVER stop the watchdog or declare final delivery complete while
             # GIT_DELIVERY_QUEUE still has PENDING_RETRY entries!
@@ -285,6 +327,8 @@ def inspect_runtime_health(
         "dag_verdict": verdict,
         "health_status": health_status,
         "recommended_action": recommended_action,
+        "maintenance_hold_active": maint is not None,
+        "research_hold_active": research_hold is not None or verdict in HOLD_VERDICTS,
         "actions_taken": actions_taken,
         "worker_pid": worker_pid,
         "worker_alive": worker_alive,

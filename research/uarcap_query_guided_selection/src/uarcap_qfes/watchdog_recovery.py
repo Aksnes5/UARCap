@@ -39,9 +39,16 @@ RESTART_ACTIONS = frozenset({"BOUNDED_STALL_RECOVERY_OWN_WORKER", "RESTART_RUNNE
 HEALTHY_ACTIONS = frozenset({"HEALTHY_NO_INTERVENTION", "WAIT_NO_INTERVENTION", "WAIT_ACTIVE_GPU_COMPUTE", "WAITING_GPU_LOCK"})
 NO_RESTART_ACTIONS = frozenset({
     "STOP_WATCHDOG_AND_ARCHIVE_FINAL_RECEIPT",
+    "MAINTENANCE_HOLD_NO_INTERVENTION",
+    "RESEARCH_HOLD_NO_RESTART",
     "PAUSE_NEW_TASKS_AND_ALERT",
     "REFUSED_KILL_UNVERIFIED_PID",
     "STALL_RECOVERY_LIMIT_REACHED_ALERT",
+})
+NON_CRITICAL_NO_RESTART_ACTIONS = frozenset({
+    "STOP_WATCHDOG_AND_ARCHIVE_FINAL_RECEIPT",
+    "MAINTENANCE_HOLD_NO_INTERVENTION",
+    "RESEARCH_HOLD_NO_RESTART",
 })
 
 
@@ -78,7 +85,7 @@ def decide(report: Mapping[str, Any], state: Mapping[str, Any], now_epoch: float
                 "next_allowed_epoch": 0.0, "critical": False, "reset": True}
     if action in NO_RESTART_ACTIONS:
         return {"action": "NO_RESTART", "reason": f"non_retryable:{action}", "attempts": attempts,
-                "next_allowed_epoch": next_allowed, "critical": action != "STOP_WATCHDOG_AND_ARCHIVE_FINAL_RECEIPT"}
+                "next_allowed_epoch": next_allowed, "critical": action not in NON_CRITICAL_NO_RESTART_ACTIONS}
     if action not in RESTART_ACTIONS:
         return {"action": "NO_ACTION", "reason": f"unhandled_action:{action}", "attempts": attempts,
                 "next_allowed_epoch": next_allowed, "critical": critical}

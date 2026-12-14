@@ -48,6 +48,13 @@ from .constants import (
 )
 from .dag_builder import write_all_v3_frozen_artifacts
 from .dag_orchestrator import TaskOutcome, V3DAGOrchestrator
+from .execution_policy import (
+    VERDICT_AUTHORIZED_WORK_COMPLETE,
+    VERDICT_DRAINED_FOR_MAINTENANCE,
+    discover_active_policy_path,
+    read_maintenance_window,
+    read_research_hold,
+)
 from .eval_adapter import (
     ServerXClipSpanScorer,
     detect_vidhalluc_runner_cli,
@@ -1285,6 +1292,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--mode", choices=["server", "mock_dry_run"], default="server")
     parser.add_argument("--push-to-git", action="store_true")
     parser.add_argument("--min-disk-free-gb", type=float, default=50.0)
+    parser.add_argument("--policy-file", default=None, help="Optional explicit selective execution policy JSON")
     args = parser.parse_args(argv)
 
     rt = Path(args.runtime_root)
@@ -1294,10 +1302,29 @@ def main(argv: list[str] | None = None) -> int:
         docs = write_all_v3_frozen_artifacts(rt / "frozen_snapshot", repo_root=args.repo_root)
         atomic_write_json(dag_live, docs["TASK_DAG.json"])
 
+    if read_maintenance_window(rt) is not None:
+        _write_heartbeat(rt, "MAINTENANCE_HOLD", None)
+        return 0
+
+    active_policy_path = discover_active_policy_path(rt, explicit_policy_path=args.policy_file)
+    orch = V3DAGOrchestrator(
+        dag_live,
+        rt / "DAG_EVENTS.jsonl",
+        min_disk_free_gb=args.min_disk_free_gb,
+        runtime_root=rt,
+        execution_policy_path=active_policy_path,
+    )
+    if read_research_hold(rt) is not None and orch.next_ready_task() is None:
+        _write_heartbeat(rt, "RESEARCH_HOLD", None)
+        return 0
+
     (rt / "worker.pid").write_text(str(os.getpid()) + "\n", encoding="utf-8")
-    orch = V3DAGOrchestrator(dag_live, rt / "DAG_EVENTS.jsonl", min_disk_free_gb=args.min_disk_free_gb)
     disp = V3TaskDispatcher(runtime_root=rt, repo_root=args.repo_root, mode=args.mode, push_to_git=args.push_to_git)
     summary = orch.run_until_complete(disp.execute_task)
+    if summary.get("verdict") == VERDICT_AUTHORIZED_WORK_COMPLETE:
+        _write_heartbeat(rt, "RESEARCH_HOLD", None)
+    elif summary.get("verdict") == VERDICT_DRAINED_FOR_MAINTENANCE:
+        _write_heartbeat(rt, "DRAINED_FOR_MAINTENANCE", None)
     atomic_write_json(rt / "FINAL_ORCHESTRATOR_SUMMARY.json", summary)
     return 0
 

@@ -32,6 +32,14 @@ STATE="${RUNTIME_ROOT}/WATCHDOG_RECOVERY_STATE.json"
 LATEST="${RUNTIME_ROOT}/WATCHDOG_LATEST.json"
 HB_BEFORE=$("${PYTHON_BIN}" -c "import json;print(float(json.load(open('${RUNTIME_ROOT}/HEARTBEAT.json')).get('epoch',0)))" 2>/dev/null || echo 0)
 
+# --- 0. explicit maintenance / research hold fast guard ---------------------
+if [[ -f "${RUNTIME_ROOT}/MAINTENANCE_WINDOW.json" ]]; then
+  log "MAINTENANCE_HOLD_ACTIVE_SKIP_RESTART (${RUNTIME_ROOT}/MAINTENANCE_WINDOW.json)"
+fi
+if [[ -f "${RUNTIME_ROOT}/RESEARCH_HOLD.json" ]]; then
+  log "RESEARCH_HOLD_ACTIVE_SKIP_RESTART (${RUNTIME_ROOT}/RESEARCH_HOLD.json)"
+fi
+
 # --- 1. deterministic health inspection ------------------------------------
 OUT_LINE=$("${PYTHON_BIN}" - <<PY
 from pathlib import Path
@@ -99,7 +107,11 @@ PY
       log "CRITICAL recovery budget exhausted; operator action required"
     fi
     exit 0 ;;
-  ATTEMPT_RESTART) ;;
+  ATTEMPT_RESTART)
+    if [[ -f "${RUNTIME_ROOT}/MAINTENANCE_WINDOW.json" || -f "${RUNTIME_ROOT}/RESEARCH_HOLD.json" ]]; then
+      log "REFUSE_RESTART_HOLD_MARKER_PRESENT"
+      exit 0
+    fi ;;
   *) log "UNKNOWN_DECISION ${DEC_ACTION}"; exit 0 ;;
 esac
 

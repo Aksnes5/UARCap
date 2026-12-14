@@ -19,6 +19,7 @@ Key guarantees:
 
 from __future__ import annotations
 
+import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -38,6 +39,17 @@ from .constants import (
     STATE_SKIPPED_VALIDATED,
     TERMINAL_NON_RUNNABLE_STATES,
     TERMINAL_SUCCESS_STATES,
+)
+from .execution_policy import (
+    VERDICT_AUTHORIZED_WORK_COMPLETE,
+    VERDICT_DRAINED_FOR_MAINTENANCE,
+    ExecutionPolicy,
+    compute_policy_partition_in_dag,
+    discover_active_policy,
+    read_drain_request,
+    read_maintenance_window,
+    write_drain_reached,
+    write_research_hold,
 )
 
 
@@ -62,13 +74,20 @@ class V3DAGOrchestrator:
         event_log_path: str | Path,
         min_disk_free_gb: float = 50.0,
         disk_check_path: str | Path | None = None,
+        runtime_root: str | Path | None = None,
+        execution_policy_path: str | Path | None = None,
     ) -> None:
         self.dag_state_path = Path(dag_state_path)
         self.event_log_path = Path(event_log_path)
         self.min_disk_free_gb = float(min_disk_free_gb)
         self.disk_check_path = Path(disk_check_path) if disk_check_path else self.dag_state_path.parent
+        self.runtime_root = Path(runtime_root) if runtime_root is not None else None
+        self.execution_policy_path = Path(execution_policy_path) if execution_policy_path is not None else None
         self.dag: dict[str, Any] = load_json(self.dag_state_path)
         self._by_id: dict[str, dict[str, Any]] = {t["task_id"]: t for t in self.dag["tasks"]}
+
+    def active_policy(self) -> ExecutionPolicy | None:
+        return discover_active_policy(self.runtime_root, explicit_policy_path=self.execution_policy_path)
 
     def _log(self, event: str, payload: Mapping[str, Any]) -> None:
         append_jsonl_fsync(self.event_log_path, {"utc": utc_now_iso(), "event": event, **dict(payload)})
@@ -114,7 +133,10 @@ class V3DAGOrchestrator:
 
     def next_ready_task(self) -> dict[str, Any] | None:
         self.refresh_states()
+        policy = self.active_policy()
         ready = [t for t in self.dag["tasks"] if t["state"] == STATE_READY]
+        if policy is not None and policy.mode == "SELECTIVE_ALLOWLIST":
+            ready = [t for t in ready if policy.is_task_authorized(str(t["task_id"]))]
         if not ready:
             return None
         ready.sort(key=lambda t: (int(t["priority_tier"]), int(t["priority_rank"]), t["task_id"]))
@@ -122,6 +144,7 @@ class V3DAGOrchestrator:
 
     def compute_summary(self) -> dict[str, Any]:
         tasks = self.dag["tasks"]
+        policy = self.active_policy()
         counts = {
             st: sum(1 for t in tasks if t["state"] == st)
             for st in (
@@ -136,17 +159,30 @@ class V3DAGOrchestrator:
                 STATE_BLOCKED_BY_ASSET,
             )
         }
+        part = compute_policy_partition_in_dag(tasks, policy)
         in_flight = counts[STATE_PENDING] + counts[STATE_READY] + counts[STATE_RUNNING]
-        if in_flight > 0:
-            verdict = "IN_PROGRESS"
-        elif counts[STATE_FAILED] > 0:
-            verdict = "PARTIAL_COMPLETE_WITH_FAILURES"
-        elif (counts[STATE_SCIENTIFIC_FAIL] + counts[STATE_BLOCKED_BY_ASSET] + counts[STATE_BLOCKED_BY_DEPENDENCY]) > 0:
-            verdict = "COMPLETE_WITH_SCIENTIFIC_OR_ASSET_BLOCKS"
+        if part["policy_active"]:
+            if part["authorized_in_flight"] > 0:
+                verdict = "IN_PROGRESS"
+            elif part["deferred_remaining"] > 0:
+                verdict = VERDICT_AUTHORIZED_WORK_COMPLETE
+            elif counts[STATE_FAILED] > 0:
+                verdict = "PARTIAL_COMPLETE_WITH_FAILURES"
+            elif (counts[STATE_SCIENTIFIC_FAIL] + counts[STATE_BLOCKED_BY_ASSET] + counts[STATE_BLOCKED_BY_DEPENDENCY]) > 0:
+                verdict = "COMPLETE_WITH_SCIENTIFIC_OR_ASSET_BLOCKS"
+            else:
+                verdict = "ALL_COMPLETE_VERIFIED"
         else:
-            verdict = "ALL_COMPLETE_VERIFIED"
+            if in_flight > 0:
+                verdict = "IN_PROGRESS"
+            elif counts[STATE_FAILED] > 0:
+                verdict = "PARTIAL_COMPLETE_WITH_FAILURES"
+            elif (counts[STATE_SCIENTIFIC_FAIL] + counts[STATE_BLOCKED_BY_ASSET] + counts[STATE_BLOCKED_BY_DEPENDENCY]) > 0:
+                verdict = "COMPLETE_WITH_SCIENTIFIC_OR_ASSET_BLOCKS"
+            else:
+                verdict = "ALL_COMPLETE_VERIFIED"
 
-        return {
+        out = {
             "verdict": verdict,
             "n_tasks_total": len(tasks),
             "state_counts": counts,
@@ -157,6 +193,9 @@ class V3DAGOrchestrator:
             "blocked_asset_ids": [t["task_id"] for t in tasks if t["state"] == STATE_BLOCKED_BY_ASSET],
             "blocked_dep_ids": [t["task_id"] for t in tasks if t["state"] == STATE_BLOCKED_BY_DEPENDENCY],
         }
+        if part["policy_active"]:
+            out["execution_policy"] = part
+        return out
 
     def run_until_complete(
         self,
@@ -168,8 +207,18 @@ class V3DAGOrchestrator:
         self.save()
 
         steps = 0
+        last_completed_tid: str | None = None
+        drained_cleanly = False
         while True:
             if max_steps is not None and steps >= max_steps:
+                break
+            if read_maintenance_window(self.runtime_root) is not None:
+                self._log("ORCHESTRATOR_PAUSED_MAINTENANCE", {"steps_completed": steps, "last_task_id": last_completed_tid})
+                drained_cleanly = True
+                break
+            if read_drain_request(self.runtime_root) is not None:
+                drained_cleanly = True
+                self._log("ORCHESTRATOR_DRAINED_AT_TASK_BOUNDARY", {"steps_completed": steps, "last_task_id": last_completed_tid})
                 break
             task = self.next_ready_task()
             if task is None:
@@ -240,10 +289,39 @@ class V3DAGOrchestrator:
 
             self.refresh_states()
             self.save()
+            last_completed_tid = str(task["task_id"])
             steps += 1
 
         summary = self.compute_summary()
-        self.dag["dag_status"] = summary["verdict"]
-        self.save()
+        if drained_cleanly:
+            summary["verdict"] = VERDICT_DRAINED_FOR_MAINTENANCE
+            self.dag["dag_status"] = VERDICT_DRAINED_FOR_MAINTENANCE
+            self.dag["updated_utc"] = utc_now_iso()
+            self.dag["summary"] = summary
+            self.dag["live_capacity"] = estimate_gpu_capacity(self.dag["tasks"])["capacity_summary"]
+            atomic_write_json(self.dag_state_path, self.dag)
+            if self.runtime_root is not None:
+                write_drain_reached(
+                    self.runtime_root,
+                    worker_pid=os.getpid(),
+                    last_completed_task_id=last_completed_tid,
+                    summary=summary,
+                )
+        else:
+            self.dag["dag_status"] = summary["verdict"]
+            self.save()
+            policy = self.active_policy()
+            if (
+                summary["verdict"] == VERDICT_AUTHORIZED_WORK_COMPLETE
+                and self.runtime_root is not None
+                and policy is not None
+            ):
+                write_research_hold(
+                    self.runtime_root,
+                    policy=policy,
+                    summary=summary,
+                    reason=VERDICT_AUTHORIZED_WORK_COMPLETE,
+                )
+                self._log("RESEARCH_HOLD_ENTERED", {"policy_id": policy.policy_id, "deferred_remaining": summary.get("execution_policy", {}).get("deferred_remaining")})
         self._log("ORCHESTRATOR_TERMINATED", summary)
         return summary
