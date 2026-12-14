@@ -188,15 +188,15 @@ def test_02_running_task_completes_cleanly_before_drain_and_legacy_handoff(tmp_p
     rt2, dag2 = _build_realistic_live_dag_at_40d0be6(tmp_path / "legacy")
     res_no_maint = boundary_mod.wait_for_safe_boundary(
         runtime_root=rt2,
-        wait_for_task="p4a__chain_c_videoufo_500k__original__k5",
-        legacy_worker_handoff=True,
-        allow_legacy_sigterm=True,
+        worker_supports_cooperative_drain=False,
+        explicit_accept_controlled_legacy_interrupt=True,
+        confirm_accept_controlled_interrupt=True,
         timeout_sec=1.0,
     )
     assert res_no_maint["ok"] is False
-    assert res_no_maint["reason"] == "REFUSED_MAINTENANCE_WINDOW_NOT_ACTIVE"
+    assert res_no_maint["status"] == "REFUSED_MAINTENANCE_WINDOW_NOT_ACTIVE"
 
-    # Legacy worker handoff waits while p4a is RUNNING, then sends SIGTERM ONLY after p4a persisted complete
+    # Legacy worker handoff waits while active task is RUNNING, then sends SIGTERM ONLY after task fully persisted
     write_maintenance_window(rt2, owner="test", reason="handoff")
     (rt2 / "worker.pid").write_text("99999\n", encoding="utf-8")
     killed: list[tuple[int, int]] = []
@@ -205,7 +205,6 @@ def test_02_running_task_completes_cleanly_before_drain_and_legacy_handoff(tmp_p
     def fake_sleep(_s: float) -> None:
         tick["n"] += 1
         if tick["n"] == 1:
-            # p4a finishes and persists receipt + metrics
             d = load_json(dag2)
             for t in d["tasks"]:
                 if t["task_id"] == "p4a__chain_c_videoufo_500k__original__k5":
@@ -213,6 +212,7 @@ def test_02_running_task_completes_cleanly_before_drain_and_legacy_handoff(tmp_p
             atomic_write_json(dag2, d)
             rdir = rt2 / "runs" / "p4a__chain_c_videoufo_500k__original__k5"
             rdir.mkdir(parents=True, exist_ok=True)
+            atomic_write_json(rdir / "generated_captions.json", [])
             atomic_write_json(rdir / "RUN_RECEIPT.json", {"ok": True})
             atomic_write_json(rdir / "METRICS_SPLITS.json", {"splits": {}})
         elif killed:
@@ -223,15 +223,17 @@ def test_02_running_task_completes_cleanly_before_drain_and_legacy_handoff(tmp_p
 
     res_ok = boundary_mod.wait_for_safe_boundary(
         runtime_root=rt2,
-        wait_for_task="p4a__chain_c_videoufo_500k__original__k5",
-        legacy_worker_handoff=True,
-        allow_legacy_sigterm=True,
+        worker_supports_cooperative_drain=False,
+        explicit_accept_controlled_legacy_interrupt=True,
+        confirm_accept_controlled_interrupt=True,
         timeout_sec=60.0,
         poll_interval_sec=0.01,
         sleep_fn=fake_sleep,
         pid_alive_fn=lambda _p: tick["alive"],
         find_sched_fn=lambda _rt: [99999] if tick["alive"] else [],
         verify_own_fn=lambda pid, _rt: pid == 99999,
+        proc_starttime_fn=lambda _p: 123456,
+        singleton_lock_free_fn=lambda _rt: {"free": not tick["alive"]},
         kill_fn=fake_kill,
     )
     assert res_ok["ok"] is True
@@ -399,9 +401,9 @@ def test_15_16_17_18_deploy_singleton_symlink_preservation_and_progress_preservi
     old_orch.parent.mkdir(parents=True)
     old_orch.write_text("# OLD PROD ORCHESTRATOR\n", encoding="utf-8")
 
-    # Dry-run succeeds read-only
+    # Dry-run succeeds read-only (allow_unknown_prod_mods=True here because synthetic stub old_orch is not a real git commit)
     plan = deploy_mod.deploy_selective_schedule(
-        source_repo_root=REPO_ROOT, prod_repo_root=prod, runtime_root=rt, apply=False
+        source_repo_root=REPO_ROOT, prod_repo_root=prod, runtime_root=rt, apply=False, allow_unknown_prod_mods=True
     )
     assert plan["mode"] == "DRY_RUN_READ_ONLY"
     assert len(plan["planned_dag_requeues"]) == 8  # M4, M5, M6, gate P6, 3 P5-A3, M7
@@ -409,7 +411,7 @@ def test_15_16_17_18_deploy_singleton_symlink_preservation_and_progress_preservi
     # #17: Apply refused without maintenance window
     with pytest.raises(RuntimeError, match="MAINTENANCE_WINDOW"):
         deploy_mod.deploy_selective_schedule(
-            source_repo_root=REPO_ROOT, prod_repo_root=prod, runtime_root=rt, apply=True,
+            source_repo_root=REPO_ROOT, prod_repo_root=prod, runtime_root=rt, apply=True, allow_unknown_prod_mods=True,
             find_sched_fn=lambda _r: [], pid_alive_fn=lambda _p: False,
         )
 
@@ -418,13 +420,13 @@ def test_15_16_17_18_deploy_singleton_symlink_preservation_and_progress_preservi
     (rt / "worker.pid").write_text("4242\n", encoding="utf-8")
     with pytest.raises(RuntimeError, match="active worker still running"):
         deploy_mod.deploy_selective_schedule(
-            source_repo_root=REPO_ROOT, prod_repo_root=prod, runtime_root=rt, apply=True,
+            source_repo_root=REPO_ROOT, prod_repo_root=prod, runtime_root=rt, apply=True, allow_unknown_prod_mods=True,
             find_sched_fn=lambda _r: [4242], pid_alive_fn=lambda _p: True,
         )
 
     # Apply cleanly when boundary is clear
     receipt = deploy_mod.deploy_selective_schedule(
-        source_repo_root=REPO_ROOT, prod_repo_root=prod, runtime_root=rt, apply=True,
+        source_repo_root=REPO_ROOT, prod_repo_root=prod, runtime_root=rt, apply=True, allow_unknown_prod_mods=True,
         find_sched_fn=lambda _r: [], pid_alive_fn=lambda _p: False,
     )
     assert receipt["ok"] is True
@@ -525,10 +527,18 @@ def test_20_preflight_and_stage_verifier_end_to_end(tmp_path: Path) -> None:
     orch = V3DAGOrchestrator(dag_path, rt / "DAG_EVENTS.jsonl", min_disk_free_gb=0.0, runtime_root=rt)
     orch.run_until_complete(lambda _t: TaskOutcome(status=STATE_COMPLETE_VERIFIED))
 
-    ver = stage_verify_mod.verify_selective_stage(runtime_root=rt)
+    # Populate required standalone artifacts so strict final mode passes!
+    (rt / "runs_audit_30video_evalmode").mkdir(parents=True)
+    atomic_write_json(rt / "runs_audit_30video_evalmode" / "REPLAY_30VIDEO_EVALMODE_REPORT.json", {"ok": True})
+    (rt / "reports").mkdir(parents=True)
+    atomic_write_json(rt / "reports" / "P7_MSVD_ORIGINAL_6_PARTIAL_DELIVERY.json", {"ok": True})
+    (rt / "audit_exports" / "per_video_diagnostics_20261214").mkdir(parents=True)
+    atomic_write_json(rt / "audit_exports" / "per_video_diagnostics_20261214" / "DIAGNOSTICS_EXPORT_SUMMARY.json", {"ok": True})
+
+    ver = stage_verify_mod.verify_selective_stage(runtime_root=rt, mode="final", find_sched_fn=lambda _r: [], pid_alive_fn=lambda _p: False)
     assert ver["claims_full_249_complete"] is False
     assert ver["historical_preserved_ok"] is True
-    assert ver["all_authorized_dag_completed"] is True
+    assert ver["authorized_dag_succeeded"] == 17
     assert ver["zero_deferred_leakage"] is True
     assert ver["research_hold_active"] is True
-    assert ver["stage_verdict"] == "SELECTIVE_STAGE_COMPLETE_IN_RESEARCH_HOLD"
+    assert ver["stage_verdict"] == "FINAL_ACCEPTANCE_PASS"

@@ -1,0 +1,137 @@
+{
+  "schema": "uarcap_v3.real_entrypoint_validation_report.v1",
+  "generated_utc": "2026-12-14T05:30:00Z",
+  "python_executable": "C:\\Users\\28386\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+  "all_help_passed": true,
+  "all_dryruns_passed": true,
+  "help_validations": [
+    {
+      "command_id": "CMD_01_PREFLIGHT",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/preflight_selective_prod.py",
+      "help_returncode": 0,
+      "help_usage_line": "usage: preflight_selective_prod.py [-h] [--runtime-root RUNTIME_ROOT]",
+      "stderr_empty": true
+    },
+    {
+      "command_id": "CMD_02_DIAG_EXPORT",
+      "script_path": "research/uarcap_v3_zero_token_server_audit/export_minimal_per_video_diagnostics.py",
+      "help_returncode": 0,
+      "help_usage_line": "usage: export_minimal_per_video_diagnostics.py [-h]",
+      "stderr_empty": true
+    },
+    {
+      "command_id": "CMD_03_COMPAT_CHECK",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/check_prod_patch_compat.py",
+      "help_returncode": 0,
+      "help_usage_line": "usage: check_prod_patch_compat.py [-h] [--prod-repo-root PROD_REPO_ROOT]",
+      "stderr_empty": true
+    },
+    {
+      "command_id": "CMD_04_BOUNDARY_CTRL",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/safe_task_boundary_ctrl.py",
+      "help_returncode": 0,
+      "help_usage_line": "usage: safe_task_boundary_ctrl.py [-h] [--runtime-root RUNTIME_ROOT]",
+      "stderr_empty": true
+    },
+    {
+      "command_id": "CMD_05_DEPLOY_POLICY",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/deploy_selective_policy.py",
+      "help_returncode": 0,
+      "help_usage_line": "usage: deploy_selective_policy.py [-h] --source-repo-root SOURCE_REPO_ROOT",
+      "stderr_empty": true
+    },
+    {
+      "command_id": "CMD_06_P5_A3_BUILD",
+      "script_path": "research/uarcap_v3_offline_tools/deploy_ops/build_p5_a3_assets.py",
+      "help_returncode": 0,
+      "help_usage_line": "usage: build_p5_a3_assets.py [-h] --runtime-root RUNTIME_ROOT --server-paths",
+      "stderr_empty": true
+    },
+    {
+      "command_id": "CMD_07_30VID_REPLAY",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/run_30video_evalmode_replay.py",
+      "help_returncode": 0,
+      "help_usage_line": "usage: run_30video_evalmode_replay.py [-h] --runtime-root RUNTIME_ROOT",
+      "stderr_empty": true
+    },
+    {
+      "command_id": "CMD_08_P7_PARTIAL",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/generate_p7_original6_partial_report.py",
+      "help_returncode": 0,
+      "help_usage_line": "usage: generate_p7_original6_partial_report.py [-h] --runtime-root",
+      "stderr_empty": true
+    },
+    {
+      "command_id": "CMD_09_CONF8_VERIFY",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/verify_p5_conf8_eligibility.py",
+      "help_returncode": 0,
+      "help_usage_line": "usage: verify_p5_conf8_eligibility.py [-h] --runtime-root RUNTIME_ROOT",
+      "stderr_empty": true
+    },
+    {
+      "command_id": "CMD_10_STAGE_VERIFY",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/run_selective_stage_and_verify.py",
+      "help_returncode": 0,
+      "help_usage_line": "usage: run_selective_stage_and_verify.py [-h] [--runtime-root RUNTIME_ROOT]",
+      "stderr_empty": true
+    },
+    {
+      "command_id": "CMD_11_ROLLBACK",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/rollback_selective_deploy.py",
+      "help_returncode": 0,
+      "help_usage_line": "usage: rollback_selective_deploy.py [-h] [--runtime-root RUNTIME_ROOT]",
+      "stderr_empty": true
+    },
+    {
+      "command_id": "CMD_12_RESUME_PHASE",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/resume_deferred_phase.py",
+      "help_returncode": 0,
+      "help_usage_line": "usage: resume_deferred_phase.py [-h] [--runtime-root RUNTIME_ROOT]",
+      "stderr_empty": true
+    }
+  ],
+  "dryrun_validations": [
+    {
+      "name": "DRYRUN_PREFLIGHT",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/preflight_selective_prod.py",
+      "returncode": 0,
+      "stdout_is_valid_json": true,
+      "stderr_preview": ""
+    },
+    {
+      "name": "DRYRUN_COMPAT",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/check_prod_patch_compat.py",
+      "returncode": 0,
+      "stdout_is_valid_json": true,
+      "stderr_preview": ""
+    },
+    {
+      "name": "DRYRUN_DIAG_EXPORT",
+      "script_path": "research/uarcap_v3_zero_token_server_audit/export_minimal_per_video_diagnostics.py",
+      "returncode": 0,
+      "stdout_is_valid_json": true,
+      "stderr_preview": ""
+    },
+    {
+      "name": "DRYRUN_BOUNDARY_STATUS",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/safe_task_boundary_ctrl.py",
+      "returncode": 0,
+      "stdout_is_valid_json": true,
+      "stderr_preview": ""
+    },
+    {
+      "name": "DRYRUN_DEPLOY_PLAN",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/deploy_selective_policy.py",
+      "returncode": 0,
+      "stdout_is_valid_json": true,
+      "stderr_preview": ""
+    },
+    {
+      "name": "DRYRUN_30VID_REPLAY",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/run_30video_evalmode_replay.py",
+      "returncode": 0,
+      "stdout_is_valid_json": true,
+      "stderr_preview": ""
+    }
+  ]
+}

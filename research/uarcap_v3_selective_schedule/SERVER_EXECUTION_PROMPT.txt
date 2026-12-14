@@ -1,129 +1,111 @@
-# UARCap V3 精选科研收缩调度：服务器最小执行指令（仅执行与验收，禁止现场开发）
+# UARCap V3 精选科研收缩调度：服务器最终最小执行指令（仅执行与验收，禁止现场开发）
 
-你是 Ubuntu A6000 服务器端执行代理。本轮所有源码、调度策略、部署与回滚工具已在轻薄本完成离线开发与回归测试。
+你是 Ubuntu A6000 服务器端执行代理。全部代码、测试与回滚工具已在轻薄本完成开发与验证。
 **绝对禁令**：
-- 禁止在服务器现场编写或修改任何 Python/Shell 业务代码；如遇到未预见的程序缺陷，立即停止对应操作，保留日志并交回轻薄本修复。
-- 禁止在 `/home/bn/UARCap_v3_repo` 执行 `git reset --hard`、`git checkout -f` 或覆盖 `configs/server_paths.json` 及本地软链。
-- 禁止中断正在运行的 `p4a__chain_c_videoufo_500k__original__k5`。
-- 禁止删除 `/home/bn/videoufo_research/gpu.lock` 或同时运行两个 Worker。
-- 禁止释放 P4B、P6 正式 12 组、P7 剩余 8 组、P8A、P8B、P9、P10 或伪造 M10 完成。
+- 禁止现场编写/修改任何 Python 或 Shell 代码（遇未预见缺陷或未知本地修改立即停止并回传日志交轻薄本修复）；
+- 禁止 `git reset --hard`、`git checkout -f`、`rm -rf` 覆盖生产目录、修改 `configs/server_paths.json` 或本地软链；
+- 禁止中断任何正在推进的科研任务；禁止删除 `/home/bn/videoufo_research/gpu.lock`；
+- 禁止使用 `|| true` 掩盖关键步骤失败；禁止释放 P4B/P6正式12组/P7剩余8组/P8A/P8B/P9/P10 或伪造 M10 完成。
 
----
-
-## 一、固定版本拉取与 SHA 核验
-
-- 仓库：`https://github.com/Aksnes5/UARCap`
-- 分支：`antigravity/uarcap-v3-selective-research-schedule-20261214`
-- 冻结代码/部署工具祖先提交 SHA：`bcef8b4ebb4878cc295165ac9d8bb5854c711be4`（拉取分支 HEAD 后必须先确认 `git merge-base --is-ancestor bcef8b4ebb4878cc295165ac9d8bb5854c711be4 HEAD` 并校验 `SHA256SUMS.txt`）
-
+## Stage A：独立 mktemp 目录拉取固定版本与全量源码 SHA256 核验
 ```bash
-SRC=/tmp/uarcap_selective_src_20261214
+set -euo pipefail
+SRC="$(mktemp -d /tmp/uarcap_selective_src_XXXXXXXX)"
 RT=/home/bn/uarcap_v3_runtime
 PROD=/home/bn/UARCap_v3_repo
 PY=/home/bn/uarcap_v3_runtime/venv_preflight/bin/python
 
-rm -rf "$SRC"
 git clone --branch antigravity/uarcap-v3-selective-research-schedule-20261214 https://github.com/Aksnes5/UARCap.git "$SRC"
+git -C "$SRC" merge-base --is-ancestor c3f5176903bcaef3412ef3f15dfe9bef033c2f94 HEAD
 git -C "$SRC" rev-parse HEAD
-git -C "$SRC" merge-base --is-ancestor bcef8b4ebb4878cc295165ac9d8bb5854c711be4 HEAD && echo "CODE_SHA_OK"
-(cd "$SRC/research/uarcap_v3_selective_schedule" && sha256sum -c SHA256SUMS.txt)
+(cd "$SRC" && sha256sum -c research/uarcap_v3_selective_schedule/SHA256SUMS.txt)
 export PYTHONPATH="$SRC/research/uarcap_query_guided_selection/src:$SRC/research"
 ```
 
-## 二、只读预检 + 零 GPU 补充证据导出 + P5 A3 零 GPU 资产构建
-
-（可在 P4A 最后一个任务收尾期间安全执行，零 GPU 争用）
-
+## Stage B & C：只读预检 + 零 GPU 补充诊断导出 + 生产本地修改兼容门禁（Go/No-Go）
 ```bash
-# 1. 只读预检（核对 14 项白名单 SHA、本地 server_paths.json、软链、P5/P6/P7 资产）
 $PY "$SRC/research/uarcap_v3_selective_schedule/scripts/preflight_selective_prod.py" \
   --runtime-root "$RT" --prod-repo-root "$PROD" --source-repo-root "$SRC" \
   --out "$RT/reports/SELECTIVE_PREFLIGHT_20261214.json"
 
-# 2. 零 GPU 补充诊断导出（1112 missing keys 5 组分类、F4/F5 token、2x2 对齐、2990 URL）
 $PY "$SRC/research/uarcap_v3_zero_token_server_audit/export_minimal_per_video_diagnostics.py" \
   --runtime-root "$RT" \
   --server-paths "$PROD/research/uarcap_query_guided_selection/configs/server_paths.json" \
   --out-dir "$RT/audit_exports/per_video_diagnostics_20261214"
 
-# 3. 零 GPU P5 A3 证据包先 dry-run 再 --write（严格冻结参数 0.22/0.90/0.45/0.30，绝不回退 A1/A2）
-$PY "$SRC/research/uarcap_v3_offline_tools/deploy_ops/build_p5_a3_assets.py" \
-  --runtime-root "$RT" \
-  --server-paths "$PROD/research/uarcap_query_guided_selection/configs/server_paths.json" \
-  --ids-manifest /home/bn/videoufo_research/embeddings/msrvtt_test_video_xclip_faithful_v2_ids.txt
-$PY "$SRC/research/uarcap_v3_offline_tools/deploy_ops/build_p5_a3_assets.py" \
-  --runtime-root "$RT" \
-  --server-paths "$PROD/research/uarcap_query_guided_selection/configs/server_paths.json" \
-  --ids-manifest /home/bn/videoufo_research/embeddings/msrvtt_test_video_xclip_faithful_v2_ids.txt --write
+# Stage C 门禁：若服务器存在未知本地修改（如 eval_adapter.py），自动退出 1 并导出报告交轻薄本合并，严禁强行覆盖！
+$PY "$SRC/research/uarcap_v3_selective_schedule/scripts/check_prod_patch_compat.py" \
+  --prod-repo-root "$PROD" --source-repo-root "$SRC" \
+  --out "$RT/reports/PROD_PATCH_COMPAT_CHECK.json"
 ```
 
-## 三、获取真实安全任务边界（等待 P4A 自然完成，绝不中断）
-
+## Stage D：建立可靠独占维护窗口（旧 Worker 零竞态诚实处理）
 ```bash
-# 1. 写入维护窗口标记；如旧版 user watchdog timer 活跃则先临时暂停，部署新版 watchdog_patrol.sh 后再恢复
-$PY "$SRC/research/uarcap_v3_selective_schedule/scripts/safe_task_boundary_ctrl.py" \
-  --runtime-root "$RT" enter-maintenance --owner claude_code --reason selective_contraction_20261214
+# 先停旧版 user watchdog timer，再进入维护窗口
 systemctl --user stop uarcap-v3-watchdog.timer 2>/dev/null || true
-
-# 2. 等待 p4a__chain_c_videoufo_500k__original__k5 完成落盘并在安全边界接管旧 Worker
 $PY "$SRC/research/uarcap_v3_selective_schedule/scripts/safe_task_boundary_ctrl.py" \
-  --runtime-root "$RT" wait-boundary \
-  --wait-for-task p4a__chain_c_videoufo_500k__original__k5 \
-  --legacy-worker-handoff --allow-legacy-sigterm --timeout-sec 5400
+  --runtime-root "$RT" --prod-repo-root "$PROD" enter-maintenance --owner claude_code --reason selective_contraction_20261214
+
+# 默认仅当旧 Worker 已自然空闲/退出时通过（若旧 Worker 仍活跃会返回 LEGACY_HANDOFF_UNSUPPORTED）。
+# 仅在用户明确授权“当前任务落盘后对 0 样本下一任务执行受控中断”时，才追加：
+#   --explicit-accept-controlled-legacy-interrupt --confirm-accept-controlled-interrupt --max-discardable-samples 0
+$PY "$SRC/research/uarcap_v3_selective_schedule/scripts/safe_task_boundary_ctrl.py" \
+  --runtime-root "$RT" --prod-repo-root "$PROD" wait-boundary --timeout-sec 5400
 ```
-> 若返回 `"ok": false`，立即停止后续部署并汇报日志！
 
-## 四、白名单增量部署 + 真实 Linux 回归验收
-
+## Stage E, F, G & H：事务预备份部署 + 维护窗口内构建 P5 A3 + 真实 Linux 门禁验收
 ```bash
-# 1. 先 dry-run 核对 14 文件与 8 项重排，再 --apply（自动完整备份至 deploy_backups/）
+# E & F: 先 dry-run 再 --apply（先全量预备份+校验+写 BACKUP_MANIFEST，再原子替换 18 文件并生成 DEPLOYMENT_BASELINE_STATE.json）
 $PY "$SRC/research/uarcap_v3_selective_schedule/scripts/deploy_selective_policy.py" \
   --source-repo-root "$SRC" --prod-repo-root "$PROD" --runtime-root "$RT"
 $PY "$SRC/research/uarcap_v3_selective_schedule/scripts/deploy_selective_policy.py" \
   --source-repo-root "$SRC" --prod-repo-root "$PROD" --runtime-root "$RT" --apply
 
-# 2. 在真实 Linux 上验证代码身份、单例锁与 19 项不变量测试
+# G: 维护窗口内零 GPU 构建 P5 A3 资产（保留已有有效资产，绝不回退 A1/A2）
+$PY "$PROD/research/uarcap_v3_offline_tools/deploy_ops/build_p5_a3_assets.py" \
+  --runtime-root "$RT" \
+  --server-paths "$PROD/research/uarcap_query_guided_selection/configs/server_paths.json" \
+  --ids-manifest /home/bn/videoufo_research/embeddings/msrvtt_test_video_xclip_faithful_v2_ids.txt \
+  --write --require-maintenance-window
+
+# H: 真实 Linux 内核锁/proc/软链/语法 + 完整调度回归门禁（任一失败直接阻断 Stage I！）
 PYTHONPATH="$PROD/research/uarcap_query_guided_selection/src:$PROD/research" \
-  $PY -m pytest "$SRC/research/uarcap_v3_selective_schedule/tests/test_selective_scheduler_19_invariants.py" \
+  $PY -m pytest \
+  "$SRC/research/uarcap_v3_selective_schedule/tests/test_linux_server_acceptance.py" \
+  "$SRC/research/uarcap_v3_selective_schedule/tests/test_selective_scheduler_19_invariants.py" \
+  "$SRC/research/uarcap_v3_selective_schedule/tests/test_predeploy_races_faults_and_compat.py" \
   "$PROD/research/uarcap_query_guided_selection/tests/test_watchdog_recovery.py" -q
 ```
 
-## 五、启动精选调度 Worker（预计 7–10 GPU 小时）并验证主动进入 RESEARCH_HOLD
-
+## Stage I, J & K：启动唯一精选 Worker 并等待进入 RESEARCH_HOLD
 ```bash
-# 退出维护窗口并由新版 watchdog_patrol.sh 拉起唯一精选 Worker
-$PY "$SRC/research/uarcap_v3_selective_schedule/scripts/safe_task_boundary_ctrl.py" --runtime-root "$RT" exit-maintenance
+$PY "$SRC/research/uarcap_v3_selective_schedule/scripts/safe_task_boundary_ctrl.py" \
+  --runtime-root "$RT" --prod-repo-root "$PROD" exit-maintenance
 systemctl --user start uarcap-v3-watchdog.timer 2>/dev/null || true
 bash "$PROD/research/uarcap_query_guided_selection/scripts/watchdog_patrol.sh" "$RT" "$PROD" "$PY"
 ```
-获准运行仅限：P4A 收尾/M9、M4/M5/M6、P5 A3 三组/M7、P6 最小 CUDA Gate（不释放 12 组 P6 推理）、P7 资产 Gate + 6 组 Original 基线（不运行 8 组 QFES/F2A，不伪造 M10）。
-完成后自动进入 `AUTHORIZED_WORK_COMPLETE` 并写出 `$RT/RESEARCH_HOLD.json`，Watchdog 自动识别为 `RESEARCH_HOLD_NO_RESTART`。
+精选任务完成后自动写出 `$RT/RESEARCH_HOLD.json`，Watchdog 自动进入 `RESEARCH_HOLD_NO_RESTART`。
 
-## 六、精选任务进入 RESEARCH_HOLD 后：独立 30 视频复现实验与阶段验收交付
-
+## Stage L & M：独立 30 视频复现（9–12 GPU 分钟）+ 严格终验 + 脱敏交付
 ```bash
 export PYTHONPATH="$PROD/research/uarcap_query_guided_selection/src:$PROD/research"
-
-# 1. 独立 30 视频三模式×2次复现实验（遵守 gpu.lock，严格输出至 runs_audit_30video_evalmode/）
 $PY "$PROD/research/uarcap_v3_selective_schedule/scripts/run_30video_evalmode_replay.py" \
   --runtime-root "$RT" \
   --server-paths "$PROD/research/uarcap_query_guided_selection/configs/server_paths.json" \
   --alignment-json "$SRC/research/uarcap_v3_offline_development/DEV_FORMAL_INPUT_OUTPUT_ALIGNMENT.json" \
   --execute-gpu
-
-# 2. P7 六组阶段性报告（显式标注 M10=DEFERRED + MSVD 防污染隔离）+ CONF8 核验 + 精选总验收
 $PY "$PROD/research/uarcap_v3_selective_schedule/scripts/generate_p7_original6_partial_report.py" --runtime-root "$RT"
-$PY "$PROD/research/uarcap_v3_selective_schedule/scripts/verify_p5_conf8_eligibility.py" --runtime-root "$RT" --out "$RT/reports/P5_CONF8_ELIGIBILITY.json" || true
-$PY "$SRC/research/uarcap_v3_selective_schedule/scripts/run_selective_stage_and_verify.py" --runtime-root "$RT"
+$PY "$SRC/research/uarcap_v3_selective_schedule/scripts/run_selective_stage_and_verify.py" \
+  --runtime-root "$RT" --mode final --gpu-lock-file /home/bn/videoufo_research/gpu.lock
 ```
 
-## 七、紧急回滚命令（保留所有部署后新科研进度）
-
+## 紧急回滚命令（保留部署后全部新科研进度，并禁用旧 timer 防止重放 P10）
 ```bash
-$PY "$SRC/research/uarcap_v3_selective_schedule/scripts/safe_task_boundary_ctrl.py" --runtime-root "$RT" enter-maintenance --owner claude_code --reason rollback
-$PY "$SRC/research/uarcap_v3_selective_schedule/scripts/rollback_selective_deploy.py" --runtime-root "$RT" --apply
+systemctl --user disable --now uarcap-v3-watchdog.timer 2>/dev/null || true
+$PY "$SRC/research/uarcap_v3_selective_schedule/scripts/safe_task_boundary_ctrl.py" \
+  --runtime-root "$RT" --prod-repo-root "$PROD" enter-maintenance --owner claude_code --reason rollback
+$PY "$SRC/research/uarcap_v3_selective_schedule/scripts/rollback_selective_deploy.py" \
+  --runtime-root "$RT" --disable-systemd-timer --apply
 ```
 
-## 八、GitHub 交付要求
-
-仅推送脱敏诊断报告、阶段性指标摘要、`SELECTIVE_STAGE_VERIFICATION_REPORT.json`、`P7_MSVD_ORIGINAL_6_PARTIAL_DELIVERY.json`、`REPLAY_30VIDEO_EVALMODE_REPORT.json` 与 `RESEARCH_HOLD.json` 至独立诊断分支（不覆盖正式科研交付分支，不上传任何权重/视频/凭证）。完成后回报真实 `RESEARCH_HOLD` 状态、实际消耗 GPU 工时、P5 A3/P6 Gate/P7 Original-6/30-video 复现结果摘要及远端 Commit SHA。
+仅将脱敏报告、阶段摘要与 `RESEARCH_HOLD.json` 推送至独立诊断分支（不修改生产科研分支，不上传权重/视频/凭证），回报最终 `stage_verdict`、实际 GPU 工时、P5/P6/P7/30-video 实测结果与远端 SHA。

@@ -1,0 +1,99 @@
+{
+  "schema": "uarcap_v3.final_blocker_register.v1",
+  "generated_utc": "2026-12-14T05:33:00Z",
+  "overall_deployment_verdict": "READY_WITH_EXPLICIT_LIMITATIONS",
+  "blockers": [
+    {
+      "id": "P0-1",
+      "title": "Legacy Worker first handoff <1ms race & hardcoded P4A/PID 2210664",
+      "severity": "P0",
+      "grade": "FIXED_BUT_REQUIRES_LINUX_VALIDATION",
+      "resolution": "Removed hardcoded task/PID. Default wait-boundary honestly returns LEGACY_HANDOFF_UNSUPPORTED against unpatched worker. Added dynamic (pid, proc_starttime, cmdline) check, fail-closed receipts, and opt-in --explicit-accept-controlled-legacy-interrupt with max_discardable_samples=0 guard. 12 concurrency/race tests passed.",
+      "remaining_limitation": "Unpatched legacy 1df47f06 worker architecturally lacks cooperative drain hooks; zero-race lossless hot handoff is impossible until legacy worker exits or operator explicitly accepts 0-sample controlled post-completion interrupt."
+    },
+    {
+      "id": "P0-2",
+      "title": "export_minimal_per_video_diagnostics.py CLI mismatch & unexposed functions",
+      "severity": "P0",
+      "grade": "FIXED_AND_LOCALLY_VERIFIED",
+      "resolution": "Implemented full production CLI (--runtime-root --server-paths --out-dir) supporting nested server_paths.json and all 7 zero-GPU diagnostics, keeping backward-compatible URL-only CLI and honest MISSING_ASSET / NOT_EXECUTED_REQUIRES_MODEL_INIT reporting."
+    },
+    {
+      "id": "P0-3",
+      "title": "Deployer TOCTOU window before acquiring maintenance lock & unguarded worker launch paths",
+      "severity": "P0",
+      "grade": "FIXED_BUT_REQUIRES_LINUX_VALIDATION",
+      "resolution": "deploy_selective_policy.py now acquires BOTH maintenance_handoff.lock and v3_worker_singleton.lock FIRST and re-verifies fresh MAINTENANCE_WINDOW.json (<12h), zero live schedulers, and live TASK_DAG_LIVE.json inside the locks."
+    },
+    {
+      "id": "P0-4",
+      "title": "Non-transactional mid-deploy overwrite before BACKUP_MANIFEST persistence + ancestor symlinks + disk check",
+      "severity": "P0",
+      "grade": "FIXED_AND_LOCALLY_VERIFIED",
+      "resolution": "Complete pre-overwrite backup + SHA256 verify + BACKUP_MANIFEST.json persistence BEFORE touching file #1, FIRST_PRE_SELECTIVE_BACKUP_DIR.json preservation, per-step fsynced DEPLOY_JOURNAL.jsonl, ancestor symlink check, disk guard. Verified across 5 fault-injection points (#1/#7/#14/policy/DAG)."
+    },
+    {
+      "id": "P0-5",
+      "title": "Rollback could restore legacy 1df47f06 code and re-release 249-task P10 DAG",
+      "severity": "P0",
+      "grade": "FIXED_BUT_REQUIRES_LINUX_VALIDATION",
+      "resolution": "rollback_selective_deploy.py validates backup SHA256 before restore, keeps MAINTENANCE_WINDOW.json active, writes ROLLBACK_HOLD_ACTIVE.json, forbids auto-restart, supports --disable-systemd-timer, and never touches post-deploy TASK_DAG_LIVE.json/runs/assets."
+    },
+    {
+      "id": "P0-6",
+      "title": "Risk of overwriting unknown production local modifications (especially M eval_adapter.py)",
+      "severity": "P0",
+      "grade": "REQUIRES_REAL_ASSET_VALIDATION",
+      "resolution": "Created 3-way PRODUCTION_PATCH_COMPATIBILITY_MATRIX.json and check_prod_patch_compat.py; deployer refuses overwriting any file whose disk SHA is not in certified pre-deploy SHAs and exports UNKNOWN_PROD_MODS_REPORT.json for laptop merge."
+    },
+    {
+      "id": "P0-7",
+      "title": "Static 122+17+110 snapshot could misclassify pre-deploy completions as post-deploy leakage",
+      "severity": "P0",
+      "grade": "FIXED_AND_LOCALLY_VERIFIED",
+      "resolution": "Deploy captures dynamic DEPLOYMENT_BASELINE_STATE.json inside exclusive lock separating PRE_DEPLOY_COMPLETED, PRE_DEPLOY_IN_FLIGHT, AUTHORIZED_POST_DEPLOY, and DEFERRED_POST_DEPLOY."
+    },
+    {
+      "id": "P0-8",
+      "title": "Direct server_runner.py startup lacked in-process singleton lock & run_task_worker.sh FD-8 OFD flock conflict",
+      "severity": "P0",
+      "grade": "FIXED_BUT_REQUIRES_LINUX_VALIDATION",
+      "resolution": "Added acquire_worker_singleton_lock() + maintenance lease check at the top of server_runner.main() before worker.pid/DAG recovery; fixed run_task_worker.sh FD-8 release before exec and added hold guards to start_v3_research.sh."
+    },
+    {
+      "id": "P1-1",
+      "title": "No strict distinction between AUTHORIZED_WORK_COMPLETE vs BLOCKED vs FAILED vs SCIENTIFIC_FAIL",
+      "severity": "P1",
+      "grade": "FIXED_AND_LOCALLY_VERIFIED",
+      "resolution": "Added explicit AUTHORIZED_WORK_COMPLETE / AUTHORIZED_WORK_BLOCKED / AUTHORIZED_WORK_FAILED verdicts in execution_policy.py, dag_orchestrator.py, and watchdog.py without Watchdog infinite restart."
+    },
+    {
+      "id": "P1-2",
+      "title": "Stage verifier CLI exit code too permissive when authorized tasks/artifacts incomplete",
+      "severity": "P1",
+      "grade": "FIXED_AND_LOCALLY_VERIFIED",
+      "resolution": "Upgraded run_selective_stage_and_verify.py to 3 modes (structure | progress | final) with strict 9-criterion final exit code and integrated CONF8 eligibility."
+    },
+    {
+      "id": "NEW-P0-A",
+      "title": "Proactively found: server_runner.py imported load_single_source_calibration_grid/validate_calibration_grid_consistency missing in 1df47f06",
+      "severity": "P0",
+      "grade": "FIXED_AND_LOCALLY_VERIFIED",
+      "resolution": "Added adaptive_budget.py, relevance_consensus_control.py, run_task_worker.sh, start_v3_research.sh to 18-file PATCH_ALLOWLIST.json and verified clean import in fresh subprocess on real extracted git archive 1df47f06."
+    },
+    {
+      "id": "NEW-P0-B",
+      "title": "Proactively found: run_30video_evalmode_replay.py called nonexistent model.generate() and underestimated 6-load GPU time",
+      "severity": "P0",
+      "grade": "FIXED_BUT_REQUIRES_LINUX_VALIDATION",
+      "resolution": "Rewrote real server runner to use make_evcap_loader_args + make_data_loader(..., None, ...) + beam_search + run_evcap_original_inference_loop with fresh model per arm/repeat, mode contamination assertions, and honest 9-12 min GPU estimate."
+    },
+    {
+      "id": "NEW-P1-C",
+      "title": "Proactively found: P5 A3 --write ran outside maintenance window, rm -rf $SRC and || true in prompt",
+      "severity": "P1",
+      "grade": "FIXED_AND_LOCALLY_VERIFIED",
+      "resolution": "Moved P5 A3 --write into maintenance window Stage G with --require-maintenance-window + valid-asset preservation; switched prompt to mktemp -d and removed critical || true."
+    }
+  ]
+}

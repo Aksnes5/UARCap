@@ -1,0 +1,31 @@
+{
+  "schema": "uarcap_v3.final_selective_scheduler_regression.v2",
+  "generated_utc": "2026-12-14T05:34:00Z",
+  "branch": "antigravity/uarcap-v3-selective-research-schedule-20261214",
+  "code_and_deploy_commit_sha": "c3f5176903bcaef3412ef3f15dfe9bef033c2f94",
+  "execution_environment": {
+    "os": "Windows 11 (win32)",
+    "python": "3.11.9",
+    "pytest": "9.1.1",
+    "wsl_available": false
+  },
+  "totals": {
+    "passed": 132,
+    "skipped": 22,
+    "failed": 0,
+    "elapsed_sec": 59.6,
+    "skipped_breakdown": {
+      "server_data_assets_required": 16,
+      "linux_kernel_flock_proc_symlink_bash_required": 6
+    }
+  },
+  "test_categories": {
+    "selective_19_invariants_suite": {"passed": 10, "skipped": 0, "failed": 0},
+    "predeploy_races_faults_and_real_1df47f06_compat_suite": {"passed": 13, "skipped": 0, "failed": 0},
+    "linux_server_acceptance_suite_ready_for_ubuntu": {"passed": 0, "skipped": 4, "failed": 0},
+    "prior_readiness_audit_and_frame_suites": {"passed": 109, "skipped": 18, "failed": 0},
+    "real_cli_help_validation": {"passed": 12, "failed": 0},
+    "real_cli_dryrun_validation": {"passed": 6, "failed": 0}
+  },
+  "overall_deployment_verdict": "READY_WITH_EXPLICIT_LIMITATIONS"
+}

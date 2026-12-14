@@ -1,0 +1,63 @@
+{
+  "schema": "uarcap_v3.remaining_server_only_validations.v1",
+  "generated_utc": "2026-12-14T05:34:00Z",
+  "note": "Items that CANNOT be executed on the Windows laptop (no WSL, no /media/bn assets, no A6000 GPU) and MUST pass on the Ubuntu server before/during Stage H-L.",
+  "items": [
+    {
+      "id": "SRV-01",
+      "category": "LINUX_KERNEL",
+      "description": "Real cross-process fcntl.flock exclusivity on v3_worker_singleton.lock, maintenance_handoff.lock, and /home/bn/videoufo_research/gpu.lock",
+      "gate_script": "tests/test_linux_server_acceptance.py::test_linux_real_cross_process_singleton_flock",
+      "blocks_worker_start_on_fail": true
+    },
+    {
+      "id": "SRV-02",
+      "category": "LINUX_KERNEL",
+      "description": "Real /proc/<pid>/cmdline, /proc/<pid>/stat starttime verification and bash -n on patched .sh scripts",
+      "gate_script": "tests/test_linux_server_acceptance.py",
+      "blocks_worker_start_on_fail": true
+    },
+    {
+      "id": "SRV-03",
+      "category": "PROD_FILE_IDENTITY",
+      "description": "Verify real server disk SHA256 of modified eval_adapter.py and all 18 allowlisted files against PRODUCTION_PATCH_COMPATIBILITY_MATRIX.json",
+      "gate_script": "scripts/check_prod_patch_compat.py",
+      "blocks_deploy_on_fail": true
+    },
+    {
+      "id": "SRV-04",
+      "category": "LINUX_SYSTEMD",
+      "description": "Verify systemctl --user stop/start/disable on uarcap-v3-watchdog.timer and real patrol observation of RESEARCH_HOLD.json",
+      "gate_script": "scripts/watchdog_patrol.sh",
+      "blocks_worker_start_on_fail": false
+    },
+    {
+      "id": "SRV-05",
+      "category": "REAL_SERVER_ASSETS",
+      "description": "Verify real 3-database QFES utility JSONs + P5_DEV300_CALIBRATION_RECEIPT.json and build 3 P5 A3 packs inside maintenance window",
+      "gate_script": "research/uarcap_v3_offline_tools/deploy_ops/build_p5_a3_assets.py --require-maintenance-window",
+      "blocks_p5_a3_on_fail": true
+    },
+    {
+      "id": "SRV-06",
+      "category": "A6000_CUDA",
+      "description": "Execute real CUDA P6 gate__p6_fusion_decoupled_invariance with local Vicuna dir and confirm 12 formal P6 evals stay deferred",
+      "gate_script": "DAG task gate__p6_fusion_decoupled_invariance",
+      "blocks_p6_only": true
+    },
+    {
+      "id": "SRV-07",
+      "category": "REAL_SERVER_ASSETS_AND_A6000",
+      "description": "Authenticate real MSVD test670 YAML, GT (670 IDs, zero MSR-VTT contamination), checkpoint, retrieval pools and run 6 Original baselines",
+      "gate_script": "DAG task gate__p7_msvd_authentic_assets + 6 Original eval_msvd_670",
+      "blocks_p7_only": true
+    },
+    {
+      "id": "SRV-08",
+      "category": "A6000_CUDA",
+      "description": "Execute isolated 30-video 3-mode x 2-repeat EVCap beam_search replay (~9-12 GPU min) under shared gpu.lock",
+      "gate_script": "scripts/run_30video_evalmode_replay.py --execute-gpu",
+      "blocks_final_acceptance_on_fail": true
+    }
+  ]
+}

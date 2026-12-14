@@ -1,0 +1,253 @@
+{
+  "schema": "uarcap_v3.server_command_compatibility_matrix.v1",
+  "generated_utc": "2026-12-14T05:30:00Z",
+  "all_help_verified": true,
+  "all_dryruns_verified": true,
+  "commands": [
+    {
+      "command_id": "CMD_01_PREFLIGHT",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/preflight_selective_prod.py",
+      "actual_cli": "python research/uarcap_v3_selective_schedule/scripts/preflight_selective_prod.py --runtime-root --prod-repo-root --source-repo-root",
+      "required_arguments": [
+        "--runtime-root",
+        "--prod-repo-root",
+        "--source-repo-root"
+      ],
+      "required_assets": [
+        "TASK_DAG_LIVE.json",
+        "server_paths.json",
+        "PATCH_ALLOWLIST.json"
+      ],
+      "local_validation_status": "HELP_VERIFIED_LOCAL_EXIT_0",
+      "production_validation_required": true,
+      "expected_exit_codes": [
+        0
+      ],
+      "failure_handling": "Stop deployment immediately if exit != 0"
+    },
+    {
+      "command_id": "CMD_02_DIAG_EXPORT",
+      "script_path": "research/uarcap_v3_zero_token_server_audit/export_minimal_per_video_diagnostics.py",
+      "actual_cli": "python research/uarcap_v3_zero_token_server_audit/export_minimal_per_video_diagnostics.py --runtime-root --server-paths --out-dir",
+      "required_arguments": [
+        "--runtime-root",
+        "--server-paths",
+        "--out-dir"
+      ],
+      "required_assets": [
+        "server_paths.json",
+        "RUN_RECEIPT.json",
+        "test_videodatainfo.json"
+      ],
+      "local_validation_status": "HELP_VERIFIED_LOCAL_EXIT_0",
+      "production_validation_required": true,
+      "expected_exit_codes": [
+        0
+      ],
+      "failure_handling": "Non-blocking diagnostic export; log missing assets honestly without forging PASS"
+    },
+    {
+      "command_id": "CMD_03_COMPAT_CHECK",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/check_prod_patch_compat.py",
+      "actual_cli": "python research/uarcap_v3_selective_schedule/scripts/check_prod_patch_compat.py --prod-repo-root --source-repo-root",
+      "required_arguments": [
+        "--prod-repo-root",
+        "--source-repo-root"
+      ],
+      "required_assets": [
+        "PRODUCTION_PATCH_COMPATIBILITY_MATRIX.json"
+      ],
+      "local_validation_status": "HELP_VERIFIED_LOCAL_EXIT_0",
+      "production_validation_required": true,
+      "expected_exit_codes": [
+        0
+      ],
+      "failure_handling": "HARD STOP: unknown prod local mod exported to laptop for merge; NEVER overwrite"
+    },
+    {
+      "command_id": "CMD_04_BOUNDARY_CTRL",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/safe_task_boundary_ctrl.py",
+      "actual_cli": "python research/uarcap_v3_selective_schedule/scripts/safe_task_boundary_ctrl.py --runtime-root status|request-drain|enter-maintenance|wait-boundary|exit-maintenance|enter-hold",
+      "required_arguments": [
+        "--runtime-root",
+        "status|request-drain|enter-maintenance|wait-boundary|exit-maintenance|enter-hold"
+      ],
+      "required_assets": [
+        "TASK_DAG_LIVE.json",
+        "worker.pid"
+      ],
+      "local_validation_status": "HELP_VERIFIED_LOCAL_EXIT_0",
+      "production_validation_required": true,
+      "expected_exit_codes": [
+        0
+      ],
+      "failure_handling": "HARD STOP: fail-closed removes MAINTENANCE_BOUNDARY_VERIFIED.json and blocks deploy"
+    },
+    {
+      "command_id": "CMD_05_DEPLOY_POLICY",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/deploy_selective_policy.py",
+      "actual_cli": "python research/uarcap_v3_selective_schedule/scripts/deploy_selective_policy.py --source-repo-root --prod-repo-root --runtime-root --apply",
+      "required_arguments": [
+        "--source-repo-root",
+        "--prod-repo-root",
+        "--runtime-root",
+        "--apply"
+      ],
+      "required_assets": [
+        "PATCH_ALLOWLIST.json",
+        "RESEARCH_EXECUTION_POLICY_20261214.json",
+        "MAINTENANCE_WINDOW.json"
+      ],
+      "local_validation_status": "HELP_VERIFIED_LOCAL_EXIT_0",
+      "production_validation_required": true,
+      "expected_exit_codes": [
+        0
+      ],
+      "failure_handling": "Pre-backup persisted before file #1; execute CMD_09_ROLLBACK on partial failure"
+    },
+    {
+      "command_id": "CMD_06_P5_A3_BUILD",
+      "script_path": "research/uarcap_v3_offline_tools/deploy_ops/build_p5_a3_assets.py",
+      "actual_cli": "python research/uarcap_v3_offline_tools/deploy_ops/build_p5_a3_assets.py --runtime-root --server-paths --ids-manifest --write --require-maintenance-window",
+      "required_arguments": [
+        "--runtime-root",
+        "--server-paths",
+        "--ids-manifest",
+        "--write",
+        "--require-maintenance-window"
+      ],
+      "required_assets": [
+        "P5_DEV300_CALIBRATION_RECEIPT.json",
+        "*__f5_cap_utility__k7.json"
+      ],
+      "local_validation_status": "HELP_VERIFIED_LOCAL_EXIT_0",
+      "production_validation_required": true,
+      "expected_exit_codes": [
+        0
+      ],
+      "failure_handling": "HARD STOP for P5 A3: refuse A1/A2 fallback; keep P5 A3 blocked if utility missing"
+    },
+    {
+      "command_id": "CMD_07_30VID_REPLAY",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/run_30video_evalmode_replay.py",
+      "actual_cli": "python research/uarcap_v3_selective_schedule/scripts/run_30video_evalmode_replay.py --runtime-root --server-paths --alignment-json --execute-gpu",
+      "required_arguments": [
+        "--runtime-root",
+        "--server-paths",
+        "--alignment-json",
+        "--execute-gpu"
+      ],
+      "required_assets": [
+        "DEV_FORMAL_INPUT_OUTPUT_ALIGNMENT.json",
+        "videoufo_full__f5_qfes_joint__k7.json",
+        "gpu.lock"
+      ],
+      "local_validation_status": "HELP_VERIFIED_LOCAL_EXIT_0",
+      "production_validation_required": true,
+      "expected_exit_codes": [
+        0
+      ],
+      "failure_handling": "Isolated audit only; never touches formal runs/"
+    },
+    {
+      "command_id": "CMD_08_P7_PARTIAL",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/generate_p7_original6_partial_report.py",
+      "actual_cli": "python research/uarcap_v3_selective_schedule/scripts/generate_p7_original6_partial_report.py --runtime-root",
+      "required_arguments": [
+        "--runtime-root"
+      ],
+      "required_assets": [
+        "TASK_DAG_LIVE.json",
+        "runs/p7__*__original__*/METRICS_SPLITS.json"
+      ],
+      "local_validation_status": "HELP_VERIFIED_LOCAL_EXIT_0",
+      "production_validation_required": true,
+      "expected_exit_codes": [
+        0
+      ],
+      "failure_handling": "Raises INTEGRITY_VIOLATION if M10 forged complete"
+    },
+    {
+      "command_id": "CMD_09_CONF8_VERIFY",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/verify_p5_conf8_eligibility.py",
+      "actual_cli": "python research/uarcap_v3_selective_schedule/scripts/verify_p5_conf8_eligibility.py --runtime-root --out",
+      "required_arguments": [
+        "--runtime-root",
+        "--out"
+      ],
+      "required_assets": [
+        "runs/p0__*/METRICS_SPLITS.json",
+        "runs/p5__*_a3_*/METRICS_SPLITS.json"
+      ],
+      "local_validation_status": "HELP_VERIFIED_LOCAL_EXIT_0",
+      "production_validation_required": true,
+      "expected_exit_codes": [
+        0,
+        1
+      ],
+      "failure_handling": "Exit 1 means CONF8 dev300 fixed-k eligibility not satisfied; do NOT claim CONF8 complete"
+    },
+    {
+      "command_id": "CMD_10_STAGE_VERIFY",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/run_selective_stage_and_verify.py",
+      "actual_cli": "python research/uarcap_v3_selective_schedule/scripts/run_selective_stage_and_verify.py --runtime-root --mode structure|progress|final",
+      "required_arguments": [
+        "--runtime-root",
+        "--mode structure|progress|final"
+      ],
+      "required_assets": [
+        "TASK_DAG_LIVE.json",
+        "ACTIVE_EXECUTION_POLICY.json",
+        "DEPLOYMENT_BASELINE_STATE.json"
+      ],
+      "local_validation_status": "HELP_VERIFIED_LOCAL_EXIT_0",
+      "production_validation_required": true,
+      "expected_exit_codes": [
+        0
+      ],
+      "failure_handling": "Strict final mode exits 1 if any authorized task incomplete/blocked/failed or standalone artifact missing"
+    },
+    {
+      "command_id": "CMD_11_ROLLBACK",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/rollback_selective_deploy.py",
+      "actual_cli": "python research/uarcap_v3_selective_schedule/scripts/rollback_selective_deploy.py --runtime-root --disable-systemd-timer --apply",
+      "required_arguments": [
+        "--runtime-root",
+        "--disable-systemd-timer",
+        "--apply"
+      ],
+      "required_assets": [
+        "LATEST_SELECTIVE_DEPLOY.json",
+        "BACKUP_MANIFEST.json",
+        "MAINTENANCE_WINDOW.json"
+      ],
+      "local_validation_status": "HELP_VERIFIED_LOCAL_EXIT_0",
+      "production_validation_required": true,
+      "expected_exit_codes": [
+        0
+      ],
+      "failure_handling": "Restores code only; keeps MAINTENANCE_WINDOW + ROLLBACK_HOLD_ACTIVE; preserves post-deploy progress"
+    },
+    {
+      "command_id": "CMD_12_RESUME_PHASE",
+      "script_path": "research/uarcap_v3_selective_schedule/scripts/resume_deferred_phase.py",
+      "actual_cli": "python research/uarcap_v3_selective_schedule/scripts/resume_deferred_phase.py --runtime-root --authorize-phase --reason --confirm-operator",
+      "required_arguments": [
+        "--runtime-root",
+        "--authorize-phase",
+        "--reason",
+        "--confirm-operator"
+      ],
+      "required_assets": [
+        "ACTIVE_EXECUTION_POLICY.json",
+        "TASK_DAG_LIVE.json"
+      ],
+      "local_validation_status": "HELP_VERIFIED_LOCAL_EXIT_0",
+      "production_validation_required": true,
+      "expected_exit_codes": [
+        0
+      ],
+      "failure_handling": "Defaults to dry-run without --confirm-operator"
+    }
+  ]
+}

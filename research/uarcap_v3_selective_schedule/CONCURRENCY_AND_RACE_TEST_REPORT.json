@@ -1,0 +1,24 @@
+{
+  "schema": "uarcap_v3.concurrency_and_race_test_report.v1",
+  "generated_utc": "2026-12-14T05:33:00Z",
+  "test_file": "research/uarcap_v3_selective_schedule/tests/test_predeploy_races_faults_and_compat.py",
+  "section_3_3_races_covered": [
+    {"race_id": 1, "scenario": "Next GPU task starts immediately after target task finishes", "test": "test_p01_race_01_02_concurrent_next_gpu_task_starts_immediately", "concurrency_type": "REAL_MULTITHREADED", "status": "PASSED"},
+    {"race_id": 2, "scenario": "New task starts between DAG check and signal", "test": "test_p01_race_01_02_concurrent_next_gpu_task_starts_immediately", "concurrency_type": "REAL_MULTITHREADED", "status": "PASSED"},
+    {"race_id": 3, "scenario": "Worker PID changes during wait", "test": "test_p01_race_03_04_pid_change_and_pid_reuse_rejected", "concurrency_type": "STATE_TRANSITION", "status": "PASSED"},
+    {"race_id": 4, "scenario": "PID reused by another process (starttime changes)", "test": "test_p01_race_03_04_pid_change_and_pid_reuse_rejected", "concurrency_type": "STATE_TRANSITION", "status": "PASSED"},
+    {"race_id": 5, "scenario": "Worker WAITING_GPU_LOCK at 0 samples", "test": "test_p01_race_05_06_07_08_09_10_11_waiting_lock_partial_persist_watchdog_dynamic_exc", "concurrency_type": "STATE_TRANSITION", "status": "PASSED"},
+    {"race_id": 6, "scenario": "gpu.lock held by non-UARCap process (never deleted)", "test": "test_p01_race_05_06_07_08_09_10_11_waiting_lock_partial_persist_watchdog_dynamic_exc", "concurrency_type": "STATE_TRANSITION", "status": "PASSED"},
+    {"race_id": 7, "scenario": "Predictions written but metrics not yet persisted", "test": "test_p01_race_05_06_07_08_09_10_11_waiting_lock_partial_persist_watchdog_dynamic_exc", "concurrency_type": "STATE_TRANSITION", "status": "PASSED"},
+    {"race_id": 8, "scenario": "Metrics written but DAG COMPLETE_VERIFIED not yet persisted", "test": "test_p01_race_05_06_07_08_09_10_11_waiting_lock_partial_persist_watchdog_dynamic_exc", "concurrency_type": "STATE_TRANSITION", "status": "PASSED"},
+    {"race_id": 9, "scenario": "Concurrent Watchdog patrol executing", "test": "test_p01_race_05_06_07_08_09_10_11_waiting_lock_partial_persist_watchdog_dynamic_exc", "concurrency_type": "STATE_TRANSITION", "status": "PASSED"},
+    {"race_id": 10, "scenario": "Original P4A already finished; active task is in another phase (P7)", "test": "test_p01_race_05_06_07_08_09_10_11_waiting_lock_partial_persist_watchdog_dynamic_exc", "concurrency_type": "STATE_TRANSITION", "status": "PASSED"},
+    {"race_id": 11, "scenario": "Maintenance controller raises unexpected exception (fail-closed)", "test": "test_p01_race_05_06_07_08_09_10_11_waiting_lock_partial_persist_watchdog_dynamic_exc", "concurrency_type": "FAULT_INJECTION", "status": "PASSED"},
+    {"race_id": 12, "scenario": "Unpatched legacy worker without explicit opt-in -> LEGACY_HANDOFF_UNSUPPORTED", "test": "test_p01_race_12_default_legacy_worker_returns_unsupported", "concurrency_type": "DEFAULT_SAFE_REFUSAL", "status": "PASSED"}
+  ],
+  "requires_linux_server_acceptance": [
+    "Real Linux kernel fcntl.flock cross-process mutual exclusion",
+    "Real /proc/<pid>/stat starttime and /proc/<pid>/cmdline inspection",
+    "Real systemd --user timer disable/enable behavior"
+  ]
+}
