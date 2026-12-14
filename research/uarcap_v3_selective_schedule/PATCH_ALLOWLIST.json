@@ -1,0 +1,143 @@
+{
+  "schema": "uarcap_v3.patch_allowlist.v1",
+  "policy_id": "uarcap_v3_selective_contraction_20261214",
+  "generated_utc": "2026-12-14T04:53:00Z",
+  "deploy_method": "FILE_LEVEL_ALLOWLIST_COPY_WITH_PRE_BACKUP_ONLY",
+  "forbidden_git_operations": [
+    "git reset --hard",
+    "git checkout -f",
+    "git clean -fd",
+    "rm -rf production directory overwrite",
+    "git push --force"
+  ],
+  "forbidden_overwrite_paths": [
+    "research/uarcap_query_guided_selection/configs/server_paths.json",
+    "manifests",
+    "research/original_paper_faithful_baseline",
+    "research/uarcap_query_guided_selection/TASK_DAG.json",
+    "research/uarcap_query_guided_selection/configs/qfes_frozen_config.json",
+    "research/uarcap_query_guided_selection/configs/adaptive_budget_config.json",
+    "research/uarcap_query_guided_selection/deliveries"
+  ],
+  "preserved_runtime_paths_never_overwritten": [
+    "/home/bn/uarcap_v3_runtime/runs",
+    "/home/bn/uarcap_v3_runtime/assets",
+    "/home/bn/uarcap_v3_runtime/preflight",
+    "/home/bn/videoufo_research/gpu.lock"
+  ],
+  "n_allowlisted_files": 14,
+  "allowlisted_files": [
+    {
+      "relative_path": "research/uarcap_query_guided_selection/src/uarcap_qfes/execution_policy.py",
+      "operation": "NEW_FILE",
+      "sha256_lf": "a975bf563c1b1d42d6c2694134ff958bc90da94ee368d12962c5bca495696438",
+      "size_bytes": 15053,
+      "purpose": "Selective execution policy loader, safe drain/maintenance/RESEARCH_HOLD control markers, and explicit phase resume.",
+      "changes_scientific_semantics": false
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/src/uarcap_qfes/dag_orchestrator.py",
+      "operation": "SURGICAL_PATCH",
+      "sha256_lf": "cc44acf27919f04dc8ae586f7b004d0841291fe5db4cf57c5288981e2b444def",
+      "size_bytes": 15126,
+      "purpose": "Policy allowlist filtering in next_ready_task(), cooperative drain check, and AUTHORIZED_WORK_COMPLETE / RESEARCH_HOLD exit without mutating deferred tasks.",
+      "changes_scientific_semantics": false
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/src/uarcap_qfes/server_runner.py",
+      "operation": "SURGICAL_PATCH",
+      "sha256_lf": "2efb2945d044bed9193d657ea6e8687138f640335626fb7b332fbf43eab332f8",
+      "size_bytes": 75599,
+      "purpose": "Auto-discover ACTIVE_EXECUTION_POLICY.json on start/reboot, respect MAINTENANCE_WINDOW.json and RESEARCH_HOLD.json, plus P5-A3/P6/P7 compatibility fixes.",
+      "changes_scientific_semantics": false
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/src/uarcap_qfes/eval_adapter.py",
+      "operation": "SURGICAL_PATCH",
+      "sha256_lf": "d0a548b5e4df44d898d1d8a2939f03b7b91358c8e5d2eb4584db5df5c5680284",
+      "size_bytes": 83002,
+      "purpose": "Local Vicuna tokenizer directory resolver for P6/P7 fusion/MSVD loaders (preserves P2 make_clip_tokenize_compat and frozen inference semantics).",
+      "changes_scientific_semantics": false
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/src/uarcap_qfes/milestone_delivery.py",
+      "operation": "SURGICAL_PATCH",
+      "sha256_lf": "e3910e9acede30387d44b2f9882084e466540225d1232e9032bd6e19c33f741f",
+      "size_bytes": 18036,
+      "purpose": "Exact 6-path _PATH_TOKEN_ALLOWLIST for M4/M5/M6 zero-GPU milestone delivery recovery + scoped git commit --only.",
+      "changes_scientific_semantics": false
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/src/uarcap_qfes/watchdog.py",
+      "operation": "SURGICAL_PATCH",
+      "sha256_lf": "3b9689b7e0995911907b10b19e5da4e33fa832a61c39cc5706cd59e2c7f13fac",
+      "size_bytes": 16549,
+      "purpose": "Recognize MAINTENANCE_HOLD, DRAINED_FOR_MAINTENANCE, and AUTHORIZED_RESEARCH_HOLD without triggering crash restarts.",
+      "changes_scientific_semantics": false
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/src/uarcap_qfes/watchdog_recovery.py",
+      "operation": "SURGICAL_PATCH",
+      "sha256_lf": "b97115b7ded97c20f8512eca901881defb2d62947d943524348897902491a4ef",
+      "size_bytes": 14199,
+      "purpose": "Non-critical NO_RESTART actions for maintenance/RESEARCH_HOLD + updated allowlisted eval_adapter.py SHA256.",
+      "changes_scientific_semantics": false
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/scripts/watchdog_patrol.sh",
+      "operation": "SURGICAL_PATCH",
+      "sha256_lf": "0f763462ca91333ee807e6daee3947c4e186d99761d3eef5d2c791658a766052",
+      "size_bytes": 9712,
+      "purpose": "Fast guard refusing restart whenever MAINTENANCE_WINDOW.json or RESEARCH_HOLD.json is present.",
+      "changes_scientific_semantics": false
+    },
+    {
+      "relative_path": "research/uarcap_v3_offline_tools/deploy_ops/build_p5_a3_assets.py",
+      "operation": "NEW_FILE",
+      "sha256_lf": "3daecbcf1c3a39e9763071f490c36df20a5622493a462e3a77c92c8ed4bd1e5f",
+      "size_bytes": 8481,
+      "purpose": "Standalone zero-GPU P5 A3 adaptive evidence pack builder using frozen parameters (0.22/0.90/0.45/0.30).",
+      "changes_scientific_semantics": false
+    },
+    {
+      "relative_path": "research/uarcap_v3_offline_tools/deploy_ops/milestone_recovery_repackager.py",
+      "operation": "NEW_FILE",
+      "sha256_lf": "910c9b75d9f9d402707a010de0cb264e815d910ec8da832b20e7af68252538c7",
+      "size_bytes": 9443,
+      "purpose": "Zero-GPU consistency-copy repackager for M4/M5/M6 milestone recovery verification.",
+      "changes_scientific_semantics": false
+    },
+    {
+      "relative_path": "research/uarcap_v3_zero_token_server_audit/export_minimal_per_video_diagnostics.py",
+      "operation": "NEW_FILE",
+      "sha256_lf": "057a93117f15eb2d0cd06b5db4dada0a3a693026e045e680c089f03a160151c3",
+      "size_bytes": 8895,
+      "purpose": "Zero-GPU exporter for 1112 missing keys 5-group audit, F4/F5 per-video token budgets, dev/formal 2x2 alignment, and full 2990 URL cross-split audit.",
+      "changes_scientific_semantics": false
+    },
+    {
+      "relative_path": "research/uarcap_v3_selective_schedule/scripts/run_30video_evalmode_replay.py",
+      "operation": "NEW_FILE",
+      "sha256_lf": "73351e1c8470586f722826fa30e456babeb5301218300f473bd8958331cfbd8e",
+      "size_bytes": 16613,
+      "purpose": "Isolated 30-video 3-mode x 2-repeat reproducibility audit runner under shared gpu.lock.",
+      "changes_scientific_semantics": false
+    },
+    {
+      "relative_path": "research/uarcap_v3_selective_schedule/scripts/generate_p7_original6_partial_report.py",
+      "operation": "NEW_FILE",
+      "sha256_lf": "c2a50bd70e0c9405b1d8cb6b15b6b11d77ca127f4316a7cda9336644f5780f82",
+      "size_bytes": 7472,
+      "purpose": "Honest staged delivery report for P7 MSVD 6 Original baselines with M10 deferred marking and test670 anti-contamination isolation.",
+      "changes_scientific_semantics": false
+    },
+    {
+      "relative_path": "research/uarcap_v3_selective_schedule/scripts/verify_p5_conf8_eligibility.py",
+      "operation": "NEW_FILE",
+      "sha256_lf": "671090e6ddd0a04296f64788f87795eca6202d88ff3971d76b60f6e9d1c9aac5",
+      "size_bytes": 3589,
+      "purpose": "Enforces same-condition dev300 fixed-k eligibility before declaring P5 CONF8 complete.",
+      "changes_scientific_semantics": false
+    }
+  ]
+}
