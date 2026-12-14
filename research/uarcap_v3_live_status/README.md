@@ -5,7 +5,7 @@ Automatically generated from the authoritative runtime state on the server:
 run directories (`runs/<task_id>/generated_captions.json`,
 `METRICS_SPLITS.json`, `RUN_RECEIPT.json`).
 
-- Generated (UTC): `2026-12-14T00:51:17.816779+00:00`
+- Generated (UTC): `2026-12-14T01:21:14.243993+00:00`
 - Frozen protocol: `3.0.0-frozen-20261206`
 - Frozen code commit: `29ec97deb49b3c355c80f11ad2577b68957b7358`
 - Collector: `automation/live_status_collect.py` (CPU only, no model/API calls)
