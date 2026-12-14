@@ -1,0 +1,151 @@
+{
+  "uarcap_v3_live_status": {
+    "count": {
+      "exact": 536,
+      "unresolved": 2,
+      "CRLF": 1
+    },
+    "exceptions": {
+      "SERVER_RUNTIME_STATUS.json": [
+        "unresolved",
+        "d2ffe89e500de07c9357b68f410ad429efc4a14ab0ed581025f62556b45280a1",
+        "021196a8be2a1467f657c06d57413f17ed0d3c2196aeebc6502c70f9e18514b3"
+      ],
+      "TIMER_STATUS.json": [
+        "unresolved",
+        "5e61d8b946c7f579c12b4899b3dacdcc6aa39d6ffa3f7ae8f42127da091cbe53",
+        "907e5b38393fb3c4928605db0ec6a914ac04db3d24fa1a78bec68098e3391ba6"
+      ],
+      "retrieval_case_analysis/ALL_CASES.csv": [
+        "CRLF",
+        "0afd5dca301d8437a643659a2a87eaa0fb7725a521948046c2ded63390f5a414",
+        "4a17f5cb689747832570bbb9946562139670e2b29d0a4281a7efe2e695e00bc0"
+      ]
+    }
+  },
+  "audit_bundle_20261213T095451Z": {
+    "count": {
+      "exact": 13
+    },
+    "exceptions": {}
+  },
+  "uarcap_v3_offline_development": {
+    "count": {
+      "exact": 61
+    },
+    "exceptions": {}
+  },
+  "retrieval_case_analysis": {
+    "count": {
+      "CRLF": 1,
+      "exact": 169
+    },
+    "exceptions": {
+      "ALL_CASES.csv": [
+        "CRLF",
+        "0afd5dca301d8437a643659a2a87eaa0fb7725a521948046c2ded63390f5a414",
+        "4a17f5cb689747832570bbb9946562139670e2b29d0a4281a7efe2e695e00bc0"
+      ]
+    }
+  },
+  "value_frontier": [
+    {
+      "target": 0,
+      "required_symmetric_value_accuracy": 0.5503797806337377,
+      "perfect_gain_capture": 0.0,
+      "when_harm_capture_10pct": 0.12240992662863243
+    },
+    {
+      "target": 0.5,
+      "required_symmetric_value_accuracy": 0.5921147501411553,
+      "perfect_gain_capture": 0.09282271505992967,
+      "when_harm_capture_10pct": 0.2152326416885621
+    },
+    {
+      "target": 1,
+      "required_symmetric_value_accuracy": 0.633849719648573,
+      "perfect_gain_capture": 0.18564543011985934,
+      "when_harm_capture_10pct": 0.30805535674849177
+    },
+    {
+      "target": 2,
+      "required_symmetric_value_accuracy": 0.7173196586634083,
+      "perfect_gain_capture": 0.3712908602397187,
+      "when_harm_capture_10pct": 0.4937007868683511
+    }
+  ],
+  "cluster_oracle_minus_MCF5": [
+    1.311262404511425,
+    0.6745111748531478,
+    1.950212036413536
+  ],
+  "cluster_oracle_minus_D7": [
+    5.024640848220386,
+    4.121026342519366,
+    5.951651186364684
+  ],
+  "cluster_mean10": [
+    -0.0020676148606245223,
+    -0.17308397060271766,
+    0.17328874379970158
+  ],
+  "cluster_p3": [
+    [
+      -0.28555382561674997,
+      -0.7941627494552926,
+      0.24562519311997197
+    ],
+    [
+      0.17166990913832966,
+      -0.3420843475293884,
+      0.7165045701098919
+    ],
+    [
+      0.03990437319407471,
+      -0.4430491082837214,
+      0.5255013278867273
+    ],
+    [
+      -0.08401191603759019,
+      -0.5232775978335916,
+      0.35485275558921553
+    ],
+    [
+      0.18434791485449575,
+      -0.2871692765691057,
+      0.6573168365412874
+    ],
+    [
+      0.058143128377014894,
+      -0.44753085041323526,
+      0.5753694246184632
+    ],
+    [
+      -0.08854036148010432,
+      -0.5613645112037519,
+      0.41293891474911076
+    ],
+    [
+      -0.20046492620944176,
+      -0.7746875821926383,
+      0.37205548837011293
+    ],
+    [
+      -0.1772588708244606,
+      -0.5942565558417182,
+      0.2430957525617333
+    ],
+    [
+      0.36108842599818697,
+      -0.14814863970080827,
+      0.8674778423605288
+    ]
+  ],
+  "known_source_pairs": 4,
+  "score_noise_sensitivity": {
+    "1": 0.5641895835477563,
+    "2": 1.1283791670955126,
+    "5": 2.8209479177387817,
+    "10": 5.6418958354775635
+  }
+}
