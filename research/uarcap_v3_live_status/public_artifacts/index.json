@@ -1,8 +1,8 @@
 {
   "schema": "uarcap_v3.public_artifacts_index.v1",
-  "generated_utc": "2026-12-14T09:28:12.273560+00:00",
+  "generated_utc": "2026-12-14T09:59:16.250946+00:00",
   "note": "Predictions and split metrics are xz-compressed deterministically; raw files remain on the server. All content is caption/metric data only.",
-  "n_entries": 110,
+  "n_entries": 111,
   "entries": {
     "p0__msrvtt_orig__original__k7": {
       "task_id": "p0__msrvtt_orig__original__k7",
@@ -2027,6 +2027,29 @@
       "receipt": "receipts/p5__msrvtt_orig__a2_marginal_info_gain_adaptive.RUN_RECEIPT.json",
       "receipt_sha256": "a21098815f4041070dd888f533cd1dd7cda42e9ca2d80507e28b0de0431fe288",
       "reused_from_previous_build": true
+    },
+    "p5__msrvtt_orig__a3_joint_qfes_adaptive": {
+      "task_id": "p5__msrvtt_orig__a3_joint_qfes_adaptive",
+      "phase": "P5",
+      "database": "msrvtt_orig",
+      "ranking": null,
+      "k": 7,
+      "filter_method": null,
+      "adaptive_policy": "a3_joint_qfes_adaptive",
+      "chain_id": null,
+      "split": "test2990",
+      "n_rows": 2990,
+      "source_prediction_path": "/home/bn/uarcap_v3_runtime/runs/p5__msrvtt_orig__a3_joint_qfes_adaptive/generated_captions.json",
+      "source_prediction_sha256": "f06ea192cc9d995ebd6211344df019a2509f81251126999d2f0b79b4bca4aab0",
+      "prediction_xz": "predictions/p5__msrvtt_orig__a3_joint_qfes_adaptive.json.xz",
+      "prediction_xz_bytes": 672740,
+      "prediction_xz_sha256": "4e4c7b1b9e662b35e9477ac611fab800bde36bc605b10afc74e03c89e8d648ab",
+      "metrics_xz": "metrics/p5__msrvtt_orig__a3_joint_qfes_adaptive.METRICS_SPLITS.json.xz",
+      "metrics_xz_bytes": 100288,
+      "metrics_xz_sha256": "56c3433a579552208f76706ecc3e6eae55ad4c9e1e6646bdf7d20816d0c2e028",
+      "receipt": "receipts/p5__msrvtt_orig__a3_joint_qfes_adaptive.RUN_RECEIPT.json",
+      "receipt_sha256": "7f5adb831b4562cc60b3c4501efa7b1b3dbbf9a8f0143d5f52f3fb2a0aded704",
+      "reused_from_previous_build": false
     },
     "p5__msrvtt_orig__fixed_mean_token_matched_ctrl": {
       "task_id": "p5__msrvtt_orig__fixed_mean_token_matched_ctrl",
