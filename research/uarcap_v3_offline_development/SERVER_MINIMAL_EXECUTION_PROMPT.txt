@@ -1,0 +1,38 @@
+# UARCap V3 服务器端极简执行清单（零开发、零服务器 LLM Token）
+#
+# 所有源码开发、统计分析、测试与补丁已在轻薄本完成并推送 GitHub：
+#   分支：antigravity/uarcap-v3-offline-readiness-20261212
+#   严禁在当前 Worker 运行期间强停进程、覆盖生产符号链接或私自重跑 GPU 任务！
+
+## 一、随时可执行的只读零-GPU 补充导出（不碰 Worker / 不碰 GPU）
+
+### 1.1 全量 2,990 视频官方 YouTube 源 URL 跨划分分组导出（~2 秒 CPU）
+bash -lc 'set -euo pipefail
+export CUDA_VISIBLE_DEVICES=""
+WORK_DIR="$(mktemp -d /tmp/uarcap_url_audit_XXXXXX)"
+git clone --filter=blob:none --no-checkout --sparse https://github.com/Aksnes5/UARCap.git "${WORK_DIR}/repo"
+git -C "${WORK_DIR}/repo" sparse-checkout set --cone research/uarcap_v3_zero_token_server_audit
+git -C "${WORK_DIR}/repo" fetch --depth=1 origin antigravity/uarcap-v3-offline-readiness-20261212
+git -C "${WORK_DIR}/repo" checkout --detach FETCH_HEAD
+python3 "${WORK_DIR}/repo/research/uarcap_v3_zero_token_server_audit/export_minimal_per_video_diagnostics.py" \
+  --videodatainfo /media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/datasets/MSRVTT-v2/test_videodatainfo.json \
+  --dev300-ids /home/bn/uarcap_v3_runtime/assets/manifests/dev300_ids.txt \
+  --test2690-ids /home/bn/UARCap_v3_repo/manifests/msrvtt_untouched2690.tsv \
+  --out-json "${WORK_DIR}/FULL_2990_SOURCE_URL_AUDIT.json"
+echo "输出文件: ${WORK_DIR}/FULL_2990_SOURCE_URL_AUDIT.json"
+'
+
+### 1.2 P5 A3 资产零-GPU 只读预检（Dry-Run，不写入生产目录）
+# 检查 3 份 `{db}__f5_cap_utility__k7.json` 是否全部就绪（0 写入、0 GPU）：
+# PYTHONPATH=/home/bn/UARCap_v3_repo/research:/home/bn/UARCap_v3_repo/research/uarcap_query_guided_selection/src \
+#   python3 build_p5_a3_assets.py \
+#     --runtime-root /home/bn/uarcap_v3_runtime \
+#     --server-paths /home/bn/UARCap_v3_repo/research/uarcap_query_guided_selection/configs/server_paths.json \
+#     --ids-manifest /home/bn/UARCap_v3_repo/manifests/msrvtt_test2990.tsv
+
+## 二、需操作者显式授权 + 干净任务边界后执行（严禁中途中断当前 Worker）
+
+# 2.1 部署 `P6_TOKENIZER_FIX.diff` 至 `eval_adapter.py`（保留所有生产符号链接与本地配置），并运行 `P6_SERVER_GATE_COMMAND.txt` 验证 10 视频真实 CUDA `fusion_train` 不变性（< 90 秒）以解锁 P6 12 组任务。
+# 2.2 在 1.2 预检确认 3 份 QFES 效用文件齐备后，为 `build_p5_a3_assets.py` 追加 `--write` 零-GPU 生成 3 份 P5 A3 证据包并解锁 CONF_8。
+# 2.3 按 `M4_M5_M6_RECOVERY_RUNBOOK.md` 在洁净窗口仅将 M4/M5/M6 三个纯交付任务置为 READY（0 GPU 重跑）。
+# 2.4 （可选，需导师/操作者单独审批）按 `DEV_FORMAL_INPUT_OUTPUT_ALIGNMENT.json` 执行 30 视频最小 A6000 确定性重放（约 4.5 分钟 GPU），绝不混入正式冻结结果。

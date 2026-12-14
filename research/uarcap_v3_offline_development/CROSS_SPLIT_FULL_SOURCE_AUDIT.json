@@ -1,0 +1,194 @@
+{
+  "schema": "uarcap_v3.cross_split_full_source_audit.v1",
+  "source_audit_commit": "5b72050e0035c60b7bcbba8359d0e72b738ec594",
+  "confirmed_4_pair_media_results": [
+    {
+      "test_video": "video7351",
+      "dev_video": "video9859",
+      "shared_distinct_ptb_refs": 9,
+      "test_meta": {
+        "url": "https://www.youtube.com/watch?v=-PZpivi1W7U",
+        "start time": 486.43,
+        "end time": 496.84,
+        "category": 6
+      },
+      "dev_meta": {
+        "url": "https://www.youtube.com/watch?v=-PZpivi1W7U",
+        "start time": 541.42,
+        "end time": 552.6,
+        "category": 6
+      },
+      "same_official_url": true,
+      "xclip_cosine_similarity": 0.741121
+    },
+    {
+      "test_video": "video7101",
+      "dev_video": "video7919",
+      "shared_distinct_ptb_refs": 6,
+      "test_meta": {
+        "url": "https://www.youtube.com/watch?v=0FrWkUUuvXk",
+        "start time": 334.38,
+        "end time": 348.45,
+        "category": 9
+      },
+      "dev_meta": {
+        "url": "https://www.youtube.com/watch?v=0RswrFgBW6g",
+        "start time": 378.35,
+        "end time": 388.66,
+        "category": 13
+      },
+      "same_official_url": false,
+      "xclip_cosine_similarity": 0.493724
+    },
+    {
+      "test_video": "video8010",
+      "dev_video": "video7919",
+      "shared_distinct_ptb_refs": 5,
+      "test_meta": {
+        "url": "https://www.youtube.com/watch?v=0AzcKU5lhMY",
+        "start time": 186.97,
+        "end time": 210.46,
+        "category": 9
+      },
+      "dev_meta": {
+        "url": "https://www.youtube.com/watch?v=0RswrFgBW6g",
+        "start time": 378.35,
+        "end time": 388.66,
+        "category": 13
+      },
+      "same_official_url": false,
+      "xclip_cosine_similarity": 0.610427
+    },
+    {
+      "test_video": "video9586",
+      "dev_video": "video8459",
+      "shared_distinct_ptb_refs": 5,
+      "test_meta": {
+        "url": "https://www.youtube.com/watch?v=CDbUJRFoNAM",
+        "start time": 797.09,
+        "end time": 821.05,
+        "category": 2
+      },
+      "dev_meta": {
+        "url": "https://www.youtube.com/watch?v=CDbUJRFoNAM",
+        "start time": 744.97,
+        "end time": 759.65,
+        "category": 2
+      },
+      "same_official_url": true,
+      "xclip_cosine_similarity": 0.952944
+    }
+  ],
+  "summary_confirmed_4_pairs": {
+    "n_same_official_youtube_url": 2,
+    "same_url_pairs": [
+      {
+        "test": "video7351",
+        "dev": "video9859",
+        "url": "https://www.youtube.com/watch?v=-PZpivi1W7U",
+        "time_overlap_sec": 0.0,
+        "xclip_cos": 0.741121
+      },
+      {
+        "test": "video9586",
+        "dev": "video8459",
+        "url": "https://www.youtube.com/watch?v=CDbUJRFoNAM",
+        "time_overlap_sec": 0.0,
+        "xclip_cos": 0.952944
+      }
+    ],
+    "n_different_official_youtube_url": 2,
+    "scientific_interpretation": "Confirmed same-source YouTube videos exist across dev300 and test2690 (non-overlapping timestamps — distinct clips from the same source video, NOT verbatim duplicate videos). Formal split and official metrics remain preserved; exclusion and source-clustered bootstrap are reported strictly as sensitivity analyses."
+  },
+  "confirmed_same_url_exclusion_sensitivity_fixed_idf": {
+    "videoufo_full__k5__F5_vs_Orig_excl_2_same_url": {
+      "n_queries": 2688,
+      "n_boot": 2000,
+      "mean_a": 70.3429,
+      "mean_b": 70.523,
+      "mean_diff": -0.1801,
+      "ci95_low": -0.8981,
+      "ci95_high": 0.5519,
+      "p_two_sided_raw": 0.618,
+      "p_plus_one": 0.618191,
+      "wins": 347,
+      "losses": 402,
+      "ties": 1939
+    },
+    "videoufo_full__k7__F5_vs_Orig_excl_2_same_url": {
+      "n_queries": 2688,
+      "n_boot": 2000,
+      "mean_a": 70.7486,
+      "mean_b": 69.3197,
+      "mean_diff": 1.4289,
+      "ci95_low": 0.6129,
+      "ci95_high": 2.2407,
+      "p_two_sided_raw": 0.001,
+      "p_plus_one": 0.001499,
+      "wins": 510,
+      "losses": 362,
+      "ties": 1816
+    },
+    "videoufo_100k__k5__F5_vs_Orig_excl_2_same_url": {
+      "n_queries": 2688,
+      "n_boot": 2000,
+      "mean_a": 70.3515,
+      "mean_b": 70.0144,
+      "mean_diff": 0.337,
+      "ci95_low": -0.3231,
+      "ci95_high": 1.0014,
+      "p_two_sided_raw": 0.321,
+      "p_plus_one": 0.321339,
+      "wins": 315,
+      "losses": 329,
+      "ties": 2044
+    },
+    "videoufo_100k__k7__F5_vs_Orig_excl_2_same_url": {
+      "n_queries": 2688,
+      "n_boot": 2000,
+      "mean_a": 70.3183,
+      "mean_b": 69.0029,
+      "mean_diff": 1.3153,
+      "ci95_low": 0.5452,
+      "ci95_high": 2.0752,
+      "p_two_sided_raw": 0.0,
+      "p_plus_one": 0.0005,
+      "wins": 443,
+      "losses": 367,
+      "ties": 1878
+    },
+    "videoufo_10k__k5__F5_vs_Orig_excl_2_same_url": {
+      "n_queries": 2688,
+      "n_boot": 2000,
+      "mean_a": 69.5631,
+      "mean_b": 68.6469,
+      "mean_diff": 0.9162,
+      "ci95_low": 0.267,
+      "ci95_high": 1.557,
+      "p_two_sided_raw": 0.005,
+      "p_plus_one": 0.005497,
+      "wins": 354,
+      "losses": 296,
+      "ties": 2038
+    },
+    "videoufo_10k__k7__F5_vs_Orig_excl_2_same_url": {
+      "n_queries": 2688,
+      "n_boot": 2000,
+      "mean_a": 69.0247,
+      "mean_b": 68.0842,
+      "mean_diff": 0.9405,
+      "ci95_low": 0.1753,
+      "ci95_high": 1.6745,
+      "p_two_sided_raw": 0.014,
+      "p_plus_one": 0.014493,
+      "wins": 413,
+      "losses": 375,
+      "ties": 1900
+    }
+  },
+  "full_2990_url_grouping_tool": {
+    "status": "READY_FOR_ZERO_GPU_SERVER_RUN",
+    "script": "research/uarcap_v3_zero_token_server_audit/export_minimal_per_video_diagnostics.py",
+    "note": "Server holds full test_videodatainfo.json (not committed to GitHub); run the zero-GPU exporter on Ubuntu to enumerate ALL cross-split source URLs across all 2,990 videos and feed source-URL clusters into source_clustered_bootstrap_paired."
+  }
+}

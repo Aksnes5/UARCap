@@ -38,6 +38,12 @@ MILESTONE_REQUIRED_UPSTREAM: dict[str, tuple[str, ...]] = {
             "f5_qfes_joint",
         )
     ),
+    "M6_P3_QFES_SCALES": tuple(
+        f"p3__videoufo_{sc}__{method}__k{k}"
+        for sc in ("10k", "100k", "250k", "500k")
+        for k in (5, 7)
+        for method in ("f2a_random_span_seedA", "f5_qfes_joint")
+    ),
 }
 
 

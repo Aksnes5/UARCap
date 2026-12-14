@@ -28,6 +28,7 @@ os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 
 import argparse
+import concurrent.futures
 import fnmatch
 import hashlib
 import json
@@ -112,18 +113,90 @@ def run_cmd_readonly(cmd: Sequence[str], timeout: float = 10.0) -> dict[str, Any
         return {"returncode": -1, "error": f"{type(exc).__name__}:{exc}"}
 
 
+def _flatten_server_paths(raw: Mapping[str, Any]) -> dict[str, Any]:
+    """Flatten nested `server_paths.json` (`original_assets` + top-level keys) cleanly (Section 5.7)."""
+    flat: dict[str, Any] = {}
+    orig_assets = raw.get("original_assets")
+    if isinstance(orig_assets, Mapping):
+        for k, v in orig_assets.items():
+            flat.setdefault(k, v)
+    for k, v in raw.items():
+        if k != "original_assets":
+            flat.setdefault(k, v)
+    # Harmonize known production key aliases with audit lookup keys
+    aliases = {
+        "msrvtt_test_yaml": ("test_yaml_16frames",),
+        "vicuna_dir": ("vicuna_tokenizer_dir",),
+        "prompt_path": ("prompt_original",),
+        "msrvtt_test_video_xclip_npy": ("msrvtt_query_video_emb_fp16",),
+        "msrvtt_test_video_xclip_ids": ("msrvtt_query_ids_txt",),
+        "msvd_indomain_pool": ("msvd_indomain_rerank",),
+        "msvd_videoufo_pool": ("msvd_external_top20",),
+        "vidhalluc_manifest": ("vidhalluc_base_manifest",),
+        "vidhalluc_ach_mcq": ("vidhalluc_ach_mcq_json",),
+        "vidhalluc_xclip_ids": ("vidhalluc_query_ids_txt",),
+        "vidhalluc_xclip_video_npy": ("vidhalluc_query_video_emb_fp16",),
+        "vidhalluc_xclip_imgfeat_npy": ("vidhalluc_query_imgfeat_fp16",),
+    }
+    for target_k, src_keys in aliases.items():
+        if target_k not in flat:
+            for sk in src_keys:
+                if sk in flat:
+                    flat[target_k] = flat[sk]
+                    break
+    return flat
+
+
+def _classify_dag_task_query_dataset(task: Mapping[str, Any]) -> str:
+    """Distinguish query-video dataset from retrieval database (Section 5.2)."""
+    ttype = str(task.get("task_type") or "")
+    phase = str(task.get("phase") or "")
+    tid = str(task.get("task_id") or "")
+    if ttype in ("prep", "prep_retrieval", "prep_rerank", "prep_p2_assets", "prep_nested_chain", "prep_p8a", "prep_p8b", "milestone_delivery", "preflight", "analysis", "final_report") or phase in ("DELIVERY", "FINAL", "PREFLIGHT"):
+        return "NON_EVAL"
+    if phase == "P7" or ttype == "eval_msvd_670" or "msvd" in tid.lower():
+        return "MSVD_670"
+    if phase == "P9" or ttype == "eval_vidhalluc" or "vidhalluc" in tid.lower():
+        return "VIDHALLUC_600"
+    if phase in ("P0", "P1", "P2", "P3", "P4A", "P4B", "P5", "P6", "P8A", "P8B", "P10") or ttype in ("eval_2990", "eval_fusion_2990", "dev300_qfes_gate", "fusion_gate"):
+        return "MSRVTT_2990"
+    return "UNKNOWN"
+
+
+def _extract_dag_tasks(dag_data: Any) -> list[dict[str, Any]]:
+    """Support both TASK_STATUS_FULL.json (list of tasks) and DAG_STATE.json (dict of task_id -> task)."""
+    if not isinstance(dag_data, dict):
+        return []
+    tasks_raw = dag_data.get("tasks")
+    if isinstance(tasks_raw, list):
+        return [t for t in tasks_raw if isinstance(t, dict)]
+    if isinstance(tasks_raw, dict):
+        out = []
+        for k, v in tasks_raw.items():
+            if isinstance(v, dict):
+                row = dict(v)
+                row.setdefault("task_id", str(k))
+                out.append(row)
+        return out
+    return []
+
+
 def auto_discover_paths(
     cfg: Mapping[str, Any],
     runtime_root_arg: Path | None,
     repo_root_arg: Path | None,
+    production_runtime_root_arg: Path | None = None,
 ) -> dict[str, Any]:
-    """Auto-discover runtime root, repo root, server_paths.json, and active YAML/TSV/manifest paths."""
-    runtime_root = runtime_root_arg
-    if runtime_root is None:
+    """Auto-discover production runtime root, evidence copy root, repo root, and nested server_paths.json."""
+    prod_rt = production_runtime_root_arg
+    if prod_rt is None:
         for cand in cfg.get("default_runtime_roots", []):
             if Path(cand).is_dir():
-                runtime_root = Path(cand)
+                prod_rt = Path(cand)
                 break
+    evidence_rt = runtime_root_arg or prod_rt
+    if prod_rt is None:
+        prod_rt = evidence_rt
 
     repo_root = repo_root_arg
     if repo_root is None:
@@ -132,7 +205,7 @@ def auto_discover_paths(
                 repo_root = Path(cand)
                 break
 
-    # Load server_paths.json / p9_candidate.json if present
+    # Load server_paths.json / p9_candidate.json with native nested `original_assets` flattening (5.7)
     server_paths: dict[str, Any] = {}
     server_paths_sources: list[str] = []
     if repo_root is not None:
@@ -141,39 +214,42 @@ def auto_discover_paths(
             if p.is_file():
                 d = read_json_safe(p)
                 if isinstance(d, dict):
-                    # Earlier config takes precedence; candidate fills missing keys only
-                    for k, v in d.items():
+                    for k, v in _flatten_server_paths(d).items():
                         server_paths.setdefault(k, v)
                     server_paths_sources.append(str(p))
 
-    # Also check recent RUN_RECEIPT.json files to discover real deployed paths (never trust hardcoded paths blindly!)
+    # Check recent RUN_RECEIPT.json files across evidence_rt (or prod_rt)
     receipt_paths: list[Path] = []
     discovered_from_receipts: dict[str, str] = {}
-    if runtime_root is not None and (runtime_root / "runs").is_dir():
-        receipt_paths = sorted((runtime_root / "runs").glob("*/RUN_RECEIPT.json"))
-        for rp in receipt_paths[-20:]:
-            rec = read_json_safe(rp)
-            if not isinstance(rec, dict):
-                continue
-            for key in (
-                "dataset_yaml",
-                "val_yaml",
-                "visual_tsv",
-                "caption_tsv",
-                "evcap_root",
-                "evcap_code_dir",
-                "vicuna_dir",
-                "tokenizer_dir",
-                "prompt_path",
-                "checkpoint_path",
-                "ordered_ids_path",
-                "msrvtt_ids_path",
-            ):
-                if rec.get(key) and key not in discovered_from_receipts:
-                    discovered_from_receipts[key] = str(rec[key])
+    for base_rt in (evidence_rt, prod_rt):
+        if base_rt is not None and (base_rt / "runs").is_dir():
+            receipt_paths = sorted((base_rt / "runs").glob("*/RUN_RECEIPT.json"))
+            if receipt_paths:
+                break
+    for rp in receipt_paths[-20:]:
+        rec = read_json_safe(rp)
+        if not isinstance(rec, dict):
+            continue
+        for key in (
+            "dataset_yaml",
+            "val_yaml",
+            "visual_tsv",
+            "caption_tsv",
+            "evcap_root",
+            "evcap_code_dir",
+            "vicuna_dir",
+            "tokenizer_dir",
+            "prompt_path",
+            "checkpoint_path",
+            "ordered_ids_path",
+            "msrvtt_ids_path",
+        ):
+            if rec.get(key) and key not in discovered_from_receipts:
+                discovered_from_receipts[key] = str(rec[key])
 
     return {
-        "runtime_root": str(runtime_root) if runtime_root else None,
+        "runtime_root": str(evidence_rt) if evidence_rt else None,
+        "production_runtime_root": str(prod_rt) if prod_rt else None,
         "repo_root": str(repo_root) if repo_root else None,
         "server_paths_sources": server_paths_sources,
         "server_paths": server_paths,
@@ -309,27 +385,40 @@ def module_a_s01_video_audit(
     affected_ids = list(inv.get("affected_video_ids", []))
     affected_total = int(inv.get("affected_video_ids_total", len(affected_ids)))
 
-    # Map completed DAG tasks that consume MSR-VTT visual TSV
+    # Map completed DAG tasks by QUERY VIDEO DATASET (Section 5.2: VideoUFO retrieval tasks still query MSR-VTT!)
     dag_tasks_affected: list[dict[str, Any]] = []
     completed_gpu_h = 0.0
-    if rt_root is not None:
-        dag_data = read_json_safe(rt_root / "DAG_STATE.json") or read_json_safe(rt_root / "TASK_STATUS_FULL.json")
-        if isinstance(dag_data, dict):
-            tasks_iter = dag_data.get("tasks", [])
-            if isinstance(tasks_iter, dict):
-                tasks_iter = list(tasks_iter.values())
-            for t in tasks_iter:
-                if not isinstance(t, dict):
-                    continue
-                if t.get("state") != "COMPLETE_VERIFIED":
-                    continue
-                ph = str(t.get("phase", ""))
-                if ph in ("P0", "P1", "P2", "P3", "P4A", "P4B", "P5", "P8A", "P8B", "P10"):
-                    gpu_h = float(t.get("actual_gpu_hours") or 0.0)
-                    completed_gpu_h += gpu_h
-                    dag_tasks_affected.append(
-                        {"task_id": t.get("task_id"), "phase": ph, "actual_gpu_hours": round(gpu_h, 4)}
-                    )
+    by_query_dataset: Counter[str] = Counter()
+    prod_rt = Path(disc["production_runtime_root"]) if disc.get("production_runtime_root") else rt_root
+    dag_source_path = None
+    for cand_rt in (prod_rt, rt_root):
+        if cand_rt is None:
+            continue
+        for fn in ("DAG_STATE.json", "TASK_STATUS_FULL.json"):
+            if (cand_rt / fn).is_file():
+                dag_source_path = cand_rt / fn
+                break
+        if dag_source_path is not None:
+            break
+    if dag_source_path is not None:
+        dag_data = read_json_safe(dag_source_path)
+        for t in _extract_dag_tasks(dag_data):
+            if t.get("state") != "COMPLETE_VERIFIED":
+                continue
+            qds = _classify_dag_task_query_dataset(t)
+            by_query_dataset[qds] += 1
+            if qds == "MSRVTT_2990":
+                gpu_h = float(t.get("actual_gpu_hours") or 0.0)
+                completed_gpu_h += gpu_h
+                dag_tasks_affected.append(
+                    {
+                        "task_id": t.get("task_id"),
+                        "phase": t.get("phase"),
+                        "retrieval_database": t.get("database") or (t.get("config") or {}).get("database"),
+                        "query_video_dataset": qds,
+                        "actual_gpu_hours": round(gpu_h, 4),
+                    }
+                )
 
     scenario_code = (inv.get("impact_scenario") or {}).get("code", "UNKNOWN")
     rerun_recommendation = (
@@ -360,11 +449,13 @@ def module_a_s01_video_audit(
             "overall_verdict": inv.get("overall_verdict", "UNKNOWN"),
         },
         "prior_results_impact": {
-            "schema": "uarcap_v3.s01_prior_results_impact.v1",
+            "schema": "uarcap_v3.s01_prior_results_impact.v2",
             "generated_utc": utc_now(),
+            "dag_source_path": str(dag_source_path) if dag_source_path else None,
             "scenario_code": scenario_code,
             "overall_verdict": inv.get("overall_verdict", "UNKNOWN"),
             "affected_video_ids_total": affected_total,
+            "completed_tasks_by_query_dataset": dict(by_query_dataset),
             "n_completed_msrvtt_eval_tasks_in_dag": len(dag_tasks_affected),
             "completed_msrvtt_gpu_hours": round(completed_gpu_h, 4),
             "rerun_recommendation": rerun_recommendation,
@@ -481,15 +572,30 @@ def module_c_f4_f5_input_evidence(disc: Mapping[str, Any]) -> dict[str, Any]:
             out["by_k"][str(k)] = {"status": "EVIDENCE_MISSING", "f4_exists": f4_p.is_file(), "f5_exists": f5_p.is_file()}
             continue
         any_found = True
-        shared_ids = sorted(set(f4.keys()) & set(f5.keys()) & set(orig.keys()))
+        f4_ids, f5_ids, orig_ids = set(f4.keys()), set(f5.keys()), set(orig.keys())
+        exact_full_set_match = (f4_ids == f5_ids) and (f4_ids <= orig_ids) and (len(f4_ids) == len(orig_ids))
+        shared_ids = sorted(f4_ids & f5_ids & orig_ids)
+        f4_sha = sha256_file_stream(f4_p)
+        f5_sha = sha256_file_stream(f5_p)
+
+        # Strict receipt ext_sha256 binding check (Section 5.6)
+        f4_rec = read_json_safe(rt_root / "runs" / f"p2__videoufo_full__f4_visual_only__k{k}" / "RUN_RECEIPT.json")
+        f5_rec = read_json_safe(rt_root / "runs" / f"p2__videoufo_full__f5_qfes_joint__k{k}" / "RUN_RECEIPT.json")
+        f4_receipt_sha_match = (isinstance(f4_rec, dict) and f4_rec.get("ext_sha256") == f4_sha) if isinstance(f4_rec, dict) else None
+        f5_receipt_sha_match = (isinstance(f5_rec, dict) and f5_rec.get("ext_sha256") == f5_sha) if isinstance(f5_rec, dict) else None
+
         same_ev = 0
         diff_ev = 0
+        malformed_rows = 0
         orig_w_tot = f4_w_tot = f5_w_tot = 0
         orig_t_tot = f4_t_tot = f5_t_tot = 0
+        per_video_token_abs_diffs: list[int] = []
         for qid in shared_ids:
             u = _caps(f4[qid], k)
             v = _caps(f5[qid], k)
             r = _caps(orig[qid], k)
+            if len(u) != k or len(v) != k or len(r) != k:
+                malformed_rows += 1
             if u == v:
                 same_ev += 1
             else:
@@ -498,16 +604,25 @@ def module_c_f4_f5_input_evidence(disc: Mapping[str, Any]) -> dict[str, Any]:
             f4_w_tot += _wcount(u)
             f5_w_tot += _wcount(v)
             if token_fn is not None:
-                orig_t_tot += token_fn(r)
-                f4_t_tot += token_fn(u)
-                f5_t_tot += token_fn(v)
+                to_i, tf4_i, tf5_i = token_fn(r), token_fn(u), token_fn(v)
+                orig_t_tot += to_i
+                f4_t_tot += tf4_i
+                f5_t_tot += tf5_i
+                per_video_token_abs_diffs.append(abs(tf5_i - tf4_i))
 
         n = max(1, len(shared_ids))
         k_entry: dict[str, Any] = {
-            "status": "OK",
+            "status": "OK" if (exact_full_set_match and malformed_rows == 0) else "REVIEW_REQUIRED",
             "n_shared_queries": len(shared_ids),
-            "f4_file_sha256": sha256_file_stream(f4_p),
-            "f5_file_sha256": sha256_file_stream(f5_p),
+            "n_f4_queries": len(f4_ids),
+            "n_f5_queries": len(f5_ids),
+            "n_orig_queries": len(orig_ids),
+            "exact_full_set_match": exact_full_set_match,
+            "malformed_k_rows": malformed_rows,
+            "f4_file_sha256": f4_sha,
+            "f5_file_sha256": f5_sha,
+            "f4_receipt_ext_sha256_match": f4_receipt_sha_match,
+            "f5_receipt_ext_sha256_match": f5_receipt_sha_match,
             "n_identical_input_evidence": same_ev,
             "n_different_input_evidence": diff_ev,
             "identical_input_rate": round(same_ev / n, 5),
@@ -518,12 +633,17 @@ def module_c_f4_f5_input_evidence(disc: Mapping[str, Any]) -> dict[str, Any]:
             "mean_word_reduction_f5_pct": round(100.0 * (1.0 - f5_w_tot / max(1, orig_w_tot)), 3),
         }
         if token_fn is not None:
+            sorted_abs = sorted(per_video_token_abs_diffs)
+            p95_abs = sorted_abs[int(0.95 * (len(sorted_abs) - 1))] if sorted_abs else 0
             k_entry.update(
                 {
                     "mean_prompt_tokens_original": round(orig_t_tot / n, 4),
                     "mean_prompt_tokens_f4": round(f4_t_tot / n, 4),
                     "mean_prompt_tokens_f5": round(f5_t_tot / n, 4),
                     "mean_token_delta_f5_minus_f4": round((f5_t_tot - f4_t_tot) / n, 4),
+                    "mean_abs_per_video_token_gap_f5_vs_f4": round(sum(per_video_token_abs_diffs) / n, 4),
+                    "p95_abs_per_video_token_gap_f5_vs_f4": p95_abs,
+                    "n_videos_token_gap_gt3": sum(1 for d in per_video_token_abs_diffs if d > 3),
                 }
             )
         out["by_k"][str(k)] = k_entry
@@ -566,8 +686,11 @@ def module_d_runtime_identity(disc: Mapping[str, Any]) -> dict[str, Any]:
         "debugger_attached": False,
         "proc_environ_read": False,
     }
-    if rt_root is not None:
-        wp = rt_root / "worker.pid"
+    # Section 5.3: Use production_runtime_root for live Worker/Heartbeat/Watchdog and server_paths["gpu_lock_file"] for gpu.lock!
+    prod_rt = Path(disc["production_runtime_root"]) if disc.get("production_runtime_root") else rt_root
+    sp = disc.get("server_paths", {}) or {}
+    if prod_rt is not None:
+        wp = prod_rt / "worker.pid"
         pid = None
         alive = False
         cmdline = None
@@ -578,16 +701,21 @@ def module_d_runtime_identity(disc: Mapping[str, Any]) -> dict[str, Any]:
                 alive = proc_dir.exists()
                 if alive and (proc_dir / "cmdline").is_file():
                     raw_cmd = (proc_dir / "cmdline").read_bytes().replace(b"\x00", b" ").decode("utf-8", errors="replace").strip()
-                    # Strip any potential flag values containing token/key/pass defensively
                     cmdline = re.sub(r"(--?\w*(token|key|secret|pass)\w*[=\s]+)\S+", r"\1[REDACTED]", raw_cmd, flags=re.I)
             except Exception as exc:
                 cmdline = f"ERR:{exc}"
-        out["worker"] = {"pid": pid, "alive": alive, "cmdline_sanitized": cmdline}
-        out["heartbeat"] = read_json_safe(rt_root / "HEARTBEAT.json")
-        out["watchdog_latest"] = read_json_safe(rt_root / "WATCHDOG_LATEST.json")
+        out["worker"] = {"pid": pid, "alive": alive, "cmdline_sanitized": cmdline, "pid_source_root": str(prod_rt)}
+        out["heartbeat"] = read_json_safe(prod_rt / "HEARTBEAT.json")
+        out["watchdog_latest"] = read_json_safe(prod_rt / "WATCHDOG_LATEST.json")
 
-        gl = rt_root / "gpu.lock"
-        out["gpu_lock"] = {"path": str(gl), "exists": gl.exists(), "size_bytes": gl.stat().st_size if gl.exists() else None}
+        gl_cand = sp.get("gpu_lock_file") or str(prod_rt / "gpu.lock")
+        gl = Path(str(gl_cand))
+        out["gpu_lock"] = {
+            "path": str(gl),
+            "source": "server_paths.gpu_lock_file" if sp.get("gpu_lock_file") else "production_runtime_root/gpu.lock",
+            "exists": gl.exists(),
+            "size_bytes": gl.stat().st_size if gl.exists() else None,
+        }
 
         # Aggregate model load_audit missing_keys / unexpected_keys / checkpoint_sha256 from receipts
         load_summary: dict[str, Counter[str]] = {
@@ -625,12 +753,18 @@ def module_d_runtime_identity(disc: Mapping[str, Any]) -> dict[str, Any]:
             "status_short": run_cmd_readonly(["git", "-C", str(repo_root), "status", "--short"]),
         }
 
-    # Read-only systemd timer/service status (Linux only, graceful fallback)
+    # Section 5.5: Check BOTH system-level and user-level (`--user`) systemd timers!
     if sys.platform.startswith("linux"):
-        out["systemd_readonly"] = {
-            unit: run_cmd_readonly(["systemctl", "is-active", unit])
-            for unit in ("uarcap-v3-watchdog.timer", "uarcap-v3-stage-deliver.timer")
-        }
+        sys_res = {}
+        for unit in ("uarcap-v3-watchdog.timer", "uarcap-v3-stage-deliver.timer"):
+            sys_chk = run_cmd_readonly(["systemctl", "is-active", unit])
+            usr_chk = run_cmd_readonly(["systemctl", "--user", "is-active", unit])
+            sys_res[unit] = {
+                "system_scope": sys_chk,
+                "user_scope": usr_chk,
+                "active_in_either_scope": (sys_chk.get("stdout") == "active") or (usr_chk.get("stdout") == "active"),
+            }
+        out["systemd_readonly"] = sys_res
     else:
         out["systemd_readonly"] = {"status": "NON_LINUX_HOST"}
 
@@ -816,13 +950,17 @@ def module_g_m4_m5_readiness(disc: Mapping[str, Any]) -> dict[str, Any]:
         "gpu_rerun_required": False,
     }
     if rt_root is not None:
-        dag = read_json_safe(rt_root / "DAG_STATE.json") or read_json_safe(rt_root / "TASK_STATUS_FULL.json")
+        prod_rt = Path(disc["production_runtime_root"]) if disc.get("production_runtime_root") else rt_root
+        dag = (
+            read_json_safe(prod_rt / "DAG_STATE.json")
+            or read_json_safe(prod_rt / "TASK_STATUS_FULL.json")
+            or read_json_safe(rt_root / "DAG_STATE.json")
+            or read_json_safe(rt_root / "TASK_STATUS_FULL.json")
+        )
         if isinstance(dag, dict):
-            tasks = dag.get("tasks", [])
-            if isinstance(tasks, dict):
-                tasks = list(tasks.values())
+            tasks = _extract_dag_tasks(dag)
             by_id = {str(t.get("task_id")): t for t in tasks if isinstance(t, dict)}
-            for mt in ("milestone__M4_P2_QFES_FREEZE", "milestone__M5_P2_QFES_CORE_24"):
+            for mt in ("milestone__M4_P2_QFES_FREEZE", "milestone__M5_P2_QFES_CORE_24", "milestone__M6_P3_QFES_SCALES"):
                 t = by_id.get(mt)
                 deps = [x.strip() for x in str((t or {}).get("depends_on") or "").split(";") if x.strip()]
                 if isinstance((t or {}).get("depends_on"), list):
@@ -904,6 +1042,7 @@ def run_all_modules(
     *,
     out_dir: Path,
     runtime_root: Path | None = None,
+    production_runtime_root: Path | None = None,
     repo_root: Path | None = None,
     config_path: Path | None = None,
     decode_mode: str = "sample",
@@ -912,6 +1051,7 @@ def run_all_modules(
     stability_wait: float = 0.0,
     msrvtt_yaml_override: Path | None = None,
     manifest_override: Path | None = None,
+    module_timeout_seconds: float = 900.0,
 ) -> dict[str, Any]:
     t0 = time.monotonic()
     cfg = read_json_safe(config_path or (SCRIPT_DIR / "SERVER_AUDIT_CONFIG.json"))
@@ -919,26 +1059,46 @@ def run_all_modules(
         cfg = {}
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    disc = auto_discover_paths(cfg, runtime_root, repo_root)
+    disc = auto_discover_paths(cfg, runtime_root, repo_root, production_runtime_root_arg=production_runtime_root)
     mod_usage: dict[str, dict[str, Any]] = {}
     mod_status: dict[str, str] = {}
 
     def _run_mod(name: str, fn: Any) -> Any:
+        """Execute a module with real wall-clock timeout enforcement while preserving completed modules (Section 5.7)."""
         mt0 = time.monotonic()
+        pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        fut = pool.submit(fn)
         try:
-            res = fn()
+            res = fut.result(timeout=module_timeout_seconds)
             st = res.get("module_status") or res.get("status") or "OK"
             mod_status[name] = str(st)
-            mod_usage[name] = {"wall_seconds": round(time.monotonic() - mt0, 4), "status": str(st)}
+            mod_usage[name] = {
+                "wall_seconds": round(time.monotonic() - mt0, 4),
+                "timeout_seconds": module_timeout_seconds,
+                "status": str(st),
+            }
             return res
+        except concurrent.futures.TimeoutError:
+            fut.cancel()
+            mod_status[name] = "TIMEOUT"
+            mod_usage[name] = {
+                "wall_seconds": round(time.monotonic() - mt0, 4),
+                "timeout_seconds": module_timeout_seconds,
+                "status": "TIMEOUT",
+                "error": f"Module exceeded {module_timeout_seconds}s timeout; preserved all other completed modules.",
+            }
+            return {"status": "TIMEOUT", "timeout_seconds": module_timeout_seconds}
         except Exception as exc:
             mod_status[name] = "ERROR"
             mod_usage[name] = {
                 "wall_seconds": round(time.monotonic() - mt0, 4),
+                "timeout_seconds": module_timeout_seconds,
                 "status": "ERROR",
                 "error": f"{type(exc).__name__}:{exc}",
             }
             return {"status": "ERROR", "error": f"{type(exc).__name__}:{exc}"}
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
 
     res_a = _run_mod(
         "A_S01_VIDEO",
@@ -1040,13 +1200,15 @@ def run_all_modules(
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="UARCap V3 Zero-Token Read-Only Production Server Audit")
     ap.add_argument("--out-dir", type=Path, required=True)
-    ap.add_argument("--runtime-root", type=Path, default=None)
+    ap.add_argument("--runtime-root", type=Path, default=None, help="Evidence copy or runtime root")
+    ap.add_argument("--production-runtime-root", type=Path, default=None, help="Separate live production runtime root for PID/DAG/lock")
     ap.add_argument("--repo-root", type=Path, default=None)
     ap.add_argument("--config", type=Path, default=None)
     ap.add_argument("--decode-mode", choices=("none", "anomalies", "sample", "all"), default="sample")
     ap.add_argument("--sample-size", type=int, default=64)
     ap.add_argument("--sample-seed", type=int, default=42)
     ap.add_argument("--stability-wait", type=float, default=0.0)
+    ap.add_argument("--module-timeout", type=float, default=900.0)
     ap.add_argument("--msrvtt-yaml", type=Path, default=None)
     ap.add_argument("--manifest", type=Path, default=None)
     args = ap.parse_args(argv)
@@ -1054,6 +1216,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     res = run_all_modules(
         out_dir=args.out_dir,
         runtime_root=args.runtime_root,
+        production_runtime_root=args.production_runtime_root,
         repo_root=args.repo_root,
         config_path=args.config,
         decode_mode=args.decode_mode,
@@ -1062,6 +1225,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         stability_wait=args.stability_wait,
         msrvtt_yaml_override=args.msrvtt_yaml,
         manifest_override=args.manifest,
+        module_timeout_seconds=args.module_timeout,
     )
     print(json.dumps(res["seal"], ensure_ascii=False, indent=2))
     print("\n" + (Path(res["out_dir"]) / "PRODUCTION_READONLY_AUDIT_SUMMARY_ZH.md").read_text(encoding="utf-8"))

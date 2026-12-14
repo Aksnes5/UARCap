@@ -1,0 +1,70 @@
+{
+  "schema": "uarcap_v3.dev_formal_input_output_alignment.v1",
+  "source_audit_commit": "5b72050e0035c60b7bcbba8359d0e72b738ec594",
+  "verified_server_facts": {
+    "dev300_gate_vs_formal_f5_k7_n_compared": 300,
+    "dev300_gate_vs_formal_f5_k7_identical_inputs": 297,
+    "dev300_gate_vs_formal_f5_k7_different_inputs": 3,
+    "historical_identical_outputs_reported": 205,
+    "implication_lower_bound": "Because at most 3 of 300 videos had differing inputs while 95 of 300 differed in output, AT LEAST 92 of 297 identical-input videos produced different output captions across the two runs.",
+    "f4_vs_f5_k5_identical_inputs": 1948,
+    "f4_vs_f5_k7_identical_inputs": 1519,
+    "f4_vs_f5_k5_mean_prompt_tokens": {
+      "orig": 94.8973,
+      "f4": 78.6783,
+      "f5": 78.6605
+    },
+    "f4_vs_f5_k7_mean_prompt_tokens": {
+      "orig": 128.204,
+      "f4": 105.1659,
+      "f5": 105.1067
+    }
+  },
+  "pending_exact_per_video_2x2_export": {
+    "status": "SERVER_ZERO_GPU_SCRIPT_READY",
+    "script": "research/uarcap_v3_zero_token_server_audit/export_minimal_per_video_diagnostics.py",
+    "note": "Exact 2x2 per-video CIDEr breakdown (same_in/diff_out vs diff_in/same_out) requires running export_minimal_per_video_diagnostics on server disk gate predictions & F4/F5 assets (not published in summary bundle)."
+  },
+  "minimal_a6000_replay_probe_protocol": {
+    "status": "NOT_EXECUTED_AWAITING_USER_AUTHORIZATION",
+    "n_videos": 30,
+    "frozen_30_video_ids": [
+      "datasets/MSRVTT-v2/videos/video7010.mp4",
+      "datasets/MSRVTT-v2/videos/video7109.mp4",
+      "datasets/MSRVTT-v2/videos/video7209.mp4",
+      "datasets/MSRVTT-v2/videos/video7309.mp4",
+      "datasets/MSRVTT-v2/videos/video7409.mp4",
+      "datasets/MSRVTT-v2/videos/video7509.mp4",
+      "datasets/MSRVTT-v2/videos/video7609.mp4",
+      "datasets/MSRVTT-v2/videos/video7709.mp4",
+      "datasets/MSRVTT-v2/videos/video7809.mp4",
+      "datasets/MSRVTT-v2/videos/video7909.mp4",
+      "datasets/MSRVTT-v2/videos/video8009.mp4",
+      "datasets/MSRVTT-v2/videos/video8109.mp4",
+      "datasets/MSRVTT-v2/videos/video8209.mp4",
+      "datasets/MSRVTT-v2/videos/video8309.mp4",
+      "datasets/MSRVTT-v2/videos/video8409.mp4",
+      "datasets/MSRVTT-v2/videos/video8509.mp4",
+      "datasets/MSRVTT-v2/videos/video8609.mp4",
+      "datasets/MSRVTT-v2/videos/video8709.mp4",
+      "datasets/MSRVTT-v2/videos/video8809.mp4",
+      "datasets/MSRVTT-v2/videos/video8909.mp4",
+      "datasets/MSRVTT-v2/videos/video9009.mp4",
+      "datasets/MSRVTT-v2/videos/video9109.mp4",
+      "datasets/MSRVTT-v2/videos/video9209.mp4",
+      "datasets/MSRVTT-v2/videos/video9309.mp4",
+      "datasets/MSRVTT-v2/videos/video9409.mp4",
+      "datasets/MSRVTT-v2/videos/video9509.mp4",
+      "datasets/MSRVTT-v2/videos/video9609.mp4",
+      "datasets/MSRVTT-v2/videos/video9709.mp4",
+      "datasets/MSRVTT-v2/videos/video9809.mp4",
+      "datasets/MSRVTT-v2/videos/video9909.mp4"
+    ],
+    "arms": [
+      "A_faithful_current (model_eval_called=False, seed=42, run1 vs run2)",
+      "B_video_qformer_eval_only (video_Qformer.eval(), seed=42, run1 vs run2)",
+      "C_full_model_eval_candidate (model.eval(), seed=42, run1 vs run2 — strictly isolated, NEVER mixed with frozen results)"
+    ],
+    "estimated_gpu_minutes": 4.5
+  }
+}

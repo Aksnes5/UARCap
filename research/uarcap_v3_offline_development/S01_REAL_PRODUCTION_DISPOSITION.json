@@ -1,0 +1,30 @@
+{
+  "schema": "uarcap_v3.s01_real_production_disposition.v1",
+  "source_audit_commit": "5b72050e0035c60b7bcbba8359d0e72b738ec594",
+  "source_bundle_dir": "audit_deliveries/audit_bundle_20261213T095451Z",
+  "verified_facts": {
+    "n_rows": 2990,
+    "n_unique_ids": 2990,
+    "widths": {
+      "18": 2990
+    },
+    "routes": {
+      "video_branch_nonempty": 2990
+    },
+    "total_frames_decoded": 47840,
+    "total_image_verified": 47840,
+    "missing_ids": 0,
+    "caption_row_id_mismatches": 0,
+    "affected_video_ids_total": 0,
+    "stable_during_scan": true,
+    "deployed_vision_language_tsv_matches_frozen_29ec97d": true
+  },
+  "why_initial_bundle_marked_review_required": "Only blocker was unknown_yaml_keys=['alternate_img', 'caption_coco_format']. Both keys have now been verified directly against frozen vision_language_tsv.py (`caption_coco_format` is COCO reference lookup only; `alternate_img` is unused legacy field and does NOT alter visual TSV loading).",
+  "final_disposition": {
+    "scenario_code": "A",
+    "overall_verdict": "PRODUCTION_CONTRACT_VERIFIED_AFTER_YAML_SEMANTICS_CHECK",
+    "s01_triggered_in_production": false,
+    "gpu_rerun_needed_for_s01": false,
+    "non_s01_caveat": "Clears S01 short-row single-image degradation on MSR-VTT 2990 visual TSV; does NOT automatically rule out non-S01 risks (e.g. model inference nondeterminism under model_eval_called=False)."
+  }
+}

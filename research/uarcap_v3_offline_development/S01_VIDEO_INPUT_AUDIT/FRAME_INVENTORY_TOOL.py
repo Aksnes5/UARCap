@@ -59,13 +59,17 @@ except ImportError:  # pragma: no cover
 FROZEN_29EC97D_VISION_TSV_SHA256 = (
     "846d53c08867db4a78a9ce9f1e9264ae599d5ac6d6c7e8db53274417fa19ead4"
 )
-KNOWN_YAML_KEYS = frozenset(
+# Verified against frozen `evcap_external/dataset/msrvtt/vision_language_tsv.py` (29ec97d):
+#   - Active loader keys: img, caption, label, caption_linelist, composite, caption_coco_format
+#   - Unused legacy SwinBERT keys (verified NOT read by VisionLanguageTSVDataset): alternate_img
+ACTIVE_LOADER_YAML_KEYS = frozenset(
     {
         "img",
         "caption",
         "label",
         "caption_linelist",
         "composite",
+        "caption_coco_format",
         "feature",
         "hw",
         "linelist",
@@ -74,6 +78,8 @@ KNOWN_YAML_KEYS = frozenset(
         "expected_frames",
     }
 )
+UNUSED_LEGACY_YAML_KEYS = frozenset({"alternate_img"})
+KNOWN_YAML_KEYS = ACTIVE_LOADER_YAML_KEYS | UNUSED_LEGACY_YAML_KEYS
 
 
 def sha256_file_stream(path: Path, chunk_size: int = 1024 * 1024) -> str:
@@ -1022,6 +1028,7 @@ def inspect_from_yaml(
     cfg = parse_simple_yaml(yaml_path)
     root = yaml_path.parent
     unknown_keys = sorted(set(cfg.keys()) - KNOWN_YAML_KEYS)
+    ignored_legacy_keys = sorted(set(cfg.keys()) & UNUSED_LEGACY_YAML_KEYS)
     yaml_layout_known = ("img" in cfg) and (len(unknown_keys) == 0)
 
     is_composite = bool(cfg.get("composite", False))
@@ -1029,6 +1036,7 @@ def inspect_from_yaml(
     cap_path = resolve_yaml_relpath(cfg.get("caption"), root)
     label_path = resolve_yaml_relpath(cfg.get("label"), root)
     linelist_path = resolve_yaml_relpath(cfg.get("caption_linelist"), root)
+    coco_fmt_path = resolve_yaml_relpath(cfg.get("caption_coco_format"), root)
 
     result: dict[str, Any] = {
         "yaml_path": str(yaml_path),
@@ -1036,11 +1044,17 @@ def inspect_from_yaml(
         "is_composite": is_composite,
         "yaml_layout_known": yaml_layout_known,
         "unknown_yaml_keys": unknown_keys,
+        "ignored_legacy_yaml_keys": ignored_legacy_keys,
+        "yaml_semantics_note": (
+            "Verified against frozen vision_language_tsv.py: `caption_coco_format` is COCO reference lookup only "
+            "(does not alter visual TSV); `alternate_img` is unused by VisionLanguageTSVDataset."
+        ),
         "resolved_paths": {
             "img": str(visual_path) if visual_path else None,
             "caption": str(cap_path) if cap_path else None,
             "label": str(label_path) if label_path else None,
             "caption_linelist": str(linelist_path) if linelist_path else None,
+            "caption_coco_format": str(coco_fmt_path) if coco_fmt_path else None,
         },
     }
 
@@ -1356,9 +1370,24 @@ def inspect_p5_historical_calibration(
             {
                 "path": str(rp),
                 "sha256": sha256_file_stream(rp),
-                "selected_params": data.get("selected_params") or data.get("best_params"),
-                "best_dev300_cider": data.get("best_dev300_cider") or data.get("best_score"),
-                "calibration_policy_used": data.get("calibration_policy_used") or data.get("policy"),
+                "selected_params": data.get("params") or data.get("selected_params") or data.get("best_params"),
+                "best_dev300_cider": (
+                    data.get("dev300_cider")
+                    if data.get("dev300_cider") is not None
+                    else (
+                        data.get("best_dev300_cider")
+                        if data.get("best_dev300_cider") is not None
+                        else data.get("best_score")
+                    )
+                ),
+                "calibration_policy_used": (
+                    data.get("calibration_policy_used")
+                    or data.get("policy")
+                    or "NOT_RECORDED_IN_LEGACY_RECEIPT"
+                ),
+                "selection_split": data.get("selection_split"),
+                "test2690_accessed": data.get("test2690_accessed"),
+                "receipt_status": data.get("status"),
                 "keys": sorted(data.keys())[:25],
             }
         )
@@ -1373,8 +1402,15 @@ def inspect_p5_historical_calibration(
         return out
 
     all_complete_300 = True
+    n_with_predictions_verified = 0
+    n_with_metrics_verified = 0
     for cp in cand_paths:
-        entry: dict[str, Any] = {"name": cp.name, "path": str(cp), "is_dir": cp.is_dir()}
+        entry: dict[str, Any] = {
+            "name": cp.name,
+            "path": str(cp),
+            "is_dir": cp.is_dir(),
+            "artifact_kind": "evidence_pack_json" if (cp.is_file() and cp.name.endswith("_ext.json")) else ("candidate_run_dir" if cp.is_dir() else "other"),
+        }
         pred_file = cp / "generated_captions.json" if cp.is_dir() else (cp if cp.suffix == ".json" else None)
         metrics_file = cp / "METRICS_SPLITS.json" if cp.is_dir() else None
         if pred_file and pred_file.is_file():
@@ -1382,10 +1418,14 @@ def inspect_p5_historical_calibration(
                 rows = json.loads(pred_file.read_text(encoding="utf-8-sig"))
                 if isinstance(rows, list):
                     ids = [str(r.get("image_name") or r.get("video_id") or r.get("id")) for r in rows if isinstance(r, dict)]
+                    entry["has_prediction_rows"] = True
+                    n_with_predictions_verified += 1
                 elif isinstance(rows, dict):
                     ids = [str(k) for k in rows.keys()]
+                    entry["has_prediction_rows"] = False
                 else:
                     ids = []
+                    entry["has_prediction_rows"] = False
                 uniq = set(ids)
                 entry["n_rows"] = len(ids)
                 entry["n_unique_ids"] = len(uniq)
@@ -1407,12 +1447,18 @@ def inspect_p5_historical_calibration(
                 sp = (m.get("splits") or {}).get("dev300") or {}
                 entry["dev300_cider_x100"] = sp.get("CIDEr_x100")
                 entry["n_per_sample_cider"] = len(sp.get("per_sample_cider") or {})
+                entry["evaluator_identity"] = m.get("evaluator_identity") or sp.get("evaluator")
+                n_with_metrics_verified += 1
             except Exception as exc:
                 entry["metrics_error"] = str(exc)
         out["candidates"].append(entry)
 
     out["n_calib_cands_found"] = len(out["candidates"])
     out["all_candidates_exact_dev300"] = all_complete_300
+    out["evidence_pack_coverage_verified"] = all_complete_300
+    out["n_candidates_with_predictions_verified"] = n_with_predictions_verified
+    out["n_candidates_with_metrics_verified"] = n_with_metrics_verified
+    out["candidate_scoring_process_verified"] = (n_with_predictions_verified > 0 and n_with_metrics_verified > 0)
     out["status"] = "VERIFIED_EXACT_DEV300" if all_complete_300 else "REVIEW_REQUIRED_COVERAGE_GAP"
     return out
 
