@@ -1,0 +1,389 @@
+{
+  "schema": "uarcap_v3.authorized_tasks.v1",
+  "policy_id": "uarcap_v3_selective_contraction_20261214",
+  "generated_utc": "2026-12-14T04:45:00Z",
+  "n_authorized_remaining_dag_tasks": 17,
+  "n_authorized_standalone_tasks": 4,
+  "n_preserved_completed_tasks": 122,
+  "authorized_dag_tasks": [
+    {
+      "task_id": "p4a__chain_c_videoufo_500k__original__k5",
+      "phase": "P4A",
+      "task_type": "eval_2990",
+      "selection_group": "P4A_FINISH",
+      "priority_tier": 3,
+      "priority_rank": 1440,
+      "live_state_at_40d0be6": "RUNNING",
+      "dag_est_gpu_hours": 1.375,
+      "expected_remaining_gpu_hours_from_40d0be6": 0.8,
+      "depends_on": [
+        "prep__p4a__chain_c_manifests_retrieval_rerank"
+      ],
+      "rationale": "Allow in-flight last P4A eval to finish cleanly (~0.80h remaining from 40d0be6; never rerun if already COMPLETE_VERIFIED).",
+      "rerun_if_already_completed": false
+    },
+    {
+      "task_id": "milestone__M9_P4A_INDEP_12",
+      "phase": "DELIVERY",
+      "task_type": "milestone_delivery",
+      "selection_group": "MILESTONE_RECOVERY_OR_DELIVERY",
+      "priority_tier": 3,
+      "priority_rank": 1450,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.0,
+      "expected_remaining_gpu_hours_from_40d0be6": 0.0,
+      "depends_on": [
+        "p4a__chain_b_videoufo_10k__original__k7",
+        "p4a__chain_b_videoufo_10k__original__k5",
+        "p4a__chain_b_videoufo_100k__original__k7",
+        "p4a__chain_b_videoufo_100k__original__k5",
+        "p4a__chain_b_videoufo_500k__original__k7",
+        "p4a__chain_b_videoufo_500k__original__k5",
+        "p4a__chain_c_videoufo_10k__original__k7",
+        "p4a__chain_c_videoufo_10k__original__k5",
+        "p4a__chain_c_videoufo_100k__original__k7",
+        "p4a__chain_c_videoufo_100k__original__k5",
+        "p4a__chain_c_videoufo_500k__original__k7",
+        "p4a__chain_c_videoufo_500k__original__k5"
+      ],
+      "rationale": "Deliver complete P4A 12-run independent-chain milestone once last P4A task finishes (0 GPU-h).",
+      "rerun_if_already_completed": false
+    },
+    {
+      "task_id": "milestone__M4_P2_QFES_FREEZE",
+      "phase": "DELIVERY",
+      "task_type": "milestone_delivery",
+      "selection_group": "MILESTONE_RECOVERY_OR_DELIVERY",
+      "priority_tier": 1,
+      "priority_rank": 550,
+      "live_state_at_40d0be6": "FAILED",
+      "dag_est_gpu_hours": 0.0,
+      "expected_remaining_gpu_hours_from_40d0be6": 0.0,
+      "depends_on": [
+        "prep__p2_formal_qfes_assets"
+      ],
+      "rationale": "Zero-GPU delivery recovery after fixing *token* safety-audit false positive.",
+      "rerun_if_already_completed": false
+    },
+    {
+      "task_id": "milestone__M5_P2_QFES_CORE_24",
+      "phase": "DELIVERY",
+      "task_type": "milestone_delivery",
+      "selection_group": "MILESTONE_RECOVERY_OR_DELIVERY",
+      "priority_tier": 1,
+      "priority_rank": 800,
+      "live_state_at_40d0be6": "FAILED",
+      "dag_est_gpu_hours": 0.0,
+      "expected_remaining_gpu_hours_from_40d0be6": 0.0,
+      "depends_on": [
+        "p2__videoufo_full__f1_whole_budget__k7",
+        "p2__videoufo_full__f2a_random_span_seedA__k7",
+        "p2__videoufo_full__f2b_random_span_seedB__k7",
+        "p2__videoufo_full__f3_consensus_only__k7",
+        "p2__videoufo_full__f4_visual_only__k7",
+        "p2__videoufo_full__f5_qfes_joint__k7",
+        "p2__videoufo_full__f1_whole_budget__k5",
+        "p2__videoufo_full__f2a_random_span_seedA__k5",
+        "p2__videoufo_full__f2b_random_span_seedB__k5",
+        "p2__videoufo_full__f3_consensus_only__k5",
+        "p2__videoufo_full__f4_visual_only__k5",
+        "p2__videoufo_full__f5_qfes_joint__k5",
+        "p2__msrvtt_orig__f1_whole_budget__k7",
+        "p2__msrvtt_orig__f2a_random_span_seedA__k7",
+        "p2__msrvtt_orig__f2b_random_span_seedB__k7",
+        "p2__msrvtt_orig__f3_consensus_only__k7",
+        "p2__msrvtt_orig__f4_visual_only__k7",
+        "p2__msrvtt_orig__f5_qfes_joint__k7",
+        "p2__msrvtt_orig__f1_whole_budget__k5",
+        "p2__msrvtt_orig__f2a_random_span_seedA__k5",
+        "p2__msrvtt_orig__f2b_random_span_seedB__k5",
+        "p2__msrvtt_orig__f3_consensus_only__k5",
+        "p2__msrvtt_orig__f4_visual_only__k5",
+        "p2__msrvtt_orig__f5_qfes_joint__k5"
+      ],
+      "rationale": "Zero-GPU delivery recovery for completed P2 24/24 formal runs.",
+      "rerun_if_already_completed": false
+    },
+    {
+      "task_id": "milestone__M6_P3_QFES_SCALES",
+      "phase": "DELIVERY",
+      "task_type": "milestone_delivery",
+      "selection_group": "MILESTONE_RECOVERY_OR_DELIVERY",
+      "priority_tier": 2,
+      "priority_rank": 990,
+      "live_state_at_40d0be6": "FAILED",
+      "dag_est_gpu_hours": 0.0,
+      "expected_remaining_gpu_hours_from_40d0be6": 0.0,
+      "depends_on": [
+        "p3__videoufo_10k__f5_qfes_joint__k7",
+        "p3__videoufo_10k__f2a_random_span_seedA__k7",
+        "p3__videoufo_10k__f5_qfes_joint__k5",
+        "p3__videoufo_10k__f2a_random_span_seedA__k5",
+        "p3__videoufo_100k__f5_qfes_joint__k7",
+        "p3__videoufo_100k__f2a_random_span_seedA__k7",
+        "p3__videoufo_100k__f5_qfes_joint__k5",
+        "p3__videoufo_100k__f2a_random_span_seedA__k5",
+        "p3__videoufo_250k__f5_qfes_joint__k7",
+        "p3__videoufo_250k__f2a_random_span_seedA__k7",
+        "p3__videoufo_250k__f5_qfes_joint__k5",
+        "p3__videoufo_250k__f2a_random_span_seedA__k5",
+        "p3__videoufo_500k__f5_qfes_joint__k7",
+        "p3__videoufo_500k__f2a_random_span_seedA__k7",
+        "p3__videoufo_500k__f5_qfes_joint__k5",
+        "p3__videoufo_500k__f2a_random_span_seedA__k5"
+      ],
+      "rationale": "Zero-GPU delivery recovery for completed P3 16/16 cross-scale runs.",
+      "rerun_if_already_completed": false
+    },
+    {
+      "task_id": "p5__msrvtt_orig__a3_joint_qfes_adaptive",
+      "phase": "P5",
+      "task_type": "eval_2990",
+      "selection_group": "P5_A3_RECOVERY",
+      "priority_tier": 2,
+      "priority_rank": 1040,
+      "live_state_at_40d0be6": "BLOCKED_BY_ASSET",
+      "dag_est_gpu_hours": 1.375,
+      "expected_remaining_gpu_hours_from_40d0be6": 1.375,
+      "depends_on": [
+        "p5__dev300_adaptive_calibrate_and_prep",
+        "prep__p2_formal_qfes_assets"
+      ],
+      "rationale": "Recover frozen A3 adaptive run using zero-GPU built pack from existing QFES utility.",
+      "rerun_if_already_completed": false
+    },
+    {
+      "task_id": "p5__videoufo_100k__a3_joint_qfes_adaptive",
+      "phase": "P5",
+      "task_type": "eval_2990",
+      "selection_group": "P5_A3_RECOVERY",
+      "priority_tier": 2,
+      "priority_rank": 1090,
+      "live_state_at_40d0be6": "BLOCKED_BY_ASSET",
+      "dag_est_gpu_hours": 1.375,
+      "expected_remaining_gpu_hours_from_40d0be6": 1.375,
+      "depends_on": [
+        "p5__dev300_adaptive_calibrate_and_prep",
+        "prep__p2_formal_qfes_assets"
+      ],
+      "rationale": "Recover frozen A3 adaptive run using zero-GPU built pack from existing QFES utility.",
+      "rerun_if_already_completed": false
+    },
+    {
+      "task_id": "p5__videoufo_full__a3_joint_qfes_adaptive",
+      "phase": "P5",
+      "task_type": "eval_2990",
+      "selection_group": "P5_A3_RECOVERY",
+      "priority_tier": 2,
+      "priority_rank": 1140,
+      "live_state_at_40d0be6": "BLOCKED_BY_ASSET",
+      "dag_est_gpu_hours": 1.375,
+      "expected_remaining_gpu_hours_from_40d0be6": 1.375,
+      "depends_on": [
+        "p5__dev300_adaptive_calibrate_and_prep",
+        "prep__p2_formal_qfes_assets"
+      ],
+      "rationale": "Recover frozen A3 adaptive run using zero-GPU built pack from existing QFES utility.",
+      "rerun_if_already_completed": false
+    },
+    {
+      "task_id": "milestone__M7_P5_ADAPTIVE_15",
+      "phase": "DELIVERY",
+      "task_type": "milestone_delivery",
+      "selection_group": "MILESTONE_RECOVERY_OR_DELIVERY",
+      "priority_tier": 2,
+      "priority_rank": 1160,
+      "live_state_at_40d0be6": "BLOCKED_BY_DEPENDENCY",
+      "dag_est_gpu_hours": 0.0,
+      "expected_remaining_gpu_hours_from_40d0be6": 0.0,
+      "depends_on": [
+        "p5__msrvtt_orig__hist_simgap_fair",
+        "p5__msrvtt_orig__a1_query_relevance_adaptive",
+        "p5__msrvtt_orig__a2_marginal_info_gain_adaptive",
+        "p5__msrvtt_orig__a3_joint_qfes_adaptive",
+        "p5__msrvtt_orig__fixed_mean_token_matched_ctrl",
+        "p5__videoufo_100k__hist_simgap_fair",
+        "p5__videoufo_100k__a1_query_relevance_adaptive",
+        "p5__videoufo_100k__a2_marginal_info_gain_adaptive",
+        "p5__videoufo_100k__a3_joint_qfes_adaptive",
+        "p5__videoufo_100k__fixed_mean_token_matched_ctrl",
+        "p5__videoufo_full__hist_simgap_fair",
+        "p5__videoufo_full__a1_query_relevance_adaptive",
+        "p5__videoufo_full__a2_marginal_info_gain_adaptive",
+        "p5__videoufo_full__a3_joint_qfes_adaptive",
+        "p5__videoufo_full__fixed_mean_token_matched_ctrl"
+      ],
+      "rationale": "Deliver complete P5 15-run adaptive milestone once 3 A3 runs finish (CONF8 requires verified same-condition dev300 fixed-k).",
+      "rerun_if_already_completed": false
+    },
+    {
+      "task_id": "gate__p6_fusion_decoupled_invariance",
+      "phase": "P6",
+      "task_type": "fusion_gate",
+      "selection_group": "P6_GATE_ONLY",
+      "priority_tier": 2,
+      "priority_rank": 1170,
+      "live_state_at_40d0be6": "FAILED",
+      "dag_est_gpu_hours": 0.15,
+      "expected_remaining_gpu_hours_from_40d0be6": 0.15,
+      "depends_on": [
+        "gate__qfes_extension_authorized",
+        "prep__p2_formal_qfes_assets"
+      ],
+      "rationale": "Run minimal real CUDA invariance gate after local Vicuna tokenizer fix; DO NOT unlock 12 formal P6 evals.",
+      "rerun_if_already_completed": false
+    },
+    {
+      "task_id": "gate__p7_msvd_authentic_assets",
+      "phase": "P7",
+      "task_type": "msvd_gate",
+      "selection_group": "P7_MSVD_ORIGINAL_6",
+      "priority_tier": 3,
+      "priority_rank": 1460,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 0.1,
+      "expected_remaining_gpu_hours_from_40d0be6": 0.1,
+      "depends_on": [
+        "stage0__scientific_preflight",
+        "prep__p2_formal_qfes_assets"
+      ],
+      "rationale": "Authenticate MSVD 670 assets, GT, checkpoint, and retrieval pools.",
+      "rerun_if_already_completed": false
+    },
+    {
+      "task_id": "p7__msvd_orig__original__k1",
+      "phase": "P7",
+      "task_type": "eval_msvd_670",
+      "selection_group": "P7_MSVD_ORIGINAL_6",
+      "priority_tier": 3,
+      "priority_rank": 1480,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.35,
+      "expected_remaining_gpu_hours_from_40d0be6": 0.35,
+      "depends_on": [
+        "gate__p7_msvd_authentic_assets"
+      ],
+      "rationale": "MSVD in-domain Original baseline k=1 (external-validation baseline only; isolate per-sample predictions).",
+      "rerun_if_already_completed": false
+    },
+    {
+      "task_id": "p7__msvd_orig__original__k3",
+      "phase": "P7",
+      "task_type": "eval_msvd_670",
+      "selection_group": "P7_MSVD_ORIGINAL_6",
+      "priority_tier": 3,
+      "priority_rank": 1470,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.35,
+      "expected_remaining_gpu_hours_from_40d0be6": 0.35,
+      "depends_on": [
+        "gate__p7_msvd_authentic_assets"
+      ],
+      "rationale": "MSVD in-domain Original baseline k=3 (external-validation baseline only; isolate per-sample predictions).",
+      "rerun_if_already_completed": false
+    },
+    {
+      "task_id": "p7__msvd_orig__original__k5",
+      "phase": "P7",
+      "task_type": "eval_msvd_670",
+      "selection_group": "P7_MSVD_ORIGINAL_6",
+      "priority_tier": 3,
+      "priority_rank": 1490,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.35,
+      "expected_remaining_gpu_hours_from_40d0be6": 0.35,
+      "depends_on": [
+        "gate__p7_msvd_authentic_assets"
+      ],
+      "rationale": "MSVD in-domain Original baseline k=5 (external-validation baseline only; isolate per-sample predictions).",
+      "rerun_if_already_completed": false
+    },
+    {
+      "task_id": "p7__videoufo_full__original__k1",
+      "phase": "P7",
+      "task_type": "eval_msvd_670",
+      "selection_group": "P7_MSVD_ORIGINAL_6",
+      "priority_tier": 3,
+      "priority_rank": 1550,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.35,
+      "expected_remaining_gpu_hours_from_40d0be6": 0.35,
+      "depends_on": [
+        "gate__p7_msvd_authentic_assets"
+      ],
+      "rationale": "MSVD VideoUFO-FULL Original baseline k=1 (external-validation baseline only; isolate per-sample predictions).",
+      "rerun_if_already_completed": false
+    },
+    {
+      "task_id": "p7__videoufo_full__original__k3",
+      "phase": "P7",
+      "task_type": "eval_msvd_670",
+      "selection_group": "P7_MSVD_ORIGINAL_6",
+      "priority_tier": 3,
+      "priority_rank": 1540,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.35,
+      "expected_remaining_gpu_hours_from_40d0be6": 0.35,
+      "depends_on": [
+        "gate__p7_msvd_authentic_assets"
+      ],
+      "rationale": "MSVD VideoUFO-FULL Original baseline k=3 (external-validation baseline only; isolate per-sample predictions).",
+      "rerun_if_already_completed": false
+    },
+    {
+      "task_id": "p7__videoufo_full__original__k5",
+      "phase": "P7",
+      "task_type": "eval_msvd_670",
+      "selection_group": "P7_MSVD_ORIGINAL_6",
+      "priority_tier": 3,
+      "priority_rank": 1560,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.35,
+      "expected_remaining_gpu_hours_from_40d0be6": 0.35,
+      "depends_on": [
+        "gate__p7_msvd_authentic_assets"
+      ],
+      "rationale": "MSVD VideoUFO-FULL Original baseline k=5 (external-validation baseline only; isolate per-sample predictions).",
+      "rerun_if_already_completed": false
+    }
+  ],
+  "authorized_standalone_tasks": [
+    {
+      "task_id": "standalone__p5_a3_asset_build_zero_gpu",
+      "selection_group": "P5_A3_RECOVERY",
+      "script": "research/uarcap_v3_offline_tools/deploy_ops/build_p5_a3_assets.py",
+      "est_gpu_hours": 0.0,
+      "requires_gpu_lock": false,
+      "output_isolation": "runtime_root/assets/adaptive/{msrvtt_orig,videoufo_100k,videoufo_full}__a3_joint_qfes_adaptive.json",
+      "rationale": "Zero-GPU construction of 3 P5 A3 packs strictly from completed QFES utility JSONs and frozen calibration parameters (0.22/0.90/0.45/0.30)."
+    },
+    {
+      "task_id": "standalone__server_per_video_diagnostics_export",
+      "selection_group": "PRODUCTION_EVIDENCE_EXPORT",
+      "script": "research/uarcap_v3_zero_token_server_audit/export_minimal_per_video_diagnostics.py",
+      "est_gpu_hours": 0.0,
+      "requires_gpu_lock": false,
+      "output_isolation": "runtime_root/audit_exports/per_video_diagnostics_20261214/",
+      "rationale": "Zero-GPU export of 1112 missing-key 5-group breakdown, F4/F5 per-video token budgets, dev/formal 2x2 alignment, and full 2990 source URL cross-split audit."
+    },
+    {
+      "task_id": "standalone__30video_inference_mode_replay",
+      "selection_group": "REPRODUCIBILITY_VERIFICATION",
+      "script": "research/uarcap_v3_selective_schedule/scripts/run_30video_evalmode_replay.py",
+      "est_gpu_hours": 0.075,
+      "conservative_gpu_hours": 0.15,
+      "requires_gpu_lock": true,
+      "output_isolation": "runtime_root/runs_audit_30video_evalmode/",
+      "rationale": "Frozen 30-video 3-mode (faithful / video_Qformer.eval / full model.eval) x 2-repeat reproducibility audit; strictly isolated from formal runs."
+    },
+    {
+      "task_id": "standalone__p7_original6_partial_report",
+      "selection_group": "P7_MSVD_ORIGINAL_6",
+      "script": "research/uarcap_v3_selective_schedule/scripts/generate_p7_original6_partial_report.py",
+      "est_gpu_hours": 0.0,
+      "requires_gpu_lock": false,
+      "output_isolation": "runtime_root/reports/P7_MSVD_ORIGINAL_6_PARTIAL_DELIVERY.json",
+      "rationale": "Honest staged delivery of 6 MSVD Original baselines with explicit M10 deferred marking and test670 anti-contamination isolation."
+    }
+  ]
+}

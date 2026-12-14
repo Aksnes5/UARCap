@@ -1,0 +1,1818 @@
+{
+  "schema": "uarcap_v3.deferred_tasks.v1",
+  "policy_id": "uarcap_v3_selective_contraction_20261214",
+  "generated_utc": "2026-12-14T04:45:00Z",
+  "n_deferred_dag_tasks": 110,
+  "total_deferred_est_gpu_hours": 137.84,
+  "summary_by_phase": {
+    "FINAL": {
+      "n_tasks": 1,
+      "est_gpu_hours": 0.0,
+      "task_ids": [
+        "final__v3_unified_report_and_delivery"
+      ]
+    },
+    "P9": {
+      "n_tasks": 7,
+      "est_gpu_hours": 15.1,
+      "task_ids": [
+        "gate__p9_vidhalluc_assets_and_manifest",
+        "p9__vidhalluc__mistral__a3_joint_adaptive",
+        "p9__vidhalluc__mistral__f2a_random_span",
+        "p9__vidhalluc__mistral__f5_qfes_span",
+        "p9__vidhalluc__qwen35_9b__a3_joint_adaptive",
+        "p9__vidhalluc__qwen35_9b__f2a_random_span",
+        "p9__vidhalluc__qwen35_9b__f5_qfes_span"
+      ]
+    },
+    "DELIVERY": {
+      "n_tasks": 6,
+      "est_gpu_hours": 0.0,
+      "task_ids": [
+        "milestone__M10_P7_MSVD_14",
+        "milestone__M11_P9_VIDHALLUC_6",
+        "milestone__M12_P10_CFD_40",
+        "milestone__M13_P4B_INDEP_12",
+        "milestone__M14_P8_MECHANISM_20",
+        "milestone__M8_P6_FUSION_12"
+      ]
+    },
+    "P10": {
+      "n_tasks": 40,
+      "est_gpu_hours": 55.0,
+      "task_ids": [
+        "p10__videoufo_100k__cf__k1",
+        "p10__videoufo_100k__cf__k3",
+        "p10__videoufo_100k__cf__k5",
+        "p10__videoufo_100k__cf__k7",
+        "p10__videoufo_100k__d__k1",
+        "p10__videoufo_100k__d__k3",
+        "p10__videoufo_100k__d__k5",
+        "p10__videoufo_100k__d__k7",
+        "p10__videoufo_10k__cf__k1",
+        "p10__videoufo_10k__cf__k3",
+        "p10__videoufo_10k__cf__k5",
+        "p10__videoufo_10k__cf__k7",
+        "p10__videoufo_10k__d__k1",
+        "p10__videoufo_10k__d__k3",
+        "p10__videoufo_10k__d__k5",
+        "p10__videoufo_10k__d__k7",
+        "p10__videoufo_250k__cf__k1",
+        "p10__videoufo_250k__cf__k3",
+        "p10__videoufo_250k__cf__k5",
+        "p10__videoufo_250k__cf__k7",
+        "p10__videoufo_250k__d__k1",
+        "p10__videoufo_250k__d__k3",
+        "p10__videoufo_250k__d__k5",
+        "p10__videoufo_250k__d__k7",
+        "p10__videoufo_500k__cf__k1",
+        "p10__videoufo_500k__cf__k3",
+        "p10__videoufo_500k__cf__k5",
+        "p10__videoufo_500k__cf__k7",
+        "p10__videoufo_500k__d__k1",
+        "p10__videoufo_500k__d__k3",
+        "p10__videoufo_500k__d__k5",
+        "p10__videoufo_500k__d__k7",
+        "p10__videoufo_50k__cf__k1",
+        "p10__videoufo_50k__cf__k3",
+        "p10__videoufo_50k__cf__k5",
+        "p10__videoufo_50k__cf__k7",
+        "p10__videoufo_50k__d__k1",
+        "p10__videoufo_50k__d__k3",
+        "p10__videoufo_50k__d__k5",
+        "p10__videoufo_50k__d__k7"
+      ]
+    },
+    "P4B": {
+      "n_tasks": 14,
+      "est_gpu_hours": 17.4,
+      "task_ids": [
+        "p4b__chain_d_videoufo_100k__original__k5",
+        "p4b__chain_d_videoufo_100k__original__k7",
+        "p4b__chain_d_videoufo_10k__original__k5",
+        "p4b__chain_d_videoufo_10k__original__k7",
+        "p4b__chain_d_videoufo_500k__original__k5",
+        "p4b__chain_d_videoufo_500k__original__k7",
+        "p4b__chain_e_videoufo_100k__original__k5",
+        "p4b__chain_e_videoufo_100k__original__k7",
+        "p4b__chain_e_videoufo_10k__original__k5",
+        "p4b__chain_e_videoufo_10k__original__k7",
+        "p4b__chain_e_videoufo_500k__original__k5",
+        "p4b__chain_e_videoufo_500k__original__k7",
+        "prep__p4b__chain_d_manifests_retrieval_rerank",
+        "prep__p4b__chain_e_manifests_retrieval_rerank"
+      ]
+    },
+    "P6": {
+      "n_tasks": 12,
+      "est_gpu_hours": 20.04,
+      "task_ids": [
+        "p6__msrvtt_orig__f2a_random_span_seedA__k5",
+        "p6__msrvtt_orig__f2a_random_span_seedA__k7",
+        "p6__msrvtt_orig__f5_qfes_joint__k5",
+        "p6__msrvtt_orig__f5_qfes_joint__k7",
+        "p6__msrvtt_orig__original__k5",
+        "p6__msrvtt_orig__original__k7",
+        "p6__videoufo_full__f2a_random_span_seedA__k5",
+        "p6__videoufo_full__f2a_random_span_seedA__k7",
+        "p6__videoufo_full__f5_qfes_joint__k5",
+        "p6__videoufo_full__f5_qfes_joint__k7",
+        "p6__videoufo_full__original__k5",
+        "p6__videoufo_full__original__k7"
+      ]
+    },
+    "P7": {
+      "n_tasks": 8,
+      "est_gpu_hours": 2.8,
+      "task_ids": [
+        "p7__msvd_orig__f2a_random_span_seedA__k3",
+        "p7__msvd_orig__f2a_random_span_seedA__k5",
+        "p7__msvd_orig__f5_qfes_joint__k3",
+        "p7__msvd_orig__f5_qfes_joint__k5",
+        "p7__videoufo_full__f2a_random_span_seedA__k3",
+        "p7__videoufo_full__f2a_random_span_seedA__k5",
+        "p7__videoufo_full__f5_qfes_joint__k3",
+        "p7__videoufo_full__f5_qfes_joint__k5"
+      ]
+    },
+    "P8A": {
+      "n_tasks": 13,
+      "est_gpu_hours": 16.5,
+      "task_ids": [
+        "p8a__msrvtt_orig__high_rel_high_red__k5",
+        "p8a__msrvtt_orig__high_rel_high_red__k7",
+        "p8a__msrvtt_orig__high_rel_low_red__k5",
+        "p8a__msrvtt_orig__high_rel_low_red__k7",
+        "p8a__msrvtt_orig__qfes_matched_low_red__k5",
+        "p8a__msrvtt_orig__qfes_matched_low_red__k7",
+        "p8a__videoufo_full__high_rel_high_red__k5",
+        "p8a__videoufo_full__high_rel_high_red__k7",
+        "p8a__videoufo_full__high_rel_low_red__k5",
+        "p8a__videoufo_full__high_rel_low_red__k7",
+        "p8a__videoufo_full__qfes_matched_low_red__k5",
+        "p8a__videoufo_full__qfes_matched_low_red__k7",
+        "prep__p8a_relevance_redundancy_packs"
+      ]
+    },
+    "P8B": {
+      "n_tasks": 9,
+      "est_gpu_hours": 11.0,
+      "task_ids": [
+        "p8b__msrvtt_orig__high_rel_high_sup__k5",
+        "p8b__msrvtt_orig__high_rel_low_sup__k5",
+        "p8b__msrvtt_orig__low_rel_high_sup__k5",
+        "p8b__msrvtt_orig__low_rel_low_sup__k5",
+        "p8b__videoufo_full__high_rel_high_sup__k5",
+        "p8b__videoufo_full__high_rel_low_sup__k5",
+        "p8b__videoufo_full__low_rel_high_sup__k5",
+        "p8b__videoufo_full__low_rel_low_sup__k5",
+        "prep__p8b_four_state_conflict_packs"
+      ]
+    }
+  },
+  "deferred_tasks": [
+    {
+      "task_id": "final__v3_unified_report_and_delivery",
+      "phase": "FINAL",
+      "task_type": "final_report",
+      "priority_tier": 4,
+      "priority_rank": 2490,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 0.0,
+      "depends_on": [
+        "milestone__M2_P0_COMPLETE_28"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: full 249-task final report deferred so selective-stage hold is never misrepresented as 249/249 completion.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "gate__p9_vidhalluc_assets_and_manifest",
+      "phase": "P9",
+      "task_type": "vidhalluc_gate",
+      "priority_tier": 3,
+      "priority_rank": 1620,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 0.1,
+      "depends_on": [
+        "stage0__scientific_preflight",
+        "prep__p2_formal_qfes_assets"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 7 VidHalluc tasks (15.10 GPU-h + unbudgeted X-CLIP prep) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "milestone__M10_P7_MSVD_14",
+      "phase": "DELIVERY",
+      "task_type": "milestone_delivery",
+      "priority_tier": 3,
+      "priority_rank": 1610,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.0,
+      "depends_on": [
+        "p7__msvd_orig__original__k3",
+        "p7__msvd_orig__original__k1",
+        "p7__msvd_orig__original__k5",
+        "p7__msvd_orig__f5_qfes_joint__k3",
+        "p7__msvd_orig__f2a_random_span_seedA__k3",
+        "p7__msvd_orig__f5_qfes_joint__k5",
+        "p7__msvd_orig__f2a_random_span_seedA__k5",
+        "p7__videoufo_full__original__k3",
+        "p7__videoufo_full__original__k1",
+        "p7__videoufo_full__original__k5",
+        "p7__videoufo_full__f5_qfes_joint__k3",
+        "p7__videoufo_full__f2a_random_span_seedA__k3",
+        "p7__videoufo_full__f5_qfes_joint__k5",
+        "p7__videoufo_full__f2a_random_span_seedA__k5"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: upstream phase tasks are intentionally deferred; milestone must NOT be triggered or forged as complete.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "milestone__M11_P9_VIDHALLUC_6",
+      "phase": "DELIVERY",
+      "task_type": "milestone_delivery",
+      "priority_tier": 3,
+      "priority_rank": 1690,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.0,
+      "depends_on": [
+        "p9__vidhalluc__mistral__f5_qfes_span",
+        "p9__vidhalluc__mistral__f2a_random_span",
+        "p9__vidhalluc__mistral__a3_joint_adaptive",
+        "p9__vidhalluc__qwen35_9b__f5_qfes_span",
+        "p9__vidhalluc__qwen35_9b__f2a_random_span",
+        "p9__vidhalluc__qwen35_9b__a3_joint_adaptive"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: upstream phase tasks are intentionally deferred; milestone must NOT be triggered or forged as complete.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "milestone__M12_P10_CFD_40",
+      "phase": "DELIVERY",
+      "task_type": "milestone_delivery",
+      "priority_tier": 4,
+      "priority_rank": 2100,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.0,
+      "depends_on": [
+        "p10__videoufo_500k__d__k7",
+        "p10__videoufo_500k__d__k5",
+        "p10__videoufo_500k__d__k3",
+        "p10__videoufo_500k__d__k1",
+        "p10__videoufo_500k__cf__k7",
+        "p10__videoufo_500k__cf__k5",
+        "p10__videoufo_500k__cf__k3",
+        "p10__videoufo_500k__cf__k1",
+        "p10__videoufo_250k__d__k7",
+        "p10__videoufo_250k__d__k5",
+        "p10__videoufo_250k__d__k3",
+        "p10__videoufo_250k__d__k1",
+        "p10__videoufo_250k__cf__k7",
+        "p10__videoufo_250k__cf__k5",
+        "p10__videoufo_250k__cf__k3",
+        "p10__videoufo_250k__cf__k1",
+        "p10__videoufo_100k__d__k7",
+        "p10__videoufo_100k__d__k5",
+        "p10__videoufo_100k__d__k3",
+        "p10__videoufo_100k__d__k1",
+        "p10__videoufo_100k__cf__k7",
+        "p10__videoufo_100k__cf__k5",
+        "p10__videoufo_100k__cf__k3",
+        "p10__videoufo_100k__cf__k1",
+        "p10__videoufo_50k__d__k7",
+        "p10__videoufo_50k__d__k5",
+        "p10__videoufo_50k__d__k3",
+        "p10__videoufo_50k__d__k1",
+        "p10__videoufo_50k__cf__k7",
+        "p10__videoufo_50k__cf__k5",
+        "p10__videoufo_50k__cf__k3",
+        "p10__videoufo_50k__cf__k1",
+        "p10__videoufo_10k__d__k7",
+        "p10__videoufo_10k__d__k5",
+        "p10__videoufo_10k__d__k3",
+        "p10__videoufo_10k__d__k1",
+        "p10__videoufo_10k__cf__k7",
+        "p10__videoufo_10k__cf__k5",
+        "p10__videoufo_10k__cf__k3",
+        "p10__videoufo_10k__cf__k1"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: upstream phase tasks are intentionally deferred; milestone must NOT be triggered or forged as complete.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "milestone__M13_P4B_INDEP_12",
+      "phase": "DELIVERY",
+      "task_type": "milestone_delivery",
+      "priority_tier": 4,
+      "priority_rank": 2250,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.0,
+      "depends_on": [
+        "p4b__chain_d_videoufo_10k__original__k7",
+        "p4b__chain_d_videoufo_10k__original__k5",
+        "p4b__chain_d_videoufo_100k__original__k7",
+        "p4b__chain_d_videoufo_100k__original__k5",
+        "p4b__chain_d_videoufo_500k__original__k7",
+        "p4b__chain_d_videoufo_500k__original__k5",
+        "p4b__chain_e_videoufo_10k__original__k7",
+        "p4b__chain_e_videoufo_10k__original__k5",
+        "p4b__chain_e_videoufo_100k__original__k7",
+        "p4b__chain_e_videoufo_100k__original__k5",
+        "p4b__chain_e_videoufo_500k__original__k7",
+        "p4b__chain_e_videoufo_500k__original__k5"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: upstream phase tasks are intentionally deferred; milestone must NOT be triggered or forged as complete.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "milestone__M14_P8_MECHANISM_20",
+      "phase": "DELIVERY",
+      "task_type": "milestone_delivery",
+      "priority_tier": 4,
+      "priority_rank": 2480,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.0,
+      "depends_on": [
+        "p8a__msrvtt_orig__high_rel_low_red__k7",
+        "p8a__msrvtt_orig__high_rel_high_red__k7",
+        "p8a__msrvtt_orig__qfes_matched_low_red__k7",
+        "p8a__msrvtt_orig__high_rel_low_red__k5",
+        "p8a__msrvtt_orig__high_rel_high_red__k5",
+        "p8a__msrvtt_orig__qfes_matched_low_red__k5",
+        "p8a__videoufo_full__high_rel_low_red__k7",
+        "p8a__videoufo_full__high_rel_high_red__k7",
+        "p8a__videoufo_full__qfes_matched_low_red__k7",
+        "p8a__videoufo_full__high_rel_low_red__k5",
+        "p8a__videoufo_full__high_rel_high_red__k5",
+        "p8a__videoufo_full__qfes_matched_low_red__k5",
+        "p8b__msrvtt_orig__high_rel_high_sup__k5",
+        "p8b__msrvtt_orig__high_rel_low_sup__k5",
+        "p8b__msrvtt_orig__low_rel_high_sup__k5",
+        "p8b__msrvtt_orig__low_rel_low_sup__k5",
+        "p8b__videoufo_full__high_rel_high_sup__k5",
+        "p8b__videoufo_full__high_rel_low_sup__k5",
+        "p8b__videoufo_full__low_rel_high_sup__k5",
+        "p8b__videoufo_full__low_rel_low_sup__k5"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: upstream phase tasks are intentionally deferred; milestone must NOT be triggered or forged as complete.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "milestone__M8_P6_FUSION_12",
+      "phase": "DELIVERY",
+      "task_type": "milestone_delivery",
+      "priority_tier": 2,
+      "priority_rank": 1300,
+      "live_state_at_40d0be6": "BLOCKED_BY_DEPENDENCY",
+      "dag_est_gpu_hours": 0.0,
+      "depends_on": [
+        "p6__msrvtt_orig__original__k7",
+        "p6__msrvtt_orig__f5_qfes_joint__k7",
+        "p6__msrvtt_orig__f2a_random_span_seedA__k7",
+        "p6__msrvtt_orig__original__k5",
+        "p6__msrvtt_orig__f5_qfes_joint__k5",
+        "p6__msrvtt_orig__f2a_random_span_seedA__k5",
+        "p6__videoufo_full__original__k7",
+        "p6__videoufo_full__f5_qfes_joint__k7",
+        "p6__videoufo_full__f2a_random_span_seedA__k7",
+        "p6__videoufo_full__original__k5",
+        "p6__videoufo_full__f5_qfes_joint__k5",
+        "p6__videoufo_full__f2a_random_span_seedA__k5"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: upstream phase tasks are intentionally deferred; milestone must NOT be triggered or forged as complete.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_100k__cf__k1",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1930,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_100k__cf__k3",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1920,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_100k__cf__k5",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1910,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_100k__cf__k7",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1900,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_100k__d__k1",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1890,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_100k__d__k3",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1880,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_100k__d__k5",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1870,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_100k__d__k7",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1860,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_10k__cf__k1",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2090,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_10k__cf__k3",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2080,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_10k__cf__k5",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2070,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_10k__cf__k7",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2060,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_10k__d__k1",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2050,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_10k__d__k3",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2040,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_10k__d__k5",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2030,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_10k__d__k7",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2020,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_250k__cf__k1",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1850,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_250k__cf__k3",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1840,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_250k__cf__k5",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1830,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_250k__cf__k7",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1820,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_250k__d__k1",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1810,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_250k__d__k3",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1800,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_250k__d__k5",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1790,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_250k__d__k7",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1780,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_500k__cf__k1",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1770,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_500k__cf__k3",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1760,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_500k__cf__k5",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1750,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_500k__cf__k7",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1740,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_500k__d__k1",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1730,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_500k__d__k3",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1720,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_500k__d__k5",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1710,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_500k__d__k7",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1700,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_50k__cf__k1",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2010,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_50k__cf__k3",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2000,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_50k__cf__k5",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1990,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_50k__cf__k7",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1980,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_50k__d__k1",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1970,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_50k__d__k3",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1960,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_50k__d__k5",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1950,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p10__videoufo_50k__d__k7",
+      "phase": "P10",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 1940,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__rerank_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 40 D/CF extended scaling tasks (55.00 GPU-h) halted; advisor deprioritized D/CF and P1 core D/CF results are already preserved.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p4b__chain_d_videoufo_100k__original__k5",
+      "phase": "P4B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2150,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p4b__chain_d_manifests_retrieval_rerank"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P4A (chain_b/chain_c) already provides independent nested-corpus replication; save 17.40 GPU-h for next-stage innovative methods.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p4b__chain_d_videoufo_100k__original__k7",
+      "phase": "P4B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2140,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p4b__chain_d_manifests_retrieval_rerank"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P4A (chain_b/chain_c) already provides independent nested-corpus replication; save 17.40 GPU-h for next-stage innovative methods.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p4b__chain_d_videoufo_10k__original__k5",
+      "phase": "P4B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2130,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p4b__chain_d_manifests_retrieval_rerank"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P4A (chain_b/chain_c) already provides independent nested-corpus replication; save 17.40 GPU-h for next-stage innovative methods.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p4b__chain_d_videoufo_10k__original__k7",
+      "phase": "P4B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2120,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p4b__chain_d_manifests_retrieval_rerank"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P4A (chain_b/chain_c) already provides independent nested-corpus replication; save 17.40 GPU-h for next-stage innovative methods.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p4b__chain_d_videoufo_500k__original__k5",
+      "phase": "P4B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2170,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p4b__chain_d_manifests_retrieval_rerank"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P4A (chain_b/chain_c) already provides independent nested-corpus replication; save 17.40 GPU-h for next-stage innovative methods.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p4b__chain_d_videoufo_500k__original__k7",
+      "phase": "P4B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2160,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p4b__chain_d_manifests_retrieval_rerank"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P4A (chain_b/chain_c) already provides independent nested-corpus replication; save 17.40 GPU-h for next-stage innovative methods.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p4b__chain_e_videoufo_100k__original__k5",
+      "phase": "P4B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2220,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p4b__chain_e_manifests_retrieval_rerank"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P4A (chain_b/chain_c) already provides independent nested-corpus replication; save 17.40 GPU-h for next-stage innovative methods.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p4b__chain_e_videoufo_100k__original__k7",
+      "phase": "P4B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2210,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p4b__chain_e_manifests_retrieval_rerank"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P4A (chain_b/chain_c) already provides independent nested-corpus replication; save 17.40 GPU-h for next-stage innovative methods.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p4b__chain_e_videoufo_10k__original__k5",
+      "phase": "P4B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2200,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p4b__chain_e_manifests_retrieval_rerank"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P4A (chain_b/chain_c) already provides independent nested-corpus replication; save 17.40 GPU-h for next-stage innovative methods.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p4b__chain_e_videoufo_10k__original__k7",
+      "phase": "P4B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2190,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p4b__chain_e_manifests_retrieval_rerank"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P4A (chain_b/chain_c) already provides independent nested-corpus replication; save 17.40 GPU-h for next-stage innovative methods.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p4b__chain_e_videoufo_500k__original__k5",
+      "phase": "P4B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2240,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p4b__chain_e_manifests_retrieval_rerank"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P4A (chain_b/chain_c) already provides independent nested-corpus replication; save 17.40 GPU-h for next-stage innovative methods.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p4b__chain_e_videoufo_500k__original__k7",
+      "phase": "P4B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2230,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p4b__chain_e_manifests_retrieval_rerank"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P4A (chain_b/chain_c) already provides independent nested-corpus replication; save 17.40 GPU-h for next-stage innovative methods.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p6__msrvtt_orig__f2a_random_span_seedA__k5",
+      "phase": "P6",
+      "task_type": "eval_fusion_2990",
+      "priority_tier": 2,
+      "priority_rank": 1230,
+      "live_state_at_40d0be6": "BLOCKED_BY_DEPENDENCY",
+      "dag_est_gpu_hours": 1.67,
+      "depends_on": [
+        "gate__p6_fusion_decoupled_invariance"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P6 cross-gating fusion (12 evals, 20.04 GPU-h) is NOT dual-corpus retrieval fusion and QFES showed 0/10 significant wins over F2A; only minimal invariance gate runs.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p6__msrvtt_orig__f2a_random_span_seedA__k7",
+      "phase": "P6",
+      "task_type": "eval_fusion_2990",
+      "priority_tier": 2,
+      "priority_rank": 1200,
+      "live_state_at_40d0be6": "BLOCKED_BY_DEPENDENCY",
+      "dag_est_gpu_hours": 1.67,
+      "depends_on": [
+        "gate__p6_fusion_decoupled_invariance"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P6 cross-gating fusion (12 evals, 20.04 GPU-h) is NOT dual-corpus retrieval fusion and QFES showed 0/10 significant wins over F2A; only minimal invariance gate runs.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p6__msrvtt_orig__f5_qfes_joint__k5",
+      "phase": "P6",
+      "task_type": "eval_fusion_2990",
+      "priority_tier": 2,
+      "priority_rank": 1220,
+      "live_state_at_40d0be6": "BLOCKED_BY_DEPENDENCY",
+      "dag_est_gpu_hours": 1.67,
+      "depends_on": [
+        "gate__p6_fusion_decoupled_invariance"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P6 cross-gating fusion (12 evals, 20.04 GPU-h) is NOT dual-corpus retrieval fusion and QFES showed 0/10 significant wins over F2A; only minimal invariance gate runs.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p6__msrvtt_orig__f5_qfes_joint__k7",
+      "phase": "P6",
+      "task_type": "eval_fusion_2990",
+      "priority_tier": 2,
+      "priority_rank": 1190,
+      "live_state_at_40d0be6": "BLOCKED_BY_DEPENDENCY",
+      "dag_est_gpu_hours": 1.67,
+      "depends_on": [
+        "gate__p6_fusion_decoupled_invariance"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P6 cross-gating fusion (12 evals, 20.04 GPU-h) is NOT dual-corpus retrieval fusion and QFES showed 0/10 significant wins over F2A; only minimal invariance gate runs.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p6__msrvtt_orig__original__k5",
+      "phase": "P6",
+      "task_type": "eval_fusion_2990",
+      "priority_tier": 2,
+      "priority_rank": 1210,
+      "live_state_at_40d0be6": "BLOCKED_BY_DEPENDENCY",
+      "dag_est_gpu_hours": 1.67,
+      "depends_on": [
+        "gate__p6_fusion_decoupled_invariance"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P6 cross-gating fusion (12 evals, 20.04 GPU-h) is NOT dual-corpus retrieval fusion and QFES showed 0/10 significant wins over F2A; only minimal invariance gate runs.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p6__msrvtt_orig__original__k7",
+      "phase": "P6",
+      "task_type": "eval_fusion_2990",
+      "priority_tier": 2,
+      "priority_rank": 1180,
+      "live_state_at_40d0be6": "BLOCKED_BY_DEPENDENCY",
+      "dag_est_gpu_hours": 1.67,
+      "depends_on": [
+        "gate__p6_fusion_decoupled_invariance"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P6 cross-gating fusion (12 evals, 20.04 GPU-h) is NOT dual-corpus retrieval fusion and QFES showed 0/10 significant wins over F2A; only minimal invariance gate runs.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p6__videoufo_full__f2a_random_span_seedA__k5",
+      "phase": "P6",
+      "task_type": "eval_fusion_2990",
+      "priority_tier": 2,
+      "priority_rank": 1290,
+      "live_state_at_40d0be6": "BLOCKED_BY_DEPENDENCY",
+      "dag_est_gpu_hours": 1.67,
+      "depends_on": [
+        "gate__p6_fusion_decoupled_invariance"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P6 cross-gating fusion (12 evals, 20.04 GPU-h) is NOT dual-corpus retrieval fusion and QFES showed 0/10 significant wins over F2A; only minimal invariance gate runs.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p6__videoufo_full__f2a_random_span_seedA__k7",
+      "phase": "P6",
+      "task_type": "eval_fusion_2990",
+      "priority_tier": 2,
+      "priority_rank": 1260,
+      "live_state_at_40d0be6": "BLOCKED_BY_DEPENDENCY",
+      "dag_est_gpu_hours": 1.67,
+      "depends_on": [
+        "gate__p6_fusion_decoupled_invariance"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P6 cross-gating fusion (12 evals, 20.04 GPU-h) is NOT dual-corpus retrieval fusion and QFES showed 0/10 significant wins over F2A; only minimal invariance gate runs.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p6__videoufo_full__f5_qfes_joint__k5",
+      "phase": "P6",
+      "task_type": "eval_fusion_2990",
+      "priority_tier": 2,
+      "priority_rank": 1280,
+      "live_state_at_40d0be6": "BLOCKED_BY_DEPENDENCY",
+      "dag_est_gpu_hours": 1.67,
+      "depends_on": [
+        "gate__p6_fusion_decoupled_invariance"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P6 cross-gating fusion (12 evals, 20.04 GPU-h) is NOT dual-corpus retrieval fusion and QFES showed 0/10 significant wins over F2A; only minimal invariance gate runs.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p6__videoufo_full__f5_qfes_joint__k7",
+      "phase": "P6",
+      "task_type": "eval_fusion_2990",
+      "priority_tier": 2,
+      "priority_rank": 1250,
+      "live_state_at_40d0be6": "BLOCKED_BY_DEPENDENCY",
+      "dag_est_gpu_hours": 1.67,
+      "depends_on": [
+        "gate__p6_fusion_decoupled_invariance"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P6 cross-gating fusion (12 evals, 20.04 GPU-h) is NOT dual-corpus retrieval fusion and QFES showed 0/10 significant wins over F2A; only minimal invariance gate runs.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p6__videoufo_full__original__k5",
+      "phase": "P6",
+      "task_type": "eval_fusion_2990",
+      "priority_tier": 2,
+      "priority_rank": 1270,
+      "live_state_at_40d0be6": "BLOCKED_BY_DEPENDENCY",
+      "dag_est_gpu_hours": 1.67,
+      "depends_on": [
+        "gate__p6_fusion_decoupled_invariance"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P6 cross-gating fusion (12 evals, 20.04 GPU-h) is NOT dual-corpus retrieval fusion and QFES showed 0/10 significant wins over F2A; only minimal invariance gate runs.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p6__videoufo_full__original__k7",
+      "phase": "P6",
+      "task_type": "eval_fusion_2990",
+      "priority_tier": 2,
+      "priority_rank": 1240,
+      "live_state_at_40d0be6": "BLOCKED_BY_DEPENDENCY",
+      "dag_est_gpu_hours": 1.67,
+      "depends_on": [
+        "gate__p6_fusion_decoupled_invariance"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P6 cross-gating fusion (12 evals, 20.04 GPU-h) is NOT dual-corpus retrieval fusion and QFES showed 0/10 significant wins over F2A; only minimal invariance gate runs.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p7__msvd_orig__f2a_random_span_seedA__k3",
+      "phase": "P7",
+      "task_type": "eval_msvd_670",
+      "priority_tier": 3,
+      "priority_rank": 1510,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.35,
+      "depends_on": [
+        "gate__p7_msvd_authentic_assets"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P7 QFES/F2A 8 runs (2.80 GPU-h) and M10_P7_MSVD_14 deferred; only 6 Original baselines run while isolating MSVD test670 from method tuning.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p7__msvd_orig__f2a_random_span_seedA__k5",
+      "phase": "P7",
+      "task_type": "eval_msvd_670",
+      "priority_tier": 3,
+      "priority_rank": 1530,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.35,
+      "depends_on": [
+        "gate__p7_msvd_authentic_assets"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P7 QFES/F2A 8 runs (2.80 GPU-h) and M10_P7_MSVD_14 deferred; only 6 Original baselines run while isolating MSVD test670 from method tuning.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p7__msvd_orig__f5_qfes_joint__k3",
+      "phase": "P7",
+      "task_type": "eval_msvd_670",
+      "priority_tier": 3,
+      "priority_rank": 1500,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.35,
+      "depends_on": [
+        "gate__p7_msvd_authentic_assets"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P7 QFES/F2A 8 runs (2.80 GPU-h) and M10_P7_MSVD_14 deferred; only 6 Original baselines run while isolating MSVD test670 from method tuning.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p7__msvd_orig__f5_qfes_joint__k5",
+      "phase": "P7",
+      "task_type": "eval_msvd_670",
+      "priority_tier": 3,
+      "priority_rank": 1520,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.35,
+      "depends_on": [
+        "gate__p7_msvd_authentic_assets"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P7 QFES/F2A 8 runs (2.80 GPU-h) and M10_P7_MSVD_14 deferred; only 6 Original baselines run while isolating MSVD test670 from method tuning.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p7__videoufo_full__f2a_random_span_seedA__k3",
+      "phase": "P7",
+      "task_type": "eval_msvd_670",
+      "priority_tier": 3,
+      "priority_rank": 1580,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.35,
+      "depends_on": [
+        "gate__p7_msvd_authentic_assets"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P7 QFES/F2A 8 runs (2.80 GPU-h) and M10_P7_MSVD_14 deferred; only 6 Original baselines run while isolating MSVD test670 from method tuning.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p7__videoufo_full__f2a_random_span_seedA__k5",
+      "phase": "P7",
+      "task_type": "eval_msvd_670",
+      "priority_tier": 3,
+      "priority_rank": 1600,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.35,
+      "depends_on": [
+        "gate__p7_msvd_authentic_assets"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P7 QFES/F2A 8 runs (2.80 GPU-h) and M10_P7_MSVD_14 deferred; only 6 Original baselines run while isolating MSVD test670 from method tuning.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p7__videoufo_full__f5_qfes_joint__k3",
+      "phase": "P7",
+      "task_type": "eval_msvd_670",
+      "priority_tier": 3,
+      "priority_rank": 1570,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.35,
+      "depends_on": [
+        "gate__p7_msvd_authentic_assets"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P7 QFES/F2A 8 runs (2.80 GPU-h) and M10_P7_MSVD_14 deferred; only 6 Original baselines run while isolating MSVD test670 from method tuning.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p7__videoufo_full__f5_qfes_joint__k5",
+      "phase": "P7",
+      "task_type": "eval_msvd_670",
+      "priority_tier": 3,
+      "priority_rank": 1590,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 0.35,
+      "depends_on": [
+        "gate__p7_msvd_authentic_assets"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P7 QFES/F2A 8 runs (2.80 GPU-h) and M10_P7_MSVD_14 deferred; only 6 Original baselines run while isolating MSVD test670 from method tuning.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8a__msrvtt_orig__high_rel_high_red__k5",
+      "phase": "P8A",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2310,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8a_relevance_redundancy_packs"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 13 redundancy-control tasks (16.50 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8a__msrvtt_orig__high_rel_high_red__k7",
+      "phase": "P8A",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2280,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8a_relevance_redundancy_packs"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 13 redundancy-control tasks (16.50 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8a__msrvtt_orig__high_rel_low_red__k5",
+      "phase": "P8A",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2300,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8a_relevance_redundancy_packs"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 13 redundancy-control tasks (16.50 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8a__msrvtt_orig__high_rel_low_red__k7",
+      "phase": "P8A",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2270,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8a_relevance_redundancy_packs"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 13 redundancy-control tasks (16.50 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8a__msrvtt_orig__qfes_matched_low_red__k5",
+      "phase": "P8A",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2320,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8a_relevance_redundancy_packs",
+        "prep__p2_formal_qfes_assets"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 13 redundancy-control tasks (16.50 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8a__msrvtt_orig__qfes_matched_low_red__k7",
+      "phase": "P8A",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2290,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8a_relevance_redundancy_packs",
+        "prep__p2_formal_qfes_assets"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 13 redundancy-control tasks (16.50 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8a__videoufo_full__high_rel_high_red__k5",
+      "phase": "P8A",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2370,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8a_relevance_redundancy_packs"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 13 redundancy-control tasks (16.50 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8a__videoufo_full__high_rel_high_red__k7",
+      "phase": "P8A",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2340,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8a_relevance_redundancy_packs"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 13 redundancy-control tasks (16.50 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8a__videoufo_full__high_rel_low_red__k5",
+      "phase": "P8A",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2360,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8a_relevance_redundancy_packs"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 13 redundancy-control tasks (16.50 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8a__videoufo_full__high_rel_low_red__k7",
+      "phase": "P8A",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2330,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8a_relevance_redundancy_packs"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 13 redundancy-control tasks (16.50 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8a__videoufo_full__qfes_matched_low_red__k5",
+      "phase": "P8A",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2380,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8a_relevance_redundancy_packs",
+        "prep__p2_formal_qfes_assets"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 13 redundancy-control tasks (16.50 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8a__videoufo_full__qfes_matched_low_red__k7",
+      "phase": "P8A",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2350,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8a_relevance_redundancy_packs",
+        "prep__p2_formal_qfes_assets"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 13 redundancy-control tasks (16.50 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8b__msrvtt_orig__high_rel_high_sup__k5",
+      "phase": "P8B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2400,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8b_four_state_conflict_packs"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 9 observational conflict-pack tasks (11.00 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8b__msrvtt_orig__high_rel_low_sup__k5",
+      "phase": "P8B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2410,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8b_four_state_conflict_packs"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 9 observational conflict-pack tasks (11.00 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8b__msrvtt_orig__low_rel_high_sup__k5",
+      "phase": "P8B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2420,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8b_four_state_conflict_packs"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 9 observational conflict-pack tasks (11.00 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8b__msrvtt_orig__low_rel_low_sup__k5",
+      "phase": "P8B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2430,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8b_four_state_conflict_packs"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 9 observational conflict-pack tasks (11.00 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8b__videoufo_full__high_rel_high_sup__k5",
+      "phase": "P8B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2440,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8b_four_state_conflict_packs"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 9 observational conflict-pack tasks (11.00 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8b__videoufo_full__high_rel_low_sup__k5",
+      "phase": "P8B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2450,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8b_four_state_conflict_packs"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 9 observational conflict-pack tasks (11.00 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8b__videoufo_full__low_rel_high_sup__k5",
+      "phase": "P8B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2460,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8b_four_state_conflict_packs"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 9 observational conflict-pack tasks (11.00 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p8b__videoufo_full__low_rel_low_sup__k5",
+      "phase": "P8B",
+      "task_type": "eval_2990",
+      "priority_tier": 4,
+      "priority_rank": 2470,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 1.375,
+      "depends_on": [
+        "prep__p8b_four_state_conflict_packs"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 9 observational conflict-pack tasks (11.00 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p9__vidhalluc__mistral__a3_joint_adaptive",
+      "phase": "P9",
+      "task_type": "eval_vidhalluc",
+      "priority_tier": 3,
+      "priority_rank": 1650,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 2.5,
+      "depends_on": [
+        "gate__p9_vidhalluc_assets_and_manifest"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 7 VidHalluc tasks (15.10 GPU-h + unbudgeted X-CLIP prep) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p9__vidhalluc__mistral__f2a_random_span",
+      "phase": "P9",
+      "task_type": "eval_vidhalluc",
+      "priority_tier": 3,
+      "priority_rank": 1640,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 2.5,
+      "depends_on": [
+        "gate__p9_vidhalluc_assets_and_manifest"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 7 VidHalluc tasks (15.10 GPU-h + unbudgeted X-CLIP prep) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p9__vidhalluc__mistral__f5_qfes_span",
+      "phase": "P9",
+      "task_type": "eval_vidhalluc",
+      "priority_tier": 3,
+      "priority_rank": 1630,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 2.5,
+      "depends_on": [
+        "gate__p9_vidhalluc_assets_and_manifest"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 7 VidHalluc tasks (15.10 GPU-h + unbudgeted X-CLIP prep) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p9__vidhalluc__qwen35_9b__a3_joint_adaptive",
+      "phase": "P9",
+      "task_type": "eval_vidhalluc",
+      "priority_tier": 3,
+      "priority_rank": 1680,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 2.5,
+      "depends_on": [
+        "gate__p9_vidhalluc_assets_and_manifest"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 7 VidHalluc tasks (15.10 GPU-h + unbudgeted X-CLIP prep) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p9__vidhalluc__qwen35_9b__f2a_random_span",
+      "phase": "P9",
+      "task_type": "eval_vidhalluc",
+      "priority_tier": 3,
+      "priority_rank": 1670,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 2.5,
+      "depends_on": [
+        "gate__p9_vidhalluc_assets_and_manifest"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 7 VidHalluc tasks (15.10 GPU-h + unbudgeted X-CLIP prep) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "p9__vidhalluc__qwen35_9b__f5_qfes_span",
+      "phase": "P9",
+      "task_type": "eval_vidhalluc",
+      "priority_tier": 3,
+      "priority_rank": 1660,
+      "live_state_at_40d0be6": "PENDING",
+      "dag_est_gpu_hours": 2.5,
+      "depends_on": [
+        "gate__p9_vidhalluc_assets_and_manifest"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 7 VidHalluc tasks (15.10 GPU-h + unbudgeted X-CLIP prep) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "prep__p4b__chain_d_manifests_retrieval_rerank",
+      "phase": "P4B",
+      "task_type": "prep_nested_chain",
+      "priority_tier": 4,
+      "priority_rank": 2110,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 0.45,
+      "depends_on": [
+        "stage0__scientific_preflight"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P4A (chain_b/chain_c) already provides independent nested-corpus replication; save 17.40 GPU-h for next-stage innovative methods.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "prep__p4b__chain_e_manifests_retrieval_rerank",
+      "phase": "P4B",
+      "task_type": "prep_nested_chain",
+      "priority_tier": 4,
+      "priority_rank": 2180,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 0.45,
+      "depends_on": [
+        "stage0__scientific_preflight"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: P4A (chain_b/chain_c) already provides independent nested-corpus replication; save 17.40 GPU-h for next-stage innovative methods.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "prep__p8a_relevance_redundancy_packs",
+      "phase": "P8A",
+      "task_type": "prep_p8a",
+      "priority_tier": 4,
+      "priority_rank": 2260,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 0.0,
+      "depends_on": [
+        "prep__retrieval_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 13 redundancy-control tasks (16.50 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    },
+    {
+      "task_id": "prep__p8b_four_state_conflict_packs",
+      "phase": "P8B",
+      "task_type": "prep_p8b",
+      "priority_tier": 4,
+      "priority_rank": 2390,
+      "live_state_at_40d0be6": "READY",
+      "dag_est_gpu_hours": 0.0,
+      "depends_on": [
+        "prep__retrieval_chain_a_6scales"
+      ],
+      "deferral_reason": "Deferred by 2026-12-14 strategic contraction: 9 observational conflict-pack tasks (11.00 GPU-h) paused pending Codex next-method decision.",
+      "resume_requires_explicit_operator_auth": true
+    }
+  ]
+}
