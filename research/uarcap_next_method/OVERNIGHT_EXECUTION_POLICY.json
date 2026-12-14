@@ -1,0 +1,45 @@
+{
+  "schema_version": "uarcap_next_overnight_policy_v1",
+  "created_at_utc": "2026-12-14T13:00:00Z",
+  "target_overnight_window_gpu_hours": [12.0, 18.0],
+  "max_overnight_gpu_hours": 18.0,
+  "reserve_pool_gpu_hours": 6.5,
+  "early_stop_on_all_scientific_gates_failed": true,
+  "forbid_padding_to_reach_12h": true,
+  "max_technical_retries": 2,
+  "retry_on_scientific_failure": false,
+  "halt_retry_on_identical_error_signature": true,
+  "gpu_hardware_policy": {
+    "target_gpu": "NVIDIA RTX A6000 48GB",
+    "single_gpu_sequential_large_runs": true,
+    "mixed_precision": "fp16",
+    "freeze_backbone_llm_and_vision": true,
+    "cache_frame_qformer_queries": true,
+    "initial_batch_size": 1,
+    "peak_vram_limit_gib": 44.0,
+    "oom_batch_backoff_enabled": true,
+    "oom_backoff_preserves_research_semantics": true,
+    "reuse_tf_and_gen_caches": true
+  },
+  "v3_coexistence_policy": {
+    "shared_gpu_lock_path": "/home/bn/videoufo_research/gpu.lock",
+    "never_preempt_v3_worker": true,
+    "never_delete_shared_gpu_lock": true,
+    "require_v3_research_hold_or_free_lock_before_gpu": true,
+    "isolated_runtime_root": "/home/bn/videoufo_research/next_method_runs",
+    "isolated_hold_filename": "NEXT_METHOD_RESEARCH_HOLD.json",
+    "never_touch_v3_dag_or_v3_research_hold": true
+  },
+  "dynamic_budget_calibration": {
+    "enabled": true,
+    "ema_weight": 0.5,
+    "min_scale_factor": 0.5,
+    "max_scale_factor": 2.5,
+    "on_budget_exceeded_state": "DEFERRED_BY_BUDGET"
+  },
+  "delivery_policy": {
+    "auto_summarize_on_hold": true,
+    "sanitize_credentials_and_large_binaries": true,
+    "never_commit_checkpoints_or_raw_videos": true
+  }
+}

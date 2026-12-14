@@ -1,0 +1,72 @@
+{
+  "schema_version": "uarcap_next_scientific_gate_policy_v1",
+  "created_at_utc": "2026-12-14T13:00:00Z",
+  "core_research_principles": {
+    "zero_new_human_annotation": true,
+    "zero_human_arbitration": true,
+    "paper_goal": "method_oriented_sci_q2_no_preset_positive_outcome",
+    "methods_strictly_independent": ["Method_B_EDES", "Method_A_LCEV", "Method_C_MRRB"],
+    "forbid_legacy_test_tuning": true,
+    "forbid_reviving_legacy_qfes_or_p10_on_failure": true,
+    "forbid_reporting_oracle_tf_or_subset_as_end_to_end": true
+  },
+  "stage0_cpu_gate": {
+    "require_zero_source_overlap_across_splits": true,
+    "require_verified_sources_only": true,
+    "require_real_vicuna_tokenizer_on_server": true,
+    "min_actionable_budget_coverage_rate": 0.60,
+    "balanced_in_db_and_cross_db_pool_cap": 20
+  },
+  "stage_b0_consistency_gate": {
+    "n_videos": 30,
+    "require_model_eval_true": true,
+    "require_deterministic_repeat_match_rate": 0.99,
+    "allow_reuse_v3_30video_replay_only_if_identical_protocol": true,
+    "on_fail_action": "PAUSE_MECHANISM_EXPERIMENTS_UNTIL_CONSISTENCY_RESOLVED"
+  },
+  "stage_b1_mechanism_gate": {
+    "n_probe_sources": 96,
+    "max_gpu_hours_cumulative_with_b0": 3.0,
+    "split_into_two_independent_halves": true,
+    "min_actionable_coverage_rate": 0.60,
+    "require_at_least_one_half_double_diff_beats_single_diff": true,
+    "min_target_window_advantage_over_placebo_corr": 0.02,
+    "max_prefrozen_rechecks_allowed": 1,
+    "forbid_infinite_threshold_or_window_search": true,
+    "on_fail_state": "FAILED_SCIENTIFIC",
+    "on_fail_retry_allowed": false,
+    "on_fail_routing": "SKIP_B2_AND_B_RESERVES_THEN_ROUTE_TO_METHOD_A_THEN_CONDITIONAL_METHOD_C"
+  },
+  "stage_b2_dev_promotion_gate": {
+    "n_train_sources": 512,
+    "n_dev_sources": 300,
+    "fixed_seeds": [42, 43, 44],
+    "max_additional_gpu_hours": 6.5,
+    "max_cumulative_b0_b1_b2_gpu_hours": 9.5,
+    "primary_metric": "paired_cider_x100_full_denominator_source_clustered_bootstrap_10000",
+    "min_cider_gain_over_strongest_preselected_baseline": 1.0,
+    "min_positive_seeds_out_of_3": 2,
+    "require_double_diff_beats_single_diff": true,
+    "min_margin_over_placebo_window_cider": 0.25,
+    "max_factual_nonsupport_increase_pp": 1.0,
+    "require_single_pass_online_generation": true,
+    "max_median_latency_ratio_vs_baseline": 1.2,
+    "dev_set_role": "internal_selection_only_never_independent_confirmation"
+  },
+  "stage_a_lcev_gates": {
+    "stage_a0_min_eligible_oracle_ceiling_cider_x100": 1.0,
+    "forbid_single_word_only_restriction": true,
+    "require_matched_two_decode_in_db_control": true,
+    "on_a0_fail_state": "FAILED_SCIENTIFIC",
+    "on_a0_fail_routing": "SKIP_A1_AND_EVALUATE_CONDITIONAL_C0"
+  },
+  "stage_c_mrrb_gates": {
+    "min_clean_independent_sources": 256,
+    "require_positive_multiref_support": true,
+    "require_32sample_vram_grad_probe_pass": true,
+    "max_probe_vram_gib": 44.0,
+    "require_matched_step_plain_finetune_control": true,
+    "stop_if_plain_finetune_explains_gain": true,
+    "unconditional_budget_on_b_fail": false
+  }
+}
