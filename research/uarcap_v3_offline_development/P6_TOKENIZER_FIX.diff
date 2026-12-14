@@ -1,0 +1,219 @@
+diff --git a/research/uarcap_query_guided_selection/src/uarcap_qfes/eval_adapter.py b/research/uarcap_query_guided_selection/src/uarcap_qfes/eval_adapter.py
+index ab1fc63..88353d0 100644
+--- a/research/uarcap_query_guided_selection/src/uarcap_qfes/eval_adapter.py
++++ b/research/uarcap_query_guided_selection/src/uarcap_qfes/eval_adapter.py
+@@ -1038,6 +1038,76 @@ def _set_faithful_seeds(seed: int = 42) -> None:
+     torch.backends.cudnn.benchmark = False
+ 
+ 
++def resolve_local_vicuna_model_dir(
++    server_paths: Mapping[str, Any] | None = None,
++    deploy_dir: str | Path | None = None,
++    *,
++    explicit_llama_model_dir: str | Path | None = None,
++    require_exists: bool = True,
++) -> tuple[str, dict[str, Any]]:
++    """Resolve the certified local Vicuna-7B-v1.3 directory without ever triggering HuggingFace downloads.
++
++    Fixes P6 blocker (`OSError: Can't load tokenizer for 'vicuna-7b-v1.3'`):
++    `load_fusion_or_msvd_evcap_faithful` previously hardcoded relative `llama_model="vicuna-7b-v1.3"` after
++    `os.chdir(fusion_deploy_dir)`, which lacked a `./vicuna-7b-v1.3` directory under offline mode
++    (`HF_HUB_OFFLINE=1` / `TRANSFORMERS_OFFLINE=1`).
++
++    Resolution priority:
++      1. Explicit `explicit_llama_model_dir` if supplied
++      2. Certified `server_paths["original_assets"]["vicuna_tokenizer_dir"]` (or top-level `vicuna_tokenizer_dir`)
++      3. `Path(deploy_dir) / "vicuna-7b-v1.3"` if it exists locally
++
++    Preserves `'7b' in path_str.lower()` check because EVCap's `__init__` uses `'7b' in llama_model` to
++    select `download/videollama/baseline_2_7B_Pretrained.pth`.
++    """
++    candidates: list[tuple[str, Path]] = []
++    if explicit_llama_model_dir:
++        candidates.append(("explicit_arg", Path(explicit_llama_model_dir)))
++    if isinstance(server_paths, Mapping):
++        assets = server_paths.get("original_assets") or {}
++        if isinstance(assets, Mapping) and assets.get("vicuna_tokenizer_dir"):
++            candidates.append(("server_paths.original_assets.vicuna_tokenizer_dir", Path(str(assets["vicuna_tokenizer_dir"]))))
++        if server_paths.get("vicuna_tokenizer_dir"):
++            candidates.append(("server_paths.vicuna_tokenizer_dir", Path(str(server_paths["vicuna_tokenizer_dir"]))))
++    if deploy_dir is not None:
++        candidates.append(("deploy_dir_relative_fallback", Path(deploy_dir) / "vicuna-7b-v1.3"))
++
++    chosen_src = "unverified_fallback"
++    chosen_path: Path | None = None
++    for src, cand in candidates:
++        if cand.is_dir():
++            chosen_src = src
++            chosen_path = cand.resolve()
++            break
++
++    if chosen_path is None:
++        if require_exists:
++            tried = [f"{s}:{p}" for s, p in candidates]
++            raise FileNotFoundError(
++                "Offline Vicuna-7B-v1.3 local directory not found (online download forbidden). "
++                f"Checked: {tried}"
++            )
++        if candidates:
++            chosen_src, chosen_path = candidates[0][0], candidates[0][1]
++        else:
++            chosen_path = Path("vicuna-7b-v1.3")
++
++    resolved_str = str(chosen_path)
++    tok_model = chosen_path / "tokenizer.model"
++    cfg_json = chosen_path / "config.json"
++    provenance = {
++        "resolution_source": chosen_src,
++        "llama_model_dir": resolved_str,
++        "exists": chosen_path.is_dir(),
++        "contains_7b_substring": "7b" in resolved_str.lower(),
++        "has_tokenizer_model": tok_model.is_file(),
++        "has_config_json": cfg_json.is_file(),
++        "tokenizer_model_sha256": sha256_file(tok_model) if tok_model.is_file() else None,
++        "offline_local_only": True,
++    }
++    return resolved_str, provenance
++
++
+ def load_textonly_evcap_faithful(
+     deploy_dir: str | Path,
+     ckpt_path: str | Path,
+@@ -1046,10 +1116,17 @@ def load_textonly_evcap_faithful(
+     k: int,
+     eval_mode: bool = False,
+     device: str = "cuda:0",
++    llama_model_dir: str | Path | None = None,
+ ) -> tuple[Any, dict[str, Any]]:
+     """Instantiate & load Text-only EVCap matching `eval_textonly_original.py` L122-162 verbatim."""
+     import torch
+ 
++    resolved_llama, llama_prov = resolve_local_vicuna_model_dir(
++        deploy_dir=deploy_dir,
++        explicit_llama_model_dir=llama_model_dir,
++        require_exists=(llama_model_dir is not None),
++    )
++
+     prev_cwd = os.getcwd()
+     dpath = str(Path(deploy_dir))
+     if dpath not in sys.path:
+@@ -1071,7 +1148,7 @@ def load_textonly_evcap_faithful(
+             num_query_token=32,
+             num_query_token_txt=8,
+             topn=int(k),
+-            llama_model="vicuna-7b-v1.3",
++            llama_model=resolved_llama,
+             prompt_path=str(prompt_path),
+             prompt_template="###Human: {} ###Assistant: ",
+             max_txt_len=128,
+@@ -1101,6 +1178,7 @@ def load_textonly_evcap_faithful(
+         "checkpoint_sha256": sha256_file(ckpt_path),
+         "prompt_path": str(prompt_path),
+         "prompt_sha256": sha256_file_lf(prompt_path),
++        "llama_model_provenance": llama_prov,
+         "model_eval_called": bool(eval_mode),
+         "n_missing_keys": len(missing_keys),
+         "n_unexpected_keys": len(unexpected_keys),
+@@ -1120,10 +1198,17 @@ def load_fusion_or_msvd_evcap_faithful(
+     k: int,
+     visual_topn: int | None = None,
+     device: str = "cuda:0",
++    llama_model_dir: str | Path | None = None,
+ ) -> tuple[Any, dict[str, Any]]:
+     """Instantiate & load MSR-VTT Fusion or MSVD Fusion EVCap matching exact verified prompt5 scripts."""
+     import torch
+ 
++    resolved_llama, llama_prov = resolve_local_vicuna_model_dir(
++        deploy_dir=deploy_dir,
++        explicit_llama_model_dir=llama_model_dir,
++        require_exists=True,
++    )
++
+     prev_cwd = os.getcwd()
+     dpath = str(Path(deploy_dir))
+     if dpath not in sys.path:
+@@ -1146,7 +1231,7 @@ def load_fusion_or_msvd_evcap_faithful(
+                 num_query_token=32,
+                 num_query_token_txt=8,
+                 topn=int(k),
+-                llama_model="vicuna-7b-v1.3",
++                llama_model=resolved_llama,
+                 prompt_path=str(prompt_path),
+                 prompt_template="###Human: {} ###Assistant: ",
+                 max_txt_len=128,
+@@ -1183,7 +1268,7 @@ def load_fusion_or_msvd_evcap_faithful(
+                 topn=int(k),
+                 text_topn=int(k),
+                 visual_topn=int(visual_topn if visual_topn is not None else k),
+-                llama_model="vicuna-7b-v1.3",
++                llama_model=resolved_llama,
+                 prompt_path=str(prompt_path),
+                 prompt_template="###Human: {} ###Assistant: ",
+                 max_txt_len=128,
+@@ -1221,6 +1306,7 @@ def load_fusion_or_msvd_evcap_faithful(
+         "checkpoint_sha256": sha256_file(ckpt_path),
+         "prompt_path": str(prompt_path),
+         "prompt_sha256": sha256_file_lf(prompt_path),
++        "llama_model_provenance": llama_prov,
+         "n_missing_keys": len(missing_keys),
+         "n_unexpected_keys": len(unexpected_keys),
+         "missing_keys_sample": missing_keys[:20],
+@@ -1259,7 +1345,8 @@ def run_p6_fusion_invariance_probe_server(
+     if not candidate_ids:
+         return {"passed": False, "reason": "NO_QUERIES_WITH_FILTERED_TEXT_CHANGE"}
+ 
+-    model_orig, _ = load_fusion_or_msvd_evcap_faithful(
++    llama_dir, llama_prov = resolve_local_vicuna_model_dir(server_paths, deploy_dir=deploy_dir, require_exists=True)
++    model_orig, load_audit = load_fusion_or_msvd_evcap_faithful(
+         deploy_dir=deploy_dir,
+         dataset_name="msrvtt",
+         ckpt_path=assets["fusion_checkpoint"],
+@@ -1270,6 +1357,7 @@ def run_p6_fusion_invariance_probe_server(
+         k=k,
+         visual_topn=k,
+         device=device,
++        llama_model_dir=llama_dir,
+     )
+     # Capture original fusion_train BEFORE wrapping with DecoupledFusionAdapter on same weights
+     # (Using identical model weights guarantees zero weight initialization drift!)
+@@ -1309,6 +1397,8 @@ def run_p6_fusion_invariance_probe_server(
+         sample_inputs=samples,
+         visual_topn=k,
+     )
++    res["llama_model_provenance"] = llama_prov
++    res["load_audit"] = load_audit
+     del model_orig
+     if torch.cuda.is_available():
+         torch.cuda.empty_cache()
+@@ -1428,6 +1518,7 @@ def run_textonly_eval_server(
+         actual_ext = out / "k0_empty_ext.json"
+         atomic_write_json(actual_ext, ext_data)
+ 
++    llama_dir, _ = resolve_local_vicuna_model_dir(server_paths, deploy_dir=deploy_dir, require_exists=False)
+     model, load_audit = load_textonly_evcap_faithful(
+         deploy_dir=deploy_dir,
+         ckpt_path=ckpt_path,
+@@ -1436,6 +1527,7 @@ def run_textonly_eval_server(
+         k=max(0, k),
+         eval_mode=eval_mode,
+         device="cuda:0",
++        llama_model_dir=llama_dir if Path(llama_dir).is_dir() else None,
+     )
+ 
+     prev_cwd = os.getcwd()
+@@ -1604,6 +1696,7 @@ def run_decoupled_fusion_eval_server(
+ 
+     _set_faithful_seeds(42)
+     deploy_dir = Path(assets["fusion_deploy_dir"])
++    llama_dir, _ = resolve_local_vicuna_model_dir(server_paths, deploy_dir=deploy_dir, require_exists=True)
+     model, load_audit = load_fusion_or_msvd_evcap_faithful(
+         deploy_dir=deploy_dir,
+         dataset_name=dataset_name,
+@@ -1615,6 +1708,7 @@ def run_decoupled_fusion_eval_server(
+         k=k,
+         visual_topn=k,
+         device="cuda:0",
++        llama_model_dir=llama_dir,
+     )
+     DecoupledFusionAdapter(model, visual_ext_map=vis_ext, visual_sims_map=vis_sims, text_ext_map=txt_ext, visual_topn=k, text_topn=k).install()
+ 

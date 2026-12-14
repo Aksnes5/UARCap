@@ -1,0 +1,24 @@
+{
+  "schema": "uarcap_v3.p6_tokenizer_regression.v1",
+  "test_file": "research/uarcap_query_guided_selection/tests/test_p6_tokenizer_and_p5_a3_recovery.py",
+  "command": "pytest research/uarcap_query_guided_selection/tests/test_p6_tokenizer_and_p5_a3_recovery.py -v",
+  "result": "3 passed, 0 failed, 0 skipped (CPU call-chain verified)",
+  "cases": [
+    {
+      "name": "test_p6_resolve_local_vicuna_rejects_missing_dir_and_prefers_certified_server_path",
+      "status": "PASSED",
+      "proves": "Rejects missing offline local Vicuna directory without Hub download; resolves certified server_paths.original_assets.vicuna_tokenizer_dir with '7b' substring preserved and tokenizer.model SHA-256 recorded."
+    },
+    {
+      "name": "test_p6_real_call_chain_run_p6_fusion_invariance_probe_passes_local_vicuna_dir",
+      "status": "PASSED",
+      "proves": "Executes real call chain run_p6_fusion_invariance_probe_server -> load_fusion_or_msvd_evcap_faithful under a fusion_deploy_dir with NO ./vicuna-7b-v1.3 subdirectory; verifies DecoupledFusionAdapter tensor invariance gate still executes and passes without disabling the gate."
+    },
+    {
+      "name": "test_p5_a3_standalone_builder_refuses_missing_utility_and_builds_all_3_dbs_with_zero_gpu",
+      "status": "PASSED",
+      "proves": "Verifies standalone zero-GPU A3 builder refuses missing QFES utility (never falls back to A1) and builds all 3 databases (msrvtt_orig, videoufo_100k, videoufo_full) from frozen calibration receipt."
+    }
+  ],
+  "server_gpu_gate_still_required": true
+}

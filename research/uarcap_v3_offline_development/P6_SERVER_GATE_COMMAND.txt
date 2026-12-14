@@ -1,0 +1,38 @@
+# P6 Fusion Tokenizer 修复后服务器端低成本独立 Gate 验收命令（仅在授权洁净窗口执行，严禁与运行中 Worker 争用 GPU）
+#
+# 前置条件：
+#   1. 当前 Worker 已处于任务间歇/停止状态且 `/home/bn/videoufo_research/gpu.lock` 空闲
+#   2. 已审阅并部署 `P6_TOKENIZER_FIX.diff` 至 `eval_adapter.py`（未关闭任何科学一致性 Gate）
+#
+# 验收命令（独立运行 10 条视频真实 CUDA `fusion_train` 张量不变性探针，预计 < 90 秒）：
+
+bash -lc 'set -euo pipefail
+export HF_HUB_OFFLINE=1
+export TRANSFORMERS_OFFLINE=1
+export TOKENIZERS_PARALLELISM=false
+REPO_DIR="/home/bn/UARCap_v3_repo"
+RT_DIR="/home/bn/uarcap_v3_runtime"
+PY_BIN="/home/bn/anaconda3/envs/videollama2/bin/python"
+
+PYTHONPATH="${REPO_DIR}/research:${REPO_DIR}/research/uarcap_query_guided_selection/src" \
+"${PY_BIN}" -c "
+import json
+from pathlib import Path
+from uarcap_qfes.eval_adapter import run_p6_fusion_invariance_probe_server
+sp = json.loads(Path(\"${REPO_DIR}/research/uarcap_query_guided_selection/configs/server_paths.json\").read_text())
+ar = Path(\"${RT_DIR}/assets\")
+res = run_p6_fusion_invariance_probe_server(
+    visual_ext_path=ar / \"reranked/chain_a_full_original.json\",
+    visual_sims_path=ar / \"reranked/chain_a_full_cf.json\",
+    qfes_text_ext_path=ar / \"qfes/videoufo_full__f5_qfes_joint__k7.json\",
+    video_feature_dir=sp[\"original_assets\"][\"fusion_videoufo_feature_dir\"],
+    server_paths=sp,
+    k=7,
+    n_probe_videos=10,
+)
+out_p = Path(\"${RT_DIR}/preflight/P6_FUSION_INVARIANCE_PROBE_CHECK.json\")
+out_p.write_text(json.dumps(res, indent=2, ensure_ascii=False))
+print(\"PASSED:\", res.get(\"passed\"), \"LLAMA_DIR:\", (res.get(\"llama_model_provenance\") or {}).get(\"llama_model_dir\"))
+assert res.get(\"passed\") is True
+"
+'

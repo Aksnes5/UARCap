@@ -1,0 +1,52 @@
+{
+  "schema": "uarcap_v3.p5_a3_asset_recovery_plan.v1",
+  "blocked_tasks": [
+    {
+      "task_id": "p5__msrvtt_orig__a3_joint_qfes_adaptive",
+      "missing_asset": "assets/adaptive/msrvtt_orig__a3_joint_qfes_adaptive.json",
+      "required_qfes_utility": "assets/qfes/msrvtt_orig__f5_cap_utility__k7.json",
+      "utility_producer_task": "prep__p2_formal_qfes_assets (COMPLETE_VERIFIED)"
+    },
+    {
+      "task_id": "p5__videoufo_100k__a3_joint_qfes_adaptive",
+      "missing_asset": "assets/adaptive/videoufo_100k__a3_joint_qfes_adaptive.json",
+      "required_qfes_utility": "assets/qfes/videoufo_100k__f5_cap_utility__k7.json",
+      "utility_producer_task": "prep__p3_cross_scale_qfes_assets (COMPLETE_VERIFIED)"
+    },
+    {
+      "task_id": "p5__videoufo_full__a3_joint_qfes_adaptive",
+      "missing_asset": "assets/adaptive/videoufo_full__a3_joint_qfes_adaptive.json",
+      "required_qfes_utility": "assets/qfes/videoufo_full__f5_cap_utility__k7.json",
+      "utility_producer_task": "prep__p2_formal_qfes_assets (COMPLETE_VERIFIED)"
+    }
+  ],
+  "root_cause": {
+    "temporal_ordering": "p5__dev300_adaptive_calibrate_and_prep completed 2026-12-10T02:50:15Z BEFORE prep__p2_formal_qfes_assets (2026-12-11) and prep__p3_cross_scale_qfes_assets (2026-12-12), so all three {db}__f5_cap_utility__k7.json files did not exist yet during P5 prep.",
+    "resident_worker_gap": "Resident Worker PID 2210664 still runs pre-fix code without lazy `_materialize_p5_a3_asset_if_ready`, so the 3 A3 eval tasks transitioned to BLOCKED_BY_ASSET.",
+    "extra_gpu_feature_compute_needed": false,
+    "note_if_utility_missing_on_disk": "build_p5_a3_assets.py runs read-only --dry-run first and FAILS FAST if any {db}__f5_cap_utility__k7.json is unexpectedly absent on disk; it NEVER falls back to A1/A2 and still calls it A3."
+  },
+  "historical_calibration_evidence_distinction": {
+    "verified_on_server": "All 3 calib_cand_{0,1,2}_ext.json files cover exact 300/300 unique dev300 video IDs (0 duplicates, 0 missing, 0 outside dev300).",
+    "frozen_params": {
+      "a1_abstain_sim": 0.22,
+      "a1_rel_drop_ratio": 0.90,
+      "a2_novel_gain_min": 0.45,
+      "a3_joint_stop": 0.30
+    },
+    "historical_dev300_cider": 64.4657,
+    "unverified_gaps_requiring_disclosure": [
+      "Audit JSON originally printed null for selected_params/best_dev300_cider because real receipt uses keys `params` and `dev300_cider` (fixed in updated audit parser).",
+      "Historical calib_cand_* prediction files & per-candidate evaluator receipts were not separately archived in the audit bundle; therefore exact candidate generation/scoring trace remains partially unverified beyond the 300/300 input evidence packs and final receipt.",
+      "Do NOT re-tune on test2690; keep frozen historical parameters unchanged for formal CONF_8 comparability."
+    ]
+  },
+  "conf8_fixed_k_dev300_baseline_discipline": {
+    "rule": "CONF_8 (`CONF_8_ADAPTIVE_A3_VS_BEST_FIXED_FULL`) MUST select best fixed k in {1,3,5,7} strictly on same-runtime dev300 per-sample metrics (enforced by E01 fix in analysis_pipeline.py), NEVER on test2690 or test2990."
+  },
+  "standalone_zero_gpu_builder": {
+    "script": "research/uarcap_v3_offline_tools/deploy_ops/build_p5_a3_assets.py",
+    "dry_run_command": "PYTHONPATH=$REPO/research:$REPO/research/uarcap_query_guided_selection/src python3 research/uarcap_v3_offline_tools/deploy_ops/build_p5_a3_assets.py --runtime-root /home/bn/uarcap_v3_runtime --server-paths /home/bn/UARCap_v3_repo/research/uarcap_query_guided_selection/configs/server_paths.json --ids-manifest /home/bn/UARCap_v3_repo/manifests/msrvtt_test2990.tsv",
+    "write_command_after_authorization": "Append --write after dry-run confirms all 3 utility JSONs exist (0 GPU hours; ~30s CPU)."
+  }
+}
