@@ -1,0 +1,68 @@
+{
+ "schema_version": "uarcap_next_gate_results_v1",
+ "generated_at_utc": "2026-12-14T16:08:49Z",
+ "tasks": {
+  "a0_dispute_gate": {
+   "state": "FAILED_TECHNICAL",
+   "scientific_outcome": null
+  },
+  "a1_lcev_train_eval": {
+   "state": "SKIPPED_BY_GATE",
+   "scientific_outcome": null
+  },
+  "b0_consistency": {
+   "state": "COMPLETE_VERIFIED",
+   "scientific_outcome": "PASS",
+   "receipt_reason": null
+  },
+  "b1_probe_96": {
+   "state": "FAILED_SCIENTIFIC",
+   "scientific_outcome": "REJECT_MECHANISM",
+   "gate": {
+    "actionable_coverage_rate": 1.0,
+    "gate_passed": false,
+    "half_a_supports_double_diff": false,
+    "half_b_supports_double_diff": false,
+    "mean_tau_corr": 0.022364,
+    "status": "FAILED_SCIENTIFIC",
+    "target_beats_placebo": false,
+    "tau_placebo_corr": 0.046585
+   }
+  },
+  "b2_train_512_dev300": {
+   "state": "SKIPPED_BY_GATE",
+   "scientific_outcome": null
+  },
+  "c0_mrrb_pair_and_probe_gate": {
+   "state": "FAILED_SCIENTIFIC",
+   "scientific_outcome": "REJECT_INSUFFICIENT_ROLE_SOURCES",
+   "receipt_reason": null
+  },
+  "c1_mrrb_train_vs_plain_ft": {
+   "state": "SKIPPED_BY_GATE",
+   "scientific_outcome": null
+  },
+  "r1_b_replication_300": {
+   "state": "SKIPPED_BY_GATE",
+   "scientific_outcome": null
+  },
+  "r2_b_core_ablations": {
+   "state": "SKIPPED_BY_GATE",
+   "scientific_outcome": null
+  },
+  "r3_matched_cost_baselines": {
+   "state": "FAILED_TECHNICAL",
+   "scientific_outcome": null
+  },
+  "stage0_cpu": {
+   "state": "COMPLETE_VERIFIED",
+   "scientific_outcome": "PASS",
+   "receipt_reason": null
+  },
+  "stage0b_prep_assets": {
+   "state": "COMPLETE_VERIFIED",
+   "scientific_outcome": "PASS",
+   "receipt_reason": null
+  }
+ }
+}

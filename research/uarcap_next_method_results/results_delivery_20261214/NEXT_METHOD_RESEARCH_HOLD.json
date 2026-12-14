@@ -1,0 +1,91 @@
+{
+ "created_at_utc": "2026-12-14T16:08:39Z",
+ "elapsed_gpu_hours": 0.505342,
+ "isolated_from_v3_research_hold": true,
+ "legacy_qfes_or_p10_revived": false,
+ "legacy_v3_dag_untouched": true,
+ "max_overnight_gpu_hours": 18.0,
+ "schema_version": "uarcap_next_method_research_hold_v1",
+ "status": "HOLD_ACTIVE",
+ "task_state_counts": {
+  "COMPLETE_VERIFIED": 3,
+  "FAILED_SCIENTIFIC": 2,
+  "FAILED_TECHNICAL": 2,
+  "SKIPPED_BY_GATE": 5
+ },
+ "task_summary": {
+  "a0_dispute_gate": {
+   "actual_gpu_hours": 0.300308,
+   "receipt_path": null,
+   "scientific_outcome": null,
+   "state": "FAILED_TECHNICAL"
+  },
+  "a1_lcev_train_eval": {
+   "actual_gpu_hours": 0.0,
+   "receipt_path": null,
+   "scientific_outcome": null,
+   "state": "SKIPPED_BY_GATE"
+  },
+  "b0_consistency": {
+   "actual_gpu_hours": 0.017783,
+   "receipt_path": "/home/bn/videoufo_research/next_method_runs/run_20261214/tasks/b0_consistency/TASK_RECEIPT.json",
+   "scientific_outcome": "PASS",
+   "state": "COMPLETE_VERIFIED"
+  },
+  "b1_probe_96": {
+   "actual_gpu_hours": 0.127284,
+   "receipt_path": "/home/bn/videoufo_research/next_method_runs/run_20261214/tasks/b1_probe_96/TASK_RECEIPT.json",
+   "scientific_outcome": "REJECT_MECHANISM",
+   "state": "FAILED_SCIENTIFIC"
+  },
+  "b2_train_512_dev300": {
+   "actual_gpu_hours": 0.0,
+   "receipt_path": null,
+   "scientific_outcome": null,
+   "state": "SKIPPED_BY_GATE"
+  },
+  "c0_mrrb_pair_and_probe_gate": {
+   "actual_gpu_hours": 0.002706,
+   "receipt_path": "/home/bn/videoufo_research/next_method_runs/run_20261214/tasks/c0_mrrb_pair_and_probe_gate/TASK_RECEIPT.json",
+   "scientific_outcome": "REJECT_INSUFFICIENT_ROLE_SOURCES",
+   "state": "FAILED_SCIENTIFIC"
+  },
+  "c1_mrrb_train_vs_plain_ft": {
+   "actual_gpu_hours": 0.0,
+   "receipt_path": null,
+   "scientific_outcome": null,
+   "state": "SKIPPED_BY_GATE"
+  },
+  "r1_b_replication_300": {
+   "actual_gpu_hours": 0.0,
+   "receipt_path": null,
+   "scientific_outcome": null,
+   "state": "SKIPPED_BY_GATE"
+  },
+  "r2_b_core_ablations": {
+   "actual_gpu_hours": 0.0,
+   "receipt_path": null,
+   "scientific_outcome": null,
+   "state": "SKIPPED_BY_GATE"
+  },
+  "r3_matched_cost_baselines": {
+   "actual_gpu_hours": 0.057202,
+   "receipt_path": null,
+   "scientific_outcome": null,
+   "state": "FAILED_TECHNICAL"
+  },
+  "stage0_cpu": {
+   "actual_gpu_hours": 0.0,
+   "receipt_path": "/home/bn/videoufo_research/next_method_runs/run_20261214/tasks/stage0_cpu/TASK_RECEIPT.json",
+   "scientific_outcome": "PASS",
+   "state": "COMPLETE_VERIFIED"
+  },
+  "stage0b_prep_assets": {
+   "actual_gpu_hours": 5.9e-05,
+   "receipt_path": "/home/bn/videoufo_research/next_method_runs/run_20261214/tasks/stage0b_prep_assets/TASK_RECEIPT.json",
+   "scientific_outcome": "PASS",
+   "state": "COMPLETE_VERIFIED"
+  }
+ },
+ "throughput_scale_factor": 0.5
+}

@@ -1,0 +1,37 @@
+{
+ "audit_sha256": "af1fdc9d72713e6042cda6c983f4238b3193946de5537102abf31f7e251c67b3",
+ "base_template_tokens": 21,
+ "coverage": {
+  "cross_db_actionable_rate": 0.524823,
+  "cross_db_actionable_videos": 74,
+  "cross_db_equal_token_rate": 0.48227,
+  "either_actionable_rate": 1.0,
+  "either_actionable_videos": 141,
+  "in_db_actionable_rate": 0.992908,
+  "in_db_actionable_videos": 140,
+  "in_db_equal_token_rate": 0.978723,
+  "irreplaceable_videos_kept_in_full_denominator": 0
+ },
+ "created_at_utc": "2026-12-14T15:32:21Z",
+ "full_denominator_policy": "Irreplaceable samples keep original baseline output and remain in full evaluation mean.",
+ "is_real_vicuna": true,
+ "length_bias": {
+  "cross_db_cand_tokens_mean": 18.156492248062015,
+  "in_db_cand_tokens_mean": 12.417151162790697,
+  "orig_prompt_tokens_mean": 67.48226950354609,
+  "slot_actionable_move_distribution": {
+   "0": 307,
+   "1": 460,
+   "2": 693,
+   "3": 706,
+   "4": 852
+  }
+ },
+ "max_candidates_per_pool": 20,
+ "min_actionable_coverage_rate": 0.6,
+ "n_videos_total": 141,
+ "schema_version": "uarcap_next_token_budget_audit_v1",
+ "status": "PASS",
+ "tokenizer_path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
+ "tokenizer_provenance": "real_vicuna_llama_tokenizer"
+}

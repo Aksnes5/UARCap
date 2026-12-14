@@ -1,0 +1,171 @@
+{
+ "schema_version": "uarcap_next_gpu_budget_report_v1",
+ "generated_at_utc": "2026-12-14T16:08:49Z",
+ "scheduler_elapsed_gpu_hours": 0.505342,
+ "max_overnight_gpu_hours": 18.0,
+ "target_nominal_window_gpu_hours": [
+  12.0,
+  18.0
+ ],
+ "b0_plus_b1_gpu_hours": 0.145067,
+ "b0_plus_b1_limit_gpu_hours": 3.0,
+ "b0_plus_b1_plus_b2_gpu_hours": 0.145067,
+ "b0_plus_b1_plus_b2_limit_gpu_hours": 9.5,
+ "manual_pre_scheduler_asset_prep": {
+  "crossdb_train_pool_elapsed_sec": 569.2
+ },
+ "manual_pre_scheduler_asset_prep_gpu_hours": 0.0,
+ "combined_scheduler_plus_manual_gpu_hours": 0.505342,
+ "task_state_counts": {
+  "COMPLETE_VERIFIED": 3,
+  "FAILED_SCIENTIFIC": 2,
+  "FAILED_TECHNICAL": 2,
+  "SKIPPED_BY_GATE": 5
+ },
+ "per_task": [
+  {
+   "task_id": "stage0_cpu",
+   "phase": "Stage0",
+   "method_track": "COMMON",
+   "state": "COMPLETE_VERIFIED",
+   "scientific_outcome": "PASS",
+   "est_gpu_hours": 0.0,
+   "actual_gpu_hours": 0.0,
+   "technical_retries": 0,
+   "receipt_path": "/home/bn/videoufo_research/next_method_runs/run_20261214/tasks/stage0_cpu/TASK_RECEIPT.json",
+   "error_signature": null
+  },
+  {
+   "task_id": "stage0b_prep_assets",
+   "phase": "Stage0B",
+   "method_track": "COMMON",
+   "state": "COMPLETE_VERIFIED",
+   "scientific_outcome": "PASS",
+   "est_gpu_hours": 1.0,
+   "actual_gpu_hours": 5.9e-05,
+   "technical_retries": 0,
+   "receipt_path": "/home/bn/videoufo_research/next_method_runs/run_20261214/tasks/stage0b_prep_assets/TASK_RECEIPT.json",
+   "error_signature": null
+  },
+  {
+   "task_id": "b0_consistency",
+   "phase": "StageB0",
+   "method_track": "B_CORE",
+   "state": "COMPLETE_VERIFIED",
+   "scientific_outcome": "PASS",
+   "est_gpu_hours": 0.5,
+   "actual_gpu_hours": 0.017783,
+   "technical_retries": 0,
+   "receipt_path": "/home/bn/videoufo_research/next_method_runs/run_20261214/tasks/b0_consistency/TASK_RECEIPT.json",
+   "error_signature": null
+  },
+  {
+   "task_id": "b1_probe_96",
+   "phase": "StageB1",
+   "method_track": "B_CORE",
+   "state": "FAILED_SCIENTIFIC",
+   "scientific_outcome": "REJECT_MECHANISM",
+   "est_gpu_hours": 2.5,
+   "actual_gpu_hours": 0.127284,
+   "technical_retries": 0,
+   "receipt_path": "/home/bn/videoufo_research/next_method_runs/run_20261214/tasks/b1_probe_96/TASK_RECEIPT.json",
+   "error_signature": null
+  },
+  {
+   "task_id": "b2_train_512_dev300",
+   "phase": "StageB2",
+   "method_track": "B_CORE",
+   "state": "SKIPPED_BY_GATE",
+   "scientific_outcome": null,
+   "est_gpu_hours": 6.5,
+   "actual_gpu_hours": 0.0,
+   "technical_retries": 0,
+   "receipt_path": null,
+   "error_signature": null
+  },
+  {
+   "task_id": "a0_dispute_gate",
+   "phase": "StageA0",
+   "method_track": "A_CORE",
+   "state": "FAILED_TECHNICAL",
+   "scientific_outcome": null,
+   "est_gpu_hours": 0.5,
+   "actual_gpu_hours": 0.300308,
+   "technical_retries": 2,
+   "receipt_path": null,
+   "error_signature": "RuntimeError:Certified official pycocoevalcap scorer failed (ModuleNotFoundError:No module named 'uarcap_qfes'); silent fallback is p"
+  },
+  {
+   "task_id": "a1_lcev_train_eval",
+   "phase": "StageA1",
+   "method_track": "A_CORE",
+   "state": "SKIPPED_BY_GATE",
+   "scientific_outcome": null,
+   "est_gpu_hours": 3.5,
+   "actual_gpu_hours": 0.0,
+   "technical_retries": 0,
+   "receipt_path": null,
+   "error_signature": null
+  },
+  {
+   "task_id": "r1_b_replication_300",
+   "phase": "ReserveB",
+   "method_track": "B_RESERVE",
+   "state": "SKIPPED_BY_GATE",
+   "scientific_outcome": null,
+   "est_gpu_hours": 2.0,
+   "actual_gpu_hours": 0.0,
+   "technical_retries": 0,
+   "receipt_path": null,
+   "error_signature": null
+  },
+  {
+   "task_id": "r2_b_core_ablations",
+   "phase": "ReserveB",
+   "method_track": "B_RESERVE",
+   "state": "SKIPPED_BY_GATE",
+   "scientific_outcome": null,
+   "est_gpu_hours": 1.5,
+   "actual_gpu_hours": 0.0,
+   "technical_retries": 0,
+   "receipt_path": null,
+   "error_signature": null
+  },
+  {
+   "task_id": "c0_mrrb_pair_and_probe_gate",
+   "phase": "StageC0",
+   "method_track": "C_CONDITIONAL",
+   "state": "FAILED_SCIENTIFIC",
+   "scientific_outcome": "REJECT_INSUFFICIENT_ROLE_SOURCES",
+   "est_gpu_hours": 0.5,
+   "actual_gpu_hours": 0.002706,
+   "technical_retries": 0,
+   "receipt_path": "/home/bn/videoufo_research/next_method_runs/run_20261214/tasks/c0_mrrb_pair_and_probe_gate/TASK_RECEIPT.json",
+   "error_signature": null
+  },
+  {
+   "task_id": "c1_mrrb_train_vs_plain_ft",
+   "phase": "StageC1",
+   "method_track": "C_CONDITIONAL",
+   "state": "SKIPPED_BY_GATE",
+   "scientific_outcome": null,
+   "est_gpu_hours": 4.0,
+   "actual_gpu_hours": 0.0,
+   "technical_retries": 0,
+   "receipt_path": null,
+   "error_signature": null
+  },
+  {
+   "task_id": "r3_matched_cost_baselines",
+   "phase": "ReserveBaselines",
+   "method_track": "RESERVE",
+   "state": "FAILED_TECHNICAL",
+   "scientific_outcome": null,
+   "est_gpu_hours": 2.0,
+   "actual_gpu_hours": 0.057202,
+   "technical_retries": 2,
+   "receipt_path": null,
+   "error_signature": "RuntimeError:Certified official pycocoevalcap scorer failed (ModuleNotFoundError:No module named 'uarcap_qfes'); silent fallback is p"
+  }
+ ]
+}

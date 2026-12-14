@@ -1,0 +1,126 @@
+{
+ "assets": {
+  "evcap_msrvtt_checkpoint": {
+   "asset_id": "evcap_msrvtt_checkpoint",
+   "auto_buildable_in_stage0b": false,
+   "is_dir": false,
+   "mandatory_for_primary_b": true,
+   "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/old/train_evcap_msrvtt_quality/train_evcap_top7_bs1_prompt.pt",
+   "path_source": "runtime_config_bound",
+   "size_bytes": 38666108,
+   "status": "PASS"
+  },
+  "msrvtt_indb_retrieval_top20": {
+   "asset_id": "msrvtt_indb_retrieval_top20",
+   "auto_buildable_in_stage0b": true,
+   "is_dir": false,
+   "mandatory_for_primary_b": false,
+   "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/msrvtt_train_indb_top20.json",
+   "path_source": "runtime_config_bound",
+   "size_bytes": 5182920,
+   "status": "PASS"
+  },
+  "msrvtt_official_trainval_metadata": {
+   "asset_id": "msrvtt_official_trainval_metadata",
+   "auto_buildable_in_stage0b": false,
+   "is_dir": false,
+   "mandatory_for_primary_b": true,
+   "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/metadata_normalized.json",
+   "path_source": "runtime_config_bound",
+   "sha256": "51cb8cff3bf0f254ddb0fc3d8583b6a48421f73225ac2b9206c1349ba5209dfd",
+   "size_bytes": 1355959,
+   "status": "PASS"
+  },
+  "msrvtt_train_visual_tsv_or_frames": {
+   "asset_id": "msrvtt_train_visual_tsv_or_frames",
+   "auto_buildable_in_stage0b": false,
+   "is_dir": false,
+   "mandatory_for_primary_b": true,
+   "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/datasets/MSRVTT-v2/train_16frm/frame_tsv/train_16frames_img_size224.img.tsv",
+   "path_source": "runtime_config_bound",
+   "size_bytes": 2997763837,
+   "status": "PASS"
+  },
+  "pycocoevalcap_dir": {
+   "asset_id": "pycocoevalcap_dir",
+   "auto_buildable_in_stage0b": false,
+   "is_dir": true,
+   "mandatory_for_primary_b": false,
+   "path": "/home/bn/uarcap_original_baseline_deploy/evaluation",
+   "path_source": "runtime_config_bound",
+   "status": "PASS"
+  },
+  "vicuna_7b_v13_local_dir": {
+   "asset_id": "vicuna_7b_v13_local_dir",
+   "auto_buildable_in_stage0b": false,
+   "is_dir": true,
+   "mandatory_for_primary_b": true,
+   "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
+   "path_source": "runtime_config_bound",
+   "status": "PASS"
+  },
+  "videoufo_crossdb_retrieval_top20": {
+   "asset_id": "videoufo_crossdb_retrieval_top20",
+   "auto_buildable_in_stage0b": true,
+   "is_dir": false,
+   "mandatory_for_primary_b": false,
+   "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/msrvtt_train_videoufo_full_top20.json",
+   "path_source": "runtime_config_bound",
+   "size_bytes": 7298302,
+   "status": "PASS"
+  },
+  "xclip_visual_features_check": {
+   "asset_id": "xclip_visual_features_check",
+   "auto_buildable_in_stage0b": false,
+   "feature_inspection": {
+    "dtype": "float16",
+    "feature_kind": "video_pooled_only_no_local_temporal_window",
+    "shape": [
+     1683,
+     512
+    ],
+    "status": "PASS"
+   },
+   "is_dir": false,
+   "mandatory_for_primary_b": false,
+   "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/msrvtt_train_split1683_xclip_faithful_v2_video_fp16.npy",
+   "path_source": "runtime_config_bound",
+   "size_bytes": 1723520,
+   "status": "PASS"
+  }
+ },
+ "dry_run": false,
+ "environment": {
+  "cuda_available": true,
+  "disk_free_gb_cwd": 1586.31,
+  "gpu_name": "NVIDIA RTX A6000",
+  "gpu_vram_gib": 47.4,
+  "platform": "linux",
+  "python_version": "3.10.8",
+  "torch_available": true,
+  "torch_version": "2.2.0+cu121"
+ },
+ "overall_status": "PASS",
+ "probed_at_utc": "2026-12-14T15:32:22Z",
+ "schema_version": "uarcap_next_server_asset_probe_v2",
+ "status_counts": {
+  "BLOCKED": 0,
+  "FAILED": 0,
+  "PASS": 8,
+  "UNVERIFIED": 0
+ },
+ "v3_coordination": {
+  "resolved_paths": {
+   "shared_gpu_lock_path": "/home/bn/videoufo_research/gpu.lock",
+   "v3_30video_replay_receipt": "/home/bn/uarcap_v3_runtime/runs_audit_30video_evalmode/REPLAY_30VIDEO_EVALMODE_REPORT.json",
+   "v3_research_hold_path": "/home/bn/uarcap_v3_runtime/RESEARCH_HOLD.json",
+   "v3_runtime_root": "/home/bn/uarcap_v3_runtime",
+   "v3_worker_lock_path": "/home/bn/uarcap_v3_runtime/v3_worker_singleton.lock"
+  },
+  "safe_for_next_method_gpu": true,
+  "shared_gpu_lock_path": "/home/bn/videoufo_research/gpu.lock",
+  "v3_research_hold_exists": true,
+  "v3_research_hold_status": "PRESENT",
+  "v3_worker_lock_free": true
+ }
+}

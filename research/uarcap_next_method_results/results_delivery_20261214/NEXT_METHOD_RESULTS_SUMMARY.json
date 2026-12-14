@@ -1,0 +1,168 @@
+{
+ "elapsed_gpu_hours": 0.505342,
+ "generated_at_utc": "2026-12-14T16:08:40Z",
+ "hold_status": "HOLD_ACTIVE",
+ "max_overnight_gpu_hours": 18.0,
+ "runtime_dir_name": "run_20261214",
+ "schema_version": "uarcap_next_results_summary_v1",
+ "scientific_integrity_notice": "All negative scientific outcomes are preserved verbatim. Internal development splits are never reported as independent external confirmation.",
+ "task_state_counts": {
+  "COMPLETE_VERIFIED": 3,
+  "FAILED_SCIENTIFIC": 2,
+  "FAILED_TECHNICAL": 2,
+  "SKIPPED_BY_GATE": 5
+ },
+ "tasks": [
+  {
+   "actual_gpu_hours": 0.0,
+   "est_gpu_hours": 0.0,
+   "method_track": "COMMON",
+   "notes": [],
+   "phase": "Stage0",
+   "scientific_outcome": "PASS",
+   "state": "COMPLETE_VERIFIED",
+   "task_id": "stage0_cpu",
+   "technical_retries": 0
+  },
+  {
+   "actual_gpu_hours": 5.9e-05,
+   "est_gpu_hours": 1.0,
+   "method_track": "COMMON",
+   "notes": [],
+   "phase": "Stage0B",
+   "scientific_outcome": "PASS",
+   "state": "COMPLETE_VERIFIED",
+   "task_id": "stage0b_prep_assets",
+   "technical_retries": 0
+  },
+  {
+   "actual_gpu_hours": 0.017783,
+   "est_gpu_hours": 0.5,
+   "method_track": "B_CORE",
+   "notes": [],
+   "phase": "StageB0",
+   "scientific_outcome": "PASS",
+   "state": "COMPLETE_VERIFIED",
+   "task_id": "b0_consistency",
+   "technical_retries": 0
+  },
+  {
+   "actual_gpu_hours": 0.127284,
+   "est_gpu_hours": 2.5,
+   "method_track": "B_CORE",
+   "notes": [
+    "scientific_failure_no_retry:"
+   ],
+   "phase": "StageB1",
+   "scientific_outcome": "REJECT_MECHANISM",
+   "state": "FAILED_SCIENTIFIC",
+   "task_id": "b1_probe_96",
+   "technical_retries": 0
+  },
+  {
+   "actual_gpu_hours": 0.0,
+   "est_gpu_hours": 6.5,
+   "method_track": "B_CORE",
+   "notes": [
+    "skipped_because_dep_b1_probe_96_is_FAILED_SCIENTIFIC"
+   ],
+   "phase": "StageB2",
+   "scientific_outcome": null,
+   "state": "SKIPPED_BY_GATE",
+   "task_id": "b2_train_512_dev300",
+   "technical_retries": 0
+  },
+  {
+   "actual_gpu_hours": 0.300308,
+   "est_gpu_hours": 0.5,
+   "method_track": "A_CORE",
+   "notes": [
+    "identical_error_halted_retry:RuntimeError:Certified official pycocoevalcap scorer failed (ModuleNotFoundError:No module named 'uarcap_qfes'); silent fallback is p"
+   ],
+   "phase": "StageA0",
+   "scientific_outcome": null,
+   "state": "FAILED_TECHNICAL",
+   "task_id": "a0_dispute_gate",
+   "technical_retries": 2
+  },
+  {
+   "actual_gpu_hours": 0.0,
+   "est_gpu_hours": 3.5,
+   "method_track": "A_CORE",
+   "notes": [
+    "skipped_because_dep_a0_dispute_gate_is_FAILED_TECHNICAL"
+   ],
+   "phase": "StageA1",
+   "scientific_outcome": null,
+   "state": "SKIPPED_BY_GATE",
+   "task_id": "a1_lcev_train_eval",
+   "technical_retries": 0
+  },
+  {
+   "actual_gpu_hours": 0.0,
+   "est_gpu_hours": 2.0,
+   "method_track": "B_RESERVE",
+   "notes": [
+    "skipped_because_dep_b2_train_512_dev300_is_SKIPPED_BY_GATE"
+   ],
+   "phase": "ReserveB",
+   "scientific_outcome": null,
+   "state": "SKIPPED_BY_GATE",
+   "task_id": "r1_b_replication_300",
+   "technical_retries": 0
+  },
+  {
+   "actual_gpu_hours": 0.0,
+   "est_gpu_hours": 1.5,
+   "method_track": "B_RESERVE",
+   "notes": [
+    "skipped_because_dep_b2_train_512_dev300_is_SKIPPED_BY_GATE"
+   ],
+   "phase": "ReserveB",
+   "scientific_outcome": null,
+   "state": "SKIPPED_BY_GATE",
+   "task_id": "r2_b_core_ablations",
+   "technical_retries": 0
+  },
+  {
+   "actual_gpu_hours": 0.002706,
+   "est_gpu_hours": 0.5,
+   "method_track": "C_CONDITIONAL",
+   "notes": [
+    "scientific_failure_no_retry:"
+   ],
+   "phase": "StageC0",
+   "scientific_outcome": "REJECT_INSUFFICIENT_ROLE_SOURCES",
+   "state": "FAILED_SCIENTIFIC",
+   "task_id": "c0_mrrb_pair_and_probe_gate",
+   "technical_retries": 0
+  },
+  {
+   "actual_gpu_hours": 0.0,
+   "est_gpu_hours": 4.0,
+   "method_track": "C_CONDITIONAL",
+   "notes": [
+    "skipped_because_dep_c0_mrrb_pair_and_probe_gate_is_FAILED_SCIENTIFIC"
+   ],
+   "phase": "StageC1",
+   "scientific_outcome": null,
+   "state": "SKIPPED_BY_GATE",
+   "task_id": "c1_mrrb_train_vs_plain_ft",
+   "technical_retries": 0
+  },
+  {
+   "actual_gpu_hours": 0.057202,
+   "est_gpu_hours": 2.0,
+   "method_track": "RESERVE",
+   "notes": [
+    "identical_error_halted_retry:RuntimeError:Certified official pycocoevalcap scorer failed (ModuleNotFoundError:No module named 'uarcap_qfes'); silent fallback is p"
+   ],
+   "phase": "ReserveBaselines",
+   "scientific_outcome": null,
+   "state": "FAILED_TECHNICAL",
+   "task_id": "r3_matched_cost_baselines",
+   "technical_retries": 2
+  }
+ ],
+ "throughput_scale_factor": 0.5
+}

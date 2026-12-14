@@ -1,0 +1,40 @@
+{
+ "fix_branch": "bn/uarcap-next-method-server-fix-20261214",
+ "fix_commit_sha": "4800aafd6a80264f80ea31d0bedbd6676a37bfe2",
+ "remote_verified_sha": "4800aafd6a80264f80ea31d0bedbd6676a37bfe2",
+ "push_ok": true,
+ "push_stderr": "Everything up-to-date\n",
+ "based_on_frozen_sha": "2119e701db9137053c547821e853e3574129f7c2",
+ "files": {
+  "scripts/run_next_method_gpu_stage.py": {
+   "after_sha256": "5bfeb0817c9cac62571ee1e8b88ebc3122059451c51acdd8d3bd209009f670d0",
+   "before_sha256": "dfc950dddacee470b89879752bc16795123084f598fbf3a8b73e299fffec0bc1"
+  },
+  "src/uarcap_next/common/asset_builders.py": {
+   "after_sha256": "d755787fa81a9d7d487b61bc06ed8930ad66cdf5d5957f6f1f52af32cb84f763",
+   "before_sha256": "fd6c8fa966e004634dfa3b42ef87edc4c1851083098cdf1ab701c99778dea85e"
+  }
+ },
+ "fixes": [
+  {
+   "file": "scripts/run_next_method_gpu_stage.py",
+   "issue": "Production EVCap constructor interface mismatch (prompt/device kwargs, missing cwd for relative pretrained paths, missing retriever=False, prefix 'module.' state_dict keys not stripped, legacy repo_type='lmsys' rejected by transformers 4.46)",
+   "action": "Minimal loader adapter matching real evcap_external EVCap signature; chdir deploy root during construction; pass retriever=False; strip module. prefix; strip repo_type kwarg on local LlamaForCausalLM.load; log key audit."
+  },
+  {
+   "file": "src/uarcap_next/common/asset_builders.py",
+   "issue": "16-frame TSV preprocessing did not match production EVCap transform (aspect squashing + CLIP mean/std) and TSV ids are full relative paths while manifests use bare video ids",
+   "action": "Match production Resize short-side-224 + CenterCrop(224) + ImageNet mean/std; TSV offset index matches full path or basename stem."
+  },
+  {
+   "file": "tests/test_server_runtime_fixes.py",
+   "issue": "Targeted regression tests for the two on-site fixes",
+   "action": "Added 2 tests."
+  }
+ ],
+ "diff_sha256": "5264767b37f543fe06b5bfff0b3db89e3345dd2c79206b81b01e371d9ee5afb5",
+ "targeted_tests": {
+  "command": "python -m pytest -q research/uarcap_next_method/tests --rootdir=research/uarcap_next_method",
+  "result": "25 passed (23 original + 2 targeted server runtime fix tests)"
+ }
+}

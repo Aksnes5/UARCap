@@ -1,0 +1,157 @@
+--- /home/bn/videoufo_research/next_method_runs/run_20261214/server_fix_backups/run_next_method_gpu_stage.py.orig	2026-12-14 23:19:29.170613710 +0800
++++ /home/bn/videoufo_research/next_method_workspace/research/uarcap_next_method/scripts/run_next_method_gpu_stage.py	2026-12-14 23:32:57.633824265 +0800
+@@ -21,6 +21,7 @@
+ from __future__ import annotations
+ 
+ import argparse
++import os
+ import sys
+ import time
+ from collections import defaultdict
+@@ -120,20 +121,78 @@
+     ckpt_path = Path(runtime_cfg["evcap_msrvtt_checkpoint"])
+     tokenizer = load_production_prompt_tokenizer(vicuna_dir, allow_local_proxy=False)
+ 
+-    from models.old.evcap_fix_video_llama_xclip_msrvtt_smallcap_quality import EVCap  # type: ignore
++    # On-site compatibility fix: production EVCap resolves relative pretrained weight paths
++    # (download/videollama/baseline_2_7B_Pretrained.pth) from its deploy root, and its
++    # constructor uses the real production signature (prompt_path/retriever/frames, no
++    # `prompt`/`device` kwargs).  We construct the frozen model with retriever=False because
++    # the next-method bridge renders its own evidence prompt, and restore cwd immediately.
++    prev_cwd = os.getcwd()
++    os.chdir(str(evcap_root))
++    try:
++        # On-site compatibility fix: the frozen production model file passes
++        # repo_type='lmsys' to LlamaForCausalLM.from_pretrained, which transformers 4.46
++        # forwards to the constructor and rejects.  Strip this legacy kwarg for local paths.
++        from models.modeling_llama import LlamaForCausalLM as _ProdLlamaForCausalLM  # type: ignore
++
++        if not getattr(_ProdLlamaForCausalLM, "_nm_repo_type_compat_patched", False):
++            _orig_lm_from_pretrained = _ProdLlamaForCausalLM.from_pretrained.__func__
++
++            def _lm_from_pretrained_compat(cls, *args, **kwargs):
++                kwargs.pop("repo_type", None)
++                return _orig_lm_from_pretrained(cls, *args, **kwargs)
++
++            _ProdLlamaForCausalLM.from_pretrained = classmethod(_lm_from_pretrained_compat)
++            _ProdLlamaForCausalLM._nm_repo_type_compat_patched = True
++
++        from models.old.evcap_fix_video_llama_xclip_msrvtt_smallcap_quality import EVCap  # type: ignore
++
++        model = EVCap(
++            ext_path="",
++            vit_model=runtime_cfg.get("vit_model", "eva_clip_g"),
++            q_former_model=runtime_cfg.get(
++                "q_former_model",
++                "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/BLIP2/blip2_pretrained_flant5xxl.pth",
++            ),
++            img_size=224,
++            drop_path_rate=0,
++            use_grad_checkpoint=False,
++            vit_precision=str(runtime_cfg.get("vit_precision", "fp16")),
++            freeze_vit=True,
++            freeze_qformer=True,
++            num_query_token=32,
++            num_query_token_txt=8,
++            topn=9,
++            llama_model=str(vicuna_dir),
++            prompt_path=None,
++            prompt_template=tokenizer.prompt_template,
++            max_txt_len=int(runtime_cfg.get("max_txt_len", 32)),
++            end_sym="\n",
++            low_resource=False,
++            device_8bit=0,
++            bs=1,
++            frames=16,
++            retriever=False,
++            num_video_query_token=32,
++            freeze_video_qformer=True,
++            freeze_qformer_txt=True,
++        )
++    finally:
++        os.chdir(prev_cwd)
+ 
+-    model = EVCap(
+-        ext_path=runtime_cfg.get("ext_path", ""),
+-        vit_model=runtime_cfg.get("vit_model", "eva_clip_g"),
+-        q_former_model=runtime_cfg.get("q_former_model", ""),
+-        llama_model=str(vicuna_dir),
+-        prompt=tokenizer.prompt_template,
+-        max_txt_len=int(runtime_cfg.get("max_txt_len", 32)),
+-        device="cuda:0",
+-    )
+     ckpt = torch.load(str(ckpt_path), map_location="cpu")
+     state_dict = ckpt.get("model", ckpt)
+-    model.load_state_dict(state_dict, strict=False)
++    state_dict = {
++        (k[7:] if str(k).startswith("module.") else str(k)): v for k, v in state_dict.items()
++    }
++    load_res = model.load_state_dict(state_dict, strict=False)
++    missing_in_model = list(getattr(load_res, "missing_keys", []))
++    unexpected_in_ckpt = list(getattr(load_res, "unexpected_keys", []))
++    print(
++        f"[EVCAP_LOAD] stripped_module_prefix=True n_state_keys={len(state_dict)} "
++        f"missing_keys={len(missing_in_model)} unexpected_keys={len(unexpected_in_ckpt)} "
++        f"missing_sample={missing_in_model[:6]} unexpected_sample={unexpected_in_ckpt[:6]}",
++        flush=True,
++    )
+     model = model.to("cuda:0")
+     model.eval()
+ 
+
+--- /home/bn/videoufo_research/next_method_runs/run_20261214/server_fix_backups/asset_builders.py.orig	2026-12-14 23:19:29.171613727 +0800
++++ /home/bn/videoufo_research/next_method_workspace/research/uarcap_next_method/src/uarcap_next/common/asset_builders.py	2026-12-14 23:19:37.657759909 +0800
+@@ -58,15 +58,28 @@
+     if len(parts) < 18:
+         raise ValueError(f"Short visual TSV row ({len(parts)} cols < 18); refusing silent single-frame fallback (S01).")
+     b64_frames = parts[2:18]
+-    mean = np.array([0.48145466, 0.4578275, 0.40821073], dtype=np.float32).reshape(3, 1, 1)
+-    std = np.array([0.26862954, 0.26130258, 0.27577711], dtype=np.float32).reshape(3, 1, 1)
++    # On-site preprocessing fix: match production EVCap vision_language_tsv.py transform
++    # (Resize shortest side 224 with nearest, CenterCrop 224x224, ImageNet mean/std) instead
++    # of squashing aspect ratio and applying CLIP mean/std.
++    mean = np.array([0.485, 0.456, 0.406], dtype=np.float32).reshape(3, 1, 1)
++    std = np.array([0.229, 0.224, 0.225], dtype=np.float32).reshape(3, 1, 1)
+ 
+     tensors = []
+     for f_idx, b64 in enumerate(b64_frames):
+         if not b64 or not b64.strip():
+             raise ValueError(f"Empty frame field at frame {f_idx} for {parts[0]}.")
+         raw = base64.b64decode(b64)
+-        img = Image.open(io.BytesIO(raw)).convert("RGB").resize((224, 224), Image.BICUBIC)
++        img = Image.open(io.BytesIO(raw)).convert("RGB")
++        w, h = img.size
++        if min(w, h) != 224:
++            if w < h:
++                img = img.resize((224, max(224, int(round(h * 224 / w)))), Image.NEAREST)
++            else:
++                img = img.resize((max(224, int(round(w * 224 / h))), 224), Image.NEAREST)
++            w, h = img.size
++        x1 = int(round((w - 224) / 2.0))
++        y1 = int(round((h - 224) / 2.0))
++        img = img.crop((x1, y1, x1 + 224, y1 + 224))
+         arr = np.asarray(img, dtype=np.float32).transpose(2, 0, 1) / 255.0
+         arr = (arr - mean) / std
+         tensors.append(arr)
+@@ -85,10 +98,17 @@
+             tab = line.find(b"\t")
+             if tab > 0:
+                 vid = line[:tab].decode("utf-8", errors="ignore").strip()
+-                if vid in target_ids:
+-                    offsets[vid] = pos
+-                    if len(offsets) == len(target_ids):
+-                        break
++                # On-site format fix: real MSR-VTT TSV rows store full relative paths
++                # (datasets/MSRVTT-v2/videos/video0.mp4) while split manifests use bare
++                # video ids (video0).  Match either exact id or basename stem.
++                stem = Path(vid).name
++                if stem.lower().endswith(".mp4"):
++                    stem = stem[:-4]
++                for key in (vid, stem):
++                    if key in target_ids and key not in offsets:
++                        offsets[key] = pos
++                if len(offsets) == len(target_ids):
++                    break
+     return offsets
+ 
+ 
