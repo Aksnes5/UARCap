@@ -1,6 +1,6 @@
 # UARCap Next-Method V2 Live Status
-- Updated (UTC): `2026-12-14T20:10:00Z`
-- Current Task: `v2_c1_mrrb_256_and_512_controls` (`STARTING` 0/0, step=0)
+- Updated (UTC): `2026-12-14T20:27:10Z`
+- Current Task: `v2_c1_mrrb_256_and_512_controls` (`GPU_ACTIVE` 0/0, step=1200)
 - Hold Status: `None` | Watchdog: `NOOP_HEALTHY`
 - Effective GPU Compute: `0.792808h` / `36.0h` (Est Remaining: `31.604h`)
 - Segregated Non-Effective Time: retry=`0.0h`, load=`0.011228h`, cpu=`0.0h`, wait=`0.0h`
