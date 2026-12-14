@@ -1,6 +1,6 @@
 # Failure and Blocker Report
 
-Generated (UTC): `2026-12-14T11:00:12.336432+00:00` — **current snapshot only**. Historical incidents are in section 4.
+Generated (UTC): `2026-12-14T11:30:16.512152+00:00` — **current snapshot only**. Historical incidents are in section 4.
 
 ## 1. Current engineering failures
 
@@ -11,7 +11,7 @@ Generated (UTC): `2026-12-14T11:00:12.336432+00:00` — **current snapshot only*
 | `p7__videoufo_full__f2a_random_span_seedA__k3` | UNHANDLED_EXCEPTION:OSError:Can't load tokenizer for 'vicuna-7b-v1.3'. If you were trying to load it from 'https://huggingface.co/models', make sure you don't have a local directory with the same name. Otherwise, make sure 'vicuna-7b-v1.3' is the correct path to a directory containing all relevant files for a LlamaTokenizer tokenizer. | 3 | 0.000 | 2026-12-14T05:18:40.714047+00:00 |
 | `p7__videoufo_full__f2a_random_span_seedA__k5` | UNHANDLED_EXCEPTION:OSError:Can't load tokenizer for 'vicuna-7b-v1.3'. If you were trying to load it from 'https://huggingface.co/models', make sure you don't have a local directory with the same name. Otherwise, make sure 'vicuna-7b-v1.3' is the correct path to a directory containing all relevant files for a LlamaTokenizer tokenizer. | 3 | 0.000 | 2026-12-14T05:19:01.697295+00:00 |
 
-- DAG state counts: `{'COMPLETE_VERIFIED': 131, 'RUNNING': 1, 'READY': 51, 'BLOCKED_BY_DEPENDENCY': 22, 'BLOCKED_BY_ASSET': 5, 'FAILED': 4, 'PENDING': 35}`.
+- DAG state counts: `{'COMPLETE_VERIFIED': 132, 'RUNNING': 1, 'BLOCKED_BY_DEPENDENCY': 22, 'READY': 50, 'BLOCKED_BY_ASSET': 5, 'FAILED': 4, 'PENDING': 35}`.
 - FAILED tasks: **4**; BLOCKED_BY_DEPENDENCY: **22**; BLOCKED_BY_ASSET: **5**.
 - P2 tokenizer engineering failure currently blocks **0** tasks.
 
@@ -30,8 +30,8 @@ Generated (UTC): `2026-12-14T11:00:12.336432+00:00` — **current snapshot only*
 
 ## 3. Worker health (from this snapshot)
 
-- Worker PID `1346586`; alive=`True`; heartbeat age `10.3` s; current task `p5__videoufo_100k__a3_joint_qfes_adaptive`; task status `RUNNING`.
-- GPU util `98.0`%; memory `34446.0` / `49140.0` MiB.
+- Worker PID `1346586`; alive=`True`; heartbeat age `6.3` s; current task `p5__videoufo_full__a3_joint_qfes_adaptive`; task status `RUNNING`.
+- GPU util `100.0`%; memory `33848.0` / `49140.0` MiB.
 - Worker is alive; no false-alive anomaly detected by the deterministic checks.
 - A task that is legitimately long (e.g. `prep__p2_formal_qfes_assets`) is NOT declared stalled while its process keeps consuming CPU; see `watchdog.py` CPU-progress guard.
 

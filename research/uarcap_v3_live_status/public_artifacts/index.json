@@ -1,8 +1,8 @@
 {
   "schema": "uarcap_v3.public_artifacts_index.v1",
-  "generated_utc": "2026-12-14T11:00:12.264584+00:00",
+  "generated_utc": "2026-12-14T11:30:16.434702+00:00",
   "note": "Predictions and split metrics are xz-compressed deterministically; raw files remain on the server. All content is caption/metric data only.",
-  "n_entries": 111,
+  "n_entries": 112,
   "entries": {
     "p0__msrvtt_orig__original__k7": {
       "task_id": "p0__msrvtt_orig__original__k7",
@@ -2142,6 +2142,29 @@
       "receipt": "receipts/p5__videoufo_100k__a2_marginal_info_gain_adaptive.RUN_RECEIPT.json",
       "receipt_sha256": "2b4ea3c03a3db1ad2ac31b2258a87d2ea13b9b7e20783dd2f3678ccf987379da",
       "reused_from_previous_build": true
+    },
+    "p5__videoufo_100k__a3_joint_qfes_adaptive": {
+      "task_id": "p5__videoufo_100k__a3_joint_qfes_adaptive",
+      "phase": "P5",
+      "database": "videoufo_100k",
+      "ranking": null,
+      "k": 7,
+      "filter_method": null,
+      "adaptive_policy": "a3_joint_qfes_adaptive",
+      "chain_id": null,
+      "split": "test2990",
+      "n_rows": 2990,
+      "source_prediction_path": "/home/bn/uarcap_v3_runtime/runs/p5__videoufo_100k__a3_joint_qfes_adaptive/generated_captions.json",
+      "source_prediction_sha256": "1299428d518993b9d363f72341ce25238674d0192f164659eb16b1ad77ac0319",
+      "prediction_xz": "predictions/p5__videoufo_100k__a3_joint_qfes_adaptive.json.xz",
+      "prediction_xz_bytes": 674064,
+      "prediction_xz_sha256": "ff960a7fab6319d8a87456e708b3cfc10f4029a877659ced63da2cbf6f0b8745",
+      "metrics_xz": "metrics/p5__videoufo_100k__a3_joint_qfes_adaptive.METRICS_SPLITS.json.xz",
+      "metrics_xz_bytes": 101052,
+      "metrics_xz_sha256": "080565731616837da0b28e10840814521fef86b72c9d5901edd2cde9bd50e4bf",
+      "receipt": "receipts/p5__videoufo_100k__a3_joint_qfes_adaptive.RUN_RECEIPT.json",
+      "receipt_sha256": "c419ec5731bda67bd6e55c28bb3a7586bec55244273aef176203c4c68a57b3c4",
+      "reused_from_previous_build": false
     },
     "p5__videoufo_100k__fixed_mean_token_matched_ctrl": {
       "task_id": "p5__videoufo_100k__fixed_mean_token_matched_ctrl",
