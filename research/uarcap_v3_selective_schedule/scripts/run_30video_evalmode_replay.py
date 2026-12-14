@@ -70,20 +70,28 @@ def inspect_submodule_training_flags(model: Any) -> dict[str, Any]:
 
 
 def apply_replay_mode(model: Any, mode: str) -> dict[str, Any]:
-    """Configure model submodule training flags deterministically for Mode A / B / C."""
+    """Configure model submodule training flags deterministically for Mode A / B / C and assert no cross-mode contamination."""
     if mode not in REPLAY_MODES:
         raise ValueError(f"Unknown replay mode: {mode}")
     if mode == "A_faithful":
-        # Preserve original faithful state immediately after load_textonly_evcap_faithful(..., eval_mode=False)
-        pass
+        # Preserve fresh faithful state immediately after load_textonly_evcap_faithful(..., eval_mode=False)
+        flags = inspect_submodule_training_flags(model)
+        if flags.get("root_model_training") is False:
+            raise RuntimeError("MODE_CONTAMINATION: Mode A_faithful received a model already switched to eval()!")
     elif mode == "B_video_qformer_eval_only":
         vq = getattr(model, "video_Qformer", None)
         if vq is not None and hasattr(vq, "eval"):
             vq.eval()
+        flags = inspect_submodule_training_flags(model)
+        if flags.get("video_Qformer") is True:
+            raise RuntimeError("MODE_B_ERROR: video_Qformer remained in training mode after .eval()!")
     elif mode == "C_full_model_eval":
         if hasattr(model, "eval"):
             model.eval()
-    return inspect_submodule_training_flags(model)
+        flags = inspect_submodule_training_flags(model)
+        if flags.get("root_model_training") is True:
+            raise RuntimeError("MODE_C_ERROR: root model remained in training mode after .eval()!")
+    return flags
 
 
 def _seed_everything(seed: int) -> None:
@@ -258,22 +266,27 @@ def _build_server_arm_runner(
     k: int,
     device: str,
 ) -> Callable[[str, int, Sequence[str]], dict[str, Any]]:
+    import sys
     import torch  # type: ignore
+    from einops import rearrange  # type: ignore
 
     from uarcap_qfes.eval_adapter import (
         build_official_pycocoevalcap_scorer,
         load_textonly_evcap_faithful,
+        make_evcap_loader_args,
         resolve_local_vicuna_model_dir,
+        run_evcap_original_inference_loop,
     )
     from uarcap_qfes.server_runner import _load_msrvtt_gt_refs
 
     assets = server_paths["original_assets"]
-    deploy_dir = Path(assets["textonly_model_py"]).resolve().parents[1]
+    deploy_dir = Path(server_paths["legacy_baseline_deploy"])
     llama_dir, _ = resolve_local_vicuna_model_dir(server_paths, deploy_dir=deploy_dir, require_exists=True)
     refs = _load_msrvtt_gt_refs(assets["msrvtt_test_videodatainfo"])
     scorer = build_official_pycocoevalcap_scorer(Path(assets["cocoeval_script"]).resolve().parent)
 
     def _run_arm(mode: str, rep: int, video_ids: Sequence[str]) -> dict[str, Any]:
+        """Freshly instantiate model per arm & repeat (zero cross-mode state contamination!) using REAL EVCap beam_search contract."""
         del rep
         if torch.cuda.is_available():
             torch.cuda.reset_peak_memory_stats()
@@ -289,49 +302,32 @@ def _build_server_arm_runner(
         )
         tflags = apply_replay_mode(model, mode)
 
-        # Load exact 30 videos through the frozen dataloader contract
-        import sys
         if str(deploy_dir) not in sys.path:
             sys.path.insert(0, str(deploy_dir))
         prev_cwd = os.getcwd()
         os.chdir(str(deploy_dir))
         preds: dict[str, str] = {}
         try:
-            from types import SimpleNamespace
             from dataset.msrvtt.vl_dataloader import make_data_loader  # type: ignore
+            from search import beam_search  # type: ignore
 
-            cfg = SimpleNamespace(
-                val_yaml=str(assets["test_yaml_16frames"]),
-                per_gpu_eval_batch_size=1,
-                num_workers=2,
-                max_num_frames=16,
-                img_res=224,
-                patch_size=16,
-                max_img_seq_length=50,
-                max_gen_length=20,
-                max_seq_length=70,
-                max_seq_a_length=40,
-                is_train=False,
-                do_lower_case=True,
-                add_od_labels=False,
-                on_memory=False,
-                local_rank=-1,
-                distributed=False,
+            loader_args = make_evcap_loader_args(device=device, bs=1, max_num_frames=16, num_workers=1)
+            test_dataloader, _ = make_data_loader(
+                loader_args, str(assets["test_yaml_16frames"]), None, is_distributed=False, is_train=False
             )
-            dl = make_data_loader(cfg, str(assets["test_yaml_16frames"]), is_train=False, is_distributed=False)
-            target_set = set(video_ids)
             with torch.no_grad():
-                for batch in dl:
-                    img_keys = batch[0]
-                    vid_key = str(img_keys[0]) if isinstance(img_keys, (list, tuple)) else str(img_keys)
-                    if vid_key not in target_set:
-                        continue
-                    frames = batch[1].to(device)
-                    out_text = model.generate(frames, image_id=[vid_key])
-                    cap = str(out_text[0]) if isinstance(out_text, (list, tuple)) else str(out_text)
-                    preds[vid_key] = cap.strip()
-                    if len(preds) >= len(target_set):
-                        break
+                rows = run_evcap_original_inference_loop(
+                    dataloader=test_dataloader,
+                    model=model,
+                    tokenizer=model.llama_tokenizer,
+                    beam_search_fn=beam_search,
+                    rearrange_fn=rearrange,
+                    device=device,
+                    beam_width=5,
+                    mode="textonly",
+                    expected_ids=set(video_ids),
+                )
+            preds = {str(r["image_name"]): str(r["caption"]).strip() for r in rows}
         finally:
             os.chdir(prev_cwd)
 
