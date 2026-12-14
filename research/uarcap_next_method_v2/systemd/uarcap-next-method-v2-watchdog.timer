@@ -1,0 +1,12 @@
+[Unit]
+Description=UARCap Next-Method V2 120-Second Autonomous Watchdog Timer
+
+[Timer]
+OnBootSec=90s
+OnUnitActiveSec=120s
+AccuracySec=15s
+Persistent=true
+Unit=uarcap-next-method-v2-watchdog.service
+
+[Install]
+WantedBy=timers.target

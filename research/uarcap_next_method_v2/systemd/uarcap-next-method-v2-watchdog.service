@@ -1,0 +1,8 @@
+[Unit]
+Description=UARCap Next-Method V2 Zero-Token Watchdog Patrol & Whitelist Self-Healer
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env bash %h/videoufo_research/next_method_v2_workspace/repo/research/uarcap_next_method_v2/scripts/v2_watchdog_patrol.sh %h/videoufo_research/next_method_v2_runs/v2_20261215 %h/videoufo_research/next_method_v2_workspace/repo
+StandardOutput=append:%h/videoufo_research/next_method_v2_runs/v2_20261215/logs/v2_watchdog.log
+StandardError=append:%h/videoufo_research/next_method_v2_runs/v2_20261215/logs/v2_watchdog.log

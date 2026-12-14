@@ -1,0 +1,15 @@
+[Unit]
+Description=UARCap Next-Method V2 (24-36h Autonomous Research GPU Worker)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/videoufo_research/next_method_v2_workspace/repo
+EnvironmentFile=-%h/videoufo_research/next_method_v2_runs/v2_20261215/v2_service_env.sh
+ExecStart=/usr/bin/env bash -lc 'source "$1/v2_service_env.sh" && exec "$UARCAP_V2_PYTHON" "$2/research/uarcap_next_method_v2/scripts/run_v2_overnight_worker.py" --runtime-dir "$1" --runtime-config "$1/SERVER_RUNTIME_CONFIG.json" --max-gpu-hours 36.0' _ %h/videoufo_research/next_method_v2_runs/v2_20261215 %h/videoufo_research/next_method_v2_workspace/repo
+Restart=no
+StandardOutput=append:%h/videoufo_research/next_method_v2_runs/v2_20261215/logs/v2_worker.log
+StandardError=append:%h/videoufo_research/next_method_v2_runs/v2_20261215/logs/v2_worker.log
+
+[Install]
+WantedBy=default.target
