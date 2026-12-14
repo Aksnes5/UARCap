@@ -1,20 +1,20 @@
 {
-  "current_status": "GPU_ACTIVE",
-  "current_task_id": "v2_c1_mrrb_256_and_512_controls",
-  "estimated_remaining_gpu_hours": 31.604,
-  "generated_at_utc": "2026-12-14T20:27:10Z",
+  "current_status": "STARTING",
+  "current_task_id": "v2_u1_gen_utility_512",
+  "estimated_remaining_gpu_hours": 21.883,
+  "generated_at_utc": "2026-12-14T21:01:00Z",
   "hold_status": null,
   "max_effective_gpu_hours": 36.0,
   "progress_done": 0,
   "progress_total": 0,
   "schema_version": "uarcap_v2_live_status_v1",
-  "substantive_state_sha256": "e44901a531e084ba6bbea6316180df2cd0a9a979ab37099798190a9431282cad",
+  "substantive_state_sha256": "27eb6806a0e8dedee5498bc9ffd433816d127cb828b66b065adf5a954ba95504",
   "task_state_counts": {
     "COMPLETE_VERIFIED": 4,
-    "FAILED_SCIENTIFIC": 1,
-    "PENDING": 10,
+    "FAILED_SCIENTIFIC": 2,
+    "PENDING": 8,
     "RUNNING": 1,
-    "SKIPPED_BY_GATE": 1
+    "SKIPPED_BY_GATE": 2
   },
   "tasks": [
     {
@@ -72,12 +72,12 @@
       "task_id": "v2_c0_expand_role_pairs_and_probe"
     },
     {
-      "effective_gpu_hours": 0.0,
+      "effective_gpu_hours": 0.862703,
       "error_signature": null,
       "retry_gpu_hours": 0.0,
       "route": "C",
-      "scientific_outcome": null,
-      "state": "RUNNING",
+      "scientific_outcome": "FAILED_SCIENTIFIC_CONTROLS_EXPLAIN_GAIN",
+      "state": "FAILED_SCIENTIFIC",
       "task_id": "v2_c1_mrrb_256_and_512_controls"
     },
     {
@@ -86,7 +86,7 @@
       "retry_gpu_hours": 0.0,
       "route": "C",
       "scientific_outcome": null,
-      "state": "PENDING",
+      "state": "SKIPPED_BY_GATE",
       "task_id": "v2_c2_mrrb_scale_1024_and_rep"
     },
     {
@@ -95,7 +95,7 @@
       "retry_gpu_hours": 0.0,
       "route": "U",
       "scientific_outcome": null,
-      "state": "PENDING",
+      "state": "RUNNING",
       "task_id": "v2_u1_gen_utility_512"
     },
     {
@@ -173,12 +173,12 @@
   ],
   "timing_breakdown_hours": {
     "cpu_analysis_hours": 0.0,
-    "effective_gpu_compute_hours": 0.792808,
+    "effective_gpu_compute_hours": 1.655511,
     "gpu_wait_hours": 0.0,
-    "model_load_hours": 0.011228,
+    "model_load_hours": 0.013802,
     "technical_failure_retry_hours": 0.0
   },
-  "train_step": 1200,
+  "train_step": 0,
   "watchdog_action": "NOOP_HEALTHY",
   "watchdog_reason": "worker_alive_with_progress_or_cpu_active"
 }
