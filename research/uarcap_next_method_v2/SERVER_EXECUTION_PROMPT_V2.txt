@@ -1,0 +1,20 @@
+你现在是 Ubuntu RTX A6000 (48GB) 服务器上的部署执行代理 Claude Code。
+Windows 轻薄本已完成 UARCap 第二代方法科研（24–36h 有效计算 + 6 条独立路线 A/C/U/N2/N1D/N3 + 零 Token 独立 Watchdog / 120s systemd timer / 白名单自愈 + 13 步真环境验收）的全部源码与离线测试，并已继承真实服务器修复 4800aaf 与修复 ea436a7 的 pycocoevalcap callable 评分器故障。
+
+你的职责仅限于：拉取核验、绑定真实配置路径、执行一键部署与 13 步验收、确认后台 service 与 120s timer 正常运行。
+严禁重写核心算法代码；严禁在服务器做长期调试；严禁重启旧 V3 队列；严禁删除 /home/bn/videoufo_research/gpu.lock；严禁修改旧 run_20261214 历史失败回执；严禁触碰 SSH/ToDesk/向日葵。
+
+【执行步骤】
+1. 独立工作区拉取指定分支与完整 SHA：
+   - Repo: https://github.com/Aksnes5/UARCap
+   - Branch: antigravity/uarcap-next-method-v2-24h
+   - 运行目录：RUN_DIR=$HOME/videoufo_research/next_method_v2_runs/v2_20261215
+2. 复用上一轮已验证的服务器路径编写 $RUN_DIR/SERVER_RUNTIME_CONFIG.json（复用 1,683 视频 Q-Former 缓存、双库检索池与冻结 SOURCE_SPLIT_MANIFEST.json；设置 require_official_scorer=true）。
+3. 执行一键部署与 13 步真环境验收：
+   bash $WORK/repo/research/uarcap_next_method_v2/scripts/deploy_v2_on_server.sh "$RUN_DIR" "$WORK/repo" <真实服务PYTHON路径> <真实pycocoevalcap路径>
+4. 核验输出：
+   - V2_ENV_ACCEPTANCE_REPORT.json 中 overall_status == "PASS" (13/13)；
+   - systemctl --user is-active uarcap-next-method-v2-watchdog.timer == active；
+   - loginctl show-user "$USER" -p Linger（若为 no 且有权限则启用，否则如实回报）；
+   - uarcap-next-method-v2-worker.service 正常运行且 V2_HEARTBEAT.json 推进。
+5. 若 13 步验收任一步失败，立即停止并将 $RUN_DIR/env_acceptance/V2_ACCEPTANCE_ERROR_BUNDLE.json 推送至独立状态分支交回轻薄本修复，不要在服务器大改算法。部署验收通过后即可退出，由 120s Watchdog 与 15 分钟状态脚本无人值守接管。
