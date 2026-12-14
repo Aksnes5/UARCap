@@ -327,7 +327,7 @@ def _build_server_arm_runner(
                     mode="textonly",
                     expected_ids=set(video_ids),
                 )
-            preds = {str(r["image_name"]): str(r["caption"]).strip() for r in rows}
+            preds = {str(r["image_name"]): str(r.get("caption", r.get("prediction", ""))).strip() for r in rows}
         finally:
             os.chdir(prev_cwd)
 

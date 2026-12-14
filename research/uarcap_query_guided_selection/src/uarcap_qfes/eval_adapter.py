@@ -903,6 +903,7 @@ def make_evcap_loader_args(
         img_feature_dim=512,
         debug_speed=False,
         load_video_feature=True,
+        random_seed=42,
     )
 
 

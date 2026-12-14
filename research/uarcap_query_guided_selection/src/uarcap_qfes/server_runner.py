@@ -1199,7 +1199,11 @@ class V3TaskDispatcher:
             cfg = task["config"]
             db, k, m = str(cfg["database"]), int(cfg["k"]), str(cfg["filter_method"])
             msvd_out = assets_root / "msvd"
-            vis_ext = Path(assets["msvd_indomain_rerank"]) if db == "msvd_orig" else (msvd_out / "videoufo_full__original.json")
+            if db == "msvd_orig":
+                _filtered_msvd = msvd_out / "msvd_orig__original.json"
+                vis_ext = _filtered_msvd if _filtered_msvd.is_file() else Path(assets["msvd_indomain_rerank"])
+            else:
+                vis_ext = msvd_out / "videoufo_full__original.json"
             vis_sims = vis_ext if db == "msvd_orig" else (msvd_out / "videoufo_full__cf.json")
             txt_ext = vis_ext if m == "original" else (msvd_out / f"{db}__{m}__k{k}.json")
             if not txt_ext.exists():

@@ -1,0 +1,20 @@
+{
+ "schema": "uarcap_v3.server_fix_round2_replay_rowkey.v1",
+ "generated_utc": "2026-12-14T14:47:20.176462+00:00",
+ "files": [
+  {
+   "path": "/home/bn/UARCap_v3_repo/research/uarcap_v3_selective_schedule/scripts/run_30video_evalmode_replay.py",
+   "before_sha256": "e153eaadb3983d08f00c087a705ae1352ee9ad8417ae1e4227c19bc27dad42ac",
+   "after_sha256": "ab653dc4cee314815bd3b3fac62e44113d056b44acffecac62018f01d5a1faa7",
+   "backup": "/home/bn/uarcap_v3_runtime/server_fix_backups/round2_20261214/prod_replay_run_30video_evalmode_replay.py",
+   "reason": "row key compat: run_evcap_original_inference_loop returns prediction not caption"
+  },
+  {
+   "path": "/tmp/uarcap_selective_wt/research/uarcap_v3_selective_schedule/scripts/run_30video_evalmode_replay.py",
+   "before_sha256": "e153eaadb3983d08f00c087a705ae1352ee9ad8417ae1e4227c19bc27dad42ac",
+   "after_sha256": "ab653dc4cee314815bd3b3fac62e44113d056b44acffecac62018f01d5a1faa7",
+   "backup": "/home/bn/uarcap_v3_runtime/server_fix_backups/round2_20261214/src_replay_run_30video_evalmode_replay.py",
+   "reason": "row key compat: run_evcap_original_inference_loop returns prediction not caption"
+  }
+ ]
+}

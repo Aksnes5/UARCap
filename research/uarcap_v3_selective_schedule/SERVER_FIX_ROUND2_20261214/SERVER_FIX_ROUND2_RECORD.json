@@ -1,0 +1,43 @@
+{
+ "schema": "uarcap_v3.server_fix_round2.v1",
+ "generated_utc": "2026-12-14T08:25:15.187601+00:00",
+ "files": [
+  {
+   "path": "/home/bn/UARCap_v3_repo/research/uarcap_query_guided_selection/src/uarcap_qfes/eval_adapter.py",
+   "action": "ADD random_seed=42 to make_evcap_loader_args (restores production-verified local seed)",
+   "before_sha256": "d0a548b5e4df44d898d1d8a2939f03b7b91358c8e5d2eb4584db5df5c5680284",
+   "after_sha256": "8fbb8be9e87569a1cad4a1b3ca0acdca4708b850a23fce5f84c4aff06f8b44db",
+   "backup": "/home/bn/uarcap_v3_runtime/server_fix_backups/round2_20261214/prod_eval_adapter_eval_adapter.py"
+  },
+  {
+   "path": "/tmp/uarcap_selective_wt/research/uarcap_query_guided_selection/src/uarcap_qfes/eval_adapter.py",
+   "action": "ADD random_seed=42 to make_evcap_loader_args (restores production-verified local seed)",
+   "before_sha256": "d0a548b5e4df44d898d1d8a2939f03b7b91358c8e5d2eb4584db5df5c5680284",
+   "after_sha256": "8fbb8be9e87569a1cad4a1b3ca0acdca4708b850a23fce5f84c4aff06f8b44db",
+   "backup": "/home/bn/uarcap_v3_runtime/server_fix_backups/round2_20261214/src_eval_adapter_eval_adapter.py"
+  },
+  {
+   "path": "/home/bn/UARCap_v3_repo/research/uarcap_query_guided_selection/src/uarcap_qfes/fusion_and_cross_dataset.py",
+   "action": "DEPLOY delivery fusion_and_cross_dataset.py (validate_msvd_authentic_config expected_sha256/require_exists)",
+   "before_sha256": "9d1267b4f68d84529dd963c9b067efb51d8121dd7bf7c187005c0992f5b941ff",
+   "after_sha256": "f39d48d5d92341462bf564c2ce6521bbc92e9e87905b9b60e792406e652a8847",
+   "backup": "/home/bn/uarcap_v3_runtime/server_fix_backups/round2_20261214/prod_fusion_fusion_and_cross_dataset.py",
+   "source_sha256": "f39d48d5d92341462bf564c2ce6521bbc92e9e87905b9b60e792406e652a8847"
+  },
+  {
+   "path": "/home/bn/uarcap_v3_runtime/assets/msvd/msvd_orig__original.json",
+   "action": "BUILD official MSVD test670 filtered in-domain original ext",
+   "n_keys": 670,
+   "after_sha256": "d6cd18df7368c275ed3af9fcc778326ea5dd9101d1cb8bd35164c8b7afb8e078",
+   "source_keys": 1870,
+   "stems": 670
+  },
+  {
+   "path": "/home/bn/UARCap_v3_repo/research/uarcap_query_guided_selection/src/uarcap_qfes/server_runner.py",
+   "action": "prefer official 670 filtered msvd_orig ext when present; fallback to author rerank",
+   "before_sha256": "e223f6bd825f4f93face9eda6d7cd78d90ddabd8e0e439f6a351fbfb6f9fd7ab",
+   "after_sha256": "4f3f91d2a05755879981ba6da95d7705a68fe058b393674b66af41cb97b2f781",
+   "backup": "/home/bn/uarcap_v3_runtime/server_fix_backups/round2_20261214/prod_server_runner_server_runner.py"
+  }
+ ]
+}

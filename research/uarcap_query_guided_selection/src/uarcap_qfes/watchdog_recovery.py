@@ -25,14 +25,16 @@ from typing import Any, Callable, Mapping, Sequence
 BACKOFF_SEC = (60, 300, 900, 1800)
 MAX_ATTEMPTS = 5
 DEFAULT_ALLOWED_EVAL_ADAPTER_SHA256 = (
-    "d0a548b5e4df44d898d1d8a2939f03b7b91358c8e5d2eb4584db5df5c5680284",  # offline-readiness 20261214-r3: P6 local Vicuna dir fix (9c1b92d) + all prior P0/P1 fixes
-    "943e9e5743e447e506b693ebaa76ec0dd181766a4e09cb595f1847630d9be39e",  # offline-readiness 20261212-r2: Codex 57-audit P0/P1 remediations (E02/E09/G01/G04/G05/G12/C05/D02)
-    "7dbc4786af3e1a80eac56a2d51815084dfaa32db34cd2ef52b415b2dbbf6dde7",  # deployed historical: fix + local random_seed adaptation
-    "ff20d9429b56371093e1f030008c8eae85ec81291b8237b4b59604ea07668d5e",  # fix branch ac3bd52 content
-    "fc1a8a9f4a2949698e1cb218021becb9806763dcd112e301960b6ed989d81210",  # offline-readiness 20261212-r1: ac3bd52 + MSVD alias + P9 v3_clean CLI
+    "d0a548b5e4df44d898d1d8a2939f03b7b91358c8e5d2eb4584db5df5c5680284",  # offline-readiness 20261214-r3
+    "943e9e5743e447e506b693ebaa76ec0dd181766a4e09cb595f1847630d9be39e",  # offline-readiness 20261212-r2
+    "7dbc4786af3e1a80eac56a2d51815084dfaa32db34cd2ef52b415b2dbbf6dde7",  # deployed historical: fix + local random_seed
+    "ff20d9429b56371093e1f030008c8eae85ec81291b8237b4b59604ea07668d5e",  # fix branch ac3bd52
+    "fc1a8a9f4a2949698e1cb218021becb9806763dcd112e301960b6ed989d81210",  # offline-readiness 20261212-r1
+    "8fbb8be9e87569a1cad4a1b3ca0acdca4708b850a23fce5f84c4aff06f8b44db",  # 2026-12-14 selective deployment + restored random_seed
 )
 RECOMMENDED_DEPLOY_EVAL_ADAPTER_SHA256 = (
-    "d0a548b5e4df44d898d1d8a2939f03b7b91358c8e5d2eb4584db5df5c5680284"
+    "d0a548b5e4df44d898d1d8a2939f03b7b91358c8e5d2eb4584db5df5c5680284",  # offline-readiness recommended
+    "8fbb8be9e87569a1cad4a1b3ca0acdca4708b850a23fce5f84c4aff06f8b44db",  # 2026-12-14 deployed patched eval_adapter
 )
 
 RESTART_ACTIONS = frozenset({"BOUNDED_STALL_RECOVERY_OWN_WORKER", "RESTART_RUNNER_WITH_CRASH_RECOVERY"})
