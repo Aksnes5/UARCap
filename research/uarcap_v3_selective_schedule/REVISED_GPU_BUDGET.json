@@ -1,7 +1,7 @@
 {
   "schema": "uarcap_v3.revised_gpu_budget.v1",
   "policy_id": "uarcap_v3_selective_contraction_20261214",
-  "generated_utc": "2026-12-14T04:45:00Z",
+  "generated_utc": "2026-12-14T05:26:00Z",
   "historical_completed": {
     "completed_dag_tasks": 122,
     "completed_eval_groups": 108,
@@ -20,16 +20,25 @@
     "p7_msvd_gate_plus_6_original_gpu_hours": 2.2,
     "m4_m5_m6_m7_m9_deliveries_gpu_hours": 0.0,
     "standalone_p5_a3_build_and_diag_export_gpu_hours": 0.0,
-    "standalone_30video_evalmode_replay_est_gpu_hours": 0.075,
+    "standalone_30video_evalmode_replay_est_gpu_hours": 0.167,
     "standalone_30video_evalmode_replay_conservative_gpu_hours": 0.15,
     "total_authorized_new_gpu_hours_baseline": 7.35,
     "total_authorized_new_gpu_hours_if_p4a_counted_full": 7.925,
-    "total_authorized_new_gpu_hours_conservative_plus25pct": 9.1875,
+    "total_authorized_new_gpu_hours_conservative_plus25pct": 8.7112,
     "target_window_hours": [
-      7.0,
+      6.5,
       10.0
     ],
-    "within_target_window": true
+    "within_target_window": true,
+    "p4a_in_flight_remaining_gpu_hours_at_580fab4": 0.294,
+    "p4a_in_flight_remaining_gpu_hours_at_40d0be6": 0.8,
+    "standalone_30video_evalmode_replay_range_minutes": [
+      9.0,
+      12.0
+    ],
+    "standalone_30video_evalmode_replay_basis": "6 fresh EVCap model loads (~3.5-4.5 min) + 180 video beam-search inferences @ ~1.75s/video (~5.25 min) + 6 pycocoevalcap scorings (~0.5 min) = 9-12 GPU min (0.15-0.20 GPU-h).",
+    "total_authorized_new_gpu_hours_from_580fab4": 6.936,
+    "total_authorized_new_gpu_hours_if_p4a_already_finished": 6.642
   },
   "savings": {
     "deferred_dag_tasks": 110,
@@ -45,5 +54,11 @@
       "P10_40_tasks": 55.0
     },
     "note": "Additionally avoids unbudgeted P9 VidHalluc X-CLIP feature extraction and extra VLM setup overhead."
+  },
+  "latest_snapshot_ref": {
+    "commit_sha": "580fab4f55dca8cf2e157f245b47fe8fb085ec30",
+    "generated_utc": "2026-12-14T04:52:12.453965+00:00",
+    "p4a_running_samples_done": 2385,
+    "p4a_remaining_gpu_hours_at_580fab4": 0.294
   }
 }

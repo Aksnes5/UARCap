@@ -1,66 +1,83 @@
 {
-  "schema": "uarcap_v3.production_deployment_manifest.v1",
+  "schema": "uarcap_v3.production_deployment_manifest.v2",
   "policy_id": "uarcap_v3_selective_contraction_20261214",
-  "generated_utc": "2026-12-14T04:55:00Z",
+  "generated_utc": "2026-12-14T05:26:00Z",
   "source_branch": "antigravity/uarcap-v3-selective-research-schedule-20261214",
   "target_server": {
     "prod_repo_root": "/home/bn/UARCap_v3_repo",
     "runtime_root": "/home/bn/uarcap_v3_runtime",
     "python_bin": "/home/bn/uarcap_v3_runtime/venv_preflight/bin/python",
     "gpu_lock_file": "/home/bn/videoufo_research/gpu.lock",
-    "staging_clone_dir": "/tmp/uarcap_selective_src_20261214"
+    "staging_clone_template": "$(mktemp -d /tmp/uarcap_selective_src_XXXXXXXX)"
   },
   "server_claude_code_role": "EXECUTION_AND_VERIFICATION_ONLY_ZERO_CODE_AUTHORING",
-  "steps": [
+  "execution_order_A_to_M": [
     {
-      "step": 1,
-      "name": "readonly_preflight",
-      "gpu_hours": 0.0,
-      "command": "python research/uarcap_v3_selective_schedule/scripts/preflight_selective_prod.py --runtime-root /home/bn/uarcap_v3_runtime --prod-repo-root /home/bn/UARCap_v3_repo --source-repo-root /tmp/uarcap_selective_src_20261214"
+      "stage": "A",
+      "name": "clone_pinned_sha_into_mktemp_and_verify_sha256",
+      "go_nogo": "HEAD SHA match + sha256sum -c SHA256SUMS.txt exit 0"
     },
     {
-      "step": 2,
-      "name": "zero_gpu_per_video_diagnostics_export",
-      "gpu_hours": 0.0,
-      "command": "python /tmp/uarcap_selective_src_20261214/research/uarcap_v3_zero_token_server_audit/export_minimal_per_video_diagnostics.py --runtime-root /home/bn/uarcap_v3_runtime --server-paths /home/bn/UARCap_v3_repo/research/uarcap_query_guided_selection/configs/server_paths.json --out-dir /home/bn/uarcap_v3_runtime/audit_exports/per_video_diagnostics_20261214"
+      "stage": "B",
+      "name": "readonly_preflight_and_zero_gpu_diagnostics",
+      "go_nogo": "preflight_selective_prod.py exit 0; export_minimal_per_video_diagnostics.py exit 0"
     },
     {
-      "step": 3,
-      "name": "zero_gpu_p5_a3_dryrun_and_build",
-      "gpu_hours": 0.0,
-      "command": "python /tmp/uarcap_selective_src_20261214/research/uarcap_v3_offline_tools/deploy_ops/build_p5_a3_assets.py --runtime-root /home/bn/uarcap_v3_runtime --server-paths /home/bn/UARCap_v3_repo/research/uarcap_query_guided_selection/configs/server_paths.json --ids-manifest /home/bn/videoufo_research/embeddings/msrvtt_test_video_xclip_faithful_v2_ids.txt --write"
+      "stage": "C",
+      "name": "prod_patch_compatibility_check",
+      "go_nogo": "check_prod_patch_compat.py exit 0 (NO unknown prod local mods or symlinks)"
     },
     {
-      "step": 4,
-      "name": "enter_maintenance_and_wait_safe_boundary",
-      "gpu_hours": 0.0,
-      "command": "python /tmp/uarcap_selective_src_20261214/research/uarcap_v3_selective_schedule/scripts/safe_task_boundary_ctrl.py --runtime-root /home/bn/uarcap_v3_runtime enter-maintenance --owner claude_code --reason selective_contraction_20261214 && python /tmp/uarcap_selective_src_20261214/research/uarcap_v3_selective_schedule/scripts/safe_task_boundary_ctrl.py --runtime-root /home/bn/uarcap_v3_runtime wait-boundary --wait-for-task p4a__chain_c_videoufo_500k__original__k5 --legacy-worker-handoff --allow-legacy-sigterm"
+      "stage": "D",
+      "name": "acquire_verified_maintenance_window",
+      "go_nogo": "stop old timer + enter-maintenance + wait-boundary exit 0 (explicit opt-in required for legacy worker)"
     },
     {
-      "step": 5,
-      "name": "allowlist_deploy_dryrun_then_apply",
-      "gpu_hours": 0.0,
-      "command": "python /tmp/uarcap_selective_src_20261214/research/uarcap_v3_selective_schedule/scripts/deploy_selective_policy.py --source-repo-root /tmp/uarcap_selective_src_20261214 --prod-repo-root /home/bn/UARCap_v3_repo --runtime-root /home/bn/uarcap_v3_runtime && python /tmp/uarcap_selective_src_20261214/research/uarcap_v3_selective_schedule/scripts/deploy_selective_policy.py --source-repo-root /tmp/uarcap_selective_src_20261214 --prod-repo-root /home/bn/UARCap_v3_repo --runtime-root /home/bn/uarcap_v3_runtime --apply"
+      "stage": "E",
+      "name": "transactional_prebackup_and_dryrun",
+      "go_nogo": "deploy_selective_policy.py dry-run exit 0"
     },
     {
-      "step": 6,
-      "name": "exit_maintenance_and_start_selective_worker",
-      "gpu_hours": 7.275,
-      "command": "python /tmp/uarcap_selective_src_20261214/research/uarcap_v3_selective_schedule/scripts/safe_task_boundary_ctrl.py --runtime-root /home/bn/uarcap_v3_runtime exit-maintenance && bash /home/bn/UARCap_v3_repo/research/uarcap_query_guided_selection/scripts/watchdog_patrol.sh /home/bn/uarcap_v3_runtime /home/bn/UARCap_v3_repo /home/bn/uarcap_v3_runtime/venv_preflight/bin/python"
+      "stage": "F",
+      "name": "allowlist_patch_deploy_and_baseline_capture",
+      "go_nogo": "deploy_selective_policy.py --apply exit 0 + DEPLOYMENT_BASELINE_STATE.json written"
     },
     {
-      "step": 7,
-      "name": "isolated_30video_evalmode_replay_under_gpu_lock",
-      "gpu_hours": 0.075,
-      "command": "python /home/bn/UARCap_v3_repo/research/uarcap_v3_selective_schedule/scripts/run_30video_evalmode_replay.py --runtime-root /home/bn/uarcap_v3_runtime --server-paths /home/bn/UARCap_v3_repo/research/uarcap_query_guided_selection/configs/server_paths.json --alignment-json /tmp/uarcap_selective_src_20261214/research/uarcap_v3_offline_development/DEV_FORMAL_INPUT_OUTPUT_ALIGNMENT.json --execute-gpu"
+      "stage": "G",
+      "name": "p5_a3_asset_build_inside_maintenance",
+      "go_nogo": "build_p5_a3_assets.py --write --require-maintenance-window exit 0"
     },
     {
-      "step": 8,
-      "name": "p7_partial_report_conf8_check_and_stage_verify",
-      "gpu_hours": 0.0,
-      "command": "python /home/bn/UARCap_v3_repo/research/uarcap_v3_selective_schedule/scripts/generate_p7_original6_partial_report.py --runtime-root /home/bn/uarcap_v3_runtime && python /home/bn/UARCap_v3_repo/research/uarcap_v3_selective_schedule/scripts/verify_p5_conf8_eligibility.py --runtime-root /home/bn/uarcap_v3_runtime --out /home/bn/uarcap_v3_runtime/reports/P5_CONF8_ELIGIBILITY.json || true; python /tmp/uarcap_selective_src_20261214/research/uarcap_v3_selective_schedule/scripts/run_selective_stage_and_verify.py --runtime-root /home/bn/uarcap_v3_runtime"
+      "stage": "H",
+      "name": "real_linux_acceptance_and_regression_gate",
+      "go_nogo": "test_linux_server_acceptance.py + test_selective_scheduler_19_invariants.py exit 0 (failure BLOCKS worker start!)"
+    },
+    {
+      "stage": "I",
+      "name": "exit_maintenance_and_start_singleton_selective_worker",
+      "go_nogo": "exit-maintenance + watchdog_patrol.sh starts exactly 1 worker"
+    },
+    {
+      "stage": "J",
+      "name": "authorized_selective_experiments_run",
+      "go_nogo": "P4A finish/M9, M4/M5/M6, P5 A3/M7, P6 Gate ONLY, P7 Gate+6 Original (~6.6-8.8 GPU-h)"
+    },
+    {
+      "stage": "K",
+      "name": "verified_research_hold",
+      "go_nogo": "RESEARCH_HOLD.json written + Watchdog returns RESEARCH_HOLD_NO_RESTART"
+    },
+    {
+      "stage": "L",
+      "name": "isolated_30video_replay_p7_report_and_strict_final_verify",
+      "go_nogo": "run_30video_evalmode_replay.py --execute-gpu + generate_p7_original6_partial_report.py + run_selective_stage_and_verify.py --mode final"
+    },
+    {
+      "stage": "M",
+      "name": "sanitized_github_delivery",
+      "go_nogo": "Push ONLY sanitized audit/summary/hold receipts to separate diagnostic branch"
     }
   ],
-  "rollback_command": "python /tmp/uarcap_selective_src_20261214/research/uarcap_v3_selective_schedule/scripts/rollback_selective_deploy.py --runtime-root /home/bn/uarcap_v3_runtime --apply",
-  "explicit_resume_command": "python /tmp/uarcap_selective_src_20261214/research/uarcap_v3_selective_schedule/scripts/resume_deferred_phase.py --runtime-root /home/bn/uarcap_v3_runtime --authorize-phase <PHASE> --reason '<REASON>' --confirm-operator"
+  "rollback_command": "python \"$SRC/research/uarcap_v3_selective_schedule/scripts/rollback_selective_deploy.py\" --runtime-root \"$RT\" --disable-systemd-timer --apply",
+  "explicit_resume_command": "python \"$SRC/research/uarcap_v3_selective_schedule/scripts/resume_deferred_phase.py\" --runtime-root \"$RT\" --authorize-phase <PHASE> --reason '<REASON>' --confirm-operator"
 }

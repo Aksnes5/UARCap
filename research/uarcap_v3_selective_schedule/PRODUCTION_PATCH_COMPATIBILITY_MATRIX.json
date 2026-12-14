@@ -1,0 +1,331 @@
+{
+  "schema": "uarcap_v3.production_patch_compatibility_matrix.v1",
+  "generated_utc": "2026-12-14T05:26:00Z",
+  "reference_commits": {
+    "frozen_29ec97de": "29ec97deb49b3c355c80f11ad2577b68957b7358",
+    "p2_fix_ac3bd528": "ac3bd52818f05a0385189dba1e0f7bc2a8c99591",
+    "prod_1df47f06": "1df47f068129cff4a32b354165048e19a388a6eb",
+    "readiness_4cc1b702": "4cc1b70211c0a00193d6d3caf8a9c5b42893b0eb"
+  },
+  "unknown_mod_policy": "REFUSE_OVERWRITE_AND_EXPORT_MINIMAL_DIFF_FOR_LAPTOP_MERGE",
+  "critical_1df47f06_import_fixes_included": [
+    "Added adaptive_budget.py to allowlist (fixes missing load_single_source_calibration_grid & validate_calibration_grid_consistency in 1df47f06).",
+    "Added relevance_consensus_control.py to allowlist (fixes token_count_fn kwarg compatibility vs 1df47f06).",
+    "Added run_task_worker.sh & start_v3_research.sh to allowlist (fixes Linux OFD flock conflict & enforces maintenance/hold guards across all launch paths)."
+  ],
+  "n_files": 18,
+  "files": [
+    {
+      "relative_path": "research/uarcap_query_guided_selection/src/uarcap_qfes/execution_policy.py",
+      "operation": "NEW_FILE",
+      "target_sha256_lf": "be6e9db4d983181dd18ad4b8cfcd1f31543ec7a34054c1ae048054f47805029b",
+      "allow_absent_in_prod": true,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": null,
+        "p2_fix_ac3bd528": null,
+        "prod_1df47f06": null,
+        "readiness_4cc1b702": null
+      },
+      "accepted_pre_deploy_sha256_lf": [],
+      "unverified_server_local_mod_possible": false,
+      "server_compat_note": "Matches clean 1df47f06 or absent in 1df47f06; unknown local modifications still trigger deploy refusal."
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/src/uarcap_qfes/dag_orchestrator.py",
+      "operation": "SURGICAL_PATCH",
+      "target_sha256_lf": "0bb14800705a83b2e04fcecb20b5372dfd263bd234bfdd07c141237ac42267bf",
+      "allow_absent_in_prod": false,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": "70298740a565c7010cf3719b479eda9b1462e2df956ef5b72b9c4945462d9dfe",
+        "p2_fix_ac3bd528": "70298740a565c7010cf3719b479eda9b1462e2df956ef5b72b9c4945462d9dfe",
+        "prod_1df47f06": "70298740a565c7010cf3719b479eda9b1462e2df956ef5b72b9c4945462d9dfe",
+        "readiness_4cc1b702": "70298740a565c7010cf3719b479eda9b1462e2df956ef5b72b9c4945462d9dfe"
+      },
+      "accepted_pre_deploy_sha256_lf": [
+        "70298740a565c7010cf3719b479eda9b1462e2df956ef5b72b9c4945462d9dfe"
+      ],
+      "unverified_server_local_mod_possible": false,
+      "server_compat_note": "Matches clean 1df47f06 or absent in 1df47f06; unknown local modifications still trigger deploy refusal."
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/src/uarcap_qfes/server_runner.py",
+      "operation": "SURGICAL_PATCH",
+      "target_sha256_lf": "e223f6bd825f4f93face9eda6d7cd78d90ddabd8e0e439f6a351fbfb6f9fd7ab",
+      "allow_absent_in_prod": false,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": "3329cfefc16e171600e71b0e32c2c2fb5fbc4a3a9540bce29df759c7ee304948",
+        "p2_fix_ac3bd528": "3329cfefc16e171600e71b0e32c2c2fb5fbc4a3a9540bce29df759c7ee304948",
+        "prod_1df47f06": "3329cfefc16e171600e71b0e32c2c2fb5fbc4a3a9540bce29df759c7ee304948",
+        "readiness_4cc1b702": "1573f572381cf588577883b8d140839f821524a83018cb97e1988b36874bf114"
+      },
+      "accepted_pre_deploy_sha256_lf": [
+        "1573f572381cf588577883b8d140839f821524a83018cb97e1988b36874bf114",
+        "3329cfefc16e171600e71b0e32c2c2fb5fbc4a3a9540bce29df759c7ee304948"
+      ],
+      "unverified_server_local_mod_possible": false,
+      "server_compat_note": "Matches clean 1df47f06 or absent in 1df47f06; unknown local modifications still trigger deploy refusal."
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/src/uarcap_qfes/adaptive_budget.py",
+      "operation": "SURGICAL_PATCH",
+      "target_sha256_lf": "cc2e76db4883a32e9d2c92002d72093ef6e9f18649d78c07ddfbbe8c4ec7ebe6",
+      "allow_absent_in_prod": false,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": "487740441b2bf7b11f05070d2372c42fe69156f39665cb0d273566f452f81294",
+        "p2_fix_ac3bd528": "487740441b2bf7b11f05070d2372c42fe69156f39665cb0d273566f452f81294",
+        "prod_1df47f06": "487740441b2bf7b11f05070d2372c42fe69156f39665cb0d273566f452f81294",
+        "readiness_4cc1b702": "cc2e76db4883a32e9d2c92002d72093ef6e9f18649d78c07ddfbbe8c4ec7ebe6"
+      },
+      "accepted_pre_deploy_sha256_lf": [
+        "487740441b2bf7b11f05070d2372c42fe69156f39665cb0d273566f452f81294",
+        "cc2e76db4883a32e9d2c92002d72093ef6e9f18649d78c07ddfbbe8c4ec7ebe6"
+      ],
+      "unverified_server_local_mod_possible": false,
+      "server_compat_note": "Matches clean 1df47f06 or absent in 1df47f06; unknown local modifications still trigger deploy refusal."
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/src/uarcap_qfes/relevance_consensus_control.py",
+      "operation": "SURGICAL_PATCH",
+      "target_sha256_lf": "51f3b663f257f372ea0da63d91aa8d9ced6aeb947871a5e76ae296adea5ed52a",
+      "allow_absent_in_prod": false,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": "1b480fe6a5c062795b51e853aa69c20b181a3a25175263c61997ceeb88b3ec2a",
+        "p2_fix_ac3bd528": "1b480fe6a5c062795b51e853aa69c20b181a3a25175263c61997ceeb88b3ec2a",
+        "prod_1df47f06": "1b480fe6a5c062795b51e853aa69c20b181a3a25175263c61997ceeb88b3ec2a",
+        "readiness_4cc1b702": "51f3b663f257f372ea0da63d91aa8d9ced6aeb947871a5e76ae296adea5ed52a"
+      },
+      "accepted_pre_deploy_sha256_lf": [
+        "1b480fe6a5c062795b51e853aa69c20b181a3a25175263c61997ceeb88b3ec2a",
+        "51f3b663f257f372ea0da63d91aa8d9ced6aeb947871a5e76ae296adea5ed52a"
+      ],
+      "unverified_server_local_mod_possible": false,
+      "server_compat_note": "Matches clean 1df47f06 or absent in 1df47f06; unknown local modifications still trigger deploy refusal."
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/src/uarcap_qfes/eval_adapter.py",
+      "operation": "SURGICAL_PATCH",
+      "target_sha256_lf": "d0a548b5e4df44d898d1d8a2939f03b7b91358c8e5d2eb4584db5df5c5680284",
+      "allow_absent_in_prod": false,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": "30f05ea991548fb5d8398f47ee65e420f1bc9c12713fc29f2e58240837d1953e",
+        "p2_fix_ac3bd528": "ff20d9429b56371093e1f030008c8eae85ec81291b8237b4b59604ea07668d5e",
+        "prod_1df47f06": "30f05ea991548fb5d8398f47ee65e420f1bc9c12713fc29f2e58240837d1953e",
+        "readiness_4cc1b702": "d0a548b5e4df44d898d1d8a2939f03b7b91358c8e5d2eb4584db5df5c5680284"
+      },
+      "accepted_pre_deploy_sha256_lf": [
+        "30f05ea991548fb5d8398f47ee65e420f1bc9c12713fc29f2e58240837d1953e",
+        "7dbc4786af3e1a80eac56a2d51815084dfaa32db34cd2ef52b415b2dbbf6dde7",
+        "943e9e5743e447e506b693ebaa76ec0dd181766a4e09cb595f1847630d9be39e",
+        "d0a548b5e4df44d898d1d8a2939f03b7b91358c8e5d2eb4584db5df5c5680284",
+        "fc1a8a9f4a2949698e1cb218021becb9806763dcd112e301960b6ed989d81210",
+        "ff20d9429b56371093e1f030008c8eae85ec81291b8237b4b59604ea07668d5e"
+      ],
+      "unverified_server_local_mod_possible": true,
+      "server_compat_note": "RUNTIME_IDENTITY_AUDIT.json (5b72050) showed `M eval_adapter.py` on server disk; exact full file was not uploaded to GitHub. Known server SHA 7dbc4786... is allowlisted; ANY other unknown local SHA triggers automatic deploy refusal + diff export to laptop."
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/src/uarcap_qfes/milestone_delivery.py",
+      "operation": "SURGICAL_PATCH",
+      "target_sha256_lf": "e3910e9acede30387d44b2f9882084e466540225d1232e9032bd6e19c33f741f",
+      "allow_absent_in_prod": false,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": "b5b6317b0ecb6580e3360fff0327ba9299e9902e036fe7592aab194e88a54700",
+        "p2_fix_ac3bd528": "b5b6317b0ecb6580e3360fff0327ba9299e9902e036fe7592aab194e88a54700",
+        "prod_1df47f06": "ab9160c1f64d1a75ae5d871543e3d2a74fef3ebe843baf5ceebeadf46017f970",
+        "readiness_4cc1b702": "e3910e9acede30387d44b2f9882084e466540225d1232e9032bd6e19c33f741f"
+      },
+      "accepted_pre_deploy_sha256_lf": [
+        "ab9160c1f64d1a75ae5d871543e3d2a74fef3ebe843baf5ceebeadf46017f970",
+        "b5b6317b0ecb6580e3360fff0327ba9299e9902e036fe7592aab194e88a54700",
+        "e3910e9acede30387d44b2f9882084e466540225d1232e9032bd6e19c33f741f"
+      ],
+      "unverified_server_local_mod_possible": false,
+      "server_compat_note": "Matches clean 1df47f06 or absent in 1df47f06; unknown local modifications still trigger deploy refusal."
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/src/uarcap_qfes/watchdog.py",
+      "operation": "SURGICAL_PATCH",
+      "target_sha256_lf": "d4a6fbc899c4c2e71a17af5d305a06927fe16426ab52fe4149f47329758a3220",
+      "allow_absent_in_prod": false,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": "04bba0a0ab0d72d9bb5faf0a0a3aecbab3cc4af1d9cbdfd2c7d5c960e293f0ed",
+        "p2_fix_ac3bd528": "04bba0a0ab0d72d9bb5faf0a0a3aecbab3cc4af1d9cbdfd2c7d5c960e293f0ed",
+        "prod_1df47f06": "f7aa6573649867da26ccb1b05488f9ad9ae9879b990ed1a46d73142e246276aa",
+        "readiness_4cc1b702": "9e43ee8c14c787a6352179e39258409d30b05801026516d69b41151b4d4c94d0"
+      },
+      "accepted_pre_deploy_sha256_lf": [
+        "04bba0a0ab0d72d9bb5faf0a0a3aecbab3cc4af1d9cbdfd2c7d5c960e293f0ed",
+        "9e43ee8c14c787a6352179e39258409d30b05801026516d69b41151b4d4c94d0",
+        "f7aa6573649867da26ccb1b05488f9ad9ae9879b990ed1a46d73142e246276aa"
+      ],
+      "unverified_server_local_mod_possible": false,
+      "server_compat_note": "Matches clean 1df47f06 or absent in 1df47f06; unknown local modifications still trigger deploy refusal."
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/src/uarcap_qfes/watchdog_recovery.py",
+      "operation": "SURGICAL_PATCH",
+      "target_sha256_lf": "b97115b7ded97c20f8512eca901881defb2d62947d943524348897902491a4ef",
+      "allow_absent_in_prod": false,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": null,
+        "p2_fix_ac3bd528": null,
+        "prod_1df47f06": "cdfc05ef684492cdb1a4ab166e1def8e82e04f093ecd637d1cdf0a1072bca7bf",
+        "readiness_4cc1b702": "2c1c7ae9bb477741a879bc2a1222ff40a51aa75931c62a80f5d35eff6882eacb"
+      },
+      "accepted_pre_deploy_sha256_lf": [
+        "2c1c7ae9bb477741a879bc2a1222ff40a51aa75931c62a80f5d35eff6882eacb",
+        "cdfc05ef684492cdb1a4ab166e1def8e82e04f093ecd637d1cdf0a1072bca7bf"
+      ],
+      "unverified_server_local_mod_possible": false,
+      "server_compat_note": "Matches clean 1df47f06 or absent in 1df47f06; unknown local modifications still trigger deploy refusal."
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/scripts/watchdog_patrol.sh",
+      "operation": "SURGICAL_PATCH",
+      "target_sha256_lf": "4532c85af586caede9676a73f159201d1466e5171fb3fdc3ca30420ebee2079e",
+      "allow_absent_in_prod": false,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": "4ee7da994a32ed3b8ee25df253b55037475dd6447895794bd47d2b2a40cee404",
+        "p2_fix_ac3bd528": "4ee7da994a32ed3b8ee25df253b55037475dd6447895794bd47d2b2a40cee404",
+        "prod_1df47f06": "40bbc727d482e08c3247eff95d27f5ceffe44debc114516a65fbe2d9c19c73e1",
+        "readiness_4cc1b702": "40bbc727d482e08c3247eff95d27f5ceffe44debc114516a65fbe2d9c19c73e1"
+      },
+      "accepted_pre_deploy_sha256_lf": [
+        "40bbc727d482e08c3247eff95d27f5ceffe44debc114516a65fbe2d9c19c73e1",
+        "4ee7da994a32ed3b8ee25df253b55037475dd6447895794bd47d2b2a40cee404"
+      ],
+      "unverified_server_local_mod_possible": false,
+      "server_compat_note": "Matches clean 1df47f06 or absent in 1df47f06; unknown local modifications still trigger deploy refusal."
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/scripts/run_task_worker.sh",
+      "operation": "SURGICAL_PATCH",
+      "target_sha256_lf": "8b32f2e98156e9680eb131c902fff98e79f3be4275c78f4e113b23e09c85bde7",
+      "allow_absent_in_prod": false,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": "07f108c84df653c3812456dc9e42c2124217571fd7243e855488c92ab1738cc7",
+        "p2_fix_ac3bd528": "07f108c84df653c3812456dc9e42c2124217571fd7243e855488c92ab1738cc7",
+        "prod_1df47f06": "07f108c84df653c3812456dc9e42c2124217571fd7243e855488c92ab1738cc7",
+        "readiness_4cc1b702": "07f108c84df653c3812456dc9e42c2124217571fd7243e855488c92ab1738cc7"
+      },
+      "accepted_pre_deploy_sha256_lf": [
+        "07f108c84df653c3812456dc9e42c2124217571fd7243e855488c92ab1738cc7"
+      ],
+      "unverified_server_local_mod_possible": false,
+      "server_compat_note": "Matches clean 1df47f06 or absent in 1df47f06; unknown local modifications still trigger deploy refusal."
+    },
+    {
+      "relative_path": "research/uarcap_query_guided_selection/scripts/start_v3_research.sh",
+      "operation": "SURGICAL_PATCH",
+      "target_sha256_lf": "1b2d150d93c85465c3fa9a237bef3aa21e9989c23a4bb76672eb547c3af3863d",
+      "allow_absent_in_prod": false,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": "623f35a56d421b3f7a6d33812e524a79ef6dd06fc1da21b1fa4e19ca77084ab7",
+        "p2_fix_ac3bd528": "623f35a56d421b3f7a6d33812e524a79ef6dd06fc1da21b1fa4e19ca77084ab7",
+        "prod_1df47f06": "623f35a56d421b3f7a6d33812e524a79ef6dd06fc1da21b1fa4e19ca77084ab7",
+        "readiness_4cc1b702": "623f35a56d421b3f7a6d33812e524a79ef6dd06fc1da21b1fa4e19ca77084ab7"
+      },
+      "accepted_pre_deploy_sha256_lf": [
+        "623f35a56d421b3f7a6d33812e524a79ef6dd06fc1da21b1fa4e19ca77084ab7"
+      ],
+      "unverified_server_local_mod_possible": false,
+      "server_compat_note": "Matches clean 1df47f06 or absent in 1df47f06; unknown local modifications still trigger deploy refusal."
+    },
+    {
+      "relative_path": "research/uarcap_v3_offline_tools/deploy_ops/build_p5_a3_assets.py",
+      "operation": "NEW_FILE",
+      "target_sha256_lf": "dd78d525ac1098493b7c4df66200b1739de7f1873942495bcf41bcf393769a11",
+      "allow_absent_in_prod": true,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": null,
+        "p2_fix_ac3bd528": null,
+        "prod_1df47f06": null,
+        "readiness_4cc1b702": "3daecbcf1c3a39e9763071f490c36df20a5622493a462e3a77c92c8ed4bd1e5f"
+      },
+      "accepted_pre_deploy_sha256_lf": [
+        "3daecbcf1c3a39e9763071f490c36df20a5622493a462e3a77c92c8ed4bd1e5f"
+      ],
+      "unverified_server_local_mod_possible": false,
+      "server_compat_note": "Matches clean 1df47f06 or absent in 1df47f06; unknown local modifications still trigger deploy refusal."
+    },
+    {
+      "relative_path": "research/uarcap_v3_offline_tools/deploy_ops/milestone_recovery_repackager.py",
+      "operation": "NEW_FILE",
+      "target_sha256_lf": "910c9b75d9f9d402707a010de0cb264e815d910ec8da832b20e7af68252538c7",
+      "allow_absent_in_prod": true,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": null,
+        "p2_fix_ac3bd528": null,
+        "prod_1df47f06": null,
+        "readiness_4cc1b702": "910c9b75d9f9d402707a010de0cb264e815d910ec8da832b20e7af68252538c7"
+      },
+      "accepted_pre_deploy_sha256_lf": [
+        "910c9b75d9f9d402707a010de0cb264e815d910ec8da832b20e7af68252538c7"
+      ],
+      "unverified_server_local_mod_possible": false,
+      "server_compat_note": "Matches clean 1df47f06 or absent in 1df47f06; unknown local modifications still trigger deploy refusal."
+    },
+    {
+      "relative_path": "research/uarcap_v3_zero_token_server_audit/export_minimal_per_video_diagnostics.py",
+      "operation": "NEW_FILE",
+      "target_sha256_lf": "0dbf162152b0987b5231bad17ad23302cfed91345a097a29da2978a144c469bc",
+      "allow_absent_in_prod": true,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": null,
+        "p2_fix_ac3bd528": null,
+        "prod_1df47f06": null,
+        "readiness_4cc1b702": "057a93117f15eb2d0cd06b5db4dada0a3a693026e045e680c089f03a160151c3"
+      },
+      "accepted_pre_deploy_sha256_lf": [
+        "057a93117f15eb2d0cd06b5db4dada0a3a693026e045e680c089f03a160151c3"
+      ],
+      "unverified_server_local_mod_possible": false,
+      "server_compat_note": "Matches clean 1df47f06 or absent in 1df47f06; unknown local modifications still trigger deploy refusal."
+    },
+    {
+      "relative_path": "research/uarcap_v3_selective_schedule/scripts/run_30video_evalmode_replay.py",
+      "operation": "NEW_FILE",
+      "target_sha256_lf": "e153eaadb3983d08f00c087a705ae1352ee9ad8417ae1e4227c19bc27dad42ac",
+      "allow_absent_in_prod": true,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": null,
+        "p2_fix_ac3bd528": null,
+        "prod_1df47f06": null,
+        "readiness_4cc1b702": null
+      },
+      "accepted_pre_deploy_sha256_lf": [],
+      "unverified_server_local_mod_possible": false,
+      "server_compat_note": "Matches clean 1df47f06 or absent in 1df47f06; unknown local modifications still trigger deploy refusal."
+    },
+    {
+      "relative_path": "research/uarcap_v3_selective_schedule/scripts/generate_p7_original6_partial_report.py",
+      "operation": "NEW_FILE",
+      "target_sha256_lf": "c2a50bd70e0c9405b1d8cb6b15b6b11d77ca127f4316a7cda9336644f5780f82",
+      "allow_absent_in_prod": true,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": null,
+        "p2_fix_ac3bd528": null,
+        "prod_1df47f06": null,
+        "readiness_4cc1b702": null
+      },
+      "accepted_pre_deploy_sha256_lf": [],
+      "unverified_server_local_mod_possible": false,
+      "server_compat_note": "Matches clean 1df47f06 or absent in 1df47f06; unknown local modifications still trigger deploy refusal."
+    },
+    {
+      "relative_path": "research/uarcap_v3_selective_schedule/scripts/verify_p5_conf8_eligibility.py",
+      "operation": "NEW_FILE",
+      "target_sha256_lf": "671090e6ddd0a04296f64788f87795eca6202d88ff3971d76b60f6e9d1c9aac5",
+      "allow_absent_in_prod": true,
+      "git_provenance_sha256_lf": {
+        "frozen_29ec97de": null,
+        "p2_fix_ac3bd528": null,
+        "prod_1df47f06": null,
+        "readiness_4cc1b702": null
+      },
+      "accepted_pre_deploy_sha256_lf": [],
+      "unverified_server_local_mod_possible": false,
+      "server_compat_note": "Matches clean 1df47f06 or absent in 1df47f06; unknown local modifications still trigger deploy refusal."
+    }
+  ]
+}
