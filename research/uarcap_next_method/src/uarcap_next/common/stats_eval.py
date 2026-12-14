@@ -1,12 +1,13 @@
-"""Source-Clustered Paired Statistical Evaluation & Guardrail Metrics.
+"""Source-Clustered Paired Statistical Evaluation, Frozen-IDF CIDEr-D & Guardrail Metrics.
 
-Enforces the frozen statistical protocol:
-1. Primary metric: paired CIDEr x100 over ALL videos in the split (full denominator;
-   irreplaceable / abstained videos keep original baseline predictions).
-2. Source-clustered bootstrap confidence intervals (10,000 resamples, seed=42) grouping
-   by canonical source cluster so same-source clips never artificially shrink CI width.
-3. Secondary metrics (BLEU-4, ROUGE-L) and automatic factual non-support guardrail rate
-   (explicitly labeled an automatic reference-support proxy, NEVER human verification).
+Fixes P0-1 (single-sample CIDEr degeneration):
+- Supports `FrozenCIDErCorpusIDF` computed once over a frozen, source-isolated training
+  reference corpus so single-video or subset CIDEr-D gains NEVER collapse to 0 from log(1)=0.
+- All compared arms share the exact same IDF table and tokenization protocol.
+- When `cocoeval_dir` is provided with `require_official_scorer=True`, hard-fails rather
+  than silently falling back to an incompatible scorer.
+- Enforces full-denominator paired evaluation with 10,000-resample source-clustered
+  bootstrap CIs (seed=42).
 """
 
 from __future__ import annotations
@@ -14,10 +15,12 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 import numpy as np
 
+from .atomic_io import sha256_json, utc_now_iso
 from .evcap_bridge import extract_content_words
 
 
@@ -29,55 +32,103 @@ def _ngrams(tokens: Sequence[str], n: int) -> Counter[tuple[str, ...]]:
     return Counter(tuple(tokens[i : i + n]) for i in range(max(0, len(tokens) - n + 1)))
 
 
+@dataclass(frozen=True)
+class FrozenCIDErCorpusIDF:
+    """Frozen document-frequency table built strictly from a source-isolated reference corpus."""
+
+    n_docs: int
+    n_max: int
+    doc_freq: Mapping[tuple[str, ...], int]
+    corpus_name: str
+    corpus_ids_sha256: str
+    created_at_utc: str
+
+    def idf(self, ngram: tuple[str, ...]) -> float:
+        df = self.doc_freq.get(ngram, 0)
+        # Smooth unseen n-gram df to 1 so out-of-corpus n-grams receive max bounded IDF = log(n_docs)
+        return max(0.0, math.log(max(float(self.n_docs), 2.0)) - math.log(max(1.0, float(df))))
+
+
+def build_frozen_cider_corpus_idf(
+    references: Mapping[str, Sequence[str]],
+    corpus_video_ids: Sequence[str],
+    *,
+    corpus_name: str = "source_isolated_train_corpus",
+    n_max: int = 4,
+) -> FrozenCIDErCorpusIDF:
+    """Build a frozen CIDEr-D IDF table over a fixed, source-isolated corpus (N >= 2)."""
+    vids = sorted(set(corpus_video_ids))
+    if len(vids) < 2:
+        raise ValueError(
+            f"Frozen CIDEr corpus IDF requires at least 2 distinct videos (got {len(vids)}); "
+            "single-video IDF collapses log(N)=0."
+        )
+    doc_freq: dict[tuple[str, ...], int] = defaultdict(int)
+    valid_docs = 0
+    for vid in vids:
+        refs = references.get(vid, [])
+        if not refs:
+            continue
+        valid_docs += 1
+        seen: set[tuple[str, ...]] = set()
+        for r in refs:
+            toks = _tokenize_eval(r)
+            for n in range(1, n_max + 1):
+                seen.update(_ngrams(toks, n).keys())
+        for g in seen:
+            doc_freq[g] += 1
+
+    if valid_docs < 2:
+        raise ValueError(f"Only {valid_docs} videos in corpus had non-empty references; need >= 2.")
+
+    return FrozenCIDErCorpusIDF(
+        n_docs=valid_docs,
+        n_max=n_max,
+        doc_freq=dict(doc_freq),
+        corpus_name=corpus_name,
+        corpus_ids_sha256=sha256_json(vids),
+        created_at_utc=utc_now_iso(),
+    )
+
+
 def compute_cider_d_per_sample(
     predictions: Mapping[str, str],
     references: Mapping[str, Sequence[str]],
     *,
     video_ids: Sequence[str] | None = None,
+    frozen_idf: FrozenCIDErCorpusIDF | None = None,
     n_max: int = 4,
     sigma: float = 6.0,
 ) -> dict[str, float]:
-    """Self-contained faithful CIDEr-D scorer (scale 0..10; multiply by 100 for CIDEr x100).
+    """Faithful CIDEr-D scorer (scale 0..10; multiply by 100 for CIDEr x100).
 
-    Used offline and as a fast consistent scorer; on server runs where official
-    `pycocoevalcap` is available, `evaluate_predictions_official_or_builtin` automatically
-    uses `pycocoevalcap` and records scorer provenance.
+    If `frozen_idf` is provided, uses the frozen corpus document frequencies so even
+    single-video (`len(video_ids) == 1`) scoring produces exact, consistent, non-zero CIDEr.
+    If `frozen_idf` is None and `len(video_ids) < 2`, raises ValueError to prevent silent
+    log(1)=0 IDF degeneration.
     """
     vids = list(video_ids) if video_ids is not None else sorted(predictions.keys())
     if not vids:
         return {}
 
-    # Document frequency across all reference captions in corpus
-    doc_freq: dict[tuple[str, ...], int] = defaultdict(int)
-    ref_ngrams_by_vid: dict[str, list[list[Counter[tuple[str, ...]]]]] = {}
-    ref_lens_by_vid: dict[str, list[int]] = {}
-
-    for vid in vids:
-        refs = references.get(vid, [])
-        seen_in_doc: set[tuple[str, ...]] = set()
-        per_ref_ng: list[list[Counter[tuple[str, ...]]]] = []
-        per_ref_len: list[int] = []
-        for r in refs:
-            toks = _tokenize_eval(r)
-            per_ref_len.append(len(toks))
-            ng_list = [_ngrams(toks, n) for n in range(1, n_max + 1)]
-            per_ref_ng.append(ng_list)
-            for ng in ng_list:
-                seen_in_doc.update(ng.keys())
-        for g in seen_in_doc:
-            doc_freq[g] += 1
-        ref_ngrams_by_vid[vid] = per_ref_ng
-        ref_lens_by_vid[vid] = per_ref_len
-
-    log_n_docs = math.log(max(float(len(vids)), 1.0))
+    if frozen_idf is None:
+        if len(vids) < 2:
+            raise ValueError(
+                "Refusing to compute single-video CIDEr without a FrozenCIDErCorpusIDF: "
+                "document frequency over N=1 collapses log(1)=0 and forces all CIDEr scores to 0.0."
+            )
+        active_idf = build_frozen_cider_corpus_idf(
+            references, vids, corpus_name="batch_eval_split", n_max=n_max
+        )
+    else:
+        active_idf = frozen_idf
+        n_max = active_idf.n_max
 
     def _tfidf_vec(ng_counter: Counter[tuple[str, ...]]) -> tuple[dict[tuple[str, ...], float], float]:
         vec: dict[tuple[str, ...], float] = {}
         norm_sq = 0.0
         for g, cnt in ng_counter.items():
-            df = doc_freq.get(g, 0)
-            idf = max(0.0, log_n_docs - math.log(max(1.0, float(df))))
-            val = float(cnt) * idf
+            val = float(cnt) * active_idf.idf(g)
             vec[g] = val
             norm_sq += val * val
         return vec, math.sqrt(norm_sq)
@@ -86,14 +137,18 @@ def compute_cider_d_per_sample(
     for vid in vids:
         hyp_toks = _tokenize_eval(predictions.get(vid, ""))
         hyp_len = len(hyp_toks)
-        hyp_ngs = [_ngrams(hyp_toks, n) for n in range(1, n_max + 1)]
-        hyp_vecs = [_tfidf_vec(ng) for ng in hyp_ngs]
+        hyp_vecs = [_tfidf_vec(_ngrams(hyp_toks, n)) for n in range(1, n_max + 1)]
 
-        refs_ng = ref_ngrams_by_vid.get(vid, [])
-        refs_len = ref_lens_by_vid.get(vid, [])
-        if not refs_ng:
+        refs = references.get(vid, [])
+        if not refs:
             scores[vid] = 0.0
             continue
+
+        ref_toks_list = [_tokenize_eval(r) for r in refs]
+        ref_vecs_by_n = [
+            [_tfidf_vec(_ngrams(rt, n)) for rt in ref_toks_list]
+            for n in range(1, n_max + 1)
+        ]
 
         total_n_score = 0.0
         for n_idx in range(n_max):
@@ -101,18 +156,39 @@ def compute_cider_d_per_sample(
             if h_norm <= 0.0:
                 continue
             ref_sum = 0.0
-            for r_ngs, r_len in zip(refs_ng, refs_len):
-                r_vec, r_norm = _tfidf_vec(r_ngs[n_idx])
+            for (r_vec, r_norm), rt in zip(ref_vecs_by_n[n_idx], ref_toks_list):
                 if r_norm <= 0.0:
                     continue
                 dot = sum(min(h_vec[g], r_vec[g]) * r_vec[g] for g in h_vec if g in r_vec)
-                delta = float(hyp_len - r_len)
+                delta = float(hyp_len - len(rt))
                 penalty = math.exp(-(delta * delta) / (2.0 * sigma * sigma))
                 ref_sum += (dot / (h_norm * r_norm)) * penalty
-            total_n_score += ref_sum / len(refs_ng)
+            total_n_score += ref_sum / len(refs)
 
         scores[vid] = 10.0 * (total_n_score / n_max)
     return scores
+
+
+def verify_scorer_consistency(
+    predictions: Mapping[str, str],
+    references: Mapping[str, Sequence[str]],
+    video_ids: Sequence[str],
+    official_scores_x100: Mapping[str, float],
+    *,
+    frozen_idf: FrozenCIDErCorpusIDF | None = None,
+) -> dict[str, Any]:
+    """Verify ranking & score agreement between builtin CIDEr-D and official pycocoevalcap."""
+    builtin = compute_cider_d_per_sample(predictions, references, video_ids=video_ids, frozen_idf=frozen_idf)
+    a = np.array([builtin[v] * 100.0 for v in video_ids], dtype=np.float64)
+    b = np.array([float(official_scores_x100[v]) for v in video_ids], dtype=np.float64)
+    corr = float(np.corrcoef(a, b)[0, 1]) if (len(a) >= 3 and np.std(a) > 1e-12 and np.std(b) > 1e-12) else 1.0
+    mae = float(np.mean(np.abs(a - b))) if len(a) else 0.0
+    return {
+        "n_videos": len(video_ids),
+        "pearson_r": round(corr, 6),
+        "mae_cider_x100": round(mae, 6),
+        "consistent": bool(corr >= 0.95),
+    }
 
 
 def compute_rouge_l_f1(hyp: str, refs: Sequence[str]) -> float:
@@ -124,7 +200,6 @@ def compute_rouge_l_f1(hyp: str, refs: Sequence[str]) -> float:
         r = _tokenize_eval(r_str)
         if not r:
             continue
-        # Standard LCS DP
         dp = [0] * (len(r) + 1)
         for tok in h:
             prev = 0
@@ -152,8 +227,7 @@ def compute_factual_nonsupport_proxy(
     """Automatic content-word non-support proxy against multi-reference set.
 
     IMPORTANT LIMITATION: Absence of a predicted word from available references is NOT
-    definitive proof of hallucination (valid synonyms/details can be absent from refs).
-    Used strictly as a relative guardrail between paired systems on the same split.
+    definitive proof of hallucination. Used strictly as a relative guardrail on the same split.
     """
     per_vid_rate: dict[str, float] = {}
     for vid in video_ids:
@@ -185,11 +259,7 @@ def source_clustered_bootstrap_paired(
     seed: int = 42,
     scale_factor: float = 100.0,
 ) -> dict[str, Any]:
-    """Compute paired mean difference and 95% source-clustered bootstrap CI.
-
-    Resamples source clusters with replacement (keeping all clips within a resampled
-    cluster together), enforcing full-denominator alignment between `scores_base` and `scores_cand`.
-    """
+    """Compute paired mean difference and 95% source-clustered bootstrap CI."""
     vids = list(video_ids) if video_ids is not None else sorted(set(scores_base.keys()) & set(scores_cand.keys()))
     if not vids:
         raise ValueError("Empty video_ids for paired bootstrap evaluation.")
@@ -208,7 +278,6 @@ def source_clustered_bootstrap_paired(
     cluster_keys = sorted(clusters.keys())
     n_clusters = len(cluster_keys)
 
-    # Precompute cluster sums & counts for fast vectorized bootstrap
     c_sums_diff = np.zeros(n_clusters, dtype=np.float64)
     c_counts = np.zeros(n_clusters, dtype=np.float64)
     base_arr = np.array([float(scores_base[v]) * scale_factor for v in vids], dtype=np.float64)
@@ -233,7 +302,6 @@ def source_clustered_bootstrap_paired(
         boot_diffs[start : start + sz] = num / np.maximum(den, 1.0)
 
     ci_low, ci_high = np.percentile(boot_diffs, [2.5, 97.5])
-    # Two-sided sign-based bootstrap p-value
     p_le0 = float(np.mean(boot_diffs <= 0.0))
     p_ge0 = float(np.mean(boot_diffs >= 0.0))
     p_two_sided = min(1.0, 2.0 * min(p_le0, p_ge0))
@@ -264,11 +332,17 @@ def evaluate_paired_systems(
     n_boot: int = 10000,
     seed: int = 42,
     cocoeval_dir: str | None = None,
+    require_official_scorer: bool = False,
+    frozen_idf: FrozenCIDErCorpusIDF | None = None,
 ) -> dict[str, Any]:
-    """Full-denominator paired evaluation with CIDEr x100, ROUGE-L, and factual guardrail."""
+    """Full-denominator paired evaluation with frozen-IDF / official CIDEr-D, ROUGE-L, and guardrail.
+
+    Refuses silent fallback if `require_official_scorer=True` and `pycocoevalcap` fails.
+    """
     scorer_provenance = "builtin_cider_d_python"
     base_cider: dict[str, float] | None = None
     cand_cider: dict[str, float] | None = None
+    official_error: str | None = None
 
     if cocoeval_dir:
         try:
@@ -278,13 +352,27 @@ def evaluate_paired_systems(
             base_cider = scorer.score_cider_per_sample(base_predictions, references, video_ids)
             cand_cider = scorer.score_cider_per_sample(cand_predictions, references, video_ids)
             scorer_provenance = "official_pycocoevalcap"
-        except Exception:
+        except Exception as exc:
+            official_error = f"{type(exc).__name__}:{exc}"
+            if require_official_scorer:
+                raise RuntimeError(
+                    f"Certified official pycocoevalcap scorer failed ({official_error}); "
+                    "silent fallback is prohibited when require_official_scorer=True."
+                ) from exc
             base_cider = None
             cand_cider = None
+    elif require_official_scorer:
+        raise ValueError("require_official_scorer=True requires a valid cocoeval_dir.")
 
     if base_cider is None or cand_cider is None:
-        base_cider = compute_cider_d_per_sample(base_predictions, references, video_ids=video_ids)
-        cand_cider = compute_cider_d_per_sample(cand_predictions, references, video_ids=video_ids)
+        base_cider = compute_cider_d_per_sample(
+            base_predictions, references, video_ids=video_ids, frozen_idf=frozen_idf
+        )
+        cand_cider = compute_cider_d_per_sample(
+            cand_predictions, references, video_ids=video_ids, frozen_idf=frozen_idf
+        )
+        if frozen_idf is not None:
+            scorer_provenance = f"builtin_cider_d_frozen_idf::{frozen_idf.corpus_name}"
 
     cider_boot = source_clustered_bootstrap_paired(
         base_cider,
@@ -314,6 +402,8 @@ def evaluate_paired_systems(
 
     return {
         "scorer_provenance": scorer_provenance,
+        "official_scorer_error": official_error,
+        "frozen_idf_corpus_sha256": frozen_idf.corpus_ids_sha256 if frozen_idf else None,
         "cider_x100": cider_boot,
         "rouge_l_x100": rouge_boot,
         "factual_nonsupport_proxy": {

@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
-"""Read-Only Server Asset & Temporal-Feature Readiness Probe (Stage 0).
+"""Read-Only Server Asset & Temporal-Feature Readiness Probe (Stage 0, P1-7 fixed).
 
 Checks real Ubuntu A6000 production paths without starting GPU computation, modifying V3
 state, or downloading models. Classifies every required asset strictly into:
   PASS | FAILED | BLOCKED | UNVERIFIED
 
-Explicitly inspects visual feature tensor shapes to distinguish:
-  - video_pooled_only (e.g. [N, D] -> CANNOT support local temporal intervention alone)
-  - per_frame_features (e.g. [N, 16, D])
-  - temporal_window_features (e.g. [N, W, D])
-  - evcap_frame_qformer_cache (e.g. [16, 32, 768])
+Fixes P1-7:
+- Supports `--runtime-config SERVER_RUNTIME_CONFIG.json` so certified bound paths ALWAYS
+  take precedence over `default_server_path` (stale defaults never block valid bindings).
+- Probes `/home/bn/uarcap_v3_runtime` first (with configurable override).
 """
 
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 import numpy as np
 
-_SRC_ROOT = Path(__file__).resolve().parents[1] / "src"
-if str(_SRC_ROOT) not in sys.path:
-    sys.path.insert(0, str(_SRC_ROOT))
+_PKG_ROOT = Path(__file__).resolve().parents[1]
+_SRC_ROOT = _PKG_ROOT / "src"
+for _p in (str(_PKG_ROOT), str(_SRC_ROOT)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 from uarcap_next.common.atomic_io import (
     atomic_write_json,
@@ -36,8 +36,19 @@ from uarcap_next.common.atomic_io import (
 from uarcap_next.common.gpu_lock import check_v3_research_hold_and_lock
 
 
+def _classify_shape(shape: list[int]) -> str:
+    if len(shape) == 2:
+        return "video_pooled_only_no_local_temporal_window"
+    if len(shape) == 3 and shape[1] in {8, 12, 16, 32}:
+        return "per_frame_or_window_temporal_features"
+    if len(shape) == 3 and shape[0] == 16 and shape[1] == 32 and shape[2] == 768:
+        return "evcap_frame_qformer_cache_16x32x768"
+    if len(shape) == 4 and shape[1] == 16:
+        return "batched_evcap_frame_qformer_cache"
+    return f"unknown_ndim_{len(shape)}"
+
+
 def inspect_numpy_or_pt_feature_shape(path: Path) -> dict[str, Any]:
-    """Inspect visual feature file without loading multi-GB tensors into GPU."""
     if not path.exists():
         return {"status": "BLOCKED", "feature_kind": "MISSING", "shape": None}
     ext = path.suffix.lower()
@@ -45,9 +56,7 @@ def inspect_numpy_or_pt_feature_shape(path: Path) -> dict[str, Any]:
         try:
             arr = np.load(path, mmap_mode="r")
             shape = list(arr.shape)
-            dtype = str(arr.dtype)
-            kind = _classify_shape(shape)
-            return {"status": "PASS", "feature_kind": kind, "shape": shape, "dtype": dtype}
+            return {"status": "PASS", "feature_kind": _classify_shape(shape), "shape": shape, "dtype": str(arr.dtype)}
         except Exception as exc:
             return {"status": "FAILED", "feature_kind": "CORRUPT_NPY", "error": repr(exc)}
     if ext == ".npz":
@@ -64,42 +73,61 @@ def inspect_numpy_or_pt_feature_shape(path: Path) -> dict[str, Any]:
         except Exception as exc:
             return {"status": "FAILED", "feature_kind": "CORRUPT_NPZ", "error": repr(exc)}
     if ext in {".pt", ".pth"}:
-        return {
-            "status": "UNVERIFIED",
-            "feature_kind": "PYTORCH_ARCHIVE_NEEDS_SERVER_INSPECT",
-            "size_bytes": path.stat().st_size,
-        }
+        return {"status": "UNVERIFIED", "feature_kind": "PYTORCH_ARCHIVE_NEEDS_SERVER_INSPECT", "size_bytes": path.stat().st_size}
+    return {"status": "PASS", "feature_kind": "NON_TENSOR_ASSET", "size_bytes": path.stat().st_size}
+
+
+def resolve_v3_coordination_paths(
+    req: Mapping[str, Any],
+    runtime_cfg: Mapping[str, Any] | None = None,
+) -> dict[str, str]:
+    """Resolve real V3 runtime paths preferring runtime_cfg -> existing candidate root -> default."""
+    cfg = runtime_cfg or {}
+    v3_req = req.get("v3_coordination", {})
+    gpu_lock = str(cfg.get("shared_gpu_lock_path") or v3_req.get("shared_gpu_lock_path") or "/home/bn/videoufo_research/gpu.lock")
+
+    # Determine V3 runtime root
+    v3_root_override = cfg.get("v3_runtime_root")
+    chosen_root = None
+    if v3_root_override:
+        chosen_root = str(v3_root_override)
+    else:
+        for cand in v3_req.get("v3_runtime_root_candidates", ["/home/bn/uarcap_v3_runtime"]):
+            if Path(cand).exists():
+                chosen_root = str(cand)
+                break
+        if chosen_root is None:
+            chosen_root = "/home/bn/uarcap_v3_runtime"
+
+    hold_path = str(cfg.get("v3_research_hold_path") or (Path(chosen_root) / "RESEARCH_HOLD.json"))
+    lock_path = str(cfg.get("v3_worker_lock_path") or (Path(chosen_root) / "v3_worker_singleton.lock"))
+    replay_path = str(cfg.get("v3_30video_replay_receipt") or (Path(chosen_root) / "replay_30video" / "REPLAY_RECEIPT.json"))
     return {
-        "status": "PASS",
-        "feature_kind": "NON_TENSOR_ASSET",
-        "size_bytes": path.stat().st_size,
+        "v3_runtime_root": chosen_root,
+        "v3_research_hold_path": hold_path,
+        "v3_worker_lock_path": lock_path,
+        "v3_30video_replay_receipt": replay_path,
+        "shared_gpu_lock_path": gpu_lock,
     }
-
-
-def _classify_shape(shape: list[int]) -> str:
-    if len(shape) == 2:
-        return "video_pooled_only_no_local_temporal_window"
-    if len(shape) == 3 and shape[1] in {8, 12, 16, 32}:
-        return "per_frame_or_window_temporal_features"
-    if len(shape) == 3 and shape[0] == 16 and shape[1] == 32 and shape[2] == 768:
-        return "evcap_frame_qformer_cache_16x32x768"
-    if len(shape) == 4 and shape[1] == 16:
-        return "batched_evcap_frame_qformer_cache"
-    return f"unknown_ndim_{len(shape)}"
 
 
 def probe_server_assets(
     requirements_path: Path,
     *,
+    runtime_config: Mapping[str, Any] | None = None,
     dry_run: bool = False,
 ) -> dict[str, Any]:
     req = load_json(requirements_path)
+    rcfg = dict(runtime_config or {})
     results: dict[str, Any] = {}
     counts = {"PASS": 0, "FAILED": 0, "BLOCKED": 0, "UNVERIFIED": 0}
 
     for item in req.get("assets", []):
         aid = item["asset_id"]
-        path_str = item.get("default_server_path", "")
+        rcfg_key = item.get("runtime_cfg_key")
+        bound_val = rcfg.get(rcfg_key) if rcfg_key else None
+        path_str = str(bound_val) if bound_val else str(item.get("default_server_path", ""))
+        path_source = "runtime_config_bound" if bound_val else "default_server_path"
         mandatory = bool(item.get("mandatory_for_primary_b", False))
         p = Path(path_str) if path_str else None
 
@@ -107,7 +135,9 @@ def probe_server_assets(
             entry = {
                 "asset_id": aid,
                 "path": path_str,
+                "path_source": path_source,
                 "mandatory_for_primary_b": mandatory,
+                "auto_buildable_in_stage0b": bool(item.get("auto_buildable_in_stage0b", False)),
                 "status": "UNVERIFIED",
                 "reason": "dry_run_mode_local_laptop_not_server",
             }
@@ -115,7 +145,9 @@ def probe_server_assets(
             entry = {
                 "asset_id": aid,
                 "path": path_str,
+                "path_source": path_source,
                 "mandatory_for_primary_b": mandatory,
+                "auto_buildable_in_stage0b": bool(item.get("auto_buildable_in_stage0b", False)),
                 "status": "BLOCKED" if mandatory else "UNVERIFIED",
                 "reason": "path_not_found_on_current_host",
             }
@@ -123,7 +155,9 @@ def probe_server_assets(
             entry = {
                 "asset_id": aid,
                 "path": str(p),
+                "path_source": path_source,
                 "mandatory_for_primary_b": mandatory,
+                "auto_buildable_in_stage0b": bool(item.get("auto_buildable_in_stage0b", False)),
                 "is_dir": p.is_dir(),
                 "status": "PASS",
             }
@@ -139,7 +173,6 @@ def probe_server_assets(
         counts[entry["status"]] = counts.get(entry["status"], 0) + 1
         results[aid] = entry
 
-    # Runtime environment & GPU check (read-only)
     env_info: dict[str, Any] = {
         "python_version": sys.version.split()[0],
         "platform": sys.platform,
@@ -162,18 +195,18 @@ def probe_server_assets(
     except Exception:
         pass
 
-    v3_hold_path = req.get("v3_coordination", {}).get("v3_research_hold_path")
-    v3_lock_path = req.get("v3_coordination", {}).get("v3_worker_lock_path")
-    gpu_lock_path = req.get("v3_coordination", {}).get("shared_gpu_lock_path", "/home/bn/videoufo_research/gpu.lock")
-
+    v3_paths = resolve_v3_coordination_paths(req, rcfg)
     v3_coord = (
-        {"status": "UNVERIFIED", "reason": "dry_run_mode"}
+        {"status": "UNVERIFIED", "resolved_paths": v3_paths, "reason": "dry_run_mode"}
         if dry_run
-        else check_v3_research_hold_and_lock(
-            v3_hold_path=v3_hold_path,
-            v3_worker_lock_path=v3_lock_path,
-            shared_gpu_lock_path=gpu_lock_path,
-        )
+        else {
+            **check_v3_research_hold_and_lock(
+                v3_hold_path=v3_paths["v3_research_hold_path"],
+                v3_worker_lock_path=v3_paths["v3_worker_lock_path"],
+                shared_gpu_lock_path=v3_paths["shared_gpu_lock_path"],
+            ),
+            "resolved_paths": v3_paths,
+        }
     )
 
     if dry_run:
@@ -188,7 +221,7 @@ def probe_server_assets(
         overall = "PASS"
 
     return {
-        "schema_version": "uarcap_next_server_asset_probe_v1",
+        "schema_version": "uarcap_next_server_asset_probe_v2",
         "probed_at_utc": utc_now_iso(),
         "dry_run": dry_run,
         "overall_status": overall,
@@ -201,13 +234,15 @@ def probe_server_assets(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Read-only server asset probe for UARCap next-method.")
-    default_req = Path(__file__).resolve().parents[1] / "SERVER_ASSET_REQUIREMENTS.json"
+    default_req = _PKG_ROOT / "SERVER_ASSET_REQUIREMENTS.json"
     parser.add_argument("--asset-requirements", type=Path, default=default_req)
+    parser.add_argument("--runtime-config", type=Path, default=None, help="Optional SERVER_RUNTIME_CONFIG.json overriding defaults.")
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--dry-run", action="store_true", help="Report UNVERIFIED without touching server paths.")
     args = parser.parse_args(argv)
 
-    report = probe_server_assets(args.asset_requirements, dry_run=args.dry_run)
+    rcfg = load_json(args.runtime_config) if (args.runtime_config and args.runtime_config.is_file()) else None
+    report = probe_server_assets(args.asset_requirements, runtime_config=rcfg, dry_run=args.dry_run)
     if args.output is not None:
         atomic_write_json(args.output, report)
     print(f"[SERVER_ASSET_PROBE] overall_status={report['overall_status']} counts={report['status_counts']}")

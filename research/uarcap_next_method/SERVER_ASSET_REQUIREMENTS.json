@@ -1,75 +1,95 @@
 {
-  "schema_version": "uarcap_next_server_asset_requirements_v1",
-  "created_at_utc": "2026-12-14T13:00:00Z",
-  "note": "Local Windows laptop CANNOT directly verify Ubuntu A6000 server paths. All server paths remain UNVERIFIED until SERVER_ASSET_PROBE.py executes on the server.",
+  "schema_version": "uarcap_next_server_asset_requirements_v2",
+  "created_at_utc": "2026-12-14T14:00:00Z",
+  "note": "Local Windows laptop CANNOT directly verify Ubuntu A6000 server paths. All server paths remain UNVERIFIED until SERVER_ASSET_PROBE.py executes on the server. Bound paths in SERVER_RUNTIME_CONFIG.json ALWAYS take precedence over default_server_path.",
   "v3_coordination": {
     "shared_gpu_lock_path": "/home/bn/videoufo_research/gpu.lock",
-    "v3_research_hold_path": "/home/bn/videoufo_research/v3_runtime/RESEARCH_HOLD.json",
-    "v3_worker_lock_path": "/home/bn/videoufo_research/v3_runtime/v3_worker_singleton.lock",
-    "v3_30video_replay_receipt": "/home/bn/videoufo_research/v3_runtime/replay_30video/REPLAY_RECEIPT.json"
+    "v3_runtime_root_candidates": [
+      "/home/bn/uarcap_v3_runtime",
+      "/home/bn/videoufo_research/v3_runtime"
+    ],
+    "v3_research_hold_path": "/home/bn/uarcap_v3_runtime/RESEARCH_HOLD.json",
+    "v3_worker_lock_path": "/home/bn/uarcap_v3_runtime/v3_worker_singleton.lock",
+    "v3_30video_replay_receipt": "/home/bn/uarcap_v3_runtime/replay_30video/REPLAY_RECEIPT.json"
   },
   "assets": [
     {
       "asset_id": "vicuna_7b_v13_local_dir",
+      "runtime_cfg_key": "vicuna_7b_v13_local_dir",
       "description": "Certified local Vicuna-7B-v1.3 model & LlamaTokenizer directory (offline mode only).",
       "default_server_path": "/home/bn/videoufo_research/models/vicuna-7b-v1.3",
       "mandatory_for_primary_b": true,
+      "auto_buildable_in_stage0b": false,
       "compute_sha256": false,
       "inspect_feature_shape": false
     },
     {
       "asset_id": "evcap_msrvtt_checkpoint",
+      "runtime_cfg_key": "evcap_msrvtt_checkpoint",
       "description": "Frozen EVCap MSR-VTT checkpoint used consistently across V3 experiments.",
       "default_server_path": "/home/bn/videoufo_research/checkpoints/evcap_msrvtt_best.pt",
       "mandatory_for_primary_b": true,
+      "auto_buildable_in_stage0b": false,
       "compute_sha256": false,
       "inspect_feature_shape": false
     },
     {
       "asset_id": "msrvtt_official_trainval_metadata",
+      "runtime_cfg_key": "metadata_json",
       "description": "Official MSR-VTT train/val metadata JSON containing video_id, url/youtube_id, start_time, end_time, and 20 official reference captions per video.",
       "default_server_path": "/home/bn/videoufo_research/data/msrvtt/train_val_videodatainfo.json",
       "mandatory_for_primary_b": true,
+      "auto_buildable_in_stage0b": false,
       "compute_sha256": true,
       "inspect_feature_shape": false
     },
     {
       "asset_id": "msrvtt_train_visual_tsv_or_frames",
-      "description": "Pre-extracted 16-frame visual TSV or decoded frame directory for MSR-VTT training split videos (required to cache [16,32,768] EVCap frame queries).",
+      "runtime_cfg_key": "visual_tsv_path",
+      "description": "Pre-extracted 16-frame visual TSV for MSR-VTT training split videos (source for stage0b_prep_assets [16,32,768] Q-Former cache extraction).",
       "default_server_path": "/home/bn/videoufo_research/data/msrvtt/train_16frames.tsv",
       "mandatory_for_primary_b": true,
+      "auto_buildable_in_stage0b": false,
       "compute_sha256": false,
       "inspect_feature_shape": false
     },
     {
       "asset_id": "msrvtt_indb_retrieval_top20",
-      "description": "Top-20 in-database MSR-VTT retrieval candidate index for training split queries (source-filtered at runtime).",
+      "runtime_cfg_key": "indb_pool_json",
+      "description": "Top-20 in-database MSR-VTT retrieval candidate index for training split queries (auto-built in stage0b if embeddings are supplied).",
       "default_server_path": "/home/bn/videoufo_research/retrieval/msrvtt_train_indb_top20.json",
-      "mandatory_for_primary_b": true,
+      "mandatory_for_primary_b": false,
+      "auto_buildable_in_stage0b": true,
       "compute_sha256": false,
       "inspect_feature_shape": false
     },
     {
       "asset_id": "videoufo_crossdb_retrieval_top20",
-      "description": "Top-20 cross-database VideoUFO FULL retrieval candidate index for MSR-VTT training split queries.",
+      "runtime_cfg_key": "crossdb_pool_json",
+      "description": "Top-20 cross-database VideoUFO FULL retrieval candidate index for MSR-VTT training split queries (auto-built in stage0b if embeddings are supplied).",
       "default_server_path": "/home/bn/videoufo_research/retrieval/msrvtt_train_videoufo_full_top20.json",
-      "mandatory_for_primary_b": true,
+      "mandatory_for_primary_b": false,
+      "auto_buildable_in_stage0b": true,
       "compute_sha256": false,
       "inspect_feature_shape": false
     },
     {
       "asset_id": "xclip_visual_features_check",
-      "description": "Existing X-CLIP visual features file; probe inspects tensor ndim to verify whether video-pooled [N,D] or per-frame [N,16,D].",
+      "runtime_cfg_key": "xclip_visual_features_path",
+      "description": "Existing X-CLIP visual features file; probe inspects tensor ndim to verify whether video-pooled [N,D] or per-frame [N,16,D]. Never substituted for Q-Former [16,32,768] cache.",
       "default_server_path": "/home/bn/videoufo_research/features/msrvtt_xclip_features.npy",
       "mandatory_for_primary_b": false,
+      "auto_buildable_in_stage0b": false,
       "compute_sha256": false,
       "inspect_feature_shape": true
     },
     {
       "asset_id": "pycocoevalcap_dir",
+      "runtime_cfg_key": "cocoeval_dir",
       "description": "Official pycocoevalcap scorer directory for exact CIDEr-D / BLEU / METEOR / ROUGE-L evaluation.",
       "default_server_path": "/home/bn/videoufo_research/third_party/pycocoevalcap",
       "mandatory_for_primary_b": false,
+      "auto_buildable_in_stage0b": false,
       "compute_sha256": false,
       "inspect_feature_shape": false
     }

@@ -1,16 +1,13 @@
-"""Method A (LCEV) Full 8-Baseline + Matched 2-Decode Control Runner.
+"""Method A (LCEV) Full 9-Arm Runner, Source-Isolated Training Donor Pool & Scientific Verdict (P1-8).
 
-Compares all required baselines on the exact same candidate pairs `(a, b)` over the
-full video denominator (ineligible / abstained videos keep `caption_a`):
-  1. default_caption
-  2. random_choice
-  3. text_confidence
-  4. xclip_similarity
-  5. plain_visual_match
-  6. learned_no_intervention
-  7. random_window_intervention
-  8. lcev_local_intervention
-  + in_db_two_decode_control (matched 2-decode candidate budget using in-db only!)
+Fixes P1-8:
+- Counterfactual visual donors are selected strictly from a source-isolated TRAINING
+  prototype pool (`select_source_isolated_training_donors`), preferring training videos
+  whose caption aligns with the opposing hypothesis while guaranteeing `cluster(donor) != cluster(query)`.
+  NEVER uses `dev_vids[i+1]` as a semantic counterfactual donor!
+- `evaluate_a1_scientific_verdict` renders an honest PASS vs FAILED_SCIENTIFIC verdict
+  comparing `lcev_local_intervention` against `default_caption`, `learned_no_intervention`,
+  `random_window_intervention`, and `in_db_two_decode_control`.
 """
 
 from __future__ import annotations
@@ -20,6 +17,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
+from ..common.evcap_bridge import extract_content_words
 from .dispute_extractor import extract_event_dispute
 from .verifier_model import (
     NumpyLCEVVerifier,
@@ -39,6 +37,82 @@ ALL_METHOD_A_ARMS: tuple[str, ...] = (
     "lcev_local_intervention",
     "in_db_two_decode_control",
 )
+
+
+def select_source_isolated_training_donors(
+    query_video_id: str,
+    dispute_span_a: str,
+    dispute_span_b: str,
+    train_prototype_vids: Sequence[str],
+    train_captions_by_vid: Mapping[str, str],
+    train_frames_by_vid: Mapping[str, np.ndarray],
+    video_to_cluster: Mapping[str, str],
+    *,
+    n_donors: int = 3,
+) -> tuple[list[np.ndarray], list[str]]:
+    """Select counterfactual visual donors strictly from source-isolated training prototypes.
+
+    Excludes the query video and all videos in the query's `source_cluster`, prioritizing
+    training prototypes whose captions share content vocabulary with one side of the dispute
+    without matching the other (opposite-role / contrasting-event prototypes).
+    """
+    q_cluster = video_to_cluster.get(query_video_id, f"Q::{query_video_id}")
+    wa = set(extract_content_words(dispute_span_a))
+    wb = set(extract_content_words(dispute_span_b))
+    dispute_union = wa | wb
+
+    scored: list[tuple[float, str]] = []
+    for tvid in train_prototype_vids:
+        if tvid == query_video_id or tvid not in train_frames_by_vid:
+            continue
+        if video_to_cluster.get(tvid, "") == q_cluster:
+            continue
+        tw = set(extract_content_words(train_captions_by_vid.get(tvid, "")))
+        # Prefer prototypes with asymmetric contrast (matches one side or distinct non-overlapping event)
+        ov_a = len(tw & wa)
+        ov_b = len(tw & wb)
+        asymmetry = abs(ov_a - ov_b)
+        distinctness = 1.0 if len(tw & dispute_union) == 0 else 0.0
+        score = float(asymmetry) + 0.25 * distinctness
+        scored.append((score, tvid))
+
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    chosen_ids = [tvid for _, tvid in scored[: max(1, int(n_donors))]]
+    return [train_frames_by_vid[tvid] for tvid in chosen_ids], chosen_ids
+
+
+def evaluate_a1_scientific_verdict(
+    arm_cider_x100: Mapping[str, Mapping[str, Any]],
+    *,
+    min_gain_over_default: float = 0.5,
+) -> dict[str, Any]:
+    """Honest scientific verdict for Stage A1 (LCEV) instead of unconditional PASS."""
+    def _mean(arm: str) -> float:
+        return float(arm_cider_x100[arm]["mean_cand"])
+
+    default_sc = _mean("default_caption")
+    lcev_sc = _mean("lcev_local_intervention")
+    no_int_sc = _mean("learned_no_intervention")
+    rand_win_sc = _mean("random_window_intervention")
+    indb_2dec_sc = _mean("in_db_two_decode_control")
+
+    checks = {
+        "lcev_beats_default_by_margin": (lcev_sc - default_sc) >= min_gain_over_default,
+        "lcev_beats_learned_no_intervention": lcev_sc > no_int_sc,
+        "lcev_beats_random_window_intervention": lcev_sc > rand_win_sc,
+        "lcev_beats_matched_2decode_indb_control": lcev_sc > indb_2dec_sc,
+    }
+    passed = all(checks.values())
+    return {
+        "scientific_passed": passed,
+        "scientific_outcome": "PASS" if passed else "FAILED_SCIENTIFIC_LCEV_NO_ADVANTAGE",
+        "default_cider_x100": round(default_sc, 6),
+        "lcev_cider_x100": round(lcev_sc, 6),
+        "learned_no_intervention_cider_x100": round(no_int_sc, 6),
+        "random_window_cider_x100": round(rand_win_sc, 6),
+        "in_db_two_decode_cider_x100": round(indb_2dec_sc, 6),
+        "checks": checks,
+    }
 
 
 def run_method_a_selector(

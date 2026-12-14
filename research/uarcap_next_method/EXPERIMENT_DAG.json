@@ -1,13 +1,16 @@
 {
-  "schema_version": "uarcap_next_experiment_dag_v1",
-  "created_at_utc": "2026-12-14T13:00:00Z",
+  "schema_version": "uarcap_next_experiment_dag_v2",
+  "created_at_utc": "2026-12-14T14:00:00Z",
   "isolated_from_v3_dag": true,
-  "description": "Independent next-generation method research DAG (EDES primary B, LCEV parallel A, MRRB conditional C, plus pre-frozen reserve tasks).",
+  "description": "Independent next-generation method research DAG including real Q-Former/retrieval asset prep (stage0b_prep_assets), primary B (EDES), parallel A (LCEV), conditional C (MRRB), and pre-frozen reserve tasks.",
   "capacity_summary_gpu_hours": {
-    "normal_core_path_b0_b1_b2_a0_a1": 13.5,
+    "normal_path_core_with_asset_prep": 14.5,
     "normal_path_with_b_reserves": 18.0,
-    "b1_fail_backup_path_b0_b1_a0_a1_c0_c1_r3": 13.5,
-    "conditional_reserve_pool_total": 6.5,
+    "b1_fail_backup_path": 14.5,
+    "a_fail_and_b_fail_c_path": 10.5,
+    "c_unavailable_b_pass_path": 18.0,
+    "c_unavailable_b_fail_path": 10.0,
+    "conditional_reserve_pool_total": 5.5,
     "max_overnight_gpu_budget_hours": 18.0
   },
   "tasks": [
@@ -22,53 +25,66 @@
       "est_cpu_hours": 0.25,
       "depends_on": [],
       "wait_after_terminal": [],
-      "description": "Read-only server asset probe, source-isolated split manifest, and real Vicuna tokenizer budget audit."
+      "description": "Read-only server asset probe, source-isolated split manifest verification, and real Vicuna tokenizer budget coverage gate."
+    },
+    {
+      "task_id": "stage0b_prep_assets",
+      "phase": "Stage0B",
+      "method_track": "COMMON",
+      "priority": 15,
+      "order_index": 2,
+      "requires_gpu": true,
+      "est_gpu_hours": 1.0,
+      "est_cpu_hours": 0.2,
+      "depends_on": ["stage0_cpu"],
+      "wait_after_terminal": [],
+      "description": "Idempotent GPU extraction of missing EVCap [16,32,768] per-frame Q-Former caches from 16-frame TSV + Top-20 training retrieval pools (reuses existing verified caches with ~0h cost)."
     },
     {
       "task_id": "b0_consistency",
       "phase": "StageB0",
       "method_track": "B_CORE",
       "priority": 20,
-      "order_index": 2,
+      "order_index": 3,
       "requires_gpu": true,
       "est_gpu_hours": 0.5,
       "est_cpu_hours": 0.05,
-      "depends_on": ["stage0_cpu"],
+      "depends_on": ["stage0b_prep_assets"],
       "wait_after_terminal": [],
-      "description": "30-video deterministic eval-mode inference consistency verification (reuses certified V3 replay if protocol matches)."
+      "description": "30-video deterministic eval-mode inference consistency verification (reuses V3 replay ONLY if checkpoint SHA, eval mode, decode config, and seed match)."
     },
     {
       "task_id": "b1_probe_96",
       "phase": "StageB1",
       "method_track": "B_CORE",
       "priority": 30,
-      "order_index": 3,
+      "order_index": 4,
       "requires_gpu": true,
       "est_gpu_hours": 2.5,
       "est_cpu_hours": 0.1,
       "depends_on": ["b0_consistency"],
       "wait_after_terminal": [],
-      "description": "96-source 4-cell frozen-EVCap teacher-forcing + generation mechanism gate (two-half split, target vs placebo window)."
+      "description": "96-source unbiased 4-cell TF + generation mechanism gate on pre-specified in_db/cross_db/random candidates split by source cluster."
     },
     {
       "task_id": "b2_train_512_dev300",
       "phase": "StageB2",
       "method_track": "B_CORE",
       "priority": 40,
-      "order_index": 4,
+      "order_index": 5,
       "requires_gpu": true,
       "est_gpu_hours": 6.5,
       "est_cpu_hours": 0.2,
       "depends_on": ["b1_probe_96"],
       "wait_after_terminal": [],
-      "description": "512-source matched SingleDiff vs DoubleDiff training (seeds 42/43/44) + 300-source internal dev full-denominator evaluation."
+      "description": "512-source matched SingleDiff vs DoubleDiff training (seeds 42/43/44), true 5-fold source-grouped OOF calibration, strong deployable baselines, and clean per-arm latency."
     },
     {
       "task_id": "a0_dispute_gate",
       "phase": "StageA0",
       "method_track": "A_CORE",
       "priority": 50,
-      "order_index": 5,
+      "order_index": 6,
       "requires_gpu": true,
       "est_gpu_hours": 0.5,
       "est_cpu_hours": 0.1,
@@ -81,22 +97,22 @@
       "phase": "StageA1",
       "method_track": "A_CORE",
       "priority": 55,
-      "order_index": 6,
+      "order_index": 7,
       "requires_gpu": true,
       "est_gpu_hours": 3.5,
       "est_cpu_hours": 0.15,
       "depends_on": ["a0_dispute_gate"],
       "wait_after_terminal": [],
-      "description": "Method A trainable counterfactual verifier + all 8 strong baselines + matched 2-decode in-db control."
+      "description": "Method A trainable counterfactual verifier with source-isolated training prototype donors, 9 arms (incl. 2-decode in-db control), and honest scientific verdict."
     },
     {
       "task_id": "r1_b_replication_300",
       "phase": "ReserveB",
       "method_track": "B_RESERVE",
       "priority": 60,
-      "order_index": 7,
+      "order_index": 8,
       "requires_gpu": true,
-      "est_gpu_hours": 2.5,
+      "est_gpu_hours": 2.0,
       "est_cpu_hours": 0.1,
       "depends_on": ["b2_train_512_dev300"],
       "wait_after_terminal": [],
@@ -105,59 +121,59 @@
         "allowed_states": ["COMPLETE_VERIFIED"],
         "allowed_outcomes": ["PROMOTE"]
       },
-      "description": "Pre-frozen 300-source new-source internal replication for promoted Method B (EDES)."
+      "description": "Pre-frozen 300-source new-source replication loading the exact trained B2 checkpoint AND frozen OOF calibrator."
     },
     {
       "task_id": "r2_b_core_ablations",
       "phase": "ReserveB",
       "method_track": "B_RESERVE",
       "priority": 65,
-      "order_index": 8,
+      "order_index": 9,
       "requires_gpu": true,
-      "est_gpu_hours": 2.0,
+      "est_gpu_hours": 1.5,
       "est_cpu_hours": 0.1,
       "depends_on": ["b2_train_512_dev300"],
       "wait_after_terminal": [],
-      "description": "Core Method B ablations: no-fallback, in-db-only, cross-db-only, and placebo-window double-diff."
+      "description": "Core Method B ablations (no-fallback, in-db-only, cross-db-only, placebo-window double-diff) using frozen B2 checkpoints and OOF calibrators."
     },
     {
       "task_id": "c0_mrrb_pair_and_probe_gate",
       "phase": "StageC0",
       "method_track": "C_CONDITIONAL",
       "priority": 70,
-      "order_index": 9,
+      "order_index": 10,
       "requires_gpu": true,
       "est_gpu_hours": 0.5,
       "est_cpu_hours": 0.1,
       "depends_on": ["b0_consistency"],
       "wait_after_terminal": ["b1_probe_96", "b2_train_512_dev300", "a0_dispute_gate", "a1_lcev_train_eval"],
-      "description": "Method C MRRB >=256-source positive-support role-pair builder gate + 32-sample VRAM (<44 GiB) & gradient probe."
+      "description": "Method C MRRB >=256-source positive-support role-pair builder gate + real 32-sample EVCap llama_proj VRAM (<44 GiB) & gradient probe."
     },
     {
       "task_id": "c1_mrrb_train_vs_plain_ft",
       "phase": "StageC1",
       "method_track": "C_CONDITIONAL",
       "priority": 75,
-      "order_index": 10,
+      "order_index": 11,
       "requires_gpu": true,
       "est_gpu_hours": 4.0,
       "est_cpu_hours": 0.15,
       "depends_on": ["c0_mrrb_pair_and_probe_gate"],
       "wait_after_terminal": [],
-      "description": "Method C frozen-backbone llama_proj role-binding adaptation vs matched-step plain caption fine-tuning control."
+      "description": "Method C real llama_proj role-binding training vs matched-step plain FT control + independent dev generation & honest scientific verdict."
     },
     {
       "task_id": "r3_matched_cost_baselines",
       "phase": "ReserveBaselines",
       "method_track": "RESERVE",
       "priority": 80,
-      "order_index": 11,
+      "order_index": 12,
       "requires_gpu": true,
       "est_gpu_hours": 2.0,
       "est_cpu_hours": 0.1,
       "depends_on": ["b0_consistency"],
       "wait_after_terminal": ["b1_probe_96", "b2_train_512_dev300", "a0_dispute_gate", "a1_lcev_train_eval"],
-      "description": "Matched-budget strong retrieval baselines (in_db_visual_greedy, cross_db_visual_greedy, MMR, fixed_mix, RRF, G3) on dev_300."
+      "description": "Remaining matched-budget strong retrieval baselines (cross_db_visual_greedy, fixed_mix, rrf, g3_cross_pool) on dev_300."
     }
   ]
 }

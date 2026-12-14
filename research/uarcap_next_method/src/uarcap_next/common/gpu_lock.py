@@ -359,3 +359,95 @@ class WorkerSingletonLock:
             self._cm.__exit__(exc_type, exc_val, exc_tb)
             self._cm = None
             self._acquired = False
+
+
+class TaskBudgetGuard:
+    """Real-time intra-task GPU wall-clock budget guard (P1-8).
+
+    Checked at sample boundaries inside long GPU tasks (B1, B2, A1, C1, asset prep) so a
+    stage approaching its allocated limit flushes its JSONL checkpoint and exits cleanly
+    with `DEFERRED_BY_BUDGET` rather than overrunning overnight GPU limits.
+    """
+
+    def __init__(
+        self,
+        max_gpu_hours: float,
+        *,
+        clock_fn: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.max_gpu_hours = max(0.0, float(max_gpu_hours))
+        self.max_seconds = self.max_gpu_hours * 3600.0
+        self._clock = clock_fn
+        self._start = float(clock_fn())
+
+    def elapsed_seconds(self) -> float:
+        return max(0.0, float(self._clock()) - self._start)
+
+    def elapsed_hours(self) -> float:
+        return self.elapsed_seconds() / 3600.0
+
+    def remaining_seconds(self) -> float:
+        return max(0.0, self.max_seconds - self.elapsed_seconds())
+
+    def is_exceeded(self) -> bool:
+        return self.elapsed_seconds() >= self.max_seconds
+
+
+def wait_for_v3_and_gpu_lock(
+    *,
+    v3_hold_path: str | Path | None,
+    v3_worker_lock_path: str | Path | None,
+    shared_gpu_lock_path: str | Path,
+    heartbeat_path: str | Path | None = None,
+    task_id: str = "gpu_stage",
+    poll_sec: float = 30.0,
+    timeout_sec: float = 14400.0,
+    sleep_fn: Callable[[float], None] = time.sleep,
+    clock_fn: Callable[[], float] = time.monotonic,
+) -> tuple[SharedGPULock | None, dict[str, Any]]:
+    """Wait safely (WAITING state, never permanent BLOCKED) while V3 holds GPU, then acquire lock.
+
+    Never preempts V3 Worker, never deletes `gpu.lock`. Returns `(acquired_lock, info)` on
+    success or `(None, info)` only if `timeout_sec` expires.
+    """
+    t0 = float(clock_fn())
+    deadline = t0 + float(timeout_sec)
+    n_wait_cycles = 0
+
+    while True:
+        coord = check_v3_research_hold_and_lock(
+            v3_hold_path=v3_hold_path,
+            v3_worker_lock_path=v3_worker_lock_path,
+            shared_gpu_lock_path=shared_gpu_lock_path,
+        )
+        if coord["safe_for_next_method_gpu"]:
+            lock = SharedGPULock(shared_gpu_lock_path, owner_tag=f"uarcap_next::{task_id}")
+            if lock.acquire_nonblocking():
+                return lock, {
+                    "acquired": True,
+                    "waited_cycles": n_wait_cycles,
+                    "waited_sec": round(max(0.0, float(clock_fn()) - t0), 3),
+                    "coord": coord,
+                }
+            lock.release()
+
+        now = float(clock_fn())
+        if now >= deadline:
+            return None, {
+                "acquired": False,
+                "reason": "timeout_waiting_for_v3_hold_or_gpu_lock",
+                "waited_cycles": n_wait_cycles,
+                "waited_sec": round(max(0.0, now - t0), 3),
+                "coord": coord,
+            }
+
+        n_wait_cycles += 1
+        if heartbeat_path is not None:
+            write_heartbeat(
+                heartbeat_path,
+                task_id=task_id,
+                phase="WAITING",
+                status="WAITING_FOR_V3_AND_GPU_LOCK",
+                extra={"waited_cycles": n_wait_cycles, "coord": coord},
+            )
+        sleep_fn(min(poll_sec, max(0.0, deadline - now)))

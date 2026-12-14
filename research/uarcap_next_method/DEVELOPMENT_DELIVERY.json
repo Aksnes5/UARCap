@@ -1,56 +1,38 @@
 {
-  "schema_version": "uarcap_next_development_delivery_v1",
-  "delivered_at_utc": "2026-12-14T13:15:00Z",
+  "schema_version": "uarcap_next_development_delivery_v2",
+  "delivered_at_utc": "2026-12-14T14:00:00Z",
   "delivery_branch": "antigravity/uarcap-next-method-development-20261214",
   "delivery_root": "research/uarcap_next_method",
+  "p0_p1_fixes_applied": [
+    "P0-1_frozen_corpus_idf_single_sample_cider_and_strict_official_scorer",
+    "P0-2_b1_unbiased_prespecified_candidates_and_source_cluster_halves",
+    "P0-3_b2_true_5fold_source_grouped_oof_calibration_and_r1_r2_reload",
+    "P0-4_b2_all_deployable_baselines_and_true_per_arm_single_pass_latency",
+    "P0-5_c0_real_32sample_probe_and_c1_real_mrrb_vs_plain_ft_training_and_dev_eval",
+    "P1-6_executable_qformer_16x32x768_and_top20_retrieval_asset_builders_in_stage0b",
+    "P1-7_real_v3_runtime_path_and_safe_waiting_mechanism_with_bound_config_override",
+    "P1-8_direct_linux_cli_imports_stage0_gate_b0_protocol_check_a1_train_donors_and_budget_guard"
+  ],
   "lineage": {
     "base_parent_branch": "bn/uarcap-v3-server-fix-20261214",
     "base_parent_sha": "c9f186f64c8333b5750e1b8bf5c95cc5ad8ce61c",
     "codex_design_branch": "codex/uarcap-next-research-feasibility-20261214",
-    "codex_design_sha": "9c7008690409230553161366bc6556c059cfb3fe",
-    "v3_live_status_snapshot_branch": "bn/uarcap-v3-stage1-preflight-20261206",
-    "v3_live_status_snapshot_sha": "100bfe614594dad581da480707ab7934f52a7654"
-  },
-  "isolation_guarantees": {
-    "main_modified": false,
-    "codex_branch_modified": false,
-    "v3_production_branch_modified": false,
-    "v3_dag_or_research_hold_modified": false,
-    "historical_predictions_modified": false,
-    "ppt_modified": false
-  },
-  "implemented_methods": {
-    "primary_method_b": {
-      "code_name": "EDES",
-      "package": "src/uarcap_next/method_b_edes/",
-      "trainable_modules": ["TorchEDESUtilityNet (PyTorch server)", "NumpyEDESUtilityNet (local CPU twin)"],
-      "baselines_and_ablations_count": 15
-    },
-    "parallel_alternative_a": {
-      "code_name": "LCEV",
-      "package": "src/uarcap_next/method_a_lcev/",
-      "trainable_modules": ["TorchLCEVVerifier (PyTorch server)", "NumpyLCEVVerifier (local CPU twin)"],
-      "baselines_count": 9
-    },
-    "conditional_alternative_c": {
-      "code_name": "MRRB",
-      "package": "src/uarcap_next/method_c_mrrb/",
-      "trainable_modules": ["TorchMRRBAdapterTrainer -> evcap.llama_proj (PyTorch server)", "NumpyMRRBProjectionTrainer (local CPU twin)"],
-      "controls": ["matched_step_plain_finetune_control", "32sample_vram_grad_probe"]
-    }
+    "codex_design_sha": "9c7008690409230553161366bc6556c059cfb3fe"
   },
   "overnight_capacity_plan_gpu_hours": {
-    "normal_core_path": 13.5,
+    "normal_path_core_with_asset_prep": 14.5,
     "normal_path_with_b_reserves": 18.0,
-    "b1_fail_backup_path": 13.5,
-    "conditional_reserve_pool": 6.5,
+    "b1_fail_backup_path": 14.5,
+    "a_fail_b_pass_path": 16.5,
+    "c_unavailable_b_pass_path": 18.0,
+    "c_unavailable_b_fail_path": 10.5,
     "max_overnight_window_hours": 18.0
   },
   "local_offline_verification": {
-    "pytest_passed": 15,
+    "pytest_passed": 23,
     "pytest_failed": 0,
-    "cli_dry_runs_passed": 6,
+    "cli_checks_passed_from_unrelated_cwd": 7,
     "real_gpu_or_real_vicuna_verified": false,
-    "status": "OFFLINE_CPU_UNIT_VERIFIED_AWAITING_SERVER_GPU_ACCEPTANCE"
+    "status": "P0_P1_FIXED_OFFLINE_VERIFIED_AWAITING_SERVER_GPU_ACCEPTANCE"
   }
 }

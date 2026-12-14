@@ -25,6 +25,7 @@ Key invariants:
 from __future__ import annotations
 
 import copy
+import time
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
@@ -304,14 +305,33 @@ class OvernightDAGEngine:
             self._log_event("task_started", {"task_id": tid})
             self.persist()
 
+            task_payload = copy.deepcopy(task)
+            est_h = self._effective_est_hours(task)
+            rem_h = self.remaining_gpu_hours()
+            # Pass real intra-task GPU time cap (min of remaining overnight budget and task cap)
+            task_payload["_allocated_budget_gpu_hours"] = (
+                round(min(rem_h, max(est_h * 1.25, est_h + 0.25)), 6) if est_h > 0.0 else 0.0
+            )
+
+            t_wall0 = time.monotonic()
             try:
-                outcome = executor_fn(copy.deepcopy(task), self.runtime_dir)
+                outcome = executor_fn(task_payload, self.runtime_dir)
             except Exception as exc:
+                wall_h = round((time.monotonic() - t_wall0) / 3600.0, 6) if task.get("requires_gpu", False) else 0.0
                 outcome = {
                     "state": STATE_FAILED_TECHNICAL,
                     "error_signature": f"{type(exc).__name__}:{str(exc)[:120]}",
-                    "actual_gpu_hours": 0.0,
+                    "actual_gpu_hours": wall_h,
                 }
+            else:
+                # Ensure non-zero wall time on technical failure is still accounted for if executor omitted it
+                if (
+                    outcome.get("state") == STATE_FAILED_TECHNICAL
+                    and task.get("requires_gpu", False)
+                    and float(outcome.get("actual_gpu_hours", 0.0)) <= 0.0
+                ):
+                    outcome = dict(outcome)
+                    outcome["actual_gpu_hours"] = round((time.monotonic() - t_wall0) / 3600.0, 6)
             self.record_task_result(tid, outcome)
 
         return self.emit_research_hold()
