@@ -1,14 +1,14 @@
 {
-  "generated_utc": "2026-12-14T04:52:12.003412+00:00",
+  "generated_utc": "2026-12-14T05:23:11.848204+00:00",
   "phases": {
     "DELIVERY": {
       "purpose": "Milestone packaging and Git delivery",
       "total": 14,
       "states": {
         "COMPLETE_VERIFIED": 3,
-        "FAILED": 3,
-        "BLOCKED_BY_DEPENDENCY": 2,
-        "PENDING": 6
+        "FAILED": 4,
+        "BLOCKED_BY_DEPENDENCY": 4,
+        "PENDING": 3
       },
       "completed_eval_groups": 0,
       "pending_eval_groups": 0,
@@ -48,7 +48,8 @@
       "purpose": "Extended D/CF ranking curves",
       "total": 40,
       "states": {
-        "READY": 40
+        "RUNNING": 1,
+        "READY": 39
       },
       "completed_eval_groups": 0,
       "pending_eval_groups": 0,
@@ -78,12 +79,11 @@
       "purpose": "Independent nested-corpus chain replication (chain_b)",
       "total": 14,
       "states": {
-        "COMPLETE_VERIFIED": 13,
-        "RUNNING": 1
+        "COMPLETE_VERIFIED": 14
       },
-      "completed_eval_groups": 11,
+      "completed_eval_groups": 12,
       "pending_eval_groups": 0,
-      "gpu_hours": 18.6237
+      "gpu_hours": 20.0779
     },
     "P4B": {
       "purpose": "Extended independent nested-corpus chains",
@@ -122,8 +122,9 @@
       "purpose": "MSVD in-domain replication",
       "total": 15,
       "states": {
-        "READY": 1,
-        "PENDING": 14
+        "COMPLETE_VERIFIED": 1,
+        "FAILED": 10,
+        "BLOCKED_BY_ASSET": 4
       },
       "completed_eval_groups": 0,
       "pending_eval_groups": 0,
@@ -155,8 +156,8 @@
       "purpose": "VidHalluc factual-hallucination shared600 evaluation",
       "total": 7,
       "states": {
-        "READY": 1,
-        "PENDING": 6
+        "BLOCKED_BY_ASSET": 1,
+        "BLOCKED_BY_DEPENDENCY": 6
       },
       "completed_eval_groups": 0,
       "pending_eval_groups": 0,
