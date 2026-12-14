@@ -1,9 +1,9 @@
 # UARCap Next-Method V2 Live Status
-- Updated (UTC): `2026-12-14T22:21:20Z`
-- Current Task: `v2_n2_vgkd_gate_256` (`STARTING` 0/0, step=0)
+- Updated (UTC): `2026-12-14T22:55:11Z`
+- Current Task: `v2_n1d_temporal_probe_1024` (`STARTING` 0/0, step=0)
 - Hold Status: `None` | Watchdog: `NOOP_HEALTHY`
-- Effective GPU Compute: `2.7646h` / `36.0h` (Est Remaining: `13.403h`)
-- Segregated Non-Effective Time: retry=`0.0h`, load=`0.018963h`, cpu=`0.0h`, wait=`0.0h`
+- Effective GPU Compute: `3.37743h` / `36.0h` (Est Remaining: `6.198h`)
+- Segregated Non-Effective Time: retry=`0.0h`, load=`0.021536h`, cpu=`0.0h`, wait=`0.0h`
 
 | Task | Route | State | Outcome | Eff GPU h | Retry h |
 |---|---|---|---|---:|---:|
@@ -17,9 +17,9 @@
 | `v2_c2_mrrb_scale_1024_and_rep` | C | `SKIPPED_BY_GATE` | `None` | 0.0 | 0.0 |
 | `v2_u1_gen_utility_512` | U | `COMPLETE_VERIFIED` | `PASS` | 0.584394 | 0.0 |
 | `v2_u2_gen_utility_scale_2048` | U | `COMPLETE_VERIFIED` | `PASS` | 0.524695 | 0.0 |
-| `v2_n2_vgkd_gate_256` | N2 | `RUNNING` | `None` | 0.0 | 0.0 |
-| `v2_n2_vgkd_scale_1536_and_rep` | N2 | `PENDING` | `None` | 0.0 | 0.0 |
-| `v2_n1d_temporal_probe_1024` | N1D | `PENDING` | `None` | 0.0 | 0.0 |
+| `v2_n2_vgkd_gate_256` | N2 | `FAILED_SCIENTIFIC` | `FAILED_SCIENTIFIC_VISUAL_KD_NO_EXTRA_VALUE` | 0.61283 | 0.0 |
+| `v2_n2_vgkd_scale_1536_and_rep` | N2 | `SKIPPED_BY_GATE` | `None` | 0.0 | 0.0 |
+| `v2_n1d_temporal_probe_1024` | N1D | `RUNNING` | `None` | 0.0 | 0.0 |
 | `v2_n1d_temporal_learn_scale_rep` | N1D | `PENDING` | `None` | 0.0 | 0.0 |
 | `v2_exp2_reserve_assets_3972` | EXP | `PENDING` | `None` | 0.0 | 0.0 |
 | `v2_u3_gen_utility_scale_3972` | U | `PENDING` | `None` | 0.0 | 0.0 |
