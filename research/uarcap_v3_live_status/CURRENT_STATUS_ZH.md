@@ -1,7 +1,7 @@
 # UARCap V3.0 当前真实状态(自动生成)
 
-- 生成时间(UTC): `2026-12-14T16:04:12.441501+00:00`
-- Worker PID: `1641949`,alive=`False`,心跳年龄 `4569.9` s
+- 生成时间(UTC): `2026-12-14T16:34:12.534137+00:00`
+- Worker PID: `1641949`,alive=`False`,心跳年龄 `6370.0` s
 - 任务状态: `—`
 - GPU 空闲起点(最后心跳): `2026-12-14T14:48:02.117073+00:00`
 - 当前任务: 无
@@ -33,7 +33,7 @@
 ## 异常检查
 
 - CRITICAL: worker process is not alive
-- heartbeat stale: 4569.9 s
+- heartbeat stale: 6370.0 s
 
 ## 阻塞与失败
 
