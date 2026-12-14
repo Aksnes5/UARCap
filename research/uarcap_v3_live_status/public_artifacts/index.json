@@ -1,8 +1,8 @@
 {
   "schema": "uarcap_v3.public_artifacts_index.v1",
-  "generated_utc": "2026-12-14T14:02:15.983355+00:00",
+  "generated_utc": "2026-12-14T14:32:45.133898+00:00",
   "note": "Predictions and split metrics are xz-compressed deterministically; raw files remain on the server. All content is caption/metric data only.",
-  "n_entries": 117,
+  "n_entries": 118,
   "entries": {
     "p0__msrvtt_orig__original__k7": {
       "task_id": "p0__msrvtt_orig__original__k7",
@@ -2647,7 +2647,7 @@
       "metrics_xz_sha256": "aeaa9314397fbcfd41d2c73d01e1038dbffbef02e4c3030f593e84f4aaaf1645",
       "receipt": "receipts/p7__msvd_orig__original__k5.RUN_RECEIPT.json",
       "receipt_sha256": "9d09ce483163bdbeace07d969cea6aa60d77f5b3f2188902acdd9ed789ad93c5",
-      "reused_from_previous_build": false
+      "reused_from_previous_build": true
     },
     "p7__videoufo_full__original__k3": {
       "task_id": "p7__videoufo_full__original__k3",
@@ -2670,6 +2670,29 @@
       "metrics_xz_sha256": "d7b2150517850dd49a413526a2537895462bebe214dee30c2c473891038a2c8a",
       "receipt": "receipts/p7__videoufo_full__original__k3.RUN_RECEIPT.json",
       "receipt_sha256": "331f8f4a9a413d8377ceed7a8f41d1a81d97021e1668e9d11f26c19e3e767484",
+      "reused_from_previous_build": true
+    },
+    "p7__videoufo_full__original__k1": {
+      "task_id": "p7__videoufo_full__original__k1",
+      "phase": "P7",
+      "database": "videoufo_full",
+      "ranking": null,
+      "k": 1,
+      "filter_method": "original",
+      "adaptive_policy": null,
+      "chain_id": null,
+      "split": "test2990",
+      "n_rows": 670,
+      "source_prediction_path": "/home/bn/uarcap_v3_runtime/runs/p7__videoufo_full__original__k1/generated_captions.json",
+      "source_prediction_sha256": "e5c228330e134661102b573ffbf9a7b3e122aa5630c815ebfcd3d4bde30f2d20",
+      "prediction_xz": "predictions/p7__videoufo_full__original__k1.json.xz",
+      "prediction_xz_bytes": 194540,
+      "prediction_xz_sha256": "daeaa5fde28101250359d3124e4ec00f177f48dece2f3c0b4333fdc9dffd77c2",
+      "metrics_xz": "metrics/p7__videoufo_full__original__k1.METRICS_SPLITS.json.xz",
+      "metrics_xz_bytes": 21544,
+      "metrics_xz_sha256": "a136f17e7d3c8f5a3def7f1377f8f367e5e89da04c935b3bd94caa2d8c25e0e8",
+      "receipt": "receipts/p7__videoufo_full__original__k1.RUN_RECEIPT.json",
+      "receipt_sha256": "117f6665adea423b3fdc300f6a8e2b845887cdb47a0ab5b1b11298e426d3adb8",
       "reused_from_previous_build": false
     },
     "p10__videoufo_500k__d__k7": {
