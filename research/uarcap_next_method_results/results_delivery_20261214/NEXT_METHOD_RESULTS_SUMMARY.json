@@ -1,6 +1,6 @@
 {
- "elapsed_gpu_hours": 0.582492,
- "generated_at_utc": "2026-12-14T18:55:11Z",
+ "elapsed_gpu_hours": 0.601778,
+ "generated_at_utc": "2026-12-14T18:57:21Z",
  "hold_status": "HOLD_ACTIVE",
  "max_overnight_gpu_hours": 18.0,
  "runtime_dir_name": "run_20261214",
@@ -73,7 +73,7 @@
    "technical_retries": 0
   },
   {
-   "actual_gpu_hours": 0.325598,
+   "actual_gpu_hours": 0.331925,
    "est_gpu_hours": 0.5,
    "method_track": "A_CORE",
    "notes": [
@@ -85,6 +85,8 @@
     "watchdog_allowlisted_recovery:2026-12-14T18:51:49Z:prev={'state': 'FAILED_TECHNICAL', 'technical_retries': 2, 'last_error_sig': \"RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl\"}",
     "identical_error_halted_retry:RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl",
     "watchdog_allowlisted_recovery:2026-12-14T18:53:59Z:prev={'state': 'FAILED_TECHNICAL', 'technical_retries': 2, 'last_error_sig': \"RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl\"}",
+    "identical_error_halted_retry:RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl",
+    "watchdog_allowlisted_recovery:2026-12-14T18:56:09Z:prev={'state': 'FAILED_TECHNICAL', 'technical_retries': 2, 'last_error_sig': \"RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl\"}",
     "identical_error_halted_retry:RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl"
    ],
    "phase": "StageA0",
@@ -106,6 +108,8 @@
     "watchdog_reopened_after_a0_dispute_gate_allowlisted_fix:2026-12-14T18:51:49Z",
     "skipped_because_dep_a0_dispute_gate_is_FAILED_TECHNICAL",
     "watchdog_reopened_after_a0_dispute_gate_allowlisted_fix:2026-12-14T18:53:59Z",
+    "skipped_because_dep_a0_dispute_gate_is_FAILED_TECHNICAL",
+    "watchdog_reopened_after_a0_dispute_gate_allowlisted_fix:2026-12-14T18:56:09Z",
     "skipped_because_dep_a0_dispute_gate_is_FAILED_TECHNICAL"
    ],
    "phase": "StageA1",
@@ -167,7 +171,7 @@
    "technical_retries": 0
   },
   {
-   "actual_gpu_hours": 0.109062,
+   "actual_gpu_hours": 0.122021,
    "est_gpu_hours": 2.0,
    "method_track": "RESERVE",
    "notes": [
@@ -179,6 +183,8 @@
     "watchdog_allowlisted_recovery:2026-12-14T18:51:49Z:prev={'state': 'FAILED_TECHNICAL', 'technical_retries': 2, 'last_error_sig': \"RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl\"}",
     "identical_error_halted_retry:RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl",
     "watchdog_allowlisted_recovery:2026-12-14T18:53:59Z:prev={'state': 'FAILED_TECHNICAL', 'technical_retries': 2, 'last_error_sig': \"RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl\"}",
+    "identical_error_halted_retry:RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl",
+    "watchdog_allowlisted_recovery:2026-12-14T18:56:09Z:prev={'state': 'FAILED_TECHNICAL', 'technical_retries': 2, 'last_error_sig': \"RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl\"}",
     "identical_error_halted_retry:RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl"
    ],
    "phase": "ReserveBaselines",

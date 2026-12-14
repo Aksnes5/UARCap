@@ -1,7 +1,7 @@
 {
  "schema_version": "uarcap_next_gpu_budget_report_v1",
- "generated_at_utc": "2026-12-14T18:55:18Z",
- "scheduler_elapsed_gpu_hours": 0.582492,
+ "generated_at_utc": "2026-12-14T18:57:29Z",
+ "scheduler_elapsed_gpu_hours": 0.601778,
  "max_overnight_gpu_hours": 18.0,
  "target_nominal_window_gpu_hours": [
   12.0,
@@ -15,7 +15,7 @@
   "crossdb_train_pool_elapsed_sec": 569.2
  },
  "manual_pre_scheduler_asset_prep_gpu_hours": 0.0,
- "combined_scheduler_plus_manual_gpu_hours": 0.582492,
+ "combined_scheduler_plus_manual_gpu_hours": 0.601778,
  "task_state_counts": {
   "COMPLETE_VERIFIED": 3,
   "FAILED_SCIENTIFIC": 2,
@@ -90,7 +90,7 @@
    "state": "FAILED_TECHNICAL",
    "scientific_outcome": null,
    "est_gpu_hours": 0.5,
-   "actual_gpu_hours": 0.325598,
+   "actual_gpu_hours": 0.331925,
    "technical_retries": 2,
    "receipt_path": null,
    "error_signature": "RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl"
@@ -162,7 +162,7 @@
    "state": "FAILED_TECHNICAL",
    "scientific_outcome": null,
    "est_gpu_hours": 2.0,
-   "actual_gpu_hours": 0.109062,
+   "actual_gpu_hours": 0.122021,
    "technical_retries": 2,
    "receipt_path": null,
    "error_signature": "RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl"
