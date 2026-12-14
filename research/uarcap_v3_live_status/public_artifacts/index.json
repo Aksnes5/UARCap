@@ -1,8 +1,8 @@
 {
   "schema": "uarcap_v3.public_artifacts_index.v1",
-  "generated_utc": "2026-12-14T00:21:13.434996+00:00",
+  "generated_utc": "2026-12-14T00:51:17.749973+00:00",
   "note": "Predictions and split metrics are xz-compressed deterministically; raw files remain on the server. All content is caption/metric data only.",
-  "n_entries": 105,
+  "n_entries": 106,
   "entries": {
     "p0__msrvtt_orig__original__k7": {
       "task_id": "p0__msrvtt_orig__original__k7",
@@ -2418,6 +2418,29 @@
       "receipt": "receipts/p4a__chain_c_videoufo_10k__original__k5.RUN_RECEIPT.json",
       "receipt_sha256": "a2bf464e758547ef984d360c373bfd3daf6aed5553c30773512efe913975195f",
       "reused_from_previous_build": true
+    },
+    "p4a__chain_c_videoufo_100k__original__k7": {
+      "task_id": "p4a__chain_c_videoufo_100k__original__k7",
+      "phase": "P4A",
+      "database": "videoufo_100k",
+      "ranking": "original",
+      "k": 7,
+      "filter_method": null,
+      "adaptive_policy": null,
+      "chain_id": "chain_c",
+      "split": "test2990",
+      "n_rows": 2990,
+      "source_prediction_path": "/home/bn/uarcap_v3_runtime/runs/p4a__chain_c_videoufo_100k__original__k7/generated_captions.json",
+      "source_prediction_sha256": "a05b1df517cff6958f50a02b2c22f82b833c0a0e05fd46650fc941d1c523f3b5",
+      "prediction_xz": "predictions/p4a__chain_c_videoufo_100k__original__k7.json.xz",
+      "prediction_xz_bytes": 674616,
+      "prediction_xz_sha256": "499ff3d64db3562423e3c265d1dd14542c77f3b399e4e4a6aef938268198f68c",
+      "metrics_xz": "metrics/p4a__chain_c_videoufo_100k__original__k7.METRICS_SPLITS.json.xz",
+      "metrics_xz_bytes": 101280,
+      "metrics_xz_sha256": "ff15ddfce72dde9f030ce9684836db2d97a38206018289f73e8b14233112e508",
+      "receipt": "receipts/p4a__chain_c_videoufo_100k__original__k7.RUN_RECEIPT.json",
+      "receipt_sha256": "c1a8d3763b77e2165f3bf9352094d114da7ade240fec91de0029fb01fed7841d",
+      "reused_from_previous_build": false
     }
   }
 }
