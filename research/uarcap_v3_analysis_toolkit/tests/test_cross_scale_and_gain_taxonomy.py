@@ -17,8 +17,8 @@ LIVE_DIR = Path(r"D:\Antigravity\UARCap_V3_Offline_Dev_20261212\wt_live_latest\r
 @pytest.mark.skipif(not LIVE_DIR.is_dir(), reason="Live snapshot worktree unavailable")
 def test_cross_scale_leaves_missing_arms_blank_and_gain_taxonomy_sums_exactly():
     p3 = analyze_cross_scale_p3(LIVE_DIR, n_boot=200)
-    # 250k F5 k5 must remain explicitly MISSING_ARM (never fabricated!)
-    assert p3["videoufo_250k"]["by_k"]["k5"]["arms"]["F5"]["status"] == "MISSING_ARM"
+    # P3 does not run F2B; unexecuted F2B arms must remain explicitly MISSING_ARM (never fabricated!)
+    assert p3["videoufo_250k"]["by_k"]["k5"]["arms"]["F2B"]["status"] == "MISSING_ARM"
     assert p3["videoufo_100k"]["by_k"]["k5"]["arms"]["F2A"]["status"] == "COMPLETE_VERIFIED"
 
     tax = analyze_qfes_gain_taxonomy(LIVE_DIR)
