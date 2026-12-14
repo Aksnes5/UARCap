@@ -222,3 +222,140 @@ def run_with_oom_batch_backoff(
             except Exception:
                 pass
             bs = max(min_batch_size, bs // 2)
+
+
+def write_heartbeat(
+    heartbeat_path: str | Path,
+    *,
+    task_id: str,
+    phase: str,
+    status: str,
+    extra: dict[str, Any] | None = None,
+) -> None:
+    payload: dict[str, Any] = {
+        "schema": "uarcap_next.heartbeat.v1",
+        "epoch": time.time(),
+        "utc": utc_now_iso(),
+        "pid": os.getpid(),
+        "task_id": task_id,
+        "phase": phase,
+        "status": status,
+    }
+    if extra:
+        payload["extra"] = extra
+    atomic_write_json(heartbeat_path, payload)
+
+
+def check_v3_research_hold_and_lock(
+    *,
+    v3_hold_path: str | Path | None = None,
+    v3_worker_lock_path: str | Path | None = None,
+    shared_gpu_lock_path: str | Path = DEFAULT_SHARED_GPU_LOCK,
+) -> dict[str, Any]:
+    """Read-only coordination check verifying V3 RESEARCH_HOLD is active & V3 lock is free."""
+    hold_exists = bool(v3_hold_path and Path(v3_hold_path).is_file())
+    hold_status = None
+    if hold_exists and v3_hold_path is not None:
+        try:
+            hold_data = load_json(v3_hold_path)
+            hold_status = str(hold_data.get("status", "PRESENT"))
+        except Exception:
+            hold_status = "UNREADABLE"
+
+    v3_lock_free = True
+    if v3_worker_lock_path and Path(v3_worker_lock_path).exists():
+        fh = open(v3_worker_lock_path, "a+", encoding="utf-8")
+        try:
+            try:
+                import fcntl  # type: ignore
+
+                try:
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+                    v3_lock_free = True
+                except BlockingIOError:
+                    v3_lock_free = False
+            except ImportError:
+                v3_lock_free = True
+        finally:
+            fh.close()
+
+    safe = bool(hold_exists and v3_lock_free)
+    return {
+        "v3_research_hold_exists": hold_exists,
+        "v3_research_hold_status": hold_status,
+        "v3_worker_lock_free": v3_lock_free,
+        "shared_gpu_lock_path": str(shared_gpu_lock_path),
+        "safe_for_next_method_gpu": safe,
+    }
+
+
+class SharedGPULock:
+    """Context-manager wrapper for non-destructive shared `/home/bn/videoufo_research/gpu.lock`."""
+
+    def __init__(self, lock_path: str | Path = DEFAULT_SHARED_GPU_LOCK, *, owner_tag: str = "uarcap_next") -> None:
+        self.lock_path = Path(lock_path)
+        self.owner_tag = owner_tag
+        self._fh: Any = None
+        self._acquired = False
+
+    def __enter__(self) -> "SharedGPULock":
+        return self
+
+    def acquire_nonblocking(self) -> bool:
+        self.lock_path.parent.mkdir(parents=True, exist_ok=True)
+        self._fh = open(self.lock_path, "a+", encoding="utf-8")
+        try:
+            import fcntl  # type: ignore
+
+            try:
+                fcntl.flock(self._fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                self._acquired = True
+            except BlockingIOError:
+                self._acquired = False
+        except ImportError:
+            # Windows offline unit-test fallback (non-destructive file handle)
+            self._acquired = True
+        return self._acquired
+
+    def release(self) -> None:
+        if self._fh is not None:
+            if self._acquired:
+                try:
+                    import fcntl  # type: ignore
+
+                    fcntl.flock(self._fh.fileno(), fcntl.LOCK_UN)
+                except Exception:
+                    pass
+            try:
+                self._fh.close()
+            except Exception:
+                pass
+            self._fh = None
+            self._acquired = False
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        self.release()
+
+
+class WorkerSingletonLock:
+    """Context-manager wrapper for isolated `next_method_singleton.lock`."""
+
+    def __init__(self, lock_path: str | Path) -> None:
+        self.lock_path = Path(lock_path)
+        self._cm: Any = None
+        self._acquired = False
+
+    def __enter__(self) -> "WorkerSingletonLock":
+        return self
+
+    def acquire(self) -> bool:
+        self._cm = acquire_next_method_singleton(self.lock_path.parent)
+        self._acquired = bool(self._cm.__enter__())
+        return self._acquired
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        if self._cm is not None:
+            self._cm.__exit__(exc_type, exc_val, exc_tb)
+            self._cm = None
+            self._acquired = False

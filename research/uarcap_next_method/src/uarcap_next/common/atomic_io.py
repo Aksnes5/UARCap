@@ -64,6 +64,9 @@ def sha256_json_obj(obj: Any) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
+sha256_json = sha256_json_obj
+
+
 def disk_free_gb(path: str | Path) -> float:
     p = Path(path)
     probe = p if p.exists() else p.parent

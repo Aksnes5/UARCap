@@ -1,0 +1,56 @@
+{
+  "schema_version": "uarcap_next_development_delivery_v1",
+  "delivered_at_utc": "2026-12-14T13:15:00Z",
+  "delivery_branch": "antigravity/uarcap-next-method-development-20261214",
+  "delivery_root": "research/uarcap_next_method",
+  "lineage": {
+    "base_parent_branch": "bn/uarcap-v3-server-fix-20261214",
+    "base_parent_sha": "c9f186f64c8333b5750e1b8bf5c95cc5ad8ce61c",
+    "codex_design_branch": "codex/uarcap-next-research-feasibility-20261214",
+    "codex_design_sha": "9c7008690409230553161366bc6556c059cfb3fe",
+    "v3_live_status_snapshot_branch": "bn/uarcap-v3-stage1-preflight-20261206",
+    "v3_live_status_snapshot_sha": "100bfe614594dad581da480707ab7934f52a7654"
+  },
+  "isolation_guarantees": {
+    "main_modified": false,
+    "codex_branch_modified": false,
+    "v3_production_branch_modified": false,
+    "v3_dag_or_research_hold_modified": false,
+    "historical_predictions_modified": false,
+    "ppt_modified": false
+  },
+  "implemented_methods": {
+    "primary_method_b": {
+      "code_name": "EDES",
+      "package": "src/uarcap_next/method_b_edes/",
+      "trainable_modules": ["TorchEDESUtilityNet (PyTorch server)", "NumpyEDESUtilityNet (local CPU twin)"],
+      "baselines_and_ablations_count": 15
+    },
+    "parallel_alternative_a": {
+      "code_name": "LCEV",
+      "package": "src/uarcap_next/method_a_lcev/",
+      "trainable_modules": ["TorchLCEVVerifier (PyTorch server)", "NumpyLCEVVerifier (local CPU twin)"],
+      "baselines_count": 9
+    },
+    "conditional_alternative_c": {
+      "code_name": "MRRB",
+      "package": "src/uarcap_next/method_c_mrrb/",
+      "trainable_modules": ["TorchMRRBAdapterTrainer -> evcap.llama_proj (PyTorch server)", "NumpyMRRBProjectionTrainer (local CPU twin)"],
+      "controls": ["matched_step_plain_finetune_control", "32sample_vram_grad_probe"]
+    }
+  },
+  "overnight_capacity_plan_gpu_hours": {
+    "normal_core_path": 13.5,
+    "normal_path_with_b_reserves": 18.0,
+    "b1_fail_backup_path": 13.5,
+    "conditional_reserve_pool": 6.5,
+    "max_overnight_window_hours": 18.0
+  },
+  "local_offline_verification": {
+    "pytest_passed": 15,
+    "pytest_failed": 0,
+    "cli_dry_runs_passed": 6,
+    "real_gpu_or_real_vicuna_verified": false,
+    "status": "OFFLINE_CPU_UNIT_VERIFIED_AWAITING_SERVER_GPU_ACCEPTANCE"
+  }
+}

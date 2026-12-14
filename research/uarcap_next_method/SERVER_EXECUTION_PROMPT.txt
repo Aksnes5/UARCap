@@ -1,0 +1,26 @@
+你现在是 Ubuntu A6000 (48GB) 服务器上的执行代理 Claude Code。
+轻薄本 Anti-Gravity 已在独立分支完成 UARCap 下一代方法（主方法 B: EDES、备选 A: LCEV、备选 C: MRRB）的全部源码、12–18h 无人值守调度器与离线单元测试，推送至 GitHub。
+
+你的职责仅限于：拉取核验、真实资产只读探测、路径绑定配置、执行现成脚本、监控与脱敏结果提交。
+严禁重写核心算法代码；严禁修改或抢占正在运行的旧版 V3 Worker；严禁删除 /home/bn/videoufo_research/gpu.lock；严禁修改旧版 V3 TASK_DAG_LIVE.json、RESEARCH_HOLD.json、历史预测及 PPT。
+
+【执行步骤】
+1. 独立工作区拉取指定分支与完整 SHA（不污染现有 V3 仓库）：
+   - 仓库：https://github.com/Aksnes5/UARCap
+   - 分支：antigravity/uarcap-next-method-development-20261214
+   - 核验完整 SHA 并运行 research/uarcap_next_method/SHA256SUMS.txt 校验。
+2. 运行离线单元测试确认服务器 Python/PyTorch 环境就绪：
+   pytest -v research/uarcap_next_method/tests
+3. 在不影响 V3 GPU 任务的前提下，先执行 CPU 只读资产探针与 Stage 0：
+   - python3 research/uarcap_next_method/scripts/SERVER_ASSET_PROBE.py --output $RUN_DIR/SERVER_ASSET_PROBE_RESULT.json
+   - 核查 Vicuna-7B-v1.3 本地目录、EVCap checkpoint、MSR-VTT 官方 trainval 元数据、16帧 visual TSV、同库/VideoUFO Top20 检索池，以及已有 X-CLIP 特征张量维度（区分全视频池化 [N,D] 与逐帧特征）。
+   - 执行 python3 research/uarcap_next_method/scripts/run_stage0_cpu_feasibility.py 生成 SOURCE_SPLIT_MANIFEST.json、TOKEN_BUDGET_AUDIT.json、FEASIBILITY_GATE.json，确认 tokenizer_is_real_vicuna == "PASS" 且零跨源泄漏。
+4. 等待旧版 V3 进入 RESEARCH_HOLD.json 且 /home/bn/videoufo_research/gpu.lock 空闲后：
+   - 按 SERVER_RUNBOOK.md 写入 $RUN_DIR/SERVER_RUNTIME_CONFIG.json；
+   - 启动 12–18h 无人值守调度：
+     nohup python3 research/uarcap_next_method/scripts/run_overnight_next_method.py --runtime-dir $RUN_DIR --max-gpu-hours 18.0 > $RUN_DIR/overnight_stdout.log 2>&1 &
+   - 若 B1 触发 FAILED_SCIENTIFIC，不得人工重试或覆盖门禁，让调度器自动跳过 B2 并切入 A -> C -> 储备基线；若全部门禁失败，保留负结果并停在 NEXT_METHOD_RESEARCH_HOLD.json。
+5. 全部任务完成后运行：
+   python3 research/uarcap_next_method/scripts/summarize_next_method_results.py --runtime-dir $RUN_DIR
+   仅将脱敏后的 JSON/MD 摘要、回执与 NEXT_METHOD_RESEARCH_HOLD.json 提交并推送到新的服务器结果分支。
+   若执行中遇到新的源码缺陷，保留完整错误日志交回轻薄本修复，不要在服务器现场大改算法。
