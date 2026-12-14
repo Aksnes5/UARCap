@@ -1,44 +1,19 @@
 # UARCap V3.0 当前真实状态(自动生成)
 
-- 生成时间(UTC): `2026-12-14T05:23:16.335828+00:00`
-- Worker PID: `2210664`,alive=`True`,心跳年龄 `27.6` s
+- 生成时间(UTC): `2026-12-14T05:54:12.392229+00:00`
+- Worker PID: `2210664`,alive=`True`,心跳年龄 `22.2` s
 - 任务状态: `RUNNING`
 - GPU 空闲起点(最后心跳): `—`
-- 当前任务: `p10__videoufo_500k__d__k7` 90/2990 (0.356 samples/s, ETA 2.27 h)
+- 当前任务: `p10__videoufo_500k__d__k7` 825/2990 (0.391 samples/s, ETA 1.54 h)
 - 累计有效 GPU 工时: **152.800 h**
 - DAG 状态计数: `{'COMPLETE_VERIFIED': 124, 'FAILED': 15, 'BLOCKED_BY_ASSET': 8, 'BLOCKED_BY_DEPENDENCY': 22, 'RUNNING': 1, 'READY': 44, 'PENDING': 35}`
 - 已完成评估组: **109**;已完成任务总数 **124**
 - 待验证/待评估: **0**
-- 最近 24 小时完成任务: **61**;最近 30 分钟: **26**
+- 最近 24 小时完成任务: **60**;最近 30 分钟: **0**
 
 ## 过去 30 分钟新增完成
 
-- `milestone__M11_P9_VIDHALLUC_6` (DELIVERY, 0.000 GPU-h)
-- `p9__vidhalluc__qwen35_9b__a3_joint_adaptive` (P9, 0.000 GPU-h)
-- `p9__vidhalluc__qwen35_9b__f2a_random_span` (P9, 0.000 GPU-h)
-- `p9__vidhalluc__qwen35_9b__f5_qfes_span` (P9, 0.000 GPU-h)
-- `p9__vidhalluc__mistral__a3_joint_adaptive` (P9, 0.000 GPU-h)
-- `p9__vidhalluc__mistral__f2a_random_span` (P9, 0.000 GPU-h)
-- `p9__vidhalluc__mistral__f5_qfes_span` (P9, 0.000 GPU-h)
-- `gate__p9_vidhalluc_assets_and_manifest` (P9, 0.000 GPU-h)
-- `p7__videoufo_full__f2a_random_span_seedA__k5` (P7, 0.000 GPU-h)
-- `p7__videoufo_full__f5_qfes_joint__k5` (P7, 0.000 GPU-h)
-- `p7__videoufo_full__f2a_random_span_seedA__k3` (P7, 0.000 GPU-h)
-- `p7__videoufo_full__f5_qfes_joint__k3` (P7, 0.000 GPU-h)
-- `p7__videoufo_full__original__k5` (P7, 0.000 GPU-h)
-- `p7__videoufo_full__original__k1` (P7, 0.000 GPU-h)
-- `p7__videoufo_full__original__k3` (P7, 0.000 GPU-h)
-- `p7__msvd_orig__f2a_random_span_seedA__k5` (P7, 0.000 GPU-h)
-- `p7__msvd_orig__f5_qfes_joint__k5` (P7, 0.000 GPU-h)
-- `p7__msvd_orig__f2a_random_span_seedA__k3` (P7, 0.000 GPU-h)
-- `p7__msvd_orig__f5_qfes_joint__k3` (P7, 0.000 GPU-h)
-- `p7__msvd_orig__original__k5` (P7, 0.000 GPU-h)
-- `p7__msvd_orig__original__k1` (P7, 0.000 GPU-h)
-- `milestone__M10_P7_MSVD_14` (DELIVERY, 0.000 GPU-h)
-- `p7__msvd_orig__original__k3` (P7, 0.000 GPU-h)
-- `gate__p7_msvd_authentic_assets` (P7, 0.000 GPU-h)
-- `milestone__M9_P4A_INDEP_12` (DELIVERY, 0.000 GPU-h)
-- `p4a__chain_c_videoufo_500k__original__k5` (P4A, 1.454 GPU-h)
+- 无
 
 ## 最近完成任务
 
