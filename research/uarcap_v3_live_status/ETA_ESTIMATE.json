@@ -1,35 +1,36 @@
 {
-  "generated_utc": "2026-12-14T14:32:44.445150+00:00",
-  "completed_groups_total": 138,
-  "completed_eval_groups": 118,
-  "running_groups": 1,
+  "generated_utc": "2026-12-14T15:03:14.984036+00:00",
+  "completed_groups_total": 140,
+  "completed_eval_groups": 119,
+  "running_groups": 0,
   "runnable_remaining_groups": 79,
   "runnable_remaining_eval_samples": 212290,
   "runnable_remaining_est_gpu_hours": 98.525,
-  "blocked_groups": 27,
+  "blocked_groups": 26,
   "blocked_est_gpu_hours_if_unblocked": 36.54,
   "measured_median_s_per_sample": 1.5703,
-  "measured_mean_s_per_sample": 1.6311,
+  "measured_mean_s_per_sample": 1.6353,
   "measured_remaining_hours": 92.602,
-  "current_task_eta_hours": 0.106,
+  "current_task_eta_hours": null,
   "scenarios": {
     "optimistic_measured_throughput": {
       "hours": 92.602,
-      "eta_utc": "2026-12-18T11:08:52.789949+00:00"
+      "eta_utc": "2026-12-18T11:39:23.328835+00:00"
     },
     "baseline_dag_estimate": {
       "hours": 98.525,
-      "eta_utc": "2026-12-18T17:04:14.445149+00:00"
+      "eta_utc": "2026-12-18T17:34:44.984035+00:00"
     },
     "conservative_estimate_plus_25pct": {
       "hours": 123.156,
-      "eta_utc": "2026-12-19T17:42:06.945149+00:00"
+      "eta_utc": "2026-12-19T18:12:37.484035+00:00"
     }
   },
   "notes": [
     "ETA covers only currently runnable tasks (READY/PENDING/RUNNING); blocked tasks are reported separately.",
     "GPU is assumed dedicated and serial, as observed.",
     "P2 tokenizer gate PASSED (real dev300 four-tier gate); QFES formal runs are authorized (gain vs original k7 = 1.3731, vs random mean = 0.9791).",
-    "Blocked tasks now: 27. P9 VidHalluc remains independently asset-blocked (missing ACH-MCQ/GT/manifest and X-CLIP query bank); the tokenizer fix does not supply them."
+    "Blocked tasks now: 26. P9 VidHalluc remains independently asset-blocked (missing ACH-MCQ/GT/manifest and X-CLIP query bank); the tokenizer fix does not supply them.",
+    "WARNING: worker is not alive; ETA is conditional on recovery. See WORKER_RECOVERY_RECEIPT.json."
   ]
 }

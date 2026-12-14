@@ -38,7 +38,6 @@
     }
   ],
   "blocked_counts_by_reason": {
-    "UPSTREAM_NON_RUNNABLE:p5__msrvtt_orig__a3_joint_qfes_adaptive": 1,
     "UPSTREAM_NON_RUNNABLE:gate__p6_fusion_decoupled_invariance": 12,
     "UPSTREAM_NON_RUNNABLE:p6__msrvtt_orig__original__k7,p6__msrvtt_orig__f5_qfes_joint__k7,p6__msrvtt_orig__f2a_random_span_seedA__k7,p6__msrvtt_orig__original__k5,p6__msrvtt_orig__f5_qfes_joint__k5,p6__msrvtt_orig__f2a_random_span_seedA__k5,p6__videoufo_full__original__k7,p6__videoufo_full__f5_qfes_joint__k7,p6__videoufo_full__f2a_random_span_seedA__k7,p6__videoufo_full__original__k5,p6__videoufo_full__f5_qfes_joint__k5,p6__videoufo_full__f2a_random_span_seedA__k5": 1,
     "SP09_MSVD_XCLIP_QUERY_SCORER_MISSING_FOR_REAL_QFES:msvd_orig__f5_qfes_joint__k3.json": 1,
@@ -51,12 +50,6 @@
     "UPSTREAM_NON_RUNNABLE:p9__vidhalluc__mistral__f5_qfes_span,p9__vidhalluc__mistral__f2a_random_span,p9__vidhalluc__mistral__a3_joint_adaptive,p9__vidhalluc__qwen35_9b__f5_qfes_span,p9__vidhalluc__qwen35_9b__f2a_random_span,p9__vidhalluc__qwen35_9b__a3_joint_adaptive": 1
   },
   "blocked_tasks": [
-    {
-      "task_id": "milestone__M7_P5_ADAPTIVE_15",
-      "phase": "DELIVERY",
-      "blocked_reason": "UPSTREAM_NON_RUNNABLE:p5__msrvtt_orig__a3_joint_qfes_adaptive",
-      "depends_on": "p5__msrvtt_orig__hist_simgap_fair;p5__msrvtt_orig__a1_query_relevance_adaptive;p5__msrvtt_orig__a2_marginal_info_gain_adaptive;p5__msrvtt_orig__a3_joint_qfes_adaptive;p5__msrvtt_orig__fixed_mean_token_matched_ctrl;p5__videoufo_100k__hist_simgap_fair;p5__videoufo_100k__a1_query_relevance_adaptive;p5__videoufo_100k__a2_marginal_info_gain_adaptive;p5__videoufo_100k__a3_joint_qfes_adaptive;p5__videoufo_100k__fixed_mean_token_matched_ctrl;p5__videoufo_full__hist_simgap_fair;p5__videoufo_full__a1_query_relevance_adaptive;p5__videoufo_full__a2_marginal_info_gain_adaptive;p5__videoufo_full__a3_joint_qfes_adaptive;p5__videoufo_full__fixed_mean_token_matched_ctrl"
-    },
     {
       "task_id": "p6__msrvtt_orig__original__k7",
       "phase": "P6",
@@ -214,7 +207,7 @@
       "depends_on": "p9__vidhalluc__mistral__f5_qfes_span;p9__vidhalluc__mistral__f2a_random_span;p9__vidhalluc__mistral__a3_joint_adaptive;p9__vidhalluc__qwen35_9b__f5_qfes_span;p9__vidhalluc__qwen35_9b__f2a_random_span;p9__vidhalluc__qwen35_9b__a3_joint_adaptive"
     }
   ],
-  "generated_utc": "2026-12-14T14:32:44.445385+00:00",
+  "generated_utc": "2026-12-14T15:03:14.984268+00:00",
   "other_projects": {
     "direction_d_extension": {
       "schema": "uarcap_direction_d_extension.terminal_receipt.v1",

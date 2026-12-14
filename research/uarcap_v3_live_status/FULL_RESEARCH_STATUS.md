@@ -1,12 +1,12 @@
 # UARCap V3.0 Full Research Status
 
-Generated (UTC): `2026-12-14T14:32:45.204678+00:00`
+Generated (UTC): `2026-12-14T15:03:15.701062+00:00`
 
 ## 1. Phase accounting
 
 | phase | total | states | completed eval groups | pending verification | GPU h |
 |---|---:|---|---:|---:|---:|
-| DELIVERY | 14 | {'COMPLETE_VERIFIED': 7, 'BLOCKED_BY_DEPENDENCY': 4, 'PENDING': 3} | 0 | 0 | 0.000 |
+| DELIVERY | 14 | {'COMPLETE_VERIFIED': 8, 'BLOCKED_BY_DEPENDENCY': 3, 'PENDING': 3} | 0 | 0 | 0.000 |
 | FINAL | 1 | {'READY': 1} | 0 | 0 | 0.000 |
 | P0 | 28 | {'COMPLETE_VERIFIED': 28} | 28 | 0 | 36.204 |
 | P1 | 17 | {'COMPLETE_VERIFIED': 17} | 17 | 0 | 22.724 |
@@ -17,7 +17,7 @@ Generated (UTC): `2026-12-14T14:32:45.204678+00:00`
 | P4B | 14 | {'READY': 2, 'PENDING': 12} | 0 | 0 | 0.000 |
 | P5 | 16 | {'COMPLETE_VERIFIED': 16} | 15 | 0 | 21.514 |
 | P6 | 13 | {'COMPLETE_VERIFIED': 1, 'BLOCKED_BY_DEPENDENCY': 12} | 0 | 0 | 0.003 |
-| P7 | 15 | {'COMPLETE_VERIFIED': 6, 'BLOCKED_BY_ASSET': 4, 'FAILED': 4, 'RUNNING': 1} | 5 | 5 | 1.379 |
+| P7 | 15 | {'COMPLETE_VERIFIED': 7, 'BLOCKED_BY_ASSET': 4, 'FAILED': 4} | 6 | 6 | 1.776 |
 | P8A | 13 | {'READY': 1, 'PENDING': 12} | 0 | 0 | 0.000 |
 | P8B | 9 | {'READY': 1, 'PENDING': 8} | 0 | 0 | 0.000 |
 | P9 | 7 | {'BLOCKED_BY_ASSET': 1, 'BLOCKED_BY_DEPENDENCY': 6} | 0 | 0 | 0.000 |
@@ -87,7 +87,7 @@ Generated (UTC): `2026-12-14T14:32:45.204678+00:00`
 
 | phase | READY | PENDING | RUNNING | BLOCKED_DEP | BLOCKED_ASSET | COMPLETE |
 |---|---:|---:|---:|---:|---:|---:|
-| DELIVERY | 0 | 3 | 0 | 4 | 0 | 7 |
+| DELIVERY | 0 | 3 | 0 | 3 | 0 | 8 |
 | FINAL | 1 | 0 | 0 | 0 | 0 | 0 |
 | P0 | 0 | 0 | 0 | 0 | 0 | 28 |
 | P1 | 0 | 0 | 0 | 0 | 0 | 17 |
@@ -98,7 +98,7 @@ Generated (UTC): `2026-12-14T14:32:45.204678+00:00`
 | P4B | 2 | 12 | 0 | 0 | 0 | 0 |
 | P5 | 0 | 0 | 0 | 0 | 0 | 16 |
 | P6 | 0 | 0 | 0 | 12 | 0 | 1 |
-| P7 | 0 | 0 | 1 | 0 | 4 | 6 |
+| P7 | 0 | 0 | 0 | 0 | 4 | 7 |
 | P8A | 1 | 12 | 0 | 0 | 0 | 0 |
 | P8B | 1 | 8 | 0 | 0 | 0 | 0 |
 | P9 | 0 | 0 | 0 | 6 | 1 | 0 |
@@ -110,7 +110,7 @@ Generated (UTC): `2026-12-14T14:32:45.204678+00:00`
 
 ## 7. Data integrity
 
-- Completed eval groups checked: 118; every prediction has 2,990/2,990
+- Completed eval groups checked: 119; every prediction has 2,990/2,990
   expected test IDs, zero empty rows, and a SHA-256 that matches the DAG receipt.
 - No completed prediction is missing its split metrics or run receipt.
 - Full per-task inventory: `TASK_STATUS_FULL.csv`; per-sample evidence:

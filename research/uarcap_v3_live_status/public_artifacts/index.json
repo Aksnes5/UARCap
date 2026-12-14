@@ -1,8 +1,8 @@
 {
   "schema": "uarcap_v3.public_artifacts_index.v1",
-  "generated_utc": "2026-12-14T14:32:45.133898+00:00",
+  "generated_utc": "2026-12-14T15:03:15.628872+00:00",
   "note": "Predictions and split metrics are xz-compressed deterministically; raw files remain on the server. All content is caption/metric data only.",
-  "n_entries": 118,
+  "n_entries": 119,
   "entries": {
     "p0__msrvtt_orig__original__k7": {
       "task_id": "p0__msrvtt_orig__original__k7",
@@ -2693,6 +2693,29 @@
       "metrics_xz_sha256": "a136f17e7d3c8f5a3def7f1377f8f367e5e89da04c935b3bd94caa2d8c25e0e8",
       "receipt": "receipts/p7__videoufo_full__original__k1.RUN_RECEIPT.json",
       "receipt_sha256": "117f6665adea423b3fdc300f6a8e2b845887cdb47a0ab5b1b11298e426d3adb8",
+      "reused_from_previous_build": true
+    },
+    "p7__videoufo_full__original__k5": {
+      "task_id": "p7__videoufo_full__original__k5",
+      "phase": "P7",
+      "database": "videoufo_full",
+      "ranking": null,
+      "k": 5,
+      "filter_method": "original",
+      "adaptive_policy": null,
+      "chain_id": null,
+      "split": "test2990",
+      "n_rows": 670,
+      "source_prediction_path": "/home/bn/uarcap_v3_runtime/runs/p7__videoufo_full__original__k5/generated_captions.json",
+      "source_prediction_sha256": "69a52a6ce0927dab48a8067f2ced3a3cbf25fd04a065954a0445362f4c402958",
+      "prediction_xz": "predictions/p7__videoufo_full__original__k5.json.xz",
+      "prediction_xz_bytes": 194868,
+      "prediction_xz_sha256": "f04eeb235cf6c9d029173e0a99208ef1de3495f789f32f291c69d79ce0643f97",
+      "metrics_xz": "metrics/p7__videoufo_full__original__k5.METRICS_SPLITS.json.xz",
+      "metrics_xz_bytes": 21836,
+      "metrics_xz_sha256": "0fcac3899d9562bb0a55b49844fcd4b3ab63f78ee7c0418d5124cfb9b036adf7",
+      "receipt": "receipts/p7__videoufo_full__original__k5.RUN_RECEIPT.json",
+      "receipt_sha256": "e4c9f37def3e915b3d0fdd018e199d5e8c532848eec22ab38d2f4f6dcd2fb8a0",
       "reused_from_previous_build": false
     },
     "p10__videoufo_500k__d__k7": {
