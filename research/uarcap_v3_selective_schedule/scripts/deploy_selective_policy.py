@@ -59,6 +59,14 @@ AUTHORIZED_REQUEUE_TASKS: dict[str, set[str]] = {
     "p5__videoufo_100k__a3_joint_qfes_adaptive": {STATE_BLOCKED_BY_ASSET},
     "p5__videoufo_full__a3_joint_qfes_adaptive": {STATE_BLOCKED_BY_ASSET},
     "milestone__M7_P5_ADAPTIVE_15": {STATE_BLOCKED_BY_DEPENDENCY},
+    # 2026-12-14 operator-authorized minimal recovery additions:
+    "milestone__M9_P4A_INDEP_12": {STATE_FAILED},
+    "p7__msvd_orig__original__k1": {STATE_FAILED},
+    "p7__msvd_orig__original__k3": {STATE_FAILED},
+    "p7__msvd_orig__original__k5": {STATE_FAILED},
+    "p7__videoufo_full__original__k1": {STATE_FAILED},
+    "p7__videoufo_full__original__k3": {STATE_FAILED},
+    "p7__videoufo_full__original__k5": {STATE_FAILED},
 }
 
 
@@ -256,7 +264,11 @@ def deploy_selective_schedule(
                 continue
             allowed_from = AUTHORIZED_REQUEUE_TASKS.get(tid)
             if allowed_from and st in allowed_from:
-                planned_requeues.append({"task_id": tid, "from_state": st, "to_state": STATE_PENDING})
+                planned_requeues.append({
+                    "task_id": tid, "from_state": st, "to_state": STATE_PENDING,
+                    "prior_attempts": t.get("attempts"),
+                    "prior_failure_reason": t.get("failure_reason"),
+                })
 
     if not apply:
         return {
@@ -426,6 +438,14 @@ def deploy_selective_schedule(
                         continue
                     allowed_from = AUTHORIZED_REQUEUE_TASKS.get(tid)
                     if allowed_from and st in allowed_from:
+                        t.setdefault("requeue_history", []).append({
+                            "utc": utc_now_iso(),
+                            "from_state": st,
+                            "prior_attempts": t.get("attempts"),
+                            "prior_failure_reason": t.get("failure_reason"),
+                            "prior_finished_utc": t.get("finished_utc"),
+                            "reason": "AUTHORIZED_SELECTIVE_REQUEUE_20261214",
+                        })
                         t["state"] = STATE_PENDING
                         t["failure_reason"] = None
                         t["blocked_reason"] = None

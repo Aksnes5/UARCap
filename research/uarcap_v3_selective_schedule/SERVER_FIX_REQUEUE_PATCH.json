@@ -1,0 +1,25 @@
+{
+ "schema": "uarcap_v3.server_fix_requeue_patch.v1",
+ "generated_utc": "2026-12-14T05:51:13.880832+00:00",
+ "base_delivery_sha": "ffab31cf655c5eabe24c29427a130b291e4bdbe6",
+ "reason": "AUTHORIZED_REQUEUE_TASKS lacked M9 and the six P7 Original baselines that failed for known reasons (M9 delivery *token* false positive; P7 Vicuna tokenizer load).",
+ "file": "research/uarcap_v3_selective_schedule/scripts/deploy_selective_policy.py",
+ "before_sha256": "d88bcf12a773a6002e61addf815f54e21b862eb8c680f67bfec4b52e687b8497",
+ "after_sha256": "f24ec30d2983d3b98c9453869673bd5572dcaa44901215704e5af8e2f9e0cebb",
+ "diff_path": "/home/bn/uarcap_v3_runtime/reports/SELECTIVE_DEPLOY_REQUEUE_PATCH.diff",
+ "added_requeue_tasks": [
+  "milestone__M9_P4A_INDEP_12",
+  "p7__msvd_orig__original__k1",
+  "p7__msvd_orig__original__k3",
+  "p7__msvd_orig__original__k5",
+  "p7__videoufo_full__original__k1",
+  "p7__videoufo_full__original__k3",
+  "p7__videoufo_full__original__k5"
+ ],
+ "history_preservation": "requeue_history appended with prior state/attempts/failure_reason/finished_utc before clearing; full pre-state archived at runtime/reports/AUTHORIZED_REQUEUE_PRE_STATE_20261214.json",
+ "tests": {
+  "py_compile": "PASS",
+  "dry_run": "PASS (18 files, 15 planned requeues, maintenance active)"
+ },
+ "changes_scientific_semantics": false
+}
