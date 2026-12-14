@@ -1,14 +1,13 @@
 {
-  "generated_utc": "2026-12-14T07:26:11.844341+00:00",
+  "generated_utc": "2026-12-14T07:57:11.855817+00:00",
   "phases": {
     "DELIVERY": {
       "purpose": "Milestone packaging and Git delivery",
       "total": 14,
       "states": {
         "COMPLETE_VERIFIED": 3,
-        "FAILED": 4,
-        "BLOCKED_BY_DEPENDENCY": 4,
-        "PENDING": 3
+        "PENDING": 8,
+        "BLOCKED_BY_DEPENDENCY": 3
       },
       "completed_eval_groups": 0,
       "pending_eval_groups": 0,
@@ -48,12 +47,13 @@
       "purpose": "Extended D/CF ranking curves",
       "total": 40,
       "states": {
+        "COMPLETE_VERIFIED": 1,
         "RUNNING": 1,
-        "READY": 39
+        "READY": 38
       },
-      "completed_eval_groups": 0,
+      "completed_eval_groups": 1,
       "pending_eval_groups": 0,
-      "gpu_hours": 0.0
+      "gpu_hours": 2.142
     },
     "P2": {
       "purpose": "QFES formal 6-condition evidence-filter grid",
@@ -101,7 +101,7 @@
       "total": 16,
       "states": {
         "COMPLETE_VERIFIED": 13,
-        "BLOCKED_BY_ASSET": 3
+        "PENDING": 3
       },
       "completed_eval_groups": 12,
       "pending_eval_groups": 0,
@@ -111,7 +111,7 @@
       "purpose": "Cross-gating fusion experiments",
       "total": 13,
       "states": {
-        "FAILED": 1,
+        "PENDING": 1,
         "BLOCKED_BY_DEPENDENCY": 12
       },
       "completed_eval_groups": 0,
@@ -123,8 +123,9 @@
       "total": 15,
       "states": {
         "COMPLETE_VERIFIED": 1,
-        "FAILED": 10,
-        "BLOCKED_BY_ASSET": 4
+        "PENDING": 6,
+        "BLOCKED_BY_ASSET": 4,
+        "FAILED": 4
       },
       "completed_eval_groups": 0,
       "pending_eval_groups": 0,

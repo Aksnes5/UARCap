@@ -1,35 +1,36 @@
 {
-  "generated_utc": "2026-12-14T07:26:11.877570+00:00",
-  "completed_groups_total": 124,
-  "completed_eval_groups": 109,
+  "generated_utc": "2026-12-14T07:57:14.868840+00:00",
+  "completed_groups_total": 125,
+  "completed_eval_groups": 110,
   "running_groups": 1,
-  "runnable_remaining_groups": 79,
-  "runnable_remaining_eval_samples": 212290,
-  "runnable_remaining_est_gpu_hours": 98.525,
-  "blocked_groups": 30,
-  "blocked_est_gpu_hours_if_unblocked": 40.665,
-  "measured_median_s_per_sample": 1.5678,
-  "measured_mean_s_per_sample": 1.6265,
-  "measured_remaining_hours": 92.449,
-  "current_task_eta_hours": 0.025,
+  "runnable_remaining_groups": 93,
+  "runnable_remaining_eval_samples": 222290,
+  "runnable_remaining_est_gpu_hours": 103.525,
+  "blocked_groups": 26,
+  "blocked_est_gpu_hours_if_unblocked": 36.54,
+  "measured_median_s_per_sample": 1.5703,
+  "measured_mean_s_per_sample": 1.6351,
+  "measured_remaining_hours": 96.964,
+  "current_task_eta_hours": null,
   "scenarios": {
     "optimistic_measured_throughput": {
-      "hours": 92.449,
-      "eta_utc": "2026-12-18T03:53:09.915569+00:00"
+      "hours": 96.964,
+      "eta_utc": "2026-12-18T08:55:06.654441+00:00"
     },
     "baseline_dag_estimate": {
-      "hours": 98.525,
-      "eta_utc": "2026-12-18T09:57:41.877569+00:00"
+      "hours": 103.525,
+      "eta_utc": "2026-12-18T15:28:44.868838+00:00"
     },
     "conservative_estimate_plus_25pct": {
-      "hours": 123.156,
-      "eta_utc": "2026-12-19T10:35:34.377569+00:00"
+      "hours": 129.406,
+      "eta_utc": "2026-12-19T17:21:37.368838+00:00"
     }
   },
   "notes": [
     "ETA covers only currently runnable tasks (READY/PENDING/RUNNING); blocked tasks are reported separately.",
     "GPU is assumed dedicated and serial, as observed.",
     "P2 tokenizer gate PASSED (real dev300 four-tier gate); QFES formal runs are authorized (gain vs original k7 = 1.3731, vs random mean = 0.9791).",
-    "Blocked tasks now: 30. P9 VidHalluc remains independently asset-blocked (missing ACH-MCQ/GT/manifest and X-CLIP query bank); the tokenizer fix does not supply them."
+    "Blocked tasks now: 26. P9 VidHalluc remains independently asset-blocked (missing ACH-MCQ/GT/manifest and X-CLIP query bank); the tokenizer fix does not supply them.",
+    "WARNING: worker is not alive; ETA is conditional on recovery. See WORKER_RECOVERY_RECEIPT.json."
   ]
 }

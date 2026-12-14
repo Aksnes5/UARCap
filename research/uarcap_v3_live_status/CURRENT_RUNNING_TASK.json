@@ -1,32 +1,29 @@
 {
-  "generated_utc": "2026-12-14T07:26:11.876825+00:00",
+  "generated_utc": "2026-12-14T07:57:14.868033+00:00",
   "worker_pid": 2210664,
-  "worker_alive": true,
-  "task_status": "RUNNING",
-  "recovery_status": null,
-  "gpu_idle_since_utc": null,
+  "worker_alive": false,
+  "task_status": "ORPHAN_RUNNING",
+  "recovery_status": "ORPHAN_RUNNING_AWAITING_RECOVERY",
+  "gpu_idle_since_utc": "2026-12-14T07:27:58.569582+00:00",
   "heartbeat": {
-    "epoch": 1797233154.0002756,
-    "last_image_id": "datasets/MSRVTT-v2/videos/video9964.mp4",
+    "epoch": 1797233278.569582,
     "pid": 2210664,
-    "samples_done": 2955,
-    "task_id": "p10__videoufo_500k__d__k7",
-    "total_samples": 2990,
-    "utc": "2026-12-14T07:25:54.000278+00:00",
+    "task_id": "p10__videoufo_500k__d__k5",
+    "utc": "2026-12-14T07:27:58.569582+00:00",
     "worker_activity": "GPU_INFERENCE_ACTIVE"
   },
-  "heartbeat_age_sec": 17.9,
-  "running_task": "p10__videoufo_500k__d__k7",
+  "heartbeat_age_sec": 1756.3,
+  "running_task": "p10__videoufo_500k__d__k5",
   "running_config": {
     "config_id": "textonly_orig_v2_faithful",
     "database": "videoufo_500k",
-    "k": 7,
+    "k": 5,
     "phase": "P10",
     "ranking": "d"
   },
-  "samples_done": 2955,
-  "total_samples": 2990,
-  "observed_samples_per_sec": 0.38728,
-  "observed_s_per_sample": 2.5821,
-  "task_eta_hours_at_current_rate": 0.025
+  "samples_done": null,
+  "total_samples": null,
+  "observed_samples_per_sec": null,
+  "observed_s_per_sample": null,
+  "task_eta_hours_at_current_rate": null
 }
