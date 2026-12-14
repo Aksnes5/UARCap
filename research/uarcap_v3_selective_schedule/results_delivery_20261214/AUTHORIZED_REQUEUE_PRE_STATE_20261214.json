@@ -1,0 +1,354 @@
+{
+ "schema": "uarcap_v3.authorized_requeue_pre_state.v1",
+ "generated_utc": "2026-12-14T05:50:51.341262+00:00",
+ "tasks": {
+  "milestone__M9_P4A_INDEP_12": {
+   "actual_cpu_hours": 0.000944,
+   "actual_gpu_hours": 0.0,
+   "attempts": 3,
+   "blocked_reason": null,
+   "config": {
+    "stage": "M9_P4A_INDEP_12"
+   },
+   "config_sha256": "a98aa2d8b0cfb33f696ec3a42c8b7d762f2ac0d404e14537a67ca28a6e253a31",
+   "depends_on": [
+    "p4a__chain_b_videoufo_10k__original__k7",
+    "p4a__chain_b_videoufo_10k__original__k5",
+    "p4a__chain_b_videoufo_100k__original__k7",
+    "p4a__chain_b_videoufo_100k__original__k5",
+    "p4a__chain_b_videoufo_500k__original__k7",
+    "p4a__chain_b_videoufo_500k__original__k5",
+    "p4a__chain_c_videoufo_10k__original__k7",
+    "p4a__chain_c_videoufo_10k__original__k5",
+    "p4a__chain_c_videoufo_100k__original__k7",
+    "p4a__chain_c_videoufo_100k__original__k5",
+    "p4a__chain_c_videoufo_500k__original__k7",
+    "p4a__chain_c_videoufo_500k__original__k5"
+   ],
+   "depends_on_qfes_base_gate": false,
+   "depends_on_qfes_gate": false,
+   "est_cpu_hours": 0.15,
+   "est_gpu_hours": 0.0,
+   "failure_reason": "UNHANDLED_EXCEPTION:RuntimeError:Delivery safety audit FAILED for M9_P4A_INDEP_12: [{'path': 'run_summaries/p5__msrvtt_orig__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__msrvtt_orig__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_100k__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_100k__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_full__fixed_mean_token_matched_ctrl/METRICS_SPLITS.json', 'reason': 'PROHIBITED_PATTERN:*token*'}, {'path': 'run_summaries/p5__videoufo_full__fixed_mean_token_matched_ctrl/RUN_RECEIPT.json', 'reason': 'PROHIBITED_PATTERN:*token*'}]",
+   "finished_utc": "2026-12-14T05:10:30.247583+00:00",
+   "input_sha256": null,
+   "input_text_fingerprint": null,
+   "is_extended_pool": false,
+   "max_retries": 2,
+   "milestone_stage": "M9_P4A_INDEP_12",
+   "model_sha256": null,
+   "n_eval_samples": 0,
+   "output_validation_result": null,
+   "phase": "DELIVERY",
+   "priority_rank": 1450,
+   "priority_tier": 3,
+   "reuse_justification": null,
+   "scientific_gate": null,
+   "scientific_validity_note": null,
+   "started_utc": "2026-12-14T05:10:29.102470+00:00",
+   "state": "FAILED",
+   "task_id": "milestone__M9_P4A_INDEP_12",
+   "task_type": "milestone_delivery"
+  },
+  "p7__msvd_orig__original__k1": {
+   "actual_cpu_hours": 0.005892,
+   "actual_gpu_hours": 0.0,
+   "attempts": 3,
+   "blocked_reason": null,
+   "config": {
+    "config_id": "msvd_top3_fusion_decoupled_v3",
+    "database": "msvd_orig",
+    "dataset": "msvd",
+    "filter_method": "original",
+    "k": 1,
+    "phase": "P7"
+   },
+   "config_sha256": "23cba081ec623116a36d44a79a003b1f9bf65f0932e36930a047cd0fbcd0ab1f",
+   "depends_on": [
+    "gate__p7_msvd_authentic_assets"
+   ],
+   "depends_on_qfes_base_gate": false,
+   "depends_on_qfes_gate": false,
+   "est_cpu_hours": 0.04,
+   "est_gpu_hours": 0.35,
+   "failure_reason": "UNHANDLED_EXCEPTION:OSError:Can't load tokenizer for 'vicuna-7b-v1.3'. If you were trying to load it from 'https://huggingface.co/models', make sure you don't have a local directory with the same name. Otherwise, make sure 'vicuna-7b-v1.3' is the correct path to a directory containing all relevant files for a LlamaTokenizer tokenizer.",
+   "finished_utc": "2026-12-14T05:16:11.150151+00:00",
+   "input_sha256": null,
+   "input_text_fingerprint": null,
+   "is_extended_pool": true,
+   "max_retries": 2,
+   "milestone_stage": "M10_P7_MSVD_14",
+   "model_sha256": null,
+   "n_eval_samples": 670,
+   "output_validation_result": null,
+   "phase": "P7",
+   "priority_rank": 1480,
+   "priority_tier": 3,
+   "requeue_history": [
+    {
+     "from_state": "BLOCKED_BY_DEPENDENCY",
+     "prior_blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+     "reason": "DOWNSTREAM_RECOMPUTE_AFTER_P2_ENGINEERING_FIX",
+     "utc": "2026-12-11T06:07:18.553515+00:00"
+    }
+   ],
+   "reuse_justification": null,
+   "scientific_gate": null,
+   "scientific_validity_note": null,
+   "started_utc": "2026-12-14T05:16:03.948889+00:00",
+   "state": "FAILED",
+   "task_id": "p7__msvd_orig__original__k1",
+   "task_type": "eval_msvd_670"
+  },
+  "p7__msvd_orig__original__k3": {
+   "actual_cpu_hours": 0.006083,
+   "actual_gpu_hours": 0.0,
+   "attempts": 3,
+   "blocked_reason": null,
+   "config": {
+    "config_id": "msvd_top3_fusion_decoupled_v3",
+    "database": "msvd_orig",
+    "dataset": "msvd",
+    "filter_method": "original",
+    "k": 3,
+    "phase": "P7"
+   },
+   "config_sha256": "e4ba3cad9c54c151812dfaa7187a9a5594832c3d50b704f9f01d3729c54ab243",
+   "depends_on": [
+    "gate__p7_msvd_authentic_assets"
+   ],
+   "depends_on_qfes_base_gate": false,
+   "depends_on_qfes_gate": false,
+   "est_cpu_hours": 0.04,
+   "est_gpu_hours": 0.35,
+   "failure_reason": "UNHANDLED_EXCEPTION:OSError:Can't load tokenizer for 'vicuna-7b-v1.3'. If you were trying to load it from 'https://huggingface.co/models', make sure you don't have a local directory with the same name. Otherwise, make sure 'vicuna-7b-v1.3' is the correct path to a directory containing all relevant files for a LlamaTokenizer tokenizer.",
+   "finished_utc": "2026-12-14T05:15:49.728920+00:00",
+   "input_sha256": null,
+   "input_text_fingerprint": null,
+   "is_extended_pool": true,
+   "max_retries": 2,
+   "milestone_stage": "M10_P7_MSVD_14",
+   "model_sha256": null,
+   "n_eval_samples": 670,
+   "output_validation_result": null,
+   "phase": "P7",
+   "priority_rank": 1470,
+   "priority_tier": 3,
+   "requeue_history": [
+    {
+     "from_state": "BLOCKED_BY_DEPENDENCY",
+     "prior_blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+     "reason": "DOWNSTREAM_RECOMPUTE_AFTER_P2_ENGINEERING_FIX",
+     "utc": "2026-12-11T06:07:18.553514+00:00"
+    }
+   ],
+   "reuse_justification": null,
+   "scientific_gate": null,
+   "scientific_validity_note": null,
+   "started_utc": "2026-12-14T05:15:42.305461+00:00",
+   "state": "FAILED",
+   "task_id": "p7__msvd_orig__original__k3",
+   "task_type": "eval_msvd_670"
+  },
+  "p7__msvd_orig__original__k5": {
+   "actual_cpu_hours": 0.006087,
+   "actual_gpu_hours": 0.0,
+   "attempts": 3,
+   "blocked_reason": null,
+   "config": {
+    "config_id": "msvd_top3_fusion_decoupled_v3",
+    "database": "msvd_orig",
+    "dataset": "msvd",
+    "filter_method": "original",
+    "k": 5,
+    "phase": "P7"
+   },
+   "config_sha256": "689f2fcc8cbd92f45a2c2647e32bf09820369f428c384a633b3104f1e23ee255",
+   "depends_on": [
+    "gate__p7_msvd_authentic_assets"
+   ],
+   "depends_on_qfes_base_gate": false,
+   "depends_on_qfes_gate": false,
+   "est_cpu_hours": 0.04,
+   "est_gpu_hours": 0.35,
+   "failure_reason": "UNHANDLED_EXCEPTION:OSError:Can't load tokenizer for 'vicuna-7b-v1.3'. If you were trying to load it from 'https://huggingface.co/models', make sure you don't have a local directory with the same name. Otherwise, make sure 'vicuna-7b-v1.3' is the correct path to a directory containing all relevant files for a LlamaTokenizer tokenizer.",
+   "finished_utc": "2026-12-14T05:16:33.260121+00:00",
+   "input_sha256": null,
+   "input_text_fingerprint": null,
+   "is_extended_pool": true,
+   "max_retries": 2,
+   "milestone_stage": "M10_P7_MSVD_14",
+   "model_sha256": null,
+   "n_eval_samples": 670,
+   "output_validation_result": null,
+   "phase": "P7",
+   "priority_rank": 1490,
+   "priority_tier": 3,
+   "requeue_history": [
+    {
+     "from_state": "BLOCKED_BY_DEPENDENCY",
+     "prior_blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+     "reason": "DOWNSTREAM_RECOMPUTE_AFTER_P2_ENGINEERING_FIX",
+     "utc": "2026-12-11T06:07:18.553516+00:00"
+    }
+   ],
+   "reuse_justification": null,
+   "scientific_gate": null,
+   "scientific_validity_note": null,
+   "started_utc": "2026-12-14T05:16:25.856707+00:00",
+   "state": "FAILED",
+   "task_id": "p7__msvd_orig__original__k5",
+   "task_type": "eval_msvd_670"
+  },
+  "p7__videoufo_full__original__k1": {
+   "actual_cpu_hours": 0.005791,
+   "actual_gpu_hours": 0.0,
+   "attempts": 3,
+   "blocked_reason": null,
+   "config": {
+    "config_id": "msvd_top3_fusion_decoupled_v3",
+    "database": "videoufo_full",
+    "dataset": "msvd",
+    "filter_method": "original",
+    "k": 1,
+    "phase": "P7"
+   },
+   "config_sha256": "6d977ee9e8aa96992cee1eb54c6c6d20e17727cde54b7301078a7f043a6d5226",
+   "depends_on": [
+    "gate__p7_msvd_authentic_assets"
+   ],
+   "depends_on_qfes_base_gate": false,
+   "depends_on_qfes_gate": false,
+   "est_cpu_hours": 0.04,
+   "est_gpu_hours": 0.35,
+   "failure_reason": "UNHANDLED_EXCEPTION:OSError:Can't load tokenizer for 'vicuna-7b-v1.3'. If you were trying to load it from 'https://huggingface.co/models', make sure you don't have a local directory with the same name. Otherwise, make sure 'vicuna-7b-v1.3' is the correct path to a directory containing all relevant files for a LlamaTokenizer tokenizer.",
+   "finished_utc": "2026-12-14T05:17:58.406821+00:00",
+   "input_sha256": null,
+   "input_text_fingerprint": null,
+   "is_extended_pool": true,
+   "max_retries": 2,
+   "milestone_stage": "M10_P7_MSVD_14",
+   "model_sha256": null,
+   "n_eval_samples": 670,
+   "output_validation_result": null,
+   "phase": "P7",
+   "priority_rank": 1550,
+   "priority_tier": 3,
+   "requeue_history": [
+    {
+     "from_state": "BLOCKED_BY_DEPENDENCY",
+     "prior_blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+     "reason": "DOWNSTREAM_RECOMPUTE_AFTER_P2_ENGINEERING_FIX",
+     "utc": "2026-12-11T06:07:18.553521+00:00"
+    }
+   ],
+   "reuse_justification": null,
+   "scientific_gate": null,
+   "scientific_validity_note": null,
+   "started_utc": "2026-12-14T05:17:51.485293+00:00",
+   "state": "FAILED",
+   "task_id": "p7__videoufo_full__original__k1",
+   "task_type": "eval_msvd_670"
+  },
+  "p7__videoufo_full__original__k3": {
+   "actual_cpu_hours": 0.005814,
+   "actual_gpu_hours": 0.0,
+   "attempts": 3,
+   "blocked_reason": null,
+   "config": {
+    "config_id": "msvd_top3_fusion_decoupled_v3",
+    "database": "videoufo_full",
+    "dataset": "msvd",
+    "filter_method": "original",
+    "k": 3,
+    "phase": "P7"
+   },
+   "config_sha256": "5c8a9ce92568d54c03f0c3498746af3d8868b823d1e6181a460ae294037fe64e",
+   "depends_on": [
+    "gate__p7_msvd_authentic_assets"
+   ],
+   "depends_on_qfes_base_gate": false,
+   "depends_on_qfes_gate": false,
+   "est_cpu_hours": 0.04,
+   "est_gpu_hours": 0.35,
+   "failure_reason": "UNHANDLED_EXCEPTION:OSError:Can't load tokenizer for 'vicuna-7b-v1.3'. If you were trying to load it from 'https://huggingface.co/models', make sure you don't have a local directory with the same name. Otherwise, make sure 'vicuna-7b-v1.3' is the correct path to a directory containing all relevant files for a LlamaTokenizer tokenizer.",
+   "finished_utc": "2026-12-14T05:17:37.389799+00:00",
+   "input_sha256": null,
+   "input_text_fingerprint": null,
+   "is_extended_pool": true,
+   "max_retries": 2,
+   "milestone_stage": "M10_P7_MSVD_14",
+   "model_sha256": null,
+   "n_eval_samples": 670,
+   "output_validation_result": null,
+   "phase": "P7",
+   "priority_rank": 1540,
+   "priority_tier": 3,
+   "requeue_history": [
+    {
+     "from_state": "BLOCKED_BY_DEPENDENCY",
+     "prior_blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+     "reason": "DOWNSTREAM_RECOMPUTE_AFTER_P2_ENGINEERING_FIX",
+     "utc": "2026-12-11T06:07:18.553520+00:00"
+    }
+   ],
+   "reuse_justification": null,
+   "scientific_gate": null,
+   "scientific_validity_note": null,
+   "started_utc": "2026-12-14T05:17:30.447511+00:00",
+   "state": "FAILED",
+   "task_id": "p7__videoufo_full__original__k3",
+   "task_type": "eval_msvd_670"
+  },
+  "p7__videoufo_full__original__k5": {
+   "actual_cpu_hours": 0.005786,
+   "actual_gpu_hours": 0.0,
+   "attempts": 3,
+   "blocked_reason": null,
+   "config": {
+    "config_id": "msvd_top3_fusion_decoupled_v3",
+    "database": "videoufo_full",
+    "dataset": "msvd",
+    "filter_method": "original",
+    "k": 5,
+    "phase": "P7"
+   },
+   "config_sha256": "0a92762cc93b9531f79ee5ecc926c9c90569f65401a7bd5f72cba2e908207008",
+   "depends_on": [
+    "gate__p7_msvd_authentic_assets"
+   ],
+   "depends_on_qfes_base_gate": false,
+   "depends_on_qfes_gate": false,
+   "est_cpu_hours": 0.04,
+   "est_gpu_hours": 0.35,
+   "failure_reason": "UNHANDLED_EXCEPTION:OSError:Can't load tokenizer for 'vicuna-7b-v1.3'. If you were trying to load it from 'https://huggingface.co/models', make sure you don't have a local directory with the same name. Otherwise, make sure 'vicuna-7b-v1.3' is the correct path to a directory containing all relevant files for a LlamaTokenizer tokenizer.",
+   "finished_utc": "2026-12-14T05:18:19.419910+00:00",
+   "input_sha256": null,
+   "input_text_fingerprint": null,
+   "is_extended_pool": true,
+   "max_retries": 2,
+   "milestone_stage": "M10_P7_MSVD_14",
+   "model_sha256": null,
+   "n_eval_samples": 670,
+   "output_validation_result": null,
+   "phase": "P7",
+   "priority_rank": 1560,
+   "priority_tier": 3,
+   "requeue_history": [
+    {
+     "from_state": "BLOCKED_BY_DEPENDENCY",
+     "prior_blocked_reason": "UPSTREAM_NON_RUNNABLE:gate__p7_msvd_authentic_assets",
+     "reason": "DOWNSTREAM_RECOMPUTE_AFTER_P2_ENGINEERING_FIX",
+     "utc": "2026-12-11T06:07:18.553521+00:00"
+    }
+   ],
+   "reuse_justification": null,
+   "scientific_gate": null,
+   "scientific_validity_note": null,
+   "started_utc": "2026-12-14T05:18:12.528031+00:00",
+   "state": "FAILED",
+   "task_id": "p7__videoufo_full__original__k5",
+   "task_type": "eval_msvd_670"
+  }
+ }
+}

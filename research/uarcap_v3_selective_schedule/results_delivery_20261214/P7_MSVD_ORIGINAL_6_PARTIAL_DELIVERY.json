@@ -1,0 +1,101 @@
+{
+  "all_6_authorized_complete": true,
+  "authorized_count": 6,
+  "completed_authorized_count": 6,
+  "deferred_p7_task_ids": [
+    "p7__msvd_orig__f5_qfes_joint__k3",
+    "p7__msvd_orig__f2a_random_span_seedA__k3",
+    "p7__msvd_orig__f5_qfes_joint__k5",
+    "p7__msvd_orig__f2a_random_span_seedA__k5",
+    "p7__videoufo_full__f5_qfes_joint__k3",
+    "p7__videoufo_full__f2a_random_span_seedA__k3",
+    "p7__videoufo_full__f5_qfes_joint__k5",
+    "p7__videoufo_full__f2a_random_span_seedA__k5"
+  ],
+  "generated_utc": "2026-12-14T14:59:48.466179+00:00",
+  "isolation_policy_file": "/home/bn/uarcap_v3_runtime/reports/MSVD_EXTERNAL_VAL_ISOLATION_POLICY.json",
+  "m10_dag_state": "BLOCKED_BY_DEPENDENCY",
+  "m10_full_14_status": "DEFERRED_NOT_COMPLETE",
+  "rows": [
+    {
+      "Bleu_4": 0.702874,
+      "CIDEr_x100": 157.1885,
+      "METEOR": 0.472504,
+      "ROUGE_L": 0.841507,
+      "completed_with_verified_metric": true,
+      "dag_state": "COMPLETE_VERIFIED",
+      "metrics_sha256": "d721cf7e3d0df6a90e4b4fc7250c7d7782337708c4319d4e295450b70c79e5ff",
+      "n_queries": 670,
+      "per_sample_predictions_withheld_for_isolation": true,
+      "receipt_sha256": "c9ce1233ec887ef6c4bc937443f146c0191820a619a1b1c947d4fa48d1b21bc8",
+      "task_id": "p7__msvd_orig__original__k1"
+    },
+    {
+      "Bleu_4": 0.697762,
+      "CIDEr_x100": 156.2894,
+      "METEOR": 0.469726,
+      "ROUGE_L": 0.84008,
+      "completed_with_verified_metric": true,
+      "dag_state": "COMPLETE_VERIFIED",
+      "metrics_sha256": "66666f882f80f62349db6e4b61294341b2d89acc6076b357b55b806669a64573",
+      "n_queries": 670,
+      "per_sample_predictions_withheld_for_isolation": true,
+      "receipt_sha256": "ee7d2a5fb7f909c618cae3f2b8b836ab2add12f0a3310acff95f1dbd2ef5a2a1",
+      "task_id": "p7__msvd_orig__original__k3"
+    },
+    {
+      "Bleu_4": 0.694491,
+      "CIDEr_x100": 154.591,
+      "METEOR": 0.466533,
+      "ROUGE_L": 0.834108,
+      "completed_with_verified_metric": true,
+      "dag_state": "COMPLETE_VERIFIED",
+      "metrics_sha256": "6e63a8798aefce25223f474f8c6048027c303cb5d1f2ebc7155d55881b04def2",
+      "n_queries": 670,
+      "per_sample_predictions_withheld_for_isolation": true,
+      "receipt_sha256": "9d09ce483163bdbeace07d969cea6aa60d77f5b3f2188902acdd9ed789ad93c5",
+      "task_id": "p7__msvd_orig__original__k5"
+    },
+    {
+      "Bleu_4": 0.698924,
+      "CIDEr_x100": 154.15,
+      "METEOR": 0.466776,
+      "ROUGE_L": 0.83493,
+      "completed_with_verified_metric": true,
+      "dag_state": "COMPLETE_VERIFIED",
+      "metrics_sha256": "acf6d20c7c16aa1215d84c7eb186926ca00534e72a1bce87a9b53b6af02429c9",
+      "n_queries": 670,
+      "per_sample_predictions_withheld_for_isolation": true,
+      "receipt_sha256": "117f6665adea423b3fdc300f6a8e2b845887cdb47a0ab5b1b11298e426d3adb8",
+      "task_id": "p7__videoufo_full__original__k1"
+    },
+    {
+      "Bleu_4": 0.700906,
+      "CIDEr_x100": 155.5125,
+      "METEOR": 0.470862,
+      "ROUGE_L": 0.837826,
+      "completed_with_verified_metric": true,
+      "dag_state": "COMPLETE_VERIFIED",
+      "metrics_sha256": "b4a5f9d2b0e73f2f654ebc15c25c22e27f7e24ff9f7daf22d34c06ef47e16590",
+      "n_queries": 670,
+      "per_sample_predictions_withheld_for_isolation": true,
+      "receipt_sha256": "331f8f4a9a413d8377ceed7a8f41d1a81d97021e1668e9d11f26c19e3e767484",
+      "task_id": "p7__videoufo_full__original__k3"
+    },
+    {
+      "Bleu_4": 0.65556,
+      "CIDEr_x100": 147.1326,
+      "METEOR": 0.452811,
+      "ROUGE_L": 0.821538,
+      "completed_with_verified_metric": true,
+      "dag_state": "COMPLETE_VERIFIED",
+      "metrics_sha256": "1b9e8d797380ac7b6b279ae0be4f591a14a551968d73c339bc2754f5bf50c349",
+      "n_queries": 670,
+      "per_sample_predictions_withheld_for_isolation": true,
+      "receipt_sha256": "e4c9f37def3e915b3d0fdd018e199d5e8c532848eec22ab38d2f4f6dcd2fb8a0",
+      "task_id": "p7__videoufo_full__original__k5"
+    }
+  ],
+  "schema": "uarcap_v3.p7_msvd_original6_partial_delivery.v1",
+  "stage_label": "P7_MSVD_ORIGINAL_6_PARTIAL_ONLY"
+}

@@ -1,0 +1,22 @@
+{
+ "schema": "uarcap_v3.selective_independent_gpu_lock_check.v1",
+ "generated_utc": "2026-12-14T15:03:47.495705+00:00",
+ "gpu_lock_file": "/home/bn/videoufo_research/gpu.lock",
+ "gpu_lock_fuser_output": "",
+ "gpu_lock_holders_detected": false,
+ "gpu_status": "0 %, 33 MiB",
+ "worker_unit_active": "inactive",
+ "research_hold_dag_verdict": "AUTHORIZED_WORK_COMPLETE",
+ "watchdog_hold_receipt": {
+  "dag_verdict": "AUTHORIZED_WORK_COMPLETE",
+  "generated_utc": "2026-12-14T15:03:09.931852+00:00",
+  "hold_file_present": true,
+  "pending_git_deliveries": [],
+  "policy_id": "uarcap_v3_selective_contraction_20261214",
+  "protocol_version": "3.0.0-frozen-20261206",
+  "schema": "uarcap_v3.research_hold_watchdog_receipt.v1",
+  "watchdog_restart_suppressed": true,
+  "worker_alive": false
+ },
+ "note": "Independent check supplements run_selective_stage_and_verify.py whose gpu_lock_status.checked was false due to missing default gpu_lock_free_fn wiring; fuser shows no holders and GPU is idle."
+}

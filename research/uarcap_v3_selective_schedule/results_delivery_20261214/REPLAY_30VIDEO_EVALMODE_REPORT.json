@@ -1,0 +1,200 @@
+{
+  "cross_mode_shifts": {
+    "B_video_qformer_eval_only_vs_A_faithful": {
+      "changed_count": 5,
+      "changed_video_ids_sample": [
+        "datasets/MSRVTT-v2/videos/video7809.mp4",
+        "datasets/MSRVTT-v2/videos/video8209.mp4",
+        "datasets/MSRVTT-v2/videos/video8409.mp4",
+        "datasets/MSRVTT-v2/videos/video8909.mp4",
+        "datasets/MSRVTT-v2/videos/video9309.mp4"
+      ],
+      "exact_match_count": 25,
+      "exact_match_rate": 0.833333,
+      "max_abs_cider_x100_delta": 0.96665,
+      "mean_cider_x100_delta_b_minus_a": 0.048227,
+      "n_videos": 30
+    },
+    "C_full_model_eval_vs_A_faithful": {
+      "changed_count": 5,
+      "changed_video_ids_sample": [
+        "datasets/MSRVTT-v2/videos/video7809.mp4",
+        "datasets/MSRVTT-v2/videos/video8209.mp4",
+        "datasets/MSRVTT-v2/videos/video8409.mp4",
+        "datasets/MSRVTT-v2/videos/video8909.mp4",
+        "datasets/MSRVTT-v2/videos/video9309.mp4"
+      ],
+      "exact_match_count": 25,
+      "exact_match_rate": 0.833333,
+      "max_abs_cider_x100_delta": 0.96665,
+      "mean_cider_x100_delta_b_minus_a": 0.048227,
+      "n_videos": 30
+    },
+    "C_full_model_eval_vs_B_video_qformer_eval_only": {
+      "changed_count": 0,
+      "changed_video_ids_sample": [],
+      "exact_match_count": 30,
+      "exact_match_rate": 1.0,
+      "max_abs_cider_x100_delta": 0.0,
+      "mean_cider_x100_delta_b_minus_a": 0.0,
+      "n_videos": 30
+    }
+  },
+  "ext_path": "/home/bn/uarcap_v3_runtime/assets/qfes/videoufo_full__f5_qfes_joint__k7.json",
+  "ext_sha256": "f1259a09c87258b87aed0804cbe7357e989d090efae1cf2b7b04e68d723b6985",
+  "generated_utc": "2026-12-14T14:59:08.856243+00:00",
+  "isolated_audit_only": true,
+  "mixed_into_formal_results": false,
+  "n_videos": 30,
+  "repeats_per_mode": 2,
+  "runs": {
+    "A_faithful__rep1": {
+      "elapsed_sec": 114.387,
+      "gpu_peak_mem_mb": 16433.6,
+      "mean_cider_x100": 0.690601,
+      "mode": "A_faithful",
+      "predictions_file": "/home/bn/uarcap_v3_runtime/runs_audit_30video_evalmode/A_faithful__rep1_predictions.json",
+      "predictions_sha256": "b6a8de31acb6f184c20c0faa2b1a09d2b08d040a13e8fb21c47d276751684047",
+      "repeat": 1,
+      "seed": 42,
+      "training_flags": {
+        "Qformer": false,
+        "llama_model": false,
+        "llama_proj": true,
+        "ln_vision": false,
+        "root_model_training": true,
+        "video_Qformer": true,
+        "visual_encoder": false
+      }
+    },
+    "A_faithful__rep2": {
+      "elapsed_sec": 112.282,
+      "gpu_peak_mem_mb": 31735.6,
+      "mean_cider_x100": 0.690601,
+      "mode": "A_faithful",
+      "predictions_file": "/home/bn/uarcap_v3_runtime/runs_audit_30video_evalmode/A_faithful__rep2_predictions.json",
+      "predictions_sha256": "b6a8de31acb6f184c20c0faa2b1a09d2b08d040a13e8fb21c47d276751684047",
+      "repeat": 2,
+      "seed": 42,
+      "training_flags": {
+        "Qformer": false,
+        "llama_model": false,
+        "llama_proj": true,
+        "ln_vision": false,
+        "root_model_training": true,
+        "video_Qformer": true,
+        "visual_encoder": false
+      }
+    },
+    "B_video_qformer_eval_only__rep1": {
+      "elapsed_sec": 109.836,
+      "gpu_peak_mem_mb": 31735.6,
+      "mean_cider_x100": 0.738828,
+      "mode": "B_video_qformer_eval_only",
+      "predictions_file": "/home/bn/uarcap_v3_runtime/runs_audit_30video_evalmode/B_video_qformer_eval_only__rep1_predictions.json",
+      "predictions_sha256": "5dbeff38d38fc668ef27acdf91eb46ccccb1040fb99f415f4b7663a07da39c40",
+      "repeat": 1,
+      "seed": 42,
+      "training_flags": {
+        "Qformer": false,
+        "llama_model": false,
+        "llama_proj": true,
+        "ln_vision": false,
+        "root_model_training": true,
+        "video_Qformer": false,
+        "visual_encoder": false
+      }
+    },
+    "B_video_qformer_eval_only__rep2": {
+      "elapsed_sec": 109.663,
+      "gpu_peak_mem_mb": 31735.6,
+      "mean_cider_x100": 0.738828,
+      "mode": "B_video_qformer_eval_only",
+      "predictions_file": "/home/bn/uarcap_v3_runtime/runs_audit_30video_evalmode/B_video_qformer_eval_only__rep2_predictions.json",
+      "predictions_sha256": "5dbeff38d38fc668ef27acdf91eb46ccccb1040fb99f415f4b7663a07da39c40",
+      "repeat": 2,
+      "seed": 42,
+      "training_flags": {
+        "Qformer": false,
+        "llama_model": false,
+        "llama_proj": true,
+        "ln_vision": false,
+        "root_model_training": true,
+        "video_Qformer": false,
+        "visual_encoder": false
+      }
+    },
+    "C_full_model_eval__rep1": {
+      "elapsed_sec": 110.252,
+      "gpu_peak_mem_mb": 31735.6,
+      "mean_cider_x100": 0.738828,
+      "mode": "C_full_model_eval",
+      "predictions_file": "/home/bn/uarcap_v3_runtime/runs_audit_30video_evalmode/C_full_model_eval__rep1_predictions.json",
+      "predictions_sha256": "5dbeff38d38fc668ef27acdf91eb46ccccb1040fb99f415f4b7663a07da39c40",
+      "repeat": 1,
+      "seed": 42,
+      "training_flags": {
+        "Qformer": false,
+        "llama_model": false,
+        "llama_proj": false,
+        "ln_vision": false,
+        "root_model_training": false,
+        "video_Qformer": false,
+        "visual_encoder": false
+      }
+    },
+    "C_full_model_eval__rep2": {
+      "elapsed_sec": 110.14,
+      "gpu_peak_mem_mb": 31735.6,
+      "mean_cider_x100": 0.738828,
+      "mode": "C_full_model_eval",
+      "predictions_file": "/home/bn/uarcap_v3_runtime/runs_audit_30video_evalmode/C_full_model_eval__rep2_predictions.json",
+      "predictions_sha256": "5dbeff38d38fc668ef27acdf91eb46ccccb1040fb99f415f4b7663a07da39c40",
+      "repeat": 2,
+      "seed": 42,
+      "training_flags": {
+        "Qformer": false,
+        "llama_model": false,
+        "llama_proj": false,
+        "ln_vision": false,
+        "root_model_training": false,
+        "video_Qformer": false,
+        "visual_encoder": false
+      }
+    }
+  },
+  "schema": "uarcap_v3.30video_evalmode_replay_report.v1",
+  "seed": 42,
+  "total_elapsed_sec": 666.749,
+  "unresolved_nondeterminism_flags": [],
+  "video_ids_sha256": "aabdc767c79d6509190093a053f3353ddc0e859f82625904c0d73a13366df683",
+  "within_mode_repeatability": {
+    "A_faithful": {
+      "changed_count": 0,
+      "changed_video_ids_sample": [],
+      "exact_match_count": 30,
+      "exact_match_rate": 1.0,
+      "max_abs_cider_x100_delta": 0.0,
+      "mean_cider_x100_delta_b_minus_a": 0.0,
+      "n_videos": 30
+    },
+    "B_video_qformer_eval_only": {
+      "changed_count": 0,
+      "changed_video_ids_sample": [],
+      "exact_match_count": 30,
+      "exact_match_rate": 1.0,
+      "max_abs_cider_x100_delta": 0.0,
+      "mean_cider_x100_delta_b_minus_a": 0.0,
+      "n_videos": 30
+    },
+    "C_full_model_eval": {
+      "changed_count": 0,
+      "changed_video_ids_sample": [],
+      "exact_match_count": 30,
+      "exact_match_rate": 1.0,
+      "max_abs_cider_x100_delta": 0.0,
+      "mean_cider_x100_delta_b_minus_a": 0.0,
+      "n_videos": 30
+    }
+  }
+}

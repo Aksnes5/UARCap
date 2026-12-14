@@ -1,0 +1,14 @@
+{
+  "checkpoint_audit_note": "Original EVCap MSVD checkpoint (`train_evcap_top3_..._msvd.pt`) was trained on MSVD train split at k=3; record any prior val/test exposure transparently before claiming zero-touch external generalization.",
+  "dataset": "MSVD test670",
+  "generated_utc": "2026-12-14T14:59:48.459932+00:00",
+  "historical_msvd_tuning_exposure_status": "UNKNOWN_MUST_VERIFY_PRIOR_LOGS",
+  "per_sample_prediction_access": "RESTRICTED_SEPARATE_RUN_DIR_ONLY",
+  "prohibited_actions": [
+    "Do NOT inspect per-sample MSVD test670 errors to design or tune new candidate methods.",
+    "Do NOT select hyperparameters or architecture variants on MSVD test670.",
+    "Do NOT claim MSVD is untouched if historical training/checkpoint selection already exposed test670 labels."
+  ],
+  "purpose_of_6_original_baselines": "Fixed external-validation reference anchors ONLY.",
+  "schema": "uarcap_v3.msvd_external_validation_isolation.v1"
+}
