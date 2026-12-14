@@ -1,6 +1,6 @@
 {
- "elapsed_gpu_hours": 0.505342,
- "generated_at_utc": "2026-12-14T16:08:40Z",
+ "elapsed_gpu_hours": 0.524661,
+ "generated_at_utc": "2026-12-14T18:48:24Z",
  "hold_status": "HOLD_ACTIVE",
  "max_overnight_gpu_hours": 18.0,
  "runtime_dir_name": "run_20261214",
@@ -73,11 +73,13 @@
    "technical_retries": 0
   },
   {
-   "actual_gpu_hours": 0.300308,
+   "actual_gpu_hours": 0.306651,
    "est_gpu_hours": 0.5,
    "method_track": "A_CORE",
    "notes": [
-    "identical_error_halted_retry:RuntimeError:Certified official pycocoevalcap scorer failed (ModuleNotFoundError:No module named 'uarcap_qfes'); silent fallback is p"
+    "identical_error_halted_retry:RuntimeError:Certified official pycocoevalcap scorer failed (ModuleNotFoundError:No module named 'uarcap_qfes'); silent fallback is p",
+    "resumed_after_pythonpath_fix_20261215:prev=('FAILED_TECHNICAL', 2, \"RuntimeError:Certified official pycocoevalcap scorer failed (ModuleNotFoundError:No module named 'uarcap_qfes'); silent fallback is p\")",
+    "identical_error_halted_retry:RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl"
    ],
    "phase": "StageA0",
    "scientific_outcome": null,
@@ -90,6 +92,8 @@
    "est_gpu_hours": 3.5,
    "method_track": "A_CORE",
    "notes": [
+    "skipped_because_dep_a0_dispute_gate_is_FAILED_TECHNICAL",
+    "resumed_after_pythonpath_fix_20261215:prev=('SKIPPED_BY_GATE', 0, None)",
     "skipped_because_dep_a0_dispute_gate_is_FAILED_TECHNICAL"
    ],
    "phase": "StageA1",
@@ -151,11 +155,13 @@
    "technical_retries": 0
   },
   {
-   "actual_gpu_hours": 0.057202,
+   "actual_gpu_hours": 0.070178,
    "est_gpu_hours": 2.0,
    "method_track": "RESERVE",
    "notes": [
-    "identical_error_halted_retry:RuntimeError:Certified official pycocoevalcap scorer failed (ModuleNotFoundError:No module named 'uarcap_qfes'); silent fallback is p"
+    "identical_error_halted_retry:RuntimeError:Certified official pycocoevalcap scorer failed (ModuleNotFoundError:No module named 'uarcap_qfes'); silent fallback is p",
+    "resumed_after_pythonpath_fix_20261215:prev=('FAILED_TECHNICAL', 2, \"RuntimeError:Certified official pycocoevalcap scorer failed (ModuleNotFoundError:No module named 'uarcap_qfes'); silent fallback is p\")",
+    "identical_error_halted_retry:RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl"
    ],
    "phase": "ReserveBaselines",
    "scientific_outcome": null,
@@ -164,5 +170,5 @@
    "technical_retries": 2
   }
  ],
- "throughput_scale_factor": 0.5
+ "throughput_scale_factor": 1.0
 }

@@ -1,7 +1,7 @@
 {
  "schema_version": "uarcap_next_gpu_budget_report_v1",
- "generated_at_utc": "2026-12-14T16:08:49Z",
- "scheduler_elapsed_gpu_hours": 0.505342,
+ "generated_at_utc": "2026-12-14T18:48:31Z",
+ "scheduler_elapsed_gpu_hours": 0.524661,
  "max_overnight_gpu_hours": 18.0,
  "target_nominal_window_gpu_hours": [
   12.0,
@@ -15,7 +15,7 @@
   "crossdb_train_pool_elapsed_sec": 569.2
  },
  "manual_pre_scheduler_asset_prep_gpu_hours": 0.0,
- "combined_scheduler_plus_manual_gpu_hours": 0.505342,
+ "combined_scheduler_plus_manual_gpu_hours": 0.524661,
  "task_state_counts": {
   "COMPLETE_VERIFIED": 3,
   "FAILED_SCIENTIFIC": 2,
@@ -90,10 +90,10 @@
    "state": "FAILED_TECHNICAL",
    "scientific_outcome": null,
    "est_gpu_hours": 0.5,
-   "actual_gpu_hours": 0.300308,
+   "actual_gpu_hours": 0.306651,
    "technical_retries": 2,
    "receipt_path": null,
-   "error_signature": "RuntimeError:Certified official pycocoevalcap scorer failed (ModuleNotFoundError:No module named 'uarcap_qfes'); silent fallback is p"
+   "error_signature": "RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl"
   },
   {
    "task_id": "a1_lcev_train_eval",
@@ -162,10 +162,10 @@
    "state": "FAILED_TECHNICAL",
    "scientific_outcome": null,
    "est_gpu_hours": 2.0,
-   "actual_gpu_hours": 0.057202,
+   "actual_gpu_hours": 0.070178,
    "technical_retries": 2,
    "receipt_path": null,
-   "error_signature": "RuntimeError:Certified official pycocoevalcap scorer failed (ModuleNotFoundError:No module named 'uarcap_qfes'); silent fallback is p"
+   "error_signature": "RuntimeError:Certified official pycocoevalcap scorer failed (AttributeError:'function' object has no attribute 'score_cider_per_sampl"
   }
  ]
 }

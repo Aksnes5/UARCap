@@ -30,6 +30,12 @@
    "file": "tests/test_server_runtime_fixes.py",
    "issue": "Targeted regression tests for the two on-site fixes",
    "action": "Added 2 tests."
+  },
+  {
+   "file": "scripts/next_method_env.sh (runtime service environment)",
+   "issue": "Missing uarcap_qfes on PYTHONPATH in next-method service environment caused official pycocoevalcap scorer import failure in a0_dispute_gate/r3_matched_cost_baselines",
+   "action": "Export production V3 uarcap_query_guided_selection/src on PYTHONPATH in shared service env; verified in real systemd service with real official scorer test; resumed only technical-failed A0/R3 and gated A1.",
+   "env_script_sha256": "9ba9b719ad37afccbbde5f8d72894f4d223c7c9e7352026b5c42aa308858c236"
   }
  ],
  "diff_sha256": "5264767b37f543fe06b5bfff0b3db89e3345dd2c79206b81b01e371d9ee5afb5",
