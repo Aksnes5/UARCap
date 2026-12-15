@@ -1,6 +1,6 @@
 # Failure and Blocker Report
 
-Generated (UTC): `2026-12-15T02:41:12.435585+00:00` — **current snapshot only**. Historical incidents are in section 4.
+Generated (UTC): `2026-12-15T03:12:12.425816+00:00` — **current snapshot only**. Historical incidents are in section 4.
 
 ## 1. Current engineering failures
 
@@ -30,8 +30,8 @@ Generated (UTC): `2026-12-15T02:41:12.435585+00:00` — **current snapshot only*
 
 ## 3. Worker health (from this snapshot)
 
-- Worker PID `1641949`; alive=`False`; heartbeat age `42789.9` s; current task `None`; task status `None`.
-- GPU util `99.0`%; memory `35034.0` / `49140.0` MiB.
+- Worker PID `1641949`; alive=`False`; heartbeat age `44649.9` s; current task `None`; task status `None`.
+- GPU util `98.0`%; memory `35034.0` / `49140.0` MiB.
 - **CRITICAL: worker is not alive; the DAG task is an orphan RUNNING and the GPU is idle since `2026-12-14T14:48:02.117073+00:00`. Automatic recovery must be verified.**
 - A task that is legitimately long (e.g. `prep__p2_formal_qfes_assets`) is NOT declared stalled while its process keeps consuming CPU; see `watchdog.py` CPU-progress guard.
 
