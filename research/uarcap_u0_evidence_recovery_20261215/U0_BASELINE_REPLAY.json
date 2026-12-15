@@ -1,0 +1,554 @@
+{
+ "schema_version": "uarcap_u0_baseline_replay_v1",
+ "generated_at_utc": "2026-12-15T10:11:39Z",
+ "recovery_method": "Per-video actions reconstructed by exact delivered code (build_prespecified_dedup_actions + build_candidate_moves) against frozen assets/base_ext/pools/SOURCE_SPLIT_MANIFEST; rewards reconstructed by loading existing gen_cache caption and computing the same frozen train_512-IDF CIDEr-D per-sample score (compute_cider_d_per_sample, stats_eval.py:52-94). No generation, no GPU, no model load, no source cache writes.",
+ "validation": {
+  "n_action_rows": 7980,
+  "n_videos": 5539,
+  "missing_cache_files": 0,
+  "pair_count_matches_receipt_1496_all_scales": true,
+  "unique_source_clusters_match_receipt": {
+   "U1": true,
+   "U2": true,
+   "U3": true
+  },
+  "feature_dim": 24
+ },
+ "definitions": {
+  "utility_y": "y_util = CIDEr_x100(video, generated_caption under action evidence) - CIDEr_x100(video, generated_caption under original base evidence), using frozen train_512-IDF; keep_original y=0 by construction (gen_utility.py:178-186).",
+  "zero_prediction_mae": "Predict y_hat=0 for every action record; report MAE all, keep subset, nonkeep subset, macro per video (mean over videos of within-video MAE), macro per source cluster.",
+  "oof_fold_mean_baseline": "5 source-grouped folds built exactly as decision_calibrator.build_source_grouped_folds(seed=42, n_folds=5) (decision_calibrator.py:142-159); for each held-out fold predict the mean target y of the other 4 folds; report same MAE breakdowns.",
+  "oof_fold_median_baseline": "Same source-grouped folds, predict training-fold median y; same breakdowns.",
+  "keep_baseline_gain": "Always keep original evidence -> replay gain exactly 0.0 CIDEr x100 by definition.",
+  "simple_strategy_replay": "For each video choose one non-keep legal action maximizing the stated score; if video has no non-keep action, keep (gain 0). Report mean gain per all videos (full denominator), macro per source, and mean gain over selected non-keep actions. Text similarity = Jaccard content-word overlap (features[13] or max against any base caption); visual similarity = candidate visual_sim (features[4]); visual_coverage = 0.6*visual_sim + 0.4*lexical_novelty (same scoring used to construct visual_coverage_swap).",
+  "duplicate_outputs": "Exact caption string equality after strip; among unordered within-video pairs of non-keep actions and between non-keep captions and that video's keep caption.",
+  "original_U_oof_predictor_replay": "NOT_IDENTIFIABLE: per-sample OOF predictions, fold-model weights, and per-sample OOF residuals were not persisted; only three calibrator summary JSONs exist. Not replaced with training loss."
+ },
+ "scales": {
+  "U1": {
+   "scale": "U1",
+   "n_videos": 709,
+   "n_rows": 3150,
+   "n_keep": 709,
+   "n_nonkeep": 2441,
+   "n_source_clusters": 512,
+   "n_unique_generation_cache_keys": 3150,
+   "n_cache_missing": 0,
+   "n_pairwise_training_pairs_gt_1e-4": 1496,
+   "utility_summary": {
+    "mean_all": -0.05149305,
+    "mean_keep": 0.0,
+    "mean_nonkeep": -0.06644944,
+    "std_nonkeep": 20.60071906,
+    "sum_abs_all": 15424.4838167,
+    "sum_abs_nonkeep": 15424.4838167,
+    "positive_nonkeep": 276,
+    "negative_nonkeep": 314,
+    "zero_nonkeep": 1851
+   },
+   "zero_prediction_mae": {
+    "predictor": "zero_prediction",
+    "mae_all": 4.89666153,
+    "mae_keep": 0.0,
+    "mae_nonkeep": 6.31892004,
+    "macro_mae_per_video": 4.75707752,
+    "macro_mae_per_source": 4.60435133
+   },
+   "oof_fold_mean_baseline": {
+    "predictor": "oof_fold_mean_baseline",
+    "mae_all": 5.04194218,
+    "mae_keep": 0.17780745,
+    "mae_nonkeep": 6.45475313,
+    "macro_mae_per_video": 4.90283426,
+    "macro_mae_per_source": 4.74887393
+   },
+   "oof_fold_median_baseline": {
+    "predictor": "oof_fold_median_baseline",
+    "mae_all": 4.89666153,
+    "mae_keep": 0.0,
+    "mae_nonkeep": 6.31892004,
+    "macro_mae_per_video": 4.75707752,
+    "macro_mae_per_source": 4.60435133
+   },
+   "fold_assignment_audit": [
+    {
+     "fold": 0,
+     "n_train": 2517,
+     "n_val": 633,
+     "train_mean": 0.10445124649961868,
+     "train_median": 0.0
+    },
+    {
+     "fold": 1,
+     "n_train": 2496,
+     "n_val": 654,
+     "train_mean": 0.2107611132510341,
+     "train_median": 0.0
+    },
+    {
+     "fold": 2,
+     "n_train": 2519,
+     "n_val": 631,
+     "train_mean": -0.428256466429676,
+     "train_median": 0.0
+    },
+    {
+     "fold": 3,
+     "n_train": 2572,
+     "n_val": 578,
+     "train_mean": -0.09014908960365783,
+     "train_median": 0.0
+    },
+    {
+     "fold": 4,
+     "n_train": 2496,
+     "n_val": 654,
+     "train_mean": -0.05093525627135188,
+     "train_median": 0.0
+    }
+   ],
+   "simple_strategy_replay": {
+    "keep_original_baseline_gain": 0.0,
+    "text_similarity_max_to_replaced_slot": {
+     "strategy": "text_similarity_max_to_replaced_slot (Jaccard content words)",
+     "n_videos": 709,
+     "n_videos_with_nonkeep_actions": 702,
+     "n_videos_selecting_nonkeep": 702,
+     "mean_gain_per_all_video_cider_x100": -0.17551405,
+     "macro_gain_per_source_cider_x100": -0.3776418,
+     "mean_gain_selected_nonkeep_cider_x100": -0.17726419,
+     "win_count_selected_nonkeep": 83,
+     "loss_count_selected_nonkeep": 91,
+     "tie_count_selected_nonkeep": 528
+    },
+    "text_similarity_max_to_any_base_caption": {
+     "strategy": "text_similarity_max_to_any_base_caption",
+     "n_videos": 709,
+     "n_videos_with_nonkeep_actions": 702,
+     "n_videos_selecting_nonkeep": 702,
+     "mean_gain_per_all_video_cider_x100": 0.00775084,
+     "macro_gain_per_source_cider_x100": 0.02213236,
+     "mean_gain_selected_nonkeep_cider_x100": 0.00782812,
+     "win_count_selected_nonkeep": 87,
+     "loss_count_selected_nonkeep": 90,
+     "tie_count_selected_nonkeep": 525
+    },
+    "visual_similarity_max_candidate_visual_sim": {
+     "strategy": "visual_similarity_max_candidate_visual_sim",
+     "n_videos": 709,
+     "n_videos_with_nonkeep_actions": 702,
+     "n_videos_selecting_nonkeep": 702,
+     "mean_gain_per_all_video_cider_x100": -0.18201609,
+     "macro_gain_per_source_cider_x100": -0.14821619,
+     "mean_gain_selected_nonkeep_cider_x100": -0.18383107,
+     "win_count_selected_nonkeep": 81,
+     "loss_count_selected_nonkeep": 87,
+     "tie_count_selected_nonkeep": 534
+    },
+    "visual_coverage_heuristic": {
+     "strategy": "visual_coverage_heuristic_0.6_visual_sim_0.4_novelty",
+     "n_videos": 709,
+     "n_videos_with_nonkeep_actions": 702,
+     "n_videos_selecting_nonkeep": 702,
+     "mean_gain_per_all_video_cider_x100": -0.12030527,
+     "macro_gain_per_source_cider_x100": -0.00095569,
+     "mean_gain_selected_nonkeep_cider_x100": -0.12150489,
+     "win_count_selected_nonkeep": 83,
+     "loss_count_selected_nonkeep": 86,
+     "tie_count_selected_nonkeep": 533
+    },
+    "random_uniform": {
+     "strategy": "random_uniform_over_legal_nonkeep_seed42",
+     "n_videos": 709,
+     "mean_gain_per_all_video_cider_x100": -0.30787658
+    },
+    "original_U_oof_predictor_replay": "NOT_IDENTIFIABLE: OOF predictions and trained model weights were not persisted; only calibrator summary/margin JSON exists."
+   },
+   "duplicate_generation_outputs": {
+    "n_nonkeep_records": 2441,
+    "n_videos_with_multiple_nonkeep_actions": 697,
+    "n_nonkeep_unordered_within_video_pairs": 3206,
+    "n_nonkeep_pairs_with_exact_identical_caption": 2300,
+    "ratio_nonkeep_pairs_identical": 0.71740487,
+    "n_nonkeep_caption_exactly_equal_to_keep_caption": 1851,
+    "ratio_nonkeep_equal_to_keep": 0.75829578
+   },
+   "feature_names": [
+    "is_noop",
+    "is_indb",
+    "is_crossdb",
+    "slot_norm",
+    "visual_sim",
+    "slot_sim",
+    "sim_gain_over_slot",
+    "sim_gain_over_mean",
+    "win_sim",
+    "win_sim_minus_visual",
+    "rank_inv",
+    "novelty_vs_all",
+    "novelty_vs_other",
+    "overlap_with_slot",
+    "overlap_with_other",
+    "slot_redundancy",
+    "cand_len_norm",
+    "slot_len_norm",
+    "delta_tok_norm",
+    "coverage_score",
+    "start_norm",
+    "win_global_cos",
+    "win_contrast_l2",
+    "temporal_energy_mix"
+   ]
+  },
+  "U2": {
+   "scale": "U2",
+   "n_videos": 2885,
+   "n_rows": 5326,
+   "n_keep": 2885,
+   "n_nonkeep": 2441,
+   "n_source_clusters": 2048,
+   "n_unique_generation_cache_keys": 5326,
+   "n_cache_missing": 0,
+   "n_pairwise_training_pairs_gt_1e-4": 1496,
+   "utility_summary": {
+    "mean_all": -0.03045496,
+    "mean_keep": 0.0,
+    "mean_nonkeep": -0.06644944,
+    "std_nonkeep": 20.60071906,
+    "sum_abs_all": 15424.4838167,
+    "sum_abs_nonkeep": 15424.4838167,
+    "positive_nonkeep": 276,
+    "negative_nonkeep": 314,
+    "zero_nonkeep": 1851
+   },
+   "zero_prediction_mae": {
+    "predictor": "zero_prediction",
+    "mae_all": 2.89607282,
+    "mae_keep": 0.0,
+    "mae_nonkeep": 6.31892004,
+    "macro_mae_per_video": 1.16907035,
+    "macro_mae_per_source": 1.15108783
+   },
+   "oof_fold_mean_baseline": {
+    "predictor": "oof_fold_mean_baseline",
+    "mae_all": 2.96160917,
+    "mae_keep": 0.07361945,
+    "mae_nonkeep": 6.37490305,
+    "macro_mae_per_video": 1.23924565,
+    "macro_mae_per_source": 1.22150943
+   },
+   "oof_fold_median_baseline": {
+    "predictor": "oof_fold_median_baseline",
+    "mae_all": 2.89607282,
+    "mae_keep": 0.0,
+    "mae_nonkeep": 6.31892004,
+    "macro_mae_per_video": 1.16907035,
+    "macro_mae_per_source": 1.15108783
+   },
+   "fold_assignment_audit": [
+    {
+     "fold": 0,
+     "n_train": 4177,
+     "n_val": 1149,
+     "train_mean": -0.03441531882081207,
+     "train_median": 0.0
+    },
+    {
+     "fold": 1,
+     "n_train": 4234,
+     "n_val": 1092,
+     "train_mean": -0.055866402435292575,
+     "train_median": 0.0
+    },
+    {
+     "fold": 2,
+     "n_train": 4242,
+     "n_val": 1084,
+     "train_mean": -0.1725587154120465,
+     "train_median": 0.0
+    },
+    {
+     "fold": 3,
+     "n_train": 4330,
+     "n_val": 996,
+     "train_mean": 0.03649326183354692,
+     "train_median": 0.0
+    },
+    {
+     "fold": 4,
+     "n_train": 4321,
+     "n_val": 1005,
+     "train_mean": 0.07069127765056013,
+     "train_median": 0.0
+    }
+   ],
+   "simple_strategy_replay": {
+    "keep_original_baseline_gain": 0.0,
+    "text_similarity_max_to_replaced_slot": {
+     "strategy": "text_similarity_max_to_replaced_slot (Jaccard content words)",
+     "n_videos": 2885,
+     "n_videos_with_nonkeep_actions": 702,
+     "n_videos_selecting_nonkeep": 702,
+     "mean_gain_per_all_video_cider_x100": -0.04313326,
+     "macro_gain_per_source_cider_x100": -0.09441045,
+     "mean_gain_selected_nonkeep_cider_x100": -0.17726419,
+     "win_count_selected_nonkeep": 83,
+     "loss_count_selected_nonkeep": 91,
+     "tie_count_selected_nonkeep": 528
+    },
+    "text_similarity_max_to_any_base_caption": {
+     "strategy": "text_similarity_max_to_any_base_caption",
+     "n_videos": 2885,
+     "n_videos_with_nonkeep_actions": 702,
+     "n_videos_selecting_nonkeep": 702,
+     "mean_gain_per_all_video_cider_x100": 0.0019048,
+     "macro_gain_per_source_cider_x100": 0.00553309,
+     "mean_gain_selected_nonkeep_cider_x100": 0.00782812,
+     "win_count_selected_nonkeep": 87,
+     "loss_count_selected_nonkeep": 90,
+     "tie_count_selected_nonkeep": 525
+    },
+    "visual_similarity_max_candidate_visual_sim": {
+     "strategy": "visual_similarity_max_candidate_visual_sim",
+     "n_videos": 2885,
+     "n_videos_with_nonkeep_actions": 702,
+     "n_videos_selecting_nonkeep": 702,
+     "mean_gain_per_all_video_cider_x100": -0.04473116,
+     "macro_gain_per_source_cider_x100": -0.03705405,
+     "mean_gain_selected_nonkeep_cider_x100": -0.18383107,
+     "win_count_selected_nonkeep": 81,
+     "loss_count_selected_nonkeep": 87,
+     "tie_count_selected_nonkeep": 534
+    },
+    "visual_coverage_heuristic": {
+     "strategy": "visual_coverage_heuristic_0.6_visual_sim_0.4_novelty",
+     "n_videos": 2885,
+     "n_videos_with_nonkeep_actions": 702,
+     "n_videos_selecting_nonkeep": 702,
+     "mean_gain_per_all_video_cider_x100": -0.02956549,
+     "macro_gain_per_source_cider_x100": -0.00023892,
+     "mean_gain_selected_nonkeep_cider_x100": -0.12150489,
+     "win_count_selected_nonkeep": 83,
+     "loss_count_selected_nonkeep": 86,
+     "tie_count_selected_nonkeep": 533
+    },
+    "random_uniform": {
+     "strategy": "random_uniform_over_legal_nonkeep_seed42",
+     "n_videos": 2885,
+     "mean_gain_per_all_video_cider_x100": -0.07566187
+    },
+    "original_U_oof_predictor_replay": "NOT_IDENTIFIABLE: OOF predictions and trained model weights were not persisted; only calibrator summary/margin JSON exists."
+   },
+   "duplicate_generation_outputs": {
+    "n_nonkeep_records": 2441,
+    "n_videos_with_multiple_nonkeep_actions": 697,
+    "n_nonkeep_unordered_within_video_pairs": 3206,
+    "n_nonkeep_pairs_with_exact_identical_caption": 2300,
+    "ratio_nonkeep_pairs_identical": 0.71740487,
+    "n_nonkeep_caption_exactly_equal_to_keep_caption": 1851,
+    "ratio_nonkeep_equal_to_keep": 0.75829578
+   },
+   "feature_names": [
+    "is_noop",
+    "is_indb",
+    "is_crossdb",
+    "slot_norm",
+    "visual_sim",
+    "slot_sim",
+    "sim_gain_over_slot",
+    "sim_gain_over_mean",
+    "win_sim",
+    "win_sim_minus_visual",
+    "rank_inv",
+    "novelty_vs_all",
+    "novelty_vs_other",
+    "overlap_with_slot",
+    "overlap_with_other",
+    "slot_redundancy",
+    "cand_len_norm",
+    "slot_len_norm",
+    "delta_tok_norm",
+    "coverage_score",
+    "start_norm",
+    "win_global_cos",
+    "win_contrast_l2",
+    "temporal_energy_mix"
+   ]
+  },
+  "U3": {
+   "scale": "U3",
+   "n_videos": 5539,
+   "n_rows": 7980,
+   "n_keep": 5539,
+   "n_nonkeep": 2441,
+   "n_source_clusters": 3972,
+   "n_unique_generation_cache_keys": 7980,
+   "n_cache_missing": 0,
+   "n_pairwise_training_pairs_gt_1e-4": 1496,
+   "utility_summary": {
+    "mean_all": -0.0203262,
+    "mean_keep": 0.0,
+    "mean_nonkeep": -0.06644944,
+    "std_nonkeep": 20.60071906,
+    "sum_abs_all": 15424.4838167,
+    "sum_abs_nonkeep": 15424.4838167,
+    "positive_nonkeep": 276,
+    "negative_nonkeep": 314,
+    "zero_nonkeep": 1851
+   },
+   "zero_prediction_mae": {
+    "predictor": "zero_prediction",
+    "mae_all": 1.93289271,
+    "mae_keep": 0.0,
+    "mae_nonkeep": 6.31892004,
+    "macro_mae_per_video": 0.60891279,
+    "macro_mae_per_source": 0.59351155
+   },
+   "oof_fold_mean_baseline": {
+    "predictor": "oof_fold_mean_baseline",
+    "mae_all": 2.00052375,
+    "mae_keep": 0.0725278,
+    "mae_nonkeep": 6.3754396,
+    "macro_mae_per_video": 0.67967729,
+    "macro_mae_per_source": 0.66431037
+   },
+   "oof_fold_median_baseline": {
+    "predictor": "oof_fold_median_baseline",
+    "mae_all": 1.93289271,
+    "mae_keep": 0.0,
+    "mae_nonkeep": 6.31892004,
+    "macro_mae_per_video": 0.60891279,
+    "macro_mae_per_source": 0.59351155
+   },
+   "fold_assignment_audit": [
+    {
+     "fold": 0,
+     "n_train": 6292,
+     "n_val": 1688,
+     "train_mean": -0.09367984433101764,
+     "train_median": 0.0
+    },
+    {
+     "fold": 1,
+     "n_train": 6409,
+     "n_val": 1571,
+     "train_mean": -0.13888850177687007,
+     "train_median": 0.0
+    },
+    {
+     "fold": 2,
+     "n_train": 6332,
+     "n_val": 1648,
+     "train_mean": 0.07329521978115111,
+     "train_median": 0.0
+    },
+    {
+     "fold": 3,
+     "n_train": 6460,
+     "n_val": 1520,
+     "train_mean": 0.010200337334807935,
+     "train_median": 0.0
+    },
+    {
+     "fold": 4,
+     "n_train": 6427,
+     "n_val": 1553,
+     "train_mean": 0.046796033397460995,
+     "train_median": 0.0
+    }
+   ],
+   "simple_strategy_replay": {
+    "keep_original_baseline_gain": 0.0,
+    "text_similarity_max_to_replaced_slot": {
+     "strategy": "text_similarity_max_to_replaced_slot (Jaccard content words)",
+     "n_videos": 5539,
+     "n_videos_with_nonkeep_actions": 702,
+     "n_videos_selecting_nonkeep": 702,
+     "mean_gain_per_all_video_cider_x100": -0.02246605,
+     "macro_gain_per_source_cider_x100": -0.0486789,
+     "mean_gain_selected_nonkeep_cider_x100": -0.17726419,
+     "win_count_selected_nonkeep": 83,
+     "loss_count_selected_nonkeep": 91,
+     "tie_count_selected_nonkeep": 528
+    },
+    "text_similarity_max_to_any_base_caption": {
+     "strategy": "text_similarity_max_to_any_base_caption",
+     "n_videos": 5539,
+     "n_videos_with_nonkeep_actions": 702,
+     "n_videos_selecting_nonkeep": 702,
+     "mean_gain_per_all_video_cider_x100": 0.00099212,
+     "macro_gain_per_source_cider_x100": 0.00285291,
+     "mean_gain_selected_nonkeep_cider_x100": 0.00782812,
+     "win_count_selected_nonkeep": 87,
+     "loss_count_selected_nonkeep": 90,
+     "tie_count_selected_nonkeep": 525
+    },
+    "visual_similarity_max_candidate_visual_sim": {
+     "strategy": "visual_similarity_max_candidate_visual_sim",
+     "n_videos": 5539,
+     "n_videos_with_nonkeep_actions": 702,
+     "n_videos_selecting_nonkeep": 702,
+     "mean_gain_per_all_video_cider_x100": -0.02329832,
+     "macro_gain_per_source_cider_x100": -0.01910541,
+     "mean_gain_selected_nonkeep_cider_x100": -0.18383107,
+     "win_count_selected_nonkeep": 81,
+     "loss_count_selected_nonkeep": 87,
+     "tie_count_selected_nonkeep": 534
+    },
+    "visual_coverage_heuristic": {
+     "strategy": "visual_coverage_heuristic_0.6_visual_sim_0.4_novelty",
+     "n_videos": 5539,
+     "n_videos_with_nonkeep_actions": 702,
+     "n_videos_selecting_nonkeep": 702,
+     "mean_gain_per_all_video_cider_x100": -0.01539925,
+     "macro_gain_per_source_cider_x100": -0.00012319,
+     "mean_gain_selected_nonkeep_cider_x100": -0.12150489,
+     "win_count_selected_nonkeep": 83,
+     "loss_count_selected_nonkeep": 86,
+     "tie_count_selected_nonkeep": 533
+    },
+    "random_uniform": {
+     "strategy": "random_uniform_over_legal_nonkeep_seed42",
+     "n_videos": 5539,
+     "mean_gain_per_all_video_cider_x100": -0.03940865
+    },
+    "original_U_oof_predictor_replay": "NOT_IDENTIFIABLE: OOF predictions and trained model weights were not persisted; only calibrator summary/margin JSON exists."
+   },
+   "duplicate_generation_outputs": {
+    "n_nonkeep_records": 2441,
+    "n_videos_with_multiple_nonkeep_actions": 697,
+    "n_nonkeep_unordered_within_video_pairs": 3206,
+    "n_nonkeep_pairs_with_exact_identical_caption": 2300,
+    "ratio_nonkeep_pairs_identical": 0.71740487,
+    "n_nonkeep_caption_exactly_equal_to_keep_caption": 1851,
+    "ratio_nonkeep_equal_to_keep": 0.75829578
+   },
+   "feature_names": [
+    "is_noop",
+    "is_indb",
+    "is_crossdb",
+    "slot_norm",
+    "visual_sim",
+    "slot_sim",
+    "sim_gain_over_slot",
+    "sim_gain_over_mean",
+    "win_sim",
+    "win_sim_minus_visual",
+    "rank_inv",
+    "novelty_vs_all",
+    "novelty_vs_other",
+    "overlap_with_slot",
+    "overlap_with_other",
+    "slot_redundancy",
+    "cand_len_norm",
+    "slot_len_norm",
+    "delta_tok_norm",
+    "coverage_score",
+    "start_norm",
+    "win_global_cos",
+    "win_contrast_l2",
+    "temporal_energy_mix"
+   ]
+  }
+ }
+}

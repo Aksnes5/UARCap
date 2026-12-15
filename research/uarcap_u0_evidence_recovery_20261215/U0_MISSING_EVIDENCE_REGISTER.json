@@ -1,0 +1,48 @@
+{
+ "schema_version": "uarcap_u0_missing_evidence_register_v1",
+ "generated_at_utc": "2026-12-15T10:11:39Z",
+ "items": [
+  {
+   "item": "per-sample OOF predictions (y_oof_pred) and per-sample OOF residuals for U1/U2/U3",
+   "status": "NOT_IDENTIFIABLE",
+   "evidence": "gen_utility.py:324-352 calls fit_source_grouped_oof_calibrator(save_path=calibrator JSON); calibrator JSON (decision_calibrator.py:70-92) stores only alpha, quantile_margin, n_oof_samples, n_oof_folds, n_unique_source_clusters, mean_abs_residual, oof_residual_sha256, target_kind, seed. Search of V2/V1 run dirs found no OOF prediction file. Residual sha256 cannot be verified without per-sample predictions.",
+   "consequence": "Original Route U OOF predictor replay gain and per-sample OOF error cannot be computed; training loss is not substituted. U0 original_U_oof_predictor_replay=NOT_IDENTIFIABLE."
+  },
+  {
+   "item": "Trained network weights: plain_utility_mlp, visual_conditioned_utility, text_only_utility, pairwise_ranking_utility, OOF fold networks",
+   "status": "NOT_IDENTIFIABLE",
+   "evidence": "V2 worker passes checkpoint_dir to train_route_u_five_models (run_v2_overnight_worker.py:366), but gen_utility.py:308-319 calls net.fit(...) without checkpoint_path; receipts show checkpoint_path=null for all three MLPs. Pairwise NumPy net (gen_utility.py:203-289) is returned in memory only; worker stores only summary dict. Search under V2 task dirs and V1 run dirs found only calibrator JSON; no .pt/.npz/.pkl weights for Route U.",
+   "consequence": "Cannot reload or evaluate original upstream/trained U predictors; cannot audit model-state hash or do true held-out replay of learned U policy."
+  },
+  {
+   "item": "Generated token IDs / token logprobs / beam sequences per action",
+   "status": "NOT_PERSISTED",
+   "evidence": "gen_cache JSON at V2 caches/gen_cache stores only backend_kind, cache_hit (write-time), cache_key, caption, latency_sec, peak_vram_gib, video_id; bridge.generate_caption (evcap_bridge.py:641-707) stores caption string, not token ids/logprobs.",
+   "consequence": "Token-level prefix/divergence analysis not identifiable from existing artifacts; captions and prompts/hashes are recoverable."
+  },
+  {
+   "item": "Per-call original cache hit/miss flag for each U generation call",
+   "status": "NOT_DIRECTLY_RECORDED (inferred from cache-file creation timestamps)",
+   "evidence": "Bridge returns cache_hit=True on read but does not rewrite the stored JSON; stored cache_hit fields are all false (3150/5326/7980). U task windows from V2_DAG_STATE events plus cache file mtimes show: U1 709 keep keys pre-existing (hits) + 2441 nonkeep keys created during U1 (misses); U2 3150 pre-existing + 2176 new keep keys; U3 5326 pre-existing + 2654 new keep keys.",
+   "consequence": "Inferred counts are exact under single-worker/no-concurrent-write assumption; original per-call log is absent."
+  },
+  {
+   "item": "Original persisted per-action utility/action table files",
+   "status": "RECONSTRUCTED_DETERMINISTICALLY (original per-row files not saved)",
+   "evidence": "worker executes collect_generation_utility_dataset in memory and writes only TASK_RECEIPT summaries; source code, pools, base_ext, refs, frozen IDF, Q-Former caches, generation cache keys/captions all exist. Reconstruction recovered all 7980 records / 5539 videos with 0 missing cache entries and reproduced pairwise pair counts 1496 exactly for all three scales; unique source-cluster counts 512/2048/3972 match receipts.",
+   "consequence": "Per-action dataset and rewards are recovered; byte-identical comparison to an original per-row file is impossible because none was saved."
+  },
+  {
+   "item": "Per-fold OOF model predictions / fold model states",
+   "status": "NOT_IDENTIFIABLE",
+   "evidence": "decision_calibrator.py:162-260 trains stack-local fold_net objects and returns only calibrator state + fold_audit trace; caller gen_utility.py:346-352 stores only calibrator_state in summaries; worker persists only receipts and calibrator JSON.",
+   "consequence": "Original held-out-fold predictive performance cannot be independently re-scored; only fold membership is deterministically recoverable from source keys."
+  },
+  {
+   "item": "Original U evaluation on dev300/replication300/external unseen sets",
+   "status": "NOT_RUN_BY_DESIGN",
+   "evidence": "V2 worker lines 359-372 only call collect_generation_utility_dataset + train_route_u_five_models on train tiers and write state COMPLETE_VERIFIED / scientific_outcome PASS; evaluate_route_u_gate (gen_utility.py:356-383) is never called; no inference-selected action generation or dev/replication evaluation exists.",
+   "consequence": "No end-to-end deployed Route U performance exists; U PASS is a training pipeline completion, not a demonstrated generation gain."
+  }
+ ]
+}

@@ -1,0 +1,258 @@
+{
+ "schema_version": "uarcap_u0_action_coverage_by_scale_v1",
+ "generated_at_utc": "2026-12-15T10:11:39Z",
+ "source": "Deterministic reconstruction from existing V2 run assets/pools/cache (no regeneration, CPU only)",
+ "cache_counter_semantics": {
+  "n_unique_generations_code": "gen_utility.py:171-173 (base) and 176-183 (non-keep): incremented immediately after every bridge.generate_caption call, before/independent of whether RealEVCapGeneratorBridge returned a disk-cache hit (evcap_bridge.py:641-666). It is a logical generation-call/record count, NOT actual cache miss count and NOT count of distinct valid actions.",
+  "observed": "n_unique_generations == number of action records == keep records + nonkeep records in each scale",
+  "actual_cache_misses_not_logged": true,
+  "inferred_from_cache_file_mtime": {
+   "U1": {
+    "task_window_utc": [
+     "2026-12-14T21:00:15Z",
+     "2026-12-14T21:35:28Z"
+    ],
+    "unique_cache_keys": 3150,
+    "pre_existing_before_task_start_inferred_hits": 709,
+    "created_during_task_window_inferred_misses": 2441,
+    "created_after_task_inferred_unexpected": 0,
+    "pre_existing_by_action_label": {
+     "keep_original": 709
+    },
+    "created_during_by_action_label": {
+     "in_db_swap": 701,
+     "random_equal_budget": 630,
+     "temporal_query_swap": 689,
+     "cross_db_swap": 335,
+     "visual_coverage_swap": 86
+    }
+   },
+   "U2": {
+    "task_window_utc": [
+     "2026-12-14T21:35:28Z",
+     "2026-12-14T22:07:06Z"
+    ],
+    "unique_cache_keys": 5326,
+    "pre_existing_before_task_start_inferred_hits": 3150,
+    "created_during_task_window_inferred_misses": 2176,
+    "created_after_task_inferred_unexpected": 0,
+    "pre_existing_by_action_label": {
+     "keep_original": 709,
+     "in_db_swap": 701,
+     "random_equal_budget": 630,
+     "temporal_query_swap": 689,
+     "cross_db_swap": 335,
+     "visual_coverage_swap": 86
+    },
+    "created_during_by_action_label": {
+     "keep_original": 2176
+    }
+   },
+   "U3": {
+    "task_window_utc": [
+     "2026-12-15T02:34:36Z",
+     "2026-12-15T03:13:17Z"
+    ],
+    "unique_cache_keys": 7980,
+    "pre_existing_before_task_start_inferred_hits": 5326,
+    "created_during_task_window_inferred_misses": 2654,
+    "created_after_task_inferred_unexpected": 0,
+    "pre_existing_by_action_label": {
+     "keep_original": 2885,
+     "in_db_swap": 701,
+     "random_equal_budget": 630,
+     "temporal_query_swap": 689,
+     "cross_db_swap": 335,
+     "visual_coverage_swap": 86
+    },
+    "created_during_by_action_label": {
+     "keep_original": 2654
+    }
+   }
+  }
+ },
+ "scales": {
+  "U1": {
+   "n_videos": 709,
+   "n_action_records": 3150,
+   "n_keep": 709,
+   "n_nonkeep": 2441,
+   "videos_with_in_db_pool_key": 709,
+   "videos_with_cross_db_pool_key": 709,
+   "videos_missing_both_pool_keys": 0,
+   "videos_with_only_keep_action": 7,
+   "action_label_counts": {
+    "keep_original": 709,
+    "in_db_swap": 701,
+    "random_equal_budget": 630,
+    "temporal_query_swap": 689,
+    "cross_db_swap": 335,
+    "visual_coverage_swap": 86
+   },
+   "elimination_reason_counts": {
+    "cross_db_swap:no_budget_dedup_or_source_legal_cross_db_move": 374,
+    "visual_coverage_swap:duplicate_evidence_context_after_dedup": 616,
+    "random_equal_budget:duplicate_evidence_context_after_dedup": 79,
+    "temporal_query_swap:no_distinct_tail_candidate_after_dedup": 13,
+    "in_db_swap:no_budget_dedup_or_source_legal_in_db_move": 8,
+    "visual_coverage_swap:no_non_noop_legal_moves": 7,
+    "temporal_query_swap:no_non_noop_legal_moves": 7
+   },
+   "n_unique_generation_cache_keys": 3150,
+   "n_cache_missing": 0,
+   "stored_cache_hit_field_counts": {
+    "False": 3150
+   },
+   "n_pairwise_training_pairs": 1496,
+   "n_unique_generated_caption_strings": 825,
+   "n_nonkeep_cache_keys_shared_with_keep_key": 0,
+   "cache_inference": {
+    "task_window_utc": [
+     "2026-12-14T21:00:15Z",
+     "2026-12-14T21:35:28Z"
+    ],
+    "unique_cache_keys": 3150,
+    "pre_existing_before_task_start_inferred_hits": 709,
+    "created_during_task_window_inferred_misses": 2441,
+    "created_after_task_inferred_unexpected": 0,
+    "pre_existing_by_action_label": {
+     "keep_original": 709
+    },
+    "created_during_by_action_label": {
+     "in_db_swap": 701,
+     "random_equal_budget": 630,
+     "temporal_query_swap": 689,
+     "cross_db_swap": 335,
+     "visual_coverage_swap": 86
+    }
+   },
+   "n_videos_with_pool_key_in_db": 709,
+   "n_videos_with_pool_key_cross_db": 709
+  },
+  "U2": {
+   "n_videos": 2885,
+   "n_action_records": 5326,
+   "n_keep": 2885,
+   "n_nonkeep": 2441,
+   "videos_with_in_db_pool_key": 709,
+   "videos_with_cross_db_pool_key": 709,
+   "videos_missing_both_pool_keys": 2176,
+   "videos_with_only_keep_action": 2183,
+   "action_label_counts": {
+    "keep_original": 2885,
+    "in_db_swap": 701,
+    "random_equal_budget": 630,
+    "temporal_query_swap": 689,
+    "cross_db_swap": 335,
+    "visual_coverage_swap": 86
+   },
+   "elimination_reason_counts": {
+    "in_db_swap:missing_or_empty_in_db_pool": 2176,
+    "cross_db_swap:missing_or_empty_cross_db_pool": 2176,
+    "random_equal_budget:duplicate_evidence_context_after_dedup": 2255,
+    "visual_coverage_swap:no_non_noop_legal_moves": 2183,
+    "temporal_query_swap:no_non_noop_legal_moves": 2183,
+    "cross_db_swap:no_budget_dedup_or_source_legal_cross_db_move": 374,
+    "visual_coverage_swap:duplicate_evidence_context_after_dedup": 616,
+    "temporal_query_swap:no_distinct_tail_candidate_after_dedup": 13,
+    "in_db_swap:no_budget_dedup_or_source_legal_in_db_move": 8
+   },
+   "n_unique_generation_cache_keys": 5326,
+   "n_cache_missing": 0,
+   "stored_cache_hit_field_counts": {
+    "False": 5326
+   },
+   "n_pairwise_training_pairs": 1496,
+   "n_unique_generated_caption_strings": 1900,
+   "n_nonkeep_cache_keys_shared_with_keep_key": 0,
+   "cache_inference": {
+    "task_window_utc": [
+     "2026-12-14T21:35:28Z",
+     "2026-12-14T22:07:06Z"
+    ],
+    "unique_cache_keys": 5326,
+    "pre_existing_before_task_start_inferred_hits": 3150,
+    "created_during_task_window_inferred_misses": 2176,
+    "created_after_task_inferred_unexpected": 0,
+    "pre_existing_by_action_label": {
+     "keep_original": 709,
+     "in_db_swap": 701,
+     "random_equal_budget": 630,
+     "temporal_query_swap": 689,
+     "cross_db_swap": 335,
+     "visual_coverage_swap": 86
+    },
+    "created_during_by_action_label": {
+     "keep_original": 2176
+    }
+   },
+   "n_videos_with_pool_key_in_db": 709,
+   "n_videos_with_pool_key_cross_db": 709
+  },
+  "U3": {
+   "n_videos": 5539,
+   "n_action_records": 7980,
+   "n_keep": 5539,
+   "n_nonkeep": 2441,
+   "videos_with_in_db_pool_key": 709,
+   "videos_with_cross_db_pool_key": 709,
+   "videos_missing_both_pool_keys": 4830,
+   "videos_with_only_keep_action": 4837,
+   "action_label_counts": {
+    "keep_original": 5539,
+    "in_db_swap": 701,
+    "random_equal_budget": 630,
+    "temporal_query_swap": 689,
+    "cross_db_swap": 335,
+    "visual_coverage_swap": 86
+   },
+   "elimination_reason_counts": {
+    "in_db_swap:missing_or_empty_in_db_pool": 4830,
+    "cross_db_swap:missing_or_empty_cross_db_pool": 4830,
+    "random_equal_budget:duplicate_evidence_context_after_dedup": 4909,
+    "visual_coverage_swap:no_non_noop_legal_moves": 4837,
+    "temporal_query_swap:no_non_noop_legal_moves": 4837,
+    "cross_db_swap:no_budget_dedup_or_source_legal_cross_db_move": 374,
+    "visual_coverage_swap:duplicate_evidence_context_after_dedup": 616,
+    "temporal_query_swap:no_distinct_tail_candidate_after_dedup": 13,
+    "in_db_swap:no_budget_dedup_or_source_legal_in_db_move": 8
+   },
+   "n_unique_generation_cache_keys": 7980,
+   "n_cache_missing": 0,
+   "stored_cache_hit_field_counts": {
+    "False": 7980
+   },
+   "n_pairwise_training_pairs": 1496,
+   "n_unique_generated_caption_strings": 3145,
+   "n_nonkeep_cache_keys_shared_with_keep_key": 0,
+   "cache_inference": {
+    "task_window_utc": [
+     "2026-12-15T02:34:36Z",
+     "2026-12-15T03:13:17Z"
+    ],
+    "unique_cache_keys": 7980,
+    "pre_existing_before_task_start_inferred_hits": 5326,
+    "created_during_task_window_inferred_misses": 2654,
+    "created_after_task_inferred_unexpected": 0,
+    "pre_existing_by_action_label": {
+     "keep_original": 2885,
+     "in_db_swap": 701,
+     "random_equal_budget": 630,
+     "temporal_query_swap": 689,
+     "cross_db_swap": 335,
+     "visual_coverage_swap": 86
+    },
+    "created_during_by_action_label": {
+     "keep_original": 2654
+    }
+   },
+   "n_videos_with_pool_key_in_db": 709,
+   "n_videos_with_pool_key_cross_db": 709
+  }
+ },
+ "summary_conclusion": {
+  "keep_plus_nonkeep": "U1 709+2441=3150; U2 2885+2441=5326; U3 5539+2441=7980",
+  "constant_nonkeep_2441_reason": "U2/U3 added only Q-Former visual caches for reserve_train_pool videos; indb_pool_json and crossdb_pool_json contain keys only for 1683 frozen split videos (probe_96 141 + train_512 709 + dev_300 408 + replication_300 425). All 2176 new U2 videos and all 4830 new U3 videos have no in_db/cross_db pool entries, base_ext captions exist, therefore build_candidate_moves returns only keep_original.",
+  "pairwise_pairs_1496_reason": "train_pairwise_ranking_utility_numpy builds unordered within-video pairs only when |y_i-y_j|>1e-4 (gen_utility.py:214-227). New U2/U3 videos have only one keep row (no pairs). The same 709 U1 videos/actions/rewards are reused unchanged; XOR exact reconstructed pair count is 1496 for all three scales."
+ }
+}

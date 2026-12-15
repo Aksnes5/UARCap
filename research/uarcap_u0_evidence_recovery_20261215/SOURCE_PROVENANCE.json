@@ -1,0 +1,154 @@
+{
+ "schema_version": "uarcap_u0_source_provenance_v1",
+ "generated_at_utc": "2026-12-15T10:11:39Z",
+ "commits": {
+  "global_scientific_review_sha": "640bfe8837ae79c78d0e84fb857b5c7380838003",
+  "v2_frozen_delivery_sha": "721cd5ac943dd047f5c77bf642afdedcb7b64fe5",
+  "v2_results_branch_sha": "379bd14feb5ab9473a5c59b9ce8febbcb27626b5",
+  "old_v3_selective_results_sha": "7c8a2085df3790938f590abc61e216136c38e46f"
+ },
+ "review_documents_read": [
+  "/home/bn/videoufo_research/u0_evidence_workspace/repo/research/uarcap_global_scientific_review_20261215/V2_INDEPENDENT_RESULTS_AUDIT.md",
+  "/home/bn/videoufo_research/u0_evidence_workspace/repo/research/uarcap_global_scientific_review_20261215/FINAL_METHOD_DECISION_ZH.md",
+  "/home/bn/videoufo_research/u0_evidence_workspace/repo/research/uarcap_global_scientific_review_20261215/NEXT_EXPERIMENT_PROTOCOL.json",
+  "/home/bn/videoufo_research/u0_evidence_workspace/repo/research/uarcap_global_scientific_review_20261215/ANTIGRAVITY_DEVELOPMENT_BRIEF.txt"
+ ],
+ "source_code_evidence": [
+  {
+   "file": "/home/bn/videoufo_research/next_method_v2_workspace/repo/research/uarcap_next_method_v2/src/uarcap_v2/route_u_gen_utility/gen_utility.py",
+   "sha256": "1c82c2ea91be88ac1eab0c57c12c4050aecfb7fa9721651566e82ce339bb0b41",
+   "citations": [
+    {
+     "lines": "81-132",
+     "function": "build_prespecified_dedup_actions",
+     "finding": "up to 6 pre-specified deduplicated actions; dedup by lowercased new_evidence tuple; random/visual_coverage/temporal actions omitted if duplicate or no legal moves"
+    },
+    {
+     "lines": "135-200",
+     "function": "collect_generation_utility_dataset",
+     "finding": "line 172 increments n_unique_generations for base generation; line 181-182 increments for every non-keep action after bridge.generate_caption; line 178 sets keep util=0; line 183-184 computes frozen-IDF CIDEr utility"
+    },
+    {
+     "lines": "203-289",
+     "function": "train_pairwise_ranking_utility_numpy",
+     "finding": "lines 214-227 build unordered within-video pairs only when |y_i-y_j|>1e-4; model weights are local Python object, never persisted"
+    },
+    {
+     "lines": "292-353",
+     "function": "train_route_u_five_models",
+     "finding": "lines 308-319 MLP fit calls omit checkpoint_path (null); line 322 pairwise model; lines 324-338 OOF calibrator saves only JSON summary; lines 340-352 return models/summaries in memory"
+    },
+    {
+     "lines": "356-383",
+     "function": "evaluate_route_u_gate",
+     "finding": "defined but never called by V2 worker"
+    }
+   ]
+  },
+  {
+   "file": "/home/bn/videoufo_research/next_method_v2_workspace/repo/research/uarcap_next_method_v2/scripts/run_v2_overnight_worker.py",
+   "sha256": "d1139ba0c9ceeb4175d1f119c34227db1c75ecf5a9687c260b6b9be9ad507edc",
+   "citations": [
+    {
+     "lines": "359-372",
+     "finding": "tier=manifest tier train_512/2048/3972; train_vids filtered by Q-Former cache existence; calls collect + train_route_u_five_models; writes only TASK_RECEIPT with n_unique_generations/summaries; state COMPLETE_VERIFIED/PASS"
+    }
+   ]
+  },
+  {
+   "file": "/home/bn/videoufo_research/next_method_v2_workspace/repo/research/uarcap_next_method/src/uarcap_next/method_b_edes/utility_learner.py",
+   "sha256": "15dfa022deac25038563364a51d8f6e4de02bdc9c51c6b3ad82c5c1c16be6483",
+   "citations": [
+    {
+     "lines": "52-149",
+     "function": "extract_move_feature_vector",
+     "finding": "24-dim features; dims 13-15 lexical overlap, dim4 visual_sim, dim8 win_sim, etc; no reference captions used"
+    }
+   ]
+  },
+  {
+   "file": "/home/bn/videoufo_research/next_method_v2_workspace/repo/research/uarcap_next_method/src/uarcap_next/method_b_edes/decision_calibrator.py",
+   "sha256": "11d2e61149b8ad68c2659a45ee32e62849b1e387cceb9b87fe00949b3bee564c",
+   "citations": [
+    {
+     "lines": "70-92",
+     "finding": "CalibratorState/JSON stores summary + residual sha256 only"
+    },
+    {
+     "lines": "142-159",
+     "function": "build_source_grouped_folds",
+     "finding": "sorted unique source clusters; np.random.default_rng(seed=42).permutation; fold = index % min(5,n_clusters)"
+    },
+    {
+     "lines": "162-260",
+     "function": "fit_source_grouped_oof_calibrator",
+     "finding": "trains local fold_net per fold; returns calibrator + fold_audit; no OOF predictions/models persisted"
+    }
+   ]
+  },
+  {
+   "file": "/home/bn/videoufo_research/next_method_v2_workspace/repo/research/uarcap_next_method/src/uarcap_next/method_b_edes/candidates.py",
+   "sha256": "742cc0b10843d2b8bfe8ed0ccdd62870b5c1cfc0cb101c13a5094804def23c06",
+   "citations": [
+    {
+     "lines": "45-68",
+     "function": "_dedup_pool",
+     "finding": "dedup candidate captions against base (case-insensitive) and within pool, cap top 20"
+    },
+    {
+     "lines": "70-230",
+     "function": "build_candidate_moves",
+     "finding": "source filter + dedup + token budget non-increasing moves; empty pool gives only noop"
+    }
+   ]
+  },
+  {
+   "file": "/home/bn/videoufo_research/next_method_v2_workspace/repo/research/uarcap_next_method/src/uarcap_next/common/source_isolation.py",
+   "sha256": "1ee7a95b5e8157d2379da827f4d90e847031e81cf45cdb55d7a2499f3986f38f",
+   "citations": [
+    {
+     "lines": "355-405",
+     "function": "filter_retrieval_candidates_by_source",
+     "finding": "removes self/same-source-cluster candidates"
+    }
+   ]
+  },
+  {
+   "file": "/home/bn/videoufo_research/next_method_v2_workspace/repo/research/uarcap_next_method/src/uarcap_next/common/evcap_bridge.py",
+   "sha256": "f319f28a948cc9431bc4dd5ddb81364c7431ff1d37fc48a2e183802c2fc2287d",
+   "citations": [
+    {
+     "lines": "244-270",
+     "function": "make_gen_cache_key",
+     "finding": "sha256_json of video_id, evidence captions, decode_cfg, model_identity_sha256, precision_mode, backend_kind"
+    },
+    {
+     "lines": "641-707",
+     "function": "RealEVCapGeneratorBridge.generate_caption",
+     "finding": "defaults decode cfg; returns cached dict with cache_hit=True without overwriting file; disk write stores caption/latency/vram only"
+    }
+   ]
+  },
+  {
+   "file": "/home/bn/videoufo_research/next_method_v2_workspace/repo/research/uarcap_next_method/src/uarcap_next/common/stats_eval.py",
+   "sha256": "672cb51673f5a59b3884112871c165fedf656252a434a840b81379239605c8c8",
+   "citations": [
+    {
+     "lines": "52-94",
+     "functions": "build_frozen_cider_corpus_idf, compute_cider_d_per_sample",
+     "finding": "frozen train_512 IDF CIDEr-D scorer used for U utility targets"
+    }
+   ]
+  }
+ ],
+ "recovery_environment": {
+  "gpu_used": false,
+  "gpu_visibility": "CUDA_VISIBLE_DEVICES=''",
+  "gpu_lock_acquired": false,
+  "model_loaded": false,
+  "generation_performed": false,
+  "source_caches_written": false,
+  "nice_level": 19,
+  "omp_threads": 1
+ }
+}
