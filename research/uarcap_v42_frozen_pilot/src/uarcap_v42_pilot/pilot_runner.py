@@ -99,6 +99,7 @@ class PilotResourceGuard:
     max_elapsed_seconds: float = float(MAX_ELAPSED_SECONDS)
     max_allocated_gib: float = float(MAX_ALLOCATED_GIB)
     clock_fn: Callable[[], float] = time.monotonic
+    budget_ledger: Any | None = None
 
     start_time: float = field(init=False)
     logical_generations: int = 0
@@ -107,15 +108,27 @@ class PilotResourceGuard:
     failed_attempts: int = 0
     peak_allocated_gib: float = 0.0
     first8_projected_seconds: float | None = None
+    first8_gate_checked: bool = False
+    batches_executed: int = 0
 
     def __post_init__(self) -> None:
         self.start_time = float(self.clock_fn())
+        if self.budget_ledger is not None:
+            self.logical_generations = int(self.budget_ledger.logical_generations)
+            self.physical_attempts = int(self.budget_ledger.physical_attempts)
+            self.cache_hits = int(self.budget_ledger.cache_hits)
+            self.failed_attempts = int(self.budget_ledger.failed_attempts)
+            self.peak_allocated_gib = float(self.budget_ledger.peak_allocated_gib)
 
     def elapsed_seconds(self) -> float:
+        if self.budget_ledger is not None:
+            return float(self.budget_ledger.elapsed_seconds())
         return max(0.0, float(self.clock_fn()) - self.start_time)
 
     def check_time_and_vram(self, current_gib: float = 0.0, *, context: str = "") -> None:
         self.peak_allocated_gib = max(self.peak_allocated_gib, float(current_gib))
+        if self.budget_ledger is not None:
+            self.peak_allocated_gib = float(self.budget_ledger.update_peak_gib(self.peak_allocated_gib))
         elapsed = self.elapsed_seconds()
         if elapsed > self.max_elapsed_seconds:
             raise ResourceLimitExceededError(
@@ -127,23 +140,47 @@ class PilotResourceGuard:
             )
 
     def record_logical_slot(self) -> None:
-        self.logical_generations += 1
+        if self.budget_ledger is not None:
+            self.logical_generations = int(self.budget_ledger.increment_logical())
+        else:
+            self.logical_generations += 1
         if self.logical_generations > self.max_logical_generations:
             raise ResourceLimitExceededError(
                 f"ENGINEERING_STOP: logical generation slots {self.logical_generations} exceeded cap {self.max_logical_generations}"
             )
 
-    def record_physical_attempt(self, *, failed: bool = False) -> None:
-        self.physical_attempts += 1
-        if failed:
-            self.failed_attempts += 1
-        if self.physical_attempts > self.max_physical_attempts:
+    def reserve_physical_attempt(self) -> None:
+        """Register physical attempt BEFORE launching decode so cap is NEVER breached."""
+        if self.budget_ledger is not None:
+            try:
+                self.physical_attempts = int(self.budget_ledger.reserve_physical_attempt())
+            except RuntimeError as exc:
+                raise ResourceLimitExceededError(str(exc)) from exc
+            return
+        if (self.physical_attempts + 1) > self.max_physical_attempts:
             raise ResourceLimitExceededError(
-                f"ENGINEERING_STOP: physical generation attempts {self.physical_attempts} exceeded cap {self.max_physical_attempts}"
+                f"ENGINEERING_STOP: physical generation attempts would exceed cap {self.max_physical_attempts}"
             )
+        self.physical_attempts += 1
+
+    def mark_last_physical_attempt_failed(self) -> None:
+        """Record failure on an already-reserved physical attempt (no double-counting!)."""
+        if self.budget_ledger is not None:
+            self.failed_attempts = int(self.budget_ledger.mark_failed_attempt())
+        else:
+            self.failed_attempts += 1
+
+    def record_physical_attempt(self, *, failed: bool = False) -> None:
+        """Backwards-compatible helper combining reserve + optional failed mark."""
+        self.reserve_physical_attempt()
+        if failed:
+            self.mark_last_physical_attempt_failed()
 
     def record_cache_hit(self) -> None:
-        self.cache_hits += 1
+        if self.budget_ledger is not None:
+            self.cache_hits = int(self.budget_ledger.increment_cache_hit())
+        else:
+            self.cache_hits += 1
 
     def check_first8_projection(
         self,
@@ -156,6 +193,7 @@ class PilotResourceGuard:
         """Exact `FROZEN_PILOT_DECISION.json` `cost.stopping` first-8-sources projection gate."""
         if completed_sources <= 0:
             raise ValueError("completed_sources must be positive")
+        self.first8_gate_checked = True
         elapsed_total = self.elapsed_seconds()
         avg_per_source = float(first8_elapsed_seconds) / float(completed_sources)
         remaining = max(0, int(total_sources) - int(completed_sources))
@@ -184,9 +222,12 @@ class PilotResourceGuard:
             "failed_attempts": self.failed_attempts,
             "peak_allocated_gib": round(self.peak_allocated_gib, 4),
             "max_allocated_gib": self.max_allocated_gib,
+            "first8_gate_checked": self.first8_gate_checked,
             "first8_projected_seconds": (
                 round(self.first8_projected_seconds, 2) if self.first8_projected_seconds is not None else None
             ),
+            "batches_executed": self.batches_executed,
+            "continuous_budget_ledger_attached": self.budget_ledger is not None,
         }
 
 
@@ -679,17 +720,28 @@ def run_frozen_pilot_execution(
     min_comparable_sources: int = MIN_COMPARABLE_SOURCES,
     min_opportunity_sources: int = MIN_OPPORTUNITY_SOURCES,
     first8_gate_count: int = 8,
+    batch_size: int = 32,
+    strict_production_128: bool = False,
+    execution_mode: str = "production_gpu",
 ) -> dict[str, Any]:
-    """Execute the complete frozen pilot with strict time-slicing (retrieval+grads -> release -> generation -> stats).
+    """Execute the complete frozen pilot with Stage-A First-8 End-to-End Gate + Stage-B Batched Time-Slicing.
 
     Enforces ALL frozen gates:
     - Generator config must be `FROZEN_VERIFIED`.
-    - Exact 14-slot per source accounting (empty local slots are NEVER reallocated).
-    - Separate logical vs physical decode tracking, hard caps on 1792 / 14400s / 42 GiB.
-    - First-8-sources early projection stop.
-    - Independent per-arm cold-cache and pre-stored-`b` cost ledgers.
+    - When `strict_production_128=True`: strictly requires `len(sources) == 128` (no shrinking denominator!).
+    - Stage A runs COMPLETE end-to-end retrieval + full-corpus gradients + release + generation + scoring
+      ONLY on the first `first8_gate_count` (8) sources, and runs `check_first8_projection` BEFORE
+      touching sources 9..128!
+    - Stage B processes remaining sources in time-sliced batches (`batch_size=32`) to avoid per-video
+      large-model reload thrashing while keeping retrieval & generation strictly time-sliced.
+    - Physical decode attempts are reserved BEFORE calling `generation_backend.generate(...)` so 1792
+      can never be exceeded and failed attempts are counted once.
     """
     generator_config.assert_frozen_for_pilot()
+    if strict_production_128 and len(sources) != N_PILOT_SOURCES:
+        raise IntegrityViolationError(
+            f"INTEGRITY_HOLD: production frozen pilot requires exactly {N_PILOT_SOURCES} independent sources, got {len(sources)}"
+        )
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)
     cache = V42GenerationCache(cache_dir)
@@ -708,490 +760,501 @@ def run_frozen_pilot_execution(
     depth_assign = assign_source_depth_bands([str(s["canonical_source_key"]) for s in sources])
     decode_cfg = generator_config.decode_cfg_dict()
 
-    # =========================================================================
-    # PHASE 1: Time-Sliced Retrieval, Involution Construction & Exact Gradients
-    # =========================================================================
-    phase1_plans: list[dict[str, Any]] = []
     source_summaries: list[dict[str, Any]] = []
     integrity_errors: list[str] = []
     engineering_errors: list[str] = []
 
+    # Build time-sliced execution schedule:
+    # Batch 0 = Stage A (first `first8_gate_count` sources end-to-end -> projection gate!)
+    # Batch 1..K = Stage B (remaining sources in chunks of `batch_size`)
+    stage_a_n = min(int(first8_gate_count), n_sources)
+    batches: list[tuple[bool, int, Sequence[Mapping[str, Any]]]] = []
+    if stage_a_n > 0:
+        batches.append((True, 0, sources[:stage_a_n]))
+    bs = max(1, int(batch_size))
+    for offset in range(stage_a_n, n_sources, bs):
+        batches.append((False, offset, sources[offset : min(n_sources, offset + bs)]))
+
     try:
-        for s_idx, src in enumerate(sources):
-            guard.check_time_and_vram(context=f"phase1_source_{s_idx}")
-            skey = str(src["canonical_source_key"])
-            vid = str(src["video_id"])
-            frame_sha = str(src["frame_features_sha256"])
+        for is_stage_a, start_offset, batch_sources in batches:
+            batch_t0 = guard.elapsed_seconds()
+            guard.batches_executed += 1
+            phase1_plans: list[dict[str, Any]] = []
 
-            t_scan0 = time.perf_counter()
-            scores_large, z_large, q_unit, scan_gpu_sec, scan_peak_gib = retrieval_backend.score_and_z(src)
-            scan_wall_sec = time.perf_counter() - t_scan0
-            guard.check_time_and_vram(scan_peak_gib, context=f"scan_{vid}")
+            # -----------------------------------------------------------------
+            # BATCH PHASE 1: Retrieval, T/U Involutions & Exact Full-Corpus VJP
+            # -----------------------------------------------------------------
+            for local_i, src in enumerate(batch_sources):
+                s_idx = start_offset + local_i
+                guard.check_time_and_vram(context=f"phase1_source_{s_idx}")
+                skey = str(src["canonical_source_key"])
+                vid = str(src["video_id"])
+                frame_sha = str(src["frame_features_sha256"])
 
-            if not np.all(np.isfinite(scores_large)):
-                raise RuntimeError(f"ENGINEERING_STOP: non-finite retrieval scores for {vid}")
+                t_scan0 = time.perf_counter()
+                scores_large, z_large, q_unit, scan_gpu_sec, scan_peak_gib = retrieval_backend.score_and_z(src)
+                scan_wall_sec = time.perf_counter() - t_scan0
+                guard.check_time_and_vram(scan_peak_gib, context=f"scan_{vid}")
 
-            rank_large = deterministic_rank_order(scores_large, tie_keys)
-            rank_small = deterministic_rank_order(scores_large, tie_keys, mask=small_mask)
+                if not np.all(np.isfinite(scores_large)):
+                    raise RuntimeError(f"ENGINEERING_STOP: non-finite retrieval scores for {vid}")
 
-            # Fixed feasible baselines (top-256 greedy <= B, else no-retrieval)
-            top256_small = [{"text": large_corpus_texts[i], "text_id": large_corpus_text_ids[i]} for i in rank_small[:TOP_RERANK_POOL]]
-            top256_large = [{"text": large_corpus_texts[i], "text_id": large_corpus_text_ids[i]} for i in rank_large[:TOP_RERANK_POOL]]
-            fb_small = build_feasible_original_prompt(top256_small, budget_B, tokenizer, prompt_template=generator_config.prompt_template)
-            fb_large = build_feasible_original_prompt(top256_large, budget_B, tokenizer, prompt_template=generator_config.prompt_template)
+                rank_large = deterministic_rank_order(scores_large, tie_keys)
+                rank_small = deterministic_rank_order(scores_large, tie_keys, mask=small_mask)
 
-            # Group 1.3: Simple Top-256 rerank with centered q
-            q_centered = q_unit - np.asarray(q_center_mean_unit, dtype=np.float64)
-            qc_norm = float(np.linalg.norm(q_centered))
-            if qc_norm > 1e-12:
-                q_centered = q_centered / qc_norm
-            else:
-                q_centered = q_unit
-            top256_idx = rank_large[:TOP_RERANK_POOL]
-            simple_scores = np.asarray(z_large[top256_idx], dtype=np.float64) @ q_centered
-            simple_order = sorted(range(len(top256_idx)), key=lambda j: (-float(simple_scores[j]), tie_keys[int(top256_idx[j])]))
-            simple_top5 = [int(top256_idx[j]) for j in simple_order[:SLATE_K]]
+                top256_small = [{"text": large_corpus_texts[i], "text_id": large_corpus_text_ids[i]} for i in rank_small[:TOP_RERANK_POOL]]
+                top256_large = [{"text": large_corpus_texts[i], "text_id": large_corpus_text_ids[i]} for i in rank_large[:TOP_RERANK_POOL]]
+                fb_small = build_feasible_original_prompt(top256_small, budget_B, tokenizer, prompt_template=generator_config.prompt_template)
+                fb_large = build_feasible_original_prompt(top256_large, budget_B, tokenizer, prompt_template=generator_config.prompt_template)
 
-            # Group 3 & 4: Pre-sampling local paired candidates (cap_local x2, exact_local x1)
-            da = depth_assign[skey]
-            used_cap_tids: set[str] = set()
-            cap_pairs: list[dict[str, Any]] = []
-            for task_i in range(2):
-                p = select_local_paired_candidates(
+                # Group 1.3: Simple Top-256 rerank with centered q
+                q_centered = q_unit - np.asarray(q_center_mean_unit, dtype=np.float64)
+                qc_norm = float(np.linalg.norm(q_centered))
+                q_centered = (q_centered / qc_norm) if qc_norm > 1e-12 else q_unit
+                top256_idx = rank_large[:TOP_RERANK_POOL]
+                simple_scores = np.asarray(z_large[top256_idx], dtype=np.float64) @ q_centered
+                simple_order = sorted(range(len(top256_idx)), key=lambda j: (-float(simple_scores[j]), tie_keys[int(top256_idx[j])]))
+                simple_top5 = [int(top256_idx[j]) for j in simple_order[:SLATE_K]]
+
+                # Group 3 & 4: Pre-sampling local paired candidates (cap_local x2, exact_local x1)
+                da = depth_assign[skey]
+                used_cap_tids: set[str] = set()
+                cap_pairs: list[dict[str, Any]] = []
+                for task_i in range(2):
+                    p = select_local_paired_candidates(
+                        video_id=vid,
+                        task_tag=f"cap_{task_i}",
+                        baseline=fb_large,
+                        rank_order_large=rank_large,
+                        large_texts=large_corpus_texts,
+                        large_text_ids=large_corpus_text_ids,
+                        small_text_id_set=small_tid_set,
+                        shallow_band=da["cap_shallow_band"],
+                        deep_band=da["cap_deep_band"],
+                        budget_B=budget_B,
+                        tokenizer=tokenizer,
+                        prompt_template=generator_config.prompt_template,
+                        already_used_text_ids=used_cap_tids,
+                        exact_equal_length=False,
+                    )
+                    if p["paired"]:
+                        used_cap_tids.add(p["shallow_text_id"])
+                        used_cap_tids.add(p["deep_text_id"])
+                    cap_pairs.append(p)
+
+                exact_pair = select_local_paired_candidates(
                     video_id=vid,
-                    task_tag=f"cap_{task_i}",
+                    task_tag="exact_0",
                     baseline=fb_large,
                     rank_order_large=rank_large,
                     large_texts=large_corpus_texts,
                     large_text_ids=large_corpus_text_ids,
                     small_text_id_set=small_tid_set,
-                    shallow_band=da["cap_shallow_band"],
-                    deep_band=da["cap_deep_band"],
+                    shallow_band=da["exact_shallow_band"],
+                    deep_band=da["exact_deep_band"],
                     budget_B=budget_B,
                     tokenizer=tokenizer,
                     prompt_template=generator_config.prompt_template,
-                    already_used_text_ids=used_cap_tids,
-                    exact_equal_length=False,
+                    already_used_text_ids=set(),
+                    exact_equal_length=True,
                 )
-                if p["paired"]:
-                    used_cap_tids.add(p["shallow_text_id"])
-                    used_cap_tids.add(p["deep_text_id"])
-                cap_pairs.append(p)
 
-            exact_pair = select_local_paired_candidates(
-                video_id=vid,
-                task_tag="exact_0",
-                baseline=fb_large,
-                rank_order_large=rank_large,
-                large_texts=large_corpus_texts,
-                large_text_ids=large_corpus_text_ids,
-                small_text_id_set=small_tid_set,
-                shallow_band=da["exact_shallow_band"],
-                deep_band=da["exact_deep_band"],
-                budget_B=budget_B,
-                tokenizer=tokenizer,
-                prompt_template=generator_config.prompt_template,
-                already_used_text_ids=set(),
-                exact_equal_length=True,
-            )
-
-            # Group 1.4: Blind directional q-probe using first available deployed deep candidate
-            first_deep_row = next((p["deep_row"] for p in cap_pairs if p["paired"]), None)
-            probe_meta: dict[str, Any] = {"has_target": False, "degenerate": True}
-            if first_deep_row is not None:
-                q_rot, deg = compute_blind_tangent_q_rotation(q_unit, z_large[first_deep_row], chord=PROBE_STEP_CHORD)
-                if not deg:
-                    probe_scores, _, _, _, probe_gib = retrieval_backend.score_and_z(src, q_override=q_rot)
-                    guard.check_time_and_vram(probe_gib, context=f"probe_{vid}")
-                    probe_rank = deterministic_rank_order(probe_scores, tie_keys)
-                    probe_top5 = [int(i) for i in probe_rank[:SLATE_K]]
-                    orig_top5 = [int(i) for i in rank_large[:SLATE_K]]
-                    probe_meta = {
-                        "has_target": True,
-                        "degenerate": False,
-                        "target_row": int(first_deep_row),
-                        "entered_top64": int(first_deep_row) in set(probe_rank[:64].tolist()),
-                        "entered_top5": int(first_deep_row) in set(probe_top5),
-                        "dropped_orig_count": len(set(orig_top5) - set(probe_top5)),
-                        "order_changed": probe_top5 != orig_top5,
-                    }
+                # Group 1.4: Blind directional q-probe
+                first_deep_row = next((p["deep_row"] for p in cap_pairs if p["paired"]), None)
+                probe_meta: dict[str, Any] = {"has_target": False, "degenerate": True}
+                if first_deep_row is not None:
+                    q_rot, deg = compute_blind_tangent_q_rotation(q_unit, z_large[first_deep_row], chord=PROBE_STEP_CHORD)
+                    if not deg:
+                        probe_scores, _, _, _, probe_gib = retrieval_backend.score_and_z(src, q_override=q_rot)
+                        guard.check_time_and_vram(probe_gib, context=f"probe_{vid}")
+                        probe_rank = deterministic_rank_order(probe_scores, tie_keys)
+                        probe_top5 = [int(i) for i in probe_rank[:SLATE_K]]
+                        orig_top5 = [int(i) for i in rank_large[:SLATE_K]]
+                        probe_meta = {
+                            "has_target": True,
+                            "degenerate": False,
+                            "target_row": int(first_deep_row),
+                            "entered_top64": int(first_deep_row) in set(probe_rank[:64].tolist()),
+                            "entered_top5": int(first_deep_row) in set(probe_top5),
+                            "dropped_orig_count": len(set(orig_top5) - set(probe_top5)),
+                            "order_changed": probe_top5 != orig_top5,
+                        }
+                    else:
+                        probe_top5 = [int(i) for i in rank_large[:SLATE_K]]
                 else:
                     probe_top5 = [int(i) for i in rank_large[:SLATE_K]]
-            else:
-                probe_top5 = [int(i) for i in rank_large[:SLATE_K]]
 
-            # Group 2: Freeze T and U strictly BEFORE sampling pi and pi2!
-            t_tbl0 = time.perf_counter()
-            T_info = build_true_competition_involution_T(rank_small, rank_large, k=SLATE_K)
-            U_info = build_matched_placebo_involution_U(
-                canonical_source_key=skey,
-                T_info=T_info,
-                rank_order_large=rank_large,
-                scores_large=scores_large,
-                small_membership_mask=small_mask,
-                item_token_lengths=item_tok_lens,
-                tau=tau,
-                k=SLATE_K,
-            )
-            tbl_wall_sec = time.perf_counter() - t_tbl0
+                # Group 2: Freeze T and U strictly BEFORE sampling pi and pi2
+                t_tbl0 = time.perf_counter()
+                T_info = build_true_competition_involution_T(rank_small, rank_large, k=SLATE_K)
+                U_info = build_matched_placebo_involution_U(
+                    canonical_source_key=skey,
+                    T_info=T_info,
+                    rank_order_large=rank_large,
+                    scores_large=scores_large,
+                    small_membership_mask=small_mask,
+                    item_token_lengths=item_tok_lens,
+                    tau=tau,
+                    k=SLATE_K,
+                )
+                tbl_wall_sec = time.perf_counter() - t_tbl0
 
-            rng_pi, seed_pi = make_pcg64_rng(SEED_PI, skey, "pl_pi", 0)
-            rng_pi2, seed_pi2 = make_pcg64_rng(SEED_PI2, skey, "pl_pi2", 0)
-            pi_slate, _, _ = sample_pl_without_replacement(scores_large, tau, rng_pi, k=SLATE_K)
-            pi2_slate, _, _ = sample_pl_without_replacement(scores_large, tau, rng_pi2, k=SLATE_K)
-            T_pi_slate = T_info["T"].apply(pi_slate)
-            U_pi_slate = U_info["U"].apply(pi_slate)
+                rng_pi, seed_pi = make_pcg64_rng(SEED_PI, skey, "pl_pi", 0)
+                rng_pi2, seed_pi2 = make_pcg64_rng(SEED_PI2, skey, "pl_pi2", 0)
+                pi_slate, _, _ = sample_pl_without_replacement(scores_large, tau, rng_pi, k=SLATE_K)
+                pi2_slate, _, _ = sample_pl_without_replacement(scores_large, tau, rng_pi2, k=SLATE_K)
+                T_pi_slate = T_info["T"].apply(pi_slate)
+                U_pi_slate = U_info["U"].apply(pi_slate)
 
-            # Exact full-corpus shared-tail VJP for P (4 lists, 1 tail VJP + |J| single-row VJPs)
-            t_grad0 = time.perf_counter()
+                t_grad0 = time.perf_counter()
 
-            def _vjp_x(w_x: np.ndarray) -> np.ndarray:
-                return retrieval_backend.vjp_s(src, w_x / float(tau))
+                def _vjp_x(w_x: np.ndarray) -> np.ndarray:
+                    return retrieval_backend.vjp_s(src, w_x / float(tau))
 
-            slates_4 = [pi_slate, T_pi_slate, U_pi_slate, pi2_slate]
-            grad_bundle = compute_shared_tail_exact_gradients(scores_large, slates_4, tau, _vjp_x)
-            grad_wall_sec = time.perf_counter() - t_grad0
+                slates_4 = [pi_slate, T_pi_slate, U_pi_slate, pi2_slate]
+                grad_bundle = compute_shared_tail_exact_gradients(scores_large, slates_4, tau, _vjp_x)
+                grad_wall_sec = time.perf_counter() - t_grad0
 
-            # Analytical q-adapter control reusing identical 4 lists/scores (0 extra generations!)
-            q_ctrl_grads = compute_q_adapter_analytical_gradients(
-                scores_large, z_large, q_unit, V_factor, slates_4, tau
-            )
-
-            # Helper to build dual-identity prompt records for every slot
-            def _make_dual(corpus_id: str, rows: Sequence[int], fb: FeasiblePromptBaseline) -> DualIdentityPromptRecord:
-                return resolve_prompt_with_cap_and_fallback(
-                    video_id=vid,
-                    corpus_id=corpus_id,
-                    raw_ordered_text_ids=[large_corpus_text_ids[i] for i in rows],
-                    raw_ordered_captions=[large_corpus_texts[i] for i in rows],
-                    budget_B=budget_B,
-                    fixed_fallback=fb,
-                    tokenizer=tokenizer,
-                    frame_features_sha256=frame_sha,
-                    full_model_weights_sha256=generator_config.full_model_weights_sha256,
-                    precision_mode=generator_config.precision_mode,
-                    decode_cfg=decode_cfg,
-                    prompt_template=generator_config.prompt_template,
+                q_ctrl_grads = compute_q_adapter_analytical_gradients(
+                    scores_large, z_large, q_unit, V_factor, slates_4, tau
                 )
 
-            slot_records: dict[str, DualIdentityPromptRecord | None] = {
-                "full_100k_orig": _make_dual("100K", [int(i) for i in rank_small[:SLATE_K]], fb_small),
-                "full_500k_orig": _make_dual("500K", [int(i) for i in rank_large[:SLATE_K]], fb_large),
-                "full_500k_simple_rerank": _make_dual("500K", simple_top5, fb_large),
-                "full_500k_q_probe": _make_dual("500K", probe_top5, fb_large),
-                "est_pi": _make_dual("500K", pi_slate, fb_large),
-                "est_Tpi": _make_dual("500K", T_pi_slate, fb_large),
-                "est_Upi": _make_dual("500K", U_pi_slate, fb_large),
-                "est_pi2": _make_dual("500K", pi2_slate, fb_large),
-            }
-
-            # Local cap slots (up to 4) & exact slots (up to 2)
-            def _make_local_dual(slot_idx: int, cand_row: int) -> DualIdentityPromptRecord:
-                tids = list(fb_large.text_ids)
-                caps = list(fb_large.captions)
-                tids[slot_idx] = str(large_corpus_text_ids[cand_row])
-                caps[slot_idx] = str(large_corpus_texts[cand_row])
-                return resolve_prompt_with_cap_and_fallback(
-                    video_id=vid,
-                    corpus_id="500K_local",
-                    raw_ordered_text_ids=tids,
-                    raw_ordered_captions=caps,
-                    budget_B=budget_B,
-                    fixed_fallback=fb_large,
-                    tokenizer=tokenizer,
-                    frame_features_sha256=frame_sha,
-                    full_model_weights_sha256=generator_config.full_model_weights_sha256,
-                    precision_mode=generator_config.precision_mode,
-                    decode_cfg=decode_cfg,
-                    prompt_template=generator_config.prompt_template,
-                )
-
-            for ti, cp in enumerate(cap_pairs):
-                if cp["paired"]:
-                    slot_records[f"cap_local_{ti}_shallow"] = _make_local_dual(cp["slot_index"], cp["shallow_row"])
-                    slot_records[f"cap_local_{ti}_deep"] = _make_local_dual(cp["slot_index"], cp["deep_row"])
-                else:
-                    slot_records[f"cap_local_{ti}_shallow"] = None
-                    slot_records[f"cap_local_{ti}_deep"] = None
-
-            if exact_pair["paired"]:
-                slot_records["exact_local_0_shallow"] = _make_local_dual(exact_pair["slot_index"], exact_pair["shallow_row"])
-                slot_records["exact_local_0_deep"] = _make_local_dual(exact_pair["slot_index"], exact_pair["deep_row"])
-            else:
-                slot_records["exact_local_0_shallow"] = None
-                slot_records["exact_local_0_deep"] = None
-
-            phase1_plans.append(
-                {
-                    "source": src,
-                    "T_info": T_info,
-                    "U_info": U_info,
-                    "pi_slate": pi_slate,
-                    "T_pi_slate": T_pi_slate,
-                    "U_pi_slate": U_pi_slate,
-                    "pi2_slate": pi2_slate,
-                    "seed_pi": seed_pi,
-                    "seed_pi2": seed_pi2,
-                    "grad_bundle": grad_bundle,
-                    "q_ctrl_grads": q_ctrl_grads,
-                    "slot_records": slot_records,
-                    "cap_pairs": cap_pairs,
-                    "exact_pair": exact_pair,
-                    "probe_meta": probe_meta,
-                    "scan_gpu_sec": float(scan_gpu_sec),
-                    "scan_wall_sec": float(scan_wall_sec),
-                    "tbl_wall_sec": float(tbl_wall_sec),
-                    "grad_wall_sec": float(grad_wall_sec),
-                }
-            )
-
-        # Time-slicing release hook: free retrieval GPU tensors before loading EVCap generator!
-        if hasattr(retrieval_backend, "release"):
-            retrieval_backend.release()
-
-        # =====================================================================
-        # PHASE 2: Generation, Deterministic V4.2 Caching, Scoring & Accounting
-        # =====================================================================
-        first8_start = guard.elapsed_seconds()
-
-        for s_idx, plan in enumerate(phase1_plans):
-            src = plan["source"]
-            vid = str(src["video_id"])
-            refs_all = list(src["references"])
-            half_a, half_b = split_reference_halves(vid, refs_all)
-
-            slot_outputs: dict[str, dict[str, Any]] = {}
-            for slot_name, dual in plan["slot_records"].items():
-                if dual is None:
-                    continue
-                guard.record_logical_slot()
-                guard.check_time_and_vram(context=f"gen_{vid}_{slot_name}")
-                eff_key = dual.effective_input_identity_key
-                cached = cache.get(eff_key)
-                if cached is not None:
-                    guard.record_cache_hit()
-                    cap_txt = str(cached["caption"])
-                    first_gpu_sec = float(cached["first_decode_gpu_sec"])
-                    first_wall_sec = float(cached["first_decode_wall_sec"])
-                    was_hit = True
-                else:
-                    try:
-                        cap_txt, dec_gpu_sec, dec_wall_sec, dec_gib = generation_backend.generate(vid, dual)
-                        guard.record_physical_attempt(failed=False)
-                        guard.check_time_and_vram(dec_gib, context=f"gen_done_{vid}_{slot_name}")
-                    except Exception as exc:
-                        guard.record_physical_attempt(failed=True)
-                        raise ResourceLimitExceededError(
-                            f"ENGINEERING_STOP: physical decode failed for {vid}/{slot_name}: {exc}"
-                        ) from exc
-
-                    first_gpu_sec = float(dec_gpu_sec)
-                    first_wall_sec = float(dec_wall_sec)
-                    was_hit = False
-                    cache.put(
-                        eff_key,
-                        {
-                            "cache_schema_version": V42_CACHE_SCHEMA_VERSION,
-                            "effective_input_identity_key": eff_key,
-                            "caption": cap_txt,
-                            "first_decode_gpu_sec": first_gpu_sec,
-                            "first_decode_wall_sec": first_wall_sec,
-                            "identity": {
-                                "cache_schema_version": V42_CACHE_SCHEMA_VERSION,
-                                "video_id": vid,
-                                "frame_features_sha256": str(src["frame_features_sha256"]),
-                                "full_model_weights_sha256": generator_config.full_model_weights_sha256,
-                                "prompt_template_sha256": dual.effective_token_count.template_sha256,
-                                "tokenizer_sha256": str(getattr(tokenizer, "tokenizer_sha256", "unknown")),
-                                "effective_prompt_sha256": dual.effective_token_count.rendered_prompt_sha256,
-                                "precision_mode": generator_config.precision_mode,
-                                "decode_cfg": decode_cfg,
-                            },
-                        },
+                def _make_dual(corpus_id: str, rows: Sequence[int], fb: FeasiblePromptBaseline) -> DualIdentityPromptRecord:
+                    return resolve_prompt_with_cap_and_fallback(
+                        video_id=vid,
+                        corpus_id=corpus_id,
+                        raw_ordered_text_ids=[large_corpus_text_ids[i] for i in rows],
+                        raw_ordered_captions=[large_corpus_texts[i] for i in rows],
+                        budget_B=budget_B,
+                        fixed_fallback=fb,
+                        tokenizer=tokenizer,
+                        frame_features_sha256=frame_sha,
+                        full_model_weights_sha256=generator_config.full_model_weights_sha256,
+                        precision_mode=generator_config.precision_mode,
+                        decode_cfg=decode_cfg,
+                        prompt_template=generator_config.prompt_template,
                     )
 
-                score_all = float(scorer_fn(vid, cap_txt, refs_all))
-                score_ha = float(scorer_fn(vid, cap_txt, half_a)) if half_a else score_all
-                score_hb = float(scorer_fn(vid, cap_txt, half_b)) if half_b else score_all
-                slot_outputs[slot_name] = {
-                    "caption": cap_txt,
-                    "score_all": score_all,
-                    "score_half_a": score_ha,
-                    "score_half_b": score_hb,
-                    "cache_hit": was_hit,
-                    "first_decode_gpu_sec": first_gpu_sec,
-                    "first_decode_wall_sec": first_wall_sec,
-                    "raw_list_identity_key": dual.raw_list_identity_key,
-                    "effective_input_identity_key": eff_key,
-                    "effective_tokens": dual.effective_token_count.total_model_input_tokens,
-                    "over_budget": dual.over_budget,
-                    "used_cap_fallback": dual.used_cap_fallback,
+                slot_records: dict[str, DualIdentityPromptRecord | None] = {
+                    "full_100k_orig": _make_dual("100K", [int(i) for i in rank_small[:SLATE_K]], fb_small),
+                    "full_500k_orig": _make_dual("500K", [int(i) for i in rank_large[:SLATE_K]], fb_large),
+                    "full_500k_simple_rerank": _make_dual("500K", simple_top5, fb_large),
+                    "full_500k_q_probe": _make_dual("500K", probe_top5, fb_large),
+                    "est_pi": _make_dual("500K", pi_slate, fb_large),
+                    "est_Tpi": _make_dual("500K", T_pi_slate, fb_large),
+                    "est_Upi": _make_dual("500K", U_pi_slate, fb_large),
+                    "est_pi2": _make_dual("500K", pi2_slate, fb_large),
                 }
 
-            # Compute 4 estimators for P (and analytical q control)
-            b_score = slot_outputs["full_500k_orig"]["score_all"]
-            gb = plan["grad_bundle"]
-            T_inv = plan["T_info"]["T"]
-            U_inv = plan["U_info"]["U"]
+                def _make_local_dual(slot_idx: int, cand_row: int) -> DualIdentityPromptRecord:
+                    tids = list(fb_large.text_ids)
+                    caps = list(fb_large.captions)
+                    tids[slot_idx] = str(large_corpus_text_ids[cand_row])
+                    caps[slot_idx] = str(large_corpus_texts[cand_row])
+                    return resolve_prompt_with_cap_and_fallback(
+                        video_id=vid,
+                        corpus_id="500K_local",
+                        raw_ordered_text_ids=tids,
+                        raw_ordered_captions=caps,
+                        budget_B=budget_B,
+                        fixed_fallback=fb_large,
+                        tokenizer=tokenizer,
+                        frame_features_sha256=frame_sha,
+                        full_model_weights_sha256=generator_config.full_model_weights_sha256,
+                        precision_mode=generator_config.precision_mode,
+                        decode_cfg=decode_cfg,
+                        prompt_template=generator_config.prompt_template,
+                    )
 
-            est_P = compute_four_estimators(
-                R_pi=slot_outputs["est_pi"]["score_all"],
-                R_Tpi=slot_outputs["est_Tpi"]["score_all"],
-                R_Upi=slot_outputs["est_Upi"]["score_all"],
-                R_pi2=slot_outputs["est_pi2"]["score_all"],
-                baseline_b=b_score,
-                logp_pi=gb.list_log_probs[0],
-                logp_Tpi=gb.list_log_probs[1],
-                logp_Upi=gb.list_log_probs[2],
-                grad_pi=gb.list_grads[0],
-                grad_Tpi=gb.list_grads[1],
-                grad_Upi=gb.list_grads[2],
-                grad_pi2=gb.list_grads[3],
-                T_is_identity=T_inv.is_identity,
-                U_is_identity=U_inv.is_identity,
-            )
+                for ti, cp in enumerate(cap_pairs):
+                    if cp["paired"]:
+                        slot_records[f"cap_local_{ti}_shallow"] = _make_local_dual(cp["slot_index"], cp["shallow_row"])
+                        slot_records[f"cap_local_{ti}_deep"] = _make_local_dual(cp["slot_index"], cp["deep_row"])
+                    else:
+                        slot_records[f"cap_local_{ti}_shallow"] = None
+                        slot_records[f"cap_local_{ti}_deep"] = None
 
-            qg = plan["q_ctrl_grads"]
-            est_q = compute_four_estimators(
-                R_pi=slot_outputs["est_pi"]["score_all"],
-                R_Tpi=slot_outputs["est_Tpi"]["score_all"],
-                R_Upi=slot_outputs["est_Upi"]["score_all"],
-                R_pi2=slot_outputs["est_pi2"]["score_all"],
-                baseline_b=b_score,
-                logp_pi=gb.list_log_probs[0],
-                logp_Tpi=gb.list_log_probs[1],
-                logp_Upi=gb.list_log_probs[2],
-                grad_pi=qg[0],
-                grad_Tpi=qg[1],
-                grad_Upi=qg[2],
-                grad_pi2=qg[3],
-                T_is_identity=T_inv.is_identity,
-                U_is_identity=U_inv.is_identity,
-            )
+                if exact_pair["paired"]:
+                    slot_records["exact_local_0_shallow"] = _make_local_dual(exact_pair["slot_index"], exact_pair["shallow_row"])
+                    slot_records["exact_local_0_deep"] = _make_local_dual(exact_pair["slot_index"], exact_pair["deep_row"])
+                else:
+                    slot_records["exact_local_0_shallow"] = None
+                    slot_records["exact_local_0_deep"] = None
 
-            # Coverage indicator (ONLY for coverage/stratification; NEVER filters 128 denominator!)
-            pi_eff_key = slot_outputs["est_pi"]["effective_input_identity_key"]
-            Tpi_eff_key = slot_outputs["est_Tpi"]["effective_input_identity_key"]
-            Upi_eff_key = slot_outputs["est_Upi"]["effective_input_identity_key"]
-            changed_T_render = (Tpi_eff_key != pi_eff_key)
-            changed_U_render = (Upi_eff_key != pi_eff_key)
-            changed_slots_T = sum(1 for a, b in zip(plan["pi_slate"], plan["T_pi_slate"]) if a != b)
-            changed_slots_U = sum(1 for a, b in zip(plan["pi_slate"], plan["U_pi_slate"]) if a != b)
-            covered = (
-                bool(plan["U_info"]["matched"])
-                and (not T_inv.is_identity)
-                and (not U_inv.is_identity)
-                and changed_T_render
-                and changed_U_render
-                and (COND_WEIGHT_MIN <= est_P["w_T"] <= COND_WEIGHT_MAX)
-                and (COND_WEIGHT_MIN <= est_P["w_U"] <= COND_WEIGHT_MAX)
-                and (abs(changed_slots_T - changed_slots_U) <= 1)
-            )
+                phase1_plans.append(
+                    {
+                        "source": src,
+                        "T_info": T_info,
+                        "U_info": U_info,
+                        "pi_slate": pi_slate,
+                        "T_pi_slate": T_pi_slate,
+                        "U_pi_slate": U_pi_slate,
+                        "pi2_slate": pi2_slate,
+                        "seed_pi": seed_pi,
+                        "seed_pi2": seed_pi2,
+                        "grad_bundle": grad_bundle,
+                        "q_ctrl_grads": q_ctrl_grads,
+                        "slot_records": slot_records,
+                        "cap_pairs": cap_pairs,
+                        "exact_pair": exact_pair,
+                        "probe_meta": probe_meta,
+                        "scan_gpu_sec": float(scan_gpu_sec),
+                        "scan_wall_sec": float(scan_wall_sec),
+                        "tbl_wall_sec": float(tbl_wall_sec),
+                        "grad_wall_sec": float(grad_wall_sec),
+                    }
+                )
 
-            # Independent per-arm cost ledgers (cold-cache vs pre-stored b)
-            # Within-arm unique effective keys are decoded once; NEVER cross-arm free hits!
-            def _arm_decode_cost(slot_keys: Sequence[str], metric: str) -> float:
-                seen_eff: set[str] = set()
-                total = 0.0
-                for sk in slot_keys:
-                    ek = slot_outputs[sk]["effective_input_identity_key"]
-                    if ek not in seen_eff:
-                        seen_eff.add(ek)
-                        total += float(slot_outputs[sk][metric])
-                return total
+            # Time-slicing release: unload retrieval model BEFORE loading EVCap generator!
+            if hasattr(retrieval_backend, "release"):
+                retrieval_backend.release()
 
-            base_overhead_gpu = float(plan["scan_gpu_sec"]) + float(plan["grad_wall_sec"])
-            base_overhead_wall = float(plan["scan_wall_sec"]) + float(plan["grad_wall_sec"])
-            tbl_overhead = float(plan["tbl_wall_sec"])
+            # -----------------------------------------------------------------
+            # BATCH PHASE 2: Generation, Deterministic V4.2 Caching & Scoring
+            # -----------------------------------------------------------------
+            for plan in phase1_plans:
+                src = plan["source"]
+                vid = str(src["video_id"])
+                refs_all = list(src["references"])
+                half_a, half_b = split_reference_halves(vid, refs_all)
 
-            arm_gpu_cold = {
-                "T": base_overhead_gpu + _arm_decode_cost(["full_500k_orig", "est_pi", "est_Tpi"], "first_decode_gpu_sec"),
-                "U": base_overhead_gpu + _arm_decode_cost(["full_500k_orig", "est_pi", "est_Upi"], "first_decode_gpu_sec"),
-                "I": base_overhead_gpu + _arm_decode_cost(["full_500k_orig", "est_pi", "est_pi2"], "first_decode_gpu_sec"),
-                "R": base_overhead_gpu + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_gpu_sec"),
-            }
-            arm_wall_cold = {
-                "T": base_overhead_wall + tbl_overhead + _arm_decode_cost(["full_500k_orig", "est_pi", "est_Tpi"], "first_decode_wall_sec"),
-                "U": base_overhead_wall + tbl_overhead + _arm_decode_cost(["full_500k_orig", "est_pi", "est_Upi"], "first_decode_wall_sec"),
-                "I": base_overhead_wall + _arm_decode_cost(["full_500k_orig", "est_pi", "est_pi2"], "first_decode_wall_sec"),
-                "R": base_overhead_wall + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_wall_sec"),
-            }
-            arm_gpu_pre = {
-                "T": base_overhead_gpu + _arm_decode_cost(["est_pi", "est_Tpi"], "first_decode_gpu_sec"),
-                "U": base_overhead_gpu + _arm_decode_cost(["est_pi", "est_Upi"], "first_decode_gpu_sec"),
-                "I": base_overhead_gpu + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_gpu_sec"),
-                "R": base_overhead_gpu + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_gpu_sec"),
-            }
-            arm_wall_pre = {
-                "T": base_overhead_wall + tbl_overhead + _arm_decode_cost(["est_pi", "est_Tpi"], "first_decode_wall_sec"),
-                "U": base_overhead_wall + tbl_overhead + _arm_decode_cost(["est_pi", "est_Upi"], "first_decode_wall_sec"),
-                "I": base_overhead_wall + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_wall_sec"),
-                "R": base_overhead_wall + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_wall_sec"),
-            }
+                slot_outputs: dict[str, dict[str, Any]] = {}
+                for slot_name, dual in plan["slot_records"].items():
+                    if dual is None:
+                        continue
+                    guard.record_logical_slot()
+                    guard.check_time_and_vram(context=f"gen_{vid}_{slot_name}")
+                    eff_key = dual.effective_input_identity_key
+                    cached = cache.get(eff_key)
+                    if cached is not None:
+                        guard.record_cache_hit()
+                        cap_txt = str(cached["caption"])
+                        first_gpu_sec = float(cached["first_decode_gpu_sec"])
+                        first_wall_sec = float(cached["first_decode_wall_sec"])
+                        was_hit = True
+                    else:
+                        # Reserve physical attempt BEFORE invoking decode (prevents breaching 1792!)
+                        guard.reserve_physical_attempt()
+                        try:
+                            cap_txt, dec_gpu_sec, dec_wall_sec, dec_gib = generation_backend.generate(vid, dual)
+                            guard.check_time_and_vram(dec_gib, context=f"gen_done_{vid}_{slot_name}")
+                        except Exception as exc:
+                            guard.mark_last_physical_attempt_failed()
+                            raise ResourceLimitExceededError(
+                                f"ENGINEERING_STOP: physical decode failed for {vid}/{slot_name}: {exc}"
+                            ) from exc
 
-            # Opportunity probe metrics
-            orig_s = slot_outputs["full_500k_orig"]
-            simp_s = slot_outputs["full_500k_simple_rerank"]
-            prb_s = slot_outputs["full_500k_q_probe"]
-            opp_comp = bool(plan["probe_meta"].get("has_target", False)) and (not bool(plan["probe_meta"].get("degenerate", True)))
+                        first_gpu_sec = float(dec_gpu_sec)
+                        first_wall_sec = float(dec_wall_sec)
+                        was_hit = False
+                        cache.put(
+                            eff_key,
+                            {
+                                "cache_schema_version": V42_CACHE_SCHEMA_VERSION,
+                                "effective_input_identity_key": eff_key,
+                                "caption": cap_txt,
+                                "first_decode_gpu_sec": first_gpu_sec,
+                                "first_decode_wall_sec": first_wall_sec,
+                                "identity": {
+                                    "cache_schema_version": V42_CACHE_SCHEMA_VERSION,
+                                    "video_id": vid,
+                                    "frame_features_sha256": str(src["frame_features_sha256"]),
+                                    "full_model_weights_sha256": generator_config.full_model_weights_sha256,
+                                    "prompt_template_sha256": dual.effective_token_count.template_sha256,
+                                    "tokenizer_sha256": str(getattr(tokenizer, "tokenizer_sha256", "unknown")),
+                                    "effective_prompt_sha256": dual.effective_token_count.rendered_prompt_sha256,
+                                    "precision_mode": generator_config.precision_mode,
+                                    "decode_cfg": decode_cfg,
+                                },
+                            },
+                        )
 
-            source_summaries.append(
-                {
-                    "canonical_source_key": str(src["canonical_source_key"]),
-                    "video_id": vid,
-                    "T_non_identity": not T_inv.is_identity,
-                    "T_n_edges": T_inv.n_edges,
-                    "U_non_identity": not U_inv.is_identity,
-                    "U_match_type": plan["U_info"]["match_type"],
-                    "prior_matched": bool(plan["U_info"]["matched"]),
-                    "covered": covered,
-                    "w_T": est_P["w_T"],
-                    "w_U": est_P["w_U"],
-                    "w_T_var": est_P["w_T_var"],
-                    "w_U_var": est_P["w_U_var"],
-                    "norm2_T": est_P["norm2_T"],
-                    "norm2_I": est_P["norm2_I"],
-                    "norm2_R": est_P["norm2_R"],
-                    "norm2_U": est_P["norm2_U"],
-                    "d_I": est_P["d_I"],
-                    "d_R": est_P["d_R"],
-                    "d_U": est_P["d_U"],
-                    "v_T": est_P["v_T"],
-                    "v_I": est_P["v_I"],
-                    "v_R": est_P["v_R"],
-                    "v_U": est_P["v_U"],
-                    "delta_diff_T_minus_I": est_P["delta_diff_T_minus_I"],
-                    "q_control_internal": {
-                        "norm2_T": est_q["norm2_T"],
-                        "norm2_I": est_q["norm2_I"],
-                        "norm2_R": est_q["norm2_R"],
-                        "norm2_U": est_q["norm2_U"],
-                        "d_I": est_q["d_I"],
-                        "d_R": est_q["d_R"],
-                        "d_U": est_q["d_U"],
-                    },
-                    "arm_cost_gpu_cold": arm_gpu_cold,
-                    "arm_cost_wall_cold": arm_wall_cold,
-                    "arm_cost_gpu_prestored_b": arm_gpu_pre,
-                    "arm_cost_wall_prestored_b": arm_wall_pre,
-                    "opportunity_comparable": opp_comp,
-                    "probe_meta": plan["probe_meta"],
-                    "probe_gain_over_orig": prb_s["score_all"] - orig_s["score_all"],
-                    "probe_gain_over_simple": prb_s["score_all"] - simp_s["score_all"],
-                    "probe_gain_over_orig_half_a": prb_s["score_half_a"] - orig_s["score_half_a"],
-                    "probe_gain_over_orig_half_b": prb_s["score_half_b"] - orig_s["score_half_b"],
-                    "probe_gain_over_simple_half_a": prb_s["score_half_a"] - simp_s["score_half_a"],
-                    "probe_gain_over_simple_half_b": prb_s["score_half_b"] - simp_s["score_half_b"],
-                    "slots": slot_outputs,
+                    score_all = float(scorer_fn(vid, cap_txt, refs_all))
+                    score_ha = float(scorer_fn(vid, cap_txt, half_a)) if half_a else score_all
+                    score_hb = float(scorer_fn(vid, cap_txt, half_b)) if half_b else score_all
+                    slot_outputs[slot_name] = {
+                        "caption": cap_txt,
+                        "score_all": score_all,
+                        "score_half_a": score_ha,
+                        "score_half_b": score_hb,
+                        "cache_hit": was_hit,
+                        "first_decode_gpu_sec": first_gpu_sec,
+                        "first_decode_wall_sec": first_wall_sec,
+                        "raw_list_identity_key": dual.raw_list_identity_key,
+                        "effective_input_identity_key": eff_key,
+                        "effective_tokens": dual.effective_token_count.total_model_input_tokens,
+                        "over_budget": dual.over_budget,
+                        "used_cap_fallback": dual.used_cap_fallback,
+                    }
+
+                b_score = slot_outputs["full_500k_orig"]["score_all"]
+                gb = plan["grad_bundle"]
+                T_inv = plan["T_info"]["T"]
+                U_inv = plan["U_info"]["U"]
+
+                est_P = compute_four_estimators(
+                    R_pi=slot_outputs["est_pi"]["score_all"],
+                    R_Tpi=slot_outputs["est_Tpi"]["score_all"],
+                    R_Upi=slot_outputs["est_Upi"]["score_all"],
+                    R_pi2=slot_outputs["est_pi2"]["score_all"],
+                    baseline_b=b_score,
+                    logp_pi=gb.list_log_probs[0],
+                    logp_Tpi=gb.list_log_probs[1],
+                    logp_Upi=gb.list_log_probs[2],
+                    grad_pi=gb.list_grads[0],
+                    grad_Tpi=gb.list_grads[1],
+                    grad_Upi=gb.list_grads[2],
+                    grad_pi2=gb.list_grads[3],
+                    T_is_identity=T_inv.is_identity,
+                    U_is_identity=U_inv.is_identity,
+                )
+
+                qg = plan["q_ctrl_grads"]
+                est_q = compute_four_estimators(
+                    R_pi=slot_outputs["est_pi"]["score_all"],
+                    R_Tpi=slot_outputs["est_Tpi"]["score_all"],
+                    R_Upi=slot_outputs["est_Upi"]["score_all"],
+                    R_pi2=slot_outputs["est_pi2"]["score_all"],
+                    baseline_b=b_score,
+                    logp_pi=gb.list_log_probs[0],
+                    logp_Tpi=gb.list_log_probs[1],
+                    logp_Upi=gb.list_log_probs[2],
+                    grad_pi=qg[0],
+                    grad_Tpi=qg[1],
+                    grad_Upi=qg[2],
+                    grad_pi2=qg[3],
+                    T_is_identity=T_inv.is_identity,
+                    U_is_identity=U_inv.is_identity,
+                )
+
+                pi_eff_key = slot_outputs["est_pi"]["effective_input_identity_key"]
+                Tpi_eff_key = slot_outputs["est_Tpi"]["effective_input_identity_key"]
+                Upi_eff_key = slot_outputs["est_Upi"]["effective_input_identity_key"]
+                changed_T_render = (Tpi_eff_key != pi_eff_key)
+                changed_U_render = (Upi_eff_key != pi_eff_key)
+                changed_slots_T = sum(1 for a, b in zip(plan["pi_slate"], plan["T_pi_slate"]) if a != b)
+                changed_slots_U = sum(1 for a, b in zip(plan["pi_slate"], plan["U_pi_slate"]) if a != b)
+                covered = (
+                    bool(plan["U_info"]["matched"])
+                    and (not T_inv.is_identity)
+                    and (not U_inv.is_identity)
+                    and changed_T_render
+                    and changed_U_render
+                    and (COND_WEIGHT_MIN <= est_P["w_T"] <= COND_WEIGHT_MAX)
+                    and (COND_WEIGHT_MIN <= est_P["w_U"] <= COND_WEIGHT_MAX)
+                    and (abs(changed_slots_T - changed_slots_U) <= 1)
+                )
+
+                def _arm_decode_cost(slot_keys: Sequence[str], metric: str) -> float:
+                    seen_eff: set[str] = set()
+                    total = 0.0
+                    for sk in slot_keys:
+                        ek = slot_outputs[sk]["effective_input_identity_key"]
+                        if ek not in seen_eff:
+                            seen_eff.add(ek)
+                            total += float(slot_outputs[sk][metric])
+                    return total
+
+                base_overhead_gpu = float(plan["scan_gpu_sec"]) + float(plan["grad_wall_sec"])
+                base_overhead_wall = float(plan["scan_wall_sec"]) + float(plan["grad_wall_sec"])
+                tbl_overhead = float(plan["tbl_wall_sec"])
+
+                arm_gpu_cold = {
+                    "T": base_overhead_gpu + _arm_decode_cost(["full_500k_orig", "est_pi", "est_Tpi"], "first_decode_gpu_sec"),
+                    "U": base_overhead_gpu + _arm_decode_cost(["full_500k_orig", "est_pi", "est_Upi"], "first_decode_gpu_sec"),
+                    "I": base_overhead_gpu + _arm_decode_cost(["full_500k_orig", "est_pi", "est_pi2"], "first_decode_gpu_sec"),
+                    "R": base_overhead_gpu + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_gpu_sec"),
                 }
-            )
+                arm_wall_cold = {
+                    "T": base_overhead_wall + tbl_overhead + _arm_decode_cost(["full_500k_orig", "est_pi", "est_Tpi"], "first_decode_wall_sec"),
+                    "U": base_overhead_wall + tbl_overhead + _arm_decode_cost(["full_500k_orig", "est_pi", "est_Upi"], "first_decode_wall_sec"),
+                    "I": base_overhead_wall + _arm_decode_cost(["full_500k_orig", "est_pi", "est_pi2"], "first_decode_wall_sec"),
+                    "R": base_overhead_wall + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_wall_sec"),
+                }
+                arm_gpu_pre = {
+                    "T": base_overhead_gpu + _arm_decode_cost(["est_pi", "est_Tpi"], "first_decode_gpu_sec"),
+                    "U": base_overhead_gpu + _arm_decode_cost(["est_pi", "est_Upi"], "first_decode_gpu_sec"),
+                    "I": base_overhead_gpu + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_gpu_sec"),
+                    "R": base_overhead_gpu + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_gpu_sec"),
+                }
+                arm_wall_pre = {
+                    "T": base_overhead_wall + tbl_overhead + _arm_decode_cost(["est_pi", "est_Tpi"], "first_decode_wall_sec"),
+                    "U": base_overhead_wall + tbl_overhead + _arm_decode_cost(["est_pi", "est_Upi"], "first_decode_wall_sec"),
+                    "I": base_overhead_wall + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_wall_sec"),
+                    "R": base_overhead_wall + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_wall_sec"),
+                }
 
-            # First-8-sources early projection check
-            if (s_idx + 1) == min(int(first8_gate_count), n_sources) and n_sources > first8_gate_count:
+                orig_s = slot_outputs["full_500k_orig"]
+                simp_s = slot_outputs["full_500k_simple_rerank"]
+                prb_s = slot_outputs["full_500k_q_probe"]
+                opp_comp = bool(plan["probe_meta"].get("has_target", False)) and (not bool(plan["probe_meta"].get("degenerate", True)))
+
+                source_summaries.append(
+                    {
+                        "canonical_source_key": str(src["canonical_source_key"]),
+                        "video_id": vid,
+                        "T_non_identity": not T_inv.is_identity,
+                        "T_n_edges": T_inv.n_edges,
+                        "U_non_identity": not U_inv.is_identity,
+                        "U_match_type": plan["U_info"]["match_type"],
+                        "prior_matched": bool(plan["U_info"]["matched"]),
+                        "covered": covered,
+                        "logp_pi": gb.list_log_probs[0],
+                        "logp_Tpi": gb.list_log_probs[1],
+                        "logp_Upi": gb.list_log_probs[2],
+                        "logp_pi2": gb.list_log_probs[3],
+                        "w_T": est_P["w_T"],
+                        "w_U": est_P["w_U"],
+                        "w_T_var": est_P["w_T_var"],
+                        "w_U_var": est_P["w_U_var"],
+                        "norm2_T": est_P["norm2_T"],
+                        "norm2_I": est_P["norm2_I"],
+                        "norm2_R": est_P["norm2_R"],
+                        "norm2_U": est_P["norm2_U"],
+                        "d_I": est_P["d_I"],
+                        "d_R": est_P["d_R"],
+                        "d_U": est_P["d_U"],
+                        "v_T": est_P["v_T"],
+                        "v_I": est_P["v_I"],
+                        "v_R": est_P["v_R"],
+                        "v_U": est_P["v_U"],
+                        "delta_diff_T_minus_I": est_P["delta_diff_T_minus_I"],
+                        "q_control_internal": {
+                            "norm2_T": est_q["norm2_T"],
+                            "norm2_I": est_q["norm2_I"],
+                            "norm2_R": est_q["norm2_R"],
+                            "norm2_U": est_q["norm2_U"],
+                            "d_I": est_q["d_I"],
+                            "d_R": est_q["d_R"],
+                            "d_U": est_q["d_U"],
+                        },
+                        "arm_cost_gpu_cold": arm_gpu_cold,
+                        "arm_cost_wall_cold": arm_wall_cold,
+                        "arm_cost_gpu_prestored_b": arm_gpu_pre,
+                        "arm_cost_wall_prestored_b": arm_wall_pre,
+                        "opportunity_comparable": opp_comp,
+                        "probe_meta": plan["probe_meta"],
+                        "probe_gain_over_orig": prb_s["score_all"] - orig_s["score_all"],
+                        "probe_gain_over_simple": prb_s["score_all"] - simp_s["score_all"],
+                        "probe_gain_over_orig_half_a": prb_s["score_half_a"] - orig_s["score_half_a"],
+                        "probe_gain_over_orig_half_b": prb_s["score_half_b"] - orig_s["score_half_b"],
+                        "probe_gain_over_simple_half_a": prb_s["score_half_a"] - simp_s["score_half_a"],
+                        "probe_gain_over_simple_half_b": prb_s["score_half_b"] - simp_s["score_half_b"],
+                        "slots": slot_outputs,
+                    }
+                )
+
+            # Time-slicing release: unload generator before next retrieval batch!
+            if hasattr(generation_backend, "release"):
+                generation_backend.release()
+
+            # STAGE A GATE: Check full end-to-end first-8 projection BEFORE touching remaining sources!
+            if is_stage_a and n_sources > stage_a_n:
+                stage_a_elapsed = max(0.0, guard.elapsed_seconds() - batch_t0)
                 guard.check_first8_projection(
-                    completed_sources=s_idx + 1,
+                    completed_sources=stage_a_n,
                     total_sources=n_sources,
-                    first8_elapsed_seconds=guard.elapsed_seconds() - first8_start,
+                    first8_elapsed_seconds=stage_a_elapsed,
                 )
 
     except IntegrityViolationError as exc:
@@ -1210,10 +1273,16 @@ def run_frozen_pilot_execution(
         min_opportunity_sources=min_opportunity_sources,
         expected_n_sources=n_sources,
     )
+    verdict_out = decision["verdict"]
+    if execution_mode != "production_gpu" and verdict_out == VERDICT_PILOT_PASS:
+        verdict_out = "LOCAL_TEST_ONLY_NOT_SERVER_PILOT_PASS"
+
     report = {
-        "schema_version": "uarcap_v42_frozen_pilot_result_v1",
+        "schema_version": "uarcap_v42_frozen_pilot_result_v2",
         "generated_at_utc": utc_now_iso(),
-        "verdict": decision["verdict"],
+        "execution_mode": execution_mode,
+        "verdict": verdict_out,
+        "raw_decision_verdict": decision["verdict"],
         "reasons": decision["reasons"],
         "tau": float(tau),
         "budget_B": int(budget_B),
@@ -1223,4 +1292,16 @@ def run_frozen_pilot_execution(
     }
     atomic_write_json(out_path / "PILOT_DECISION_SUMMARY.json", report)
     atomic_write_json(out_path / "PILOT_PER_SOURCE_LEDGER.json", {"sources": source_summaries})
+    atomic_write_json(
+        out_path / "PILOT_RESOURCE_LEDGER.json",
+        {
+            "schema_version": "uarcap_v42_pilot_resource_ledger_v1",
+            "generated_at_utc": utc_now_iso(),
+            "execution_mode": execution_mode,
+            "resource_accounting": guard.to_dict(),
+            "continuous_ledger": guard.budget_ledger.snapshot() if guard.budget_ledger is not None else None,
+            "verdict": verdict_out,
+            "reasons": decision["reasons"],
+        },
+    )
     return report

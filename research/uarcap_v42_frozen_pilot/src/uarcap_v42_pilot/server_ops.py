@@ -1,59 +1,167 @@
-"""Stage 7: Gated Server Execution Operations (Zero V3 Interference, Strict Authorization & Gate Enforcement).
+"""Stage 7: Complete Real Gated Server Operations with Cryptographic Receipt Verification & Zero Placeholders.
 
-Provides the 7 independent operational entrypoints:
-1. `inspect_assets`       (CPU read-only)
-2. `prepare_isolation`    (CPU read-only / local media fingerprint audit -> ISOLATION_VERIFIED | DATA_ISOLATION_BLOCKED)
-3. `build_cohort_chain`   (CPU, strictly gated on ISOLATION_VERIFIED)
-4. `validate_assets`      (CPU, strictly gated on protocol SHA + ISOLATION_VERIFIED + cohort/chain + FROZEN_VERIFIED generator config)
-5. `gpu_acceptance`       (GPU, strictly gated on validate_assets PASS + explicit authorization)
-6. `run_frozen_pilot`     (GPU, strictly gated on validate_assets PASS + GPU_ACCEPTANCE_PASS + explicit authorization)
-7. `collect_results`      (CPU read-only result & SHA256SUMS collector)
-
-Safety invariants:
-- NEVER touches old V3 Worker, DAG, Watchdog, existing caches, or systemd units.
-- NEVER acquires shared GPU lock without explicit authorization flag (`--authorize-gpu-acceptance` / `--authorize-frozen-pilot`).
-- NEVER modifies production X-CLIP or EVCap source files.
-- NEVER runs formal 32-source training (out of scope for V4.2 pilot).
+All 7 operational entrypoints execute real end-to-end logic (NO placeholder `READY_FOR_*` stubs):
+1. `op_inspect_assets`: CPU read-only inspection of server assets + `search.py` AST/SHA contract check.
+2. `op_prepare_isolation`: `--plan-only` resource planner OR real `run_source_isolation_audit(...)`.
+3. `op_build_cohort_chain`: real `build_frozen_pilot_cohort(...)` + `build_compliant_nested_chain(...)` with full persisted manifests.
+4. `op_validate_assets`: cryptographic verification of protocol SHA, work_dir, code_version, receipt SHAs, on-disk artifact SHAs, and frozen generator config.
+5. `op_gpu_acceptance`: acquires continuous budget ledger + shared GPU lock and executes real G1-G7 via `run_gpu_acceptance_suite(...)`.
+6. `op_run_frozen_pilot`: verifies full cryptographic chain (incl. `GPU_ACCEPTANCE_PASS` & `N=128` in production), resumes the SAME continuous budget ledger, calibrates `budget_B` & `tau` reward-free, assembles real production backends, and executes `run_frozen_pilot_execution(...)`.
+7. `op_collect_results`: persists ALL receipts, cohort/chain summaries, per-source ledger, resource ledger, decision summary, and `SHA256SUMS.txt`.
 """
 
 from __future__ import annotations
 
-import os
+import contextlib
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
-from .atomic_io import atomic_write_json, read_json, sha256_file, sha256_json, utc_now_iso
-from .data_isolation import STATUS_DATA_ISOLATION_BLOCKED, STATUS_ISOLATION_VERIFIED
-from .generator_interface import ORIGINAL_PRODUCTION_PROMPT_SHA256
+import numpy as np
+
+from .atomic_io import atomic_write_json, read_json, sha256_file, sha256_json, sha256_text, utc_now_iso
+from .cohort_chain import build_compliant_nested_chain, build_frozen_pilot_cohort
+from .data_isolation import (
+    IsolationAuditResult,
+    NearDuplicateGraph,
+    STATUS_DATA_ISOLATION_BLOCKED,
+    STATUS_ISOLATION_VERIFIED,
+    load_videoufo_csv_streaming,
+    plan_media_fingerprint_scan,
+    run_source_isolation_audit,
+)
+from .exact_pl_gradient import calibrate_tau_no_reward
+from .generator_interface import (
+    ExactNewlineAwareLocalTokenizer,
+    FrozenGeneratorConfig,
+    ORIGINAL_PRODUCTION_PROMPT_SHA256,
+    ORIGINAL_PRODUCTION_PROMPT_TEMPLATE,
+    calibrate_budget_B_no_reward,
+)
+from .pilot_runner import PilotResourceGuard, run_frozen_pilot_execution
 from .protocol import (
+    CHAIN_LEVELS,
     FROZEN_DECISION_SHA256,
+    LOW_RANK_R,
+    MAX_ALLOCATED_GIB,
+    MAX_ELAPSED_SECONDS,
+    MAX_LOGICAL_GENERATIONS,
+    MAX_PHYSICAL_GENERATION_ATTEMPTS,
+    N_CALIBRATION_SOURCES,
+    N_PILOT_SOURCES,
+    SEED_FACTOR_INIT,
+    SLATE_K,
     default_generator_freeze_candidate_path,
     default_server_paths_config,
     load_frozen_protocol,
 )
+from .server_backends import (
+    CODE_VERSION_TAG,
+    ContinuousBudgetLedger,
+    DEFAULT_SHARED_GPU_LOCK_PATH,
+    RealServerEVCapGenerationBackend,
+    RealServerPTBCIDErScorer,
+    RealServerXCLIPRetrievalBackend,
+    SharedGPULockGuard,
+    inspect_search_py_contract,
+    run_gpu_acceptance_suite,
+)
+from .xclip_differentiable import TinyNumpyXCLIPConditioner, init_frozen_low_rank_factors, standardize_factor_gradient
 
 
 class GateBlockedError(RuntimeError):
-    """Raised when a mandatory prerequisite gate is missing, failed, or unauthorized."""
+    """Raised when a mandatory prerequisite gate is missing, tampered, mismatched, or unauthorized."""
 
 
 def _receipt_path(work_dir: Path, name: str) -> Path:
     return work_dir / "receipts" / name
 
 
-def _require_receipt_status(work_dir: Path, filename: str, expected_status: str, gate_label: str) -> dict[str, Any]:
+def _seal_receipt(body: dict[str, Any]) -> dict[str, Any]:
+    clean = {k: v for k, v in body.items() if k != "receipt_sha256"}
+    clean["receipt_sha256"] = sha256_json(clean)
+    return clean
+
+
+def verify_sealed_receipt(
+    work_dir: Path,
+    filename: str,
+    *,
+    expected_status: str | None = None,
+    gate_label: str = "RECEIPT",
+) -> dict[str, Any]:
+    """Cryptographically verify receipt existence, `receipt_sha256`, `work_dir`, `code_version`, and `frozen_protocol_sha256`."""
     rp = _receipt_path(work_dir, filename)
     if not rp.exists():
         raise GateBlockedError(f"GATE_BLOCKED ({gate_label}): required receipt missing: {rp}")
     rec = read_json(rp)
-    actual = rec.get("status")
-    if actual != expected_status:
+    recorded_sha = rec.get("receipt_sha256")
+    if not recorded_sha:
+        raise GateBlockedError(f"RECEIPT_INTEGRITY_ERROR ({gate_label}): {filename} missing cryptographic receipt_sha256")
+    body = {k: v for k, v in rec.items() if k != "receipt_sha256"}
+    computed_sha = sha256_json(body)
+    if computed_sha != recorded_sha:
         raise GateBlockedError(
-            f"GATE_BLOCKED ({gate_label}): expected {filename} status={expected_status!r}, got {actual!r} "
+            f"RECEIPT_INTEGRITY_ERROR ({gate_label}): {filename} tampered! "
+            f"recorded={recorded_sha[:12]} vs computed={computed_sha[:12]}"
+        )
+    if rec.get("frozen_protocol_sha256") != FROZEN_DECISION_SHA256:
+        raise GateBlockedError(f"RECEIPT_INTEGRITY_ERROR ({gate_label}): protocol SHA mismatch in {filename}")
+    if rec.get("code_version") != CODE_VERSION_TAG:
+        raise GateBlockedError(
+            f"RECEIPT_INTEGRITY_ERROR ({gate_label}): code_version mismatch in {filename} "
+            f"(got {rec.get('code_version')!r}, expected {CODE_VERSION_TAG!r})"
+        )
+    expected_wd = str(work_dir.resolve())
+    if rec.get("work_dir") != expected_wd:
+        raise GateBlockedError(
+            f"RECEIPT_INTEGRITY_ERROR ({gate_label}): cross-directory receipt reuse blocked "
+            f"(receipt work_dir={rec.get('work_dir')!r} != current {expected_wd!r})"
+        )
+    if expected_status is not None and rec.get("status") != expected_status:
+        raise GateBlockedError(
+            f"GATE_BLOCKED ({gate_label}): expected {filename} status={expected_status!r}, got {rec.get('status')!r} "
             f"(blockers={rec.get('blockers', [])})"
         )
     return rec
 
+
+def load_verified_generator_config(generator_freeze_json: str | Path) -> tuple[FrozenGeneratorConfig, str]:
+    p = Path(generator_freeze_json)
+    if not p.exists():
+        raise GateBlockedError(f"CONFIG_FREEZE_REQUIRED: missing generator freeze file {p}")
+    raw = read_json(p)
+    if raw.get("freeze_status") != "FROZEN_VERIFIED":
+        raise GateBlockedError(
+            f"CONFIG_FREEZE_REQUIRED: generator freeze status is {raw.get('freeze_status')!r} (must be FROZEN_VERIFIED)"
+        )
+    spec = raw.get("canonical_profile_spec", raw)
+    cfg = FrozenGeneratorConfig(
+        freeze_status=str(raw["freeze_status"]),
+        profile_id=str(spec["profile_id"]),
+        prompt_template=str(spec["prompt_template_exact"]),
+        prompt_template_sha256=str(spec["prompt_template_sha256"]),
+        decoder_engine=str(spec["decoder_engine"]),
+        beam_width=int(spec["beam_width"]),
+        max_num_frames=int(spec["max_num_frames"]),
+        do_sample=bool(spec.get("do_sample", False)),
+        seed=int(spec.get("seed", 42)),
+        precision_mode=str(spec["precision_mode"]),
+        context_window_tokens=int(spec["context_window_tokens"]),
+        decode_reserve_tokens=int(spec["decode_reserve_tokens"]),
+        visual_tokens=int(spec.get("visual_tokens_count", 32)),
+        bos_tokens=int(spec.get("bos_tokens_count", 1)),
+        checkpoint_sha256=str(spec["checkpoint_sha256"]),
+        full_model_weights_sha256=str(spec["full_model_weights_sha256"]),
+        tokenizer_sha256=str(spec["tokenizer_sha256"]),
+        search_py_sha256=str(spec["search_py_sha256"]) if spec.get("search_py_sha256") else None,
+    )
+    cfg.assert_frozen_for_pilot()
+    return cfg, sha256_file(p)
+
+
+# ---------------------------------------------------------------------------
+# Entry 1: inspect-assets
+# ---------------------------------------------------------------------------
 
 def op_inspect_assets(
     *,
@@ -61,11 +169,7 @@ def op_inspect_assets(
     server_paths_json: str | Path | None = None,
     hash_large_files: bool = False,
 ) -> dict[str, Any]:
-    """Read-only CPU asset inspection against `server_asset_paths_from_handoff.json`.
-
-    Verifies frozen protocol SHA, checks existence & SHA256 of X-CLIP/EVCap/prompt/search.py/features
-    without touching GPU or V3.
-    """
+    """Read-only CPU asset inspection + `evcap_external/search.py` decoder contract verification."""
     wd = Path(work_dir)
     wd.mkdir(parents=True, exist_ok=True)
     binding = load_frozen_protocol()
@@ -126,129 +230,931 @@ def op_inspect_assets(
     _check_file("evcap_checkpoint", ev.get("checkpoint_path"), ev.get("checkpoint_sha256"), is_large=True)
     _check_file("production_prompt_file", ev.get("production_prompt_file_path"), ev.get("production_prompt_file_sha256"), is_large=False)
 
+    search_contract = inspect_search_py_contract(ev["search_file_path"]) if ev.get("search_file_path") else {"exists": False}
+
     status = "ASSETS_PRESENT_STATIC" if (not missing_paths and not sha_mismatches) else "ASSETS_MISSING_OR_MISMATCH"
-    receipt = {
-        "schema_version": "uarcap_v42_inspect_assets_receipt_v1",
-        "generated_at_utc": utc_now_iso(),
-        "status": status,
-        "frozen_protocol_sha256": binding.decision_sha256,
-        "server_paths_config": str(cfg_path),
-        "n_checked": len(checks),
-        "n_missing": len(missing_paths),
-        "n_sha_mismatches": len(sha_mismatches),
-        "missing_paths": missing_paths,
-        "sha_mismatches": sha_mismatches,
-        "checks": checks,
-        "gpu_used": False,
-        "v3_touched": False,
-    }
+    receipt = _seal_receipt(
+        {
+            "schema_version": "uarcap_v42_inspect_assets_receipt_v2",
+            "generated_at_utc": utc_now_iso(),
+            "status": status,
+            "code_version": CODE_VERSION_TAG,
+            "work_dir": str(wd.resolve()),
+            "frozen_protocol_sha256": binding.decision_sha256,
+            "server_paths_config": str(cfg_path),
+            "n_checked": len(checks),
+            "n_missing": len(missing_paths),
+            "n_sha_mismatches": len(sha_mismatches),
+            "missing_paths": missing_paths,
+            "sha_mismatches": sha_mismatches,
+            "search_py_contract": search_contract,
+            "checks": checks,
+            "gpu_used": False,
+            "v3_touched": False,
+        }
+    )
     atomic_write_json(_receipt_path(wd, "receipt_inspect_assets.json"), receipt)
     return receipt
 
+
+# ---------------------------------------------------------------------------
+# Entry 2: prepare-isolation (Real Plan-Only OR Real Full CPU Audit!)
+# ---------------------------------------------------------------------------
+
+def op_prepare_isolation(
+    *,
+    work_dir: str | Path,
+    plan_only: bool = False,
+    media_manifest_json: str | Path | None = None,
+    inputs_json: str | Path | None = None,
+    server_paths_json: str | Path | None = None,
+    fingerprints_json: str | Path | None = None,
+    require_eval_media_coverage: bool = False,
+    require_per_clip_coverage_for_multiclip: bool = False,
+    target_large_clips: int = 500000,
+) -> dict[str, Any]:
+    """Execute `--plan-only` media scan estimate OR real `run_source_isolation_audit(...)`.
+
+    - `--plan-only`: estimates local media availability, disk size, and CPU time into `receipt_isolation_plan.json`
+      without falsely overwriting an audit receipt or unconditionally returning pass/block.
+    - Full audit: loads real query/eval/donor/fingerprint records (from `--inputs-json` or server paths),
+      invokes `run_source_isolation_audit(...)`, persists `isolation_audit_full.json` and sealed
+      `receipt_isolation_audit.json` (`ISOLATION_VERIFIED` iff all requirements pass, else `DATA_ISOLATION_BLOCKED`).
+    """
+    wd = Path(work_dir)
+    wd.mkdir(parents=True, exist_ok=True)
+    binding = load_frozen_protocol()
+
+    if plan_only:
+        media_list = read_json(media_manifest_json) if media_manifest_json else []
+        plan = plan_media_fingerprint_scan(media_list)
+        plan_receipt = _seal_receipt(
+            {
+                "schema_version": "uarcap_v42_isolation_plan_receipt_v1",
+                "generated_at_utc": utc_now_iso(),
+                "status": "PLAN_ONLY_COMPLETED",
+                "code_version": CODE_VERSION_TAG,
+                "work_dir": str(wd.resolve()),
+                "frozen_protocol_sha256": binding.decision_sha256,
+                "media_scan_plan": plan,
+                "gpu_used": False,
+                "v3_touched": False,
+            }
+        )
+        atomic_write_json(_receipt_path(wd, "receipt_isolation_plan.json"), plan_receipt)
+        return plan_receipt
+
+    # Full real CPU source-isolation audit
+    if inputs_json is not None:
+        inp = read_json(inputs_json)
+        query_records = inp["query_records"]
+        eval_source_keys = inp.get("eval_source_keys", [])
+        donor_rows = inp["donor_rows"]
+        e_ids = inp["e_ids"]
+        e_shape = tuple(inp["e_shape"])
+        q_fps = inp.get("query_fingerprints", {})
+        e_fps = inp.get("eval_fingerprints", {})
+        d_fps = inp.get("donor_fingerprints", {})
+        dc_fps = inp.get("donor_clip_fingerprints", {})
+        same_pairs = [tuple(x) for x in inp.get("explicit_same_source_pairs", [])]
+        nd_pairs = [tuple(x) for x in inp.get("explicit_near_dup_pairs", [])]
+        target_large_clips = int(inp.get("target_large_clips", target_large_clips))
+    else:
+        cfg_path = Path(server_paths_json) if server_paths_json else default_server_paths_config()
+        cfg = read_json(cfg_path)
+        ft = cfg["features"]
+        manifest_path = Path(ft["source_split_manifest_path"])
+        csv_path = Path(ft["videoufo_csv_path"])
+        e_ids_path = Path(ft["E_videoufo_ids_path"])
+        if not (manifest_path.exists() and csv_path.exists() and e_ids_path.exists()):
+            missing = [str(p) for p in (manifest_path, csv_path, e_ids_path) if not p.exists()]
+            blocked = _seal_receipt(
+                {
+                    "schema_version": "uarcap_v42_isolation_audit_receipt_v2",
+                    "generated_at_utc": utc_now_iso(),
+                    "status": STATUS_DATA_ISOLATION_BLOCKED,
+                    "code_version": CODE_VERSION_TAG,
+                    "work_dir": str(wd.resolve()),
+                    "frozen_protocol_sha256": binding.decision_sha256,
+                    "blockers": [f"MISSING_REQUIRED_SERVER_ISOLATION_INPUTS:{missing}"],
+                    "audit_sha256": sha256_json({"missing": missing}),
+                    "gpu_used": False,
+                }
+            )
+            atomic_write_json(_receipt_path(wd, "receipt_isolation_audit.json"), blocked)
+            return blocked
+
+        sm = read_json(manifest_path)
+        v2c = sm.get("video_to_cluster", {})
+        train_vids = sm.get("splits", {}).get("train_512", {}).get("videos", [])
+        query_records = [{"video_id": str(v), "source_key": v2c.get(str(v))} for v in train_vids]
+        eval_source_keys = []
+        for split_name, split_obj in sm.get("splits", {}).items():
+            if split_name not in {"train_512", "reserve_train_pool"}:
+                for v in split_obj.get("videos", []):
+                    if str(v) in v2c:
+                        eval_source_keys.append(v2c[str(v)])
+        donor_rows = load_videoufo_csv_streaming(csv_path)
+        e_ids = [ln.strip() for ln in e_ids_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        e_shape = tuple(ft.get("E_videoufo_shape", [len(e_ids), 512]))
+        fp_data = read_json(fingerprints_json) if fingerprints_json and Path(fingerprints_json).exists() else {}
+        q_fps = fp_data.get("query_fingerprints", {})
+        e_fps = fp_data.get("eval_fingerprints", {})
+        d_fps = fp_data.get("donor_fingerprints", {})
+        dc_fps = fp_data.get("donor_clip_fingerprints", {})
+        same_pairs = [tuple(x) for x in fp_data.get("explicit_same_source_pairs", [])]
+        nd_pairs = [tuple(x) for x in fp_data.get("explicit_near_dup_pairs", [])]
+
+    audit_res = run_source_isolation_audit(
+        query_records=query_records,
+        eval_source_keys=eval_source_keys,
+        donor_rows=donor_rows,
+        e_ids=e_ids,
+        e_shape=(int(e_shape[0]), int(e_shape[1])),
+        query_fingerprints=q_fps,
+        eval_fingerprints=e_fps,
+        donor_fingerprints=d_fps,
+        donor_clip_fingerprints=dc_fps,
+        explicit_same_source_pairs=same_pairs,
+        explicit_near_dup_pairs=nd_pairs,
+        require_donor_media_coverage=True,
+        require_eval_media_coverage=require_eval_media_coverage,
+        require_per_clip_coverage_for_multiclip=require_per_clip_coverage_for_multiclip,
+        target_large_clips_feasibility=target_large_clips,
+    )
+
+    # Persist full audit artifact (used downstream by `build-cohort-chain`)
+    full_artifact = {
+        "summary": audit_res.to_summary_dict(),
+        "compliant_donor_sources": audit_res.compliant_donor_sources,
+        "excluded_donor_sources": audit_res.excluded_donor_sources,
+        "excluded_clip_ids": audit_res.excluded_clip_ids,
+        "source_to_component": audit_res.near_dup_graph.source_to_component,
+        "component_to_sources": audit_res.near_dup_graph.component_to_sources,
+        "same_source_edges": audit_res.near_dup_graph.same_source_edges,
+        "near_dup_edges": audit_res.near_dup_graph.near_dup_edges,
+        "unknown_items": audit_res.near_dup_graph.unknown_items,
+        "graph_sha256": audit_res.near_dup_graph.graph_sha256,
+        "audit_sha256": audit_res.audit_sha256,
+        "status": audit_res.status,
+    }
+    full_path = wd / "artifacts" / "isolation_audit_full.json"
+    atomic_write_json(full_path, full_artifact)
+    full_sha = sha256_file(full_path)
+
+    receipt = _seal_receipt(
+        {
+            "schema_version": "uarcap_v42_isolation_audit_receipt_v2",
+            "generated_at_utc": utc_now_iso(),
+            "status": audit_res.status,
+            "code_version": CODE_VERSION_TAG,
+            "work_dir": str(wd.resolve()),
+            "frozen_protocol_sha256": binding.decision_sha256,
+            "blockers": audit_res.blockers,
+            "audit_sha256": audit_res.audit_sha256,
+            "full_artifact_path": str(full_path),
+            "full_artifact_sha256": full_sha,
+            "state_counts_query": audit_res.state_counts_query,
+            "state_counts_eval": audit_res.state_counts_eval,
+            "state_counts_donor": audit_res.state_counts_donor,
+            "n_compliant_donor_sources": len(audit_res.compliant_donor_sources),
+            "n_excluded_donor_sources": len(audit_res.excluded_donor_sources),
+            "n_excluded_clip_ids": len(audit_res.excluded_clip_ids),
+            "scalability_stats": audit_res.scalability_stats,
+            "clip_coverage_audit": audit_res.clip_coverage_audit,
+            "gpu_used": False,
+            "v3_touched": False,
+        }
+    )
+    atomic_write_json(_receipt_path(wd, "receipt_isolation_audit.json"), receipt)
+    return receipt
+
+
+# ---------------------------------------------------------------------------
+# Entry 3: build-cohort-chain (Real `build_frozen_pilot_cohort` + `build_compliant_nested_chain`!)
+# ---------------------------------------------------------------------------
+
+def _rehydrate_isolation_result(full_art: Mapping[str, Any]) -> IsolationAuditResult:
+    graph = NearDuplicateGraph(
+        source_to_component=dict(full_art["source_to_component"]),
+        component_to_sources=dict(full_art["component_to_sources"]),
+        same_source_edges=[tuple(x) for x in full_art.get("same_source_edges", [])],
+        near_dup_edges=[tuple(x) for x in full_art.get("near_dup_edges", [])],
+        unknown_items=list(full_art.get("unknown_items", [])),
+        graph_sha256=str(full_art["graph_sha256"]),
+    )
+    s = full_art["summary"]
+    return IsolationAuditResult(
+        status=str(full_art["status"]),
+        blockers=list(s.get("blockers", [])),
+        query_states={},
+        eval_states={},
+        donor_states={},
+        state_counts_query=dict(s.get("state_counts_query", {})),
+        state_counts_eval=dict(s.get("state_counts_eval", {})),
+        state_counts_donor=dict(s.get("state_counts_donor", {})),
+        excluded_source_components=[],
+        excluded_donor_sources=list(full_art["excluded_donor_sources"]),
+        excluded_clip_ids=list(full_art["excluded_clip_ids"]),
+        compliant_donor_sources=list(full_art["compliant_donor_sources"]),
+        near_dup_graph=graph,
+        csv_e_alignment=dict(s.get("csv_e_alignment", {})),
+        text_multi_source_audit=dict(s.get("text_multi_source_audit", {})),
+        scalability_stats=dict(s.get("scalability_stats", {})),
+        clip_coverage_audit=dict(s.get("clip_coverage_audit", {})),
+        audit_sha256=str(full_art["audit_sha256"]),
+    )
+
+
+def op_build_cohort_chain(
+    *,
+    work_dir: str | Path,
+    inputs_json: str | Path | None = None,
+    server_paths_json: str | Path | None = None,
+    n_pilot: int = N_PILOT_SOURCES,
+    n_calibration: int = N_CALIBRATION_SOURCES,
+    target_levels: Sequence[int] = CHAIN_LEVELS,
+) -> dict[str, Any]:
+    """Cryptographically verify `ISOLATION_VERIFIED` and build real 128+8 cohort & 100K->500K nested chain."""
+    wd = Path(work_dir)
+    binding = load_frozen_protocol()
+    iso_rec = verify_sealed_receipt(wd, "receipt_isolation_audit.json", expected_status=STATUS_ISOLATION_VERIFIED, gate_label="ISOLATION")
+
+    full_path = Path(iso_rec["full_artifact_path"])
+    if not full_path.exists() or sha256_file(full_path) != iso_rec["full_artifact_sha256"]:
+        raise GateBlockedError("RECEIPT_INTEGRITY_ERROR: isolation_audit_full.json missing or SHA256 mismatch!")
+    iso_res = _rehydrate_isolation_result(read_json(full_path))
+
+    e_matrix: np.ndarray | None = None
+    if inputs_json is not None:
+        inp = read_json(inputs_json)
+        train_videos = inp["query_records"]
+        donor_rows = inp["donor_rows"]
+        n_pilot = int(inp.get("n_pilot", n_pilot))
+        n_calibration = int(inp.get("n_calibration", n_calibration))
+        target_levels = tuple(int(x) for x in inp.get("target_levels", target_levels))
+    else:
+        cfg_path = Path(server_paths_json) if server_paths_json else default_server_paths_config()
+        cfg = read_json(cfg_path)
+        ft = cfg["features"]
+        sm = read_json(ft["source_split_manifest_path"])
+        v2c = sm.get("video_to_cluster", {})
+        train_vids = sm.get("splits", {}).get("train_512", {}).get("videos", [])
+        train_videos = [{"video_id": str(v), "source_key": v2c.get(str(v))} for v in train_vids]
+        donor_rows = load_videoufo_csv_streaming(ft["videoufo_csv_path"])
+        e_path = Path(ft["E_videoufo_path"])
+        if e_path.exists():
+            e_matrix = np.load(e_path, mmap_mode="r")
+
+    cohort = build_frozen_pilot_cohort(
+        train_videos=train_videos,
+        isolation_audit=iso_res,
+        n_pilot=n_pilot,
+        n_calibration=n_calibration,
+    )
+    chain = build_compliant_nested_chain(
+        donor_rows=donor_rows,
+        isolation_audit=iso_res,
+        target_levels=target_levels,
+        e_matrix=e_matrix,
+    )
+
+    art_dir = wd / "artifacts"
+    art_dir.mkdir(parents=True, exist_ok=True)
+
+    cohort_path = art_dir / "frozen_cohort_128_plus_8.json"
+    atomic_write_json(cohort_path, cohort.to_dict())
+    cohort_file_sha = sha256_file(cohort_path)
+
+    # Build explicit small_membership_mask over large level's unique_texts for direct retrieval consumption
+    level_keys = list(chain.levels.keys())
+    small_lv = chain.levels[level_keys[0]]
+    large_lv = chain.levels[level_keys[-1]]
+    small_tids = {u["text_id"] for u in small_lv.unique_texts}
+    small_membership_mask = [bool(u["text_id"] in small_tids) for u in large_lv.unique_texts]
+
+    chain_full_payload = {
+        "summary": chain.to_summary_dict(),
+        "small_level_name": small_lv.level_name,
+        "large_level_name": large_lv.level_name,
+        "small_membership_mask": small_membership_mask,
+        "large_unique_texts": large_lv.unique_texts,
+        "levels_sources": {k: v.included_sources for k, v in chain.levels.items()},
+    }
+    chain_full_path = art_dir / "nested_chain_100k_500k.json"
+    atomic_write_json(chain_full_path, chain_full_payload)
+    chain_file_sha = sha256_file(chain_full_path)
+
+    chain_summary_path = art_dir / "nested_chain_summary.json"
+    atomic_write_json(chain_summary_path, chain.to_summary_dict())
+
+    receipt = _seal_receipt(
+        {
+            "schema_version": "uarcap_v42_cohort_chain_receipt_v2",
+            "generated_at_utc": utc_now_iso(),
+            "status": "COHORT_CHAIN_FROZEN",
+            "code_version": CODE_VERSION_TAG,
+            "work_dir": str(wd.resolve()),
+            "frozen_protocol_sha256": binding.decision_sha256,
+            "isolation_audit_sha256": iso_res.audit_sha256,
+            "n_pilot_sources": len(cohort.pilot_sources),
+            "n_calibration_sources": len(cohort.calibration_sources),
+            "cohort_sha256": cohort.cohort_sha256,
+            "cohort_file_path": str(cohort_path),
+            "cohort_file_sha256": cohort_file_sha,
+            "chain_sha256": chain.chain_sha256,
+            "chain_file_path": str(chain_full_path),
+            "chain_file_sha256": chain_file_sha,
+            "chain_summary_path": str(chain_summary_path),
+            "nesting_verified": chain.nesting_verified,
+            "relative_order_verified": chain.relative_order_verified,
+            "embedding_equivalence_verified": chain.embedding_equivalence_verified,
+            "level_stats": {
+                k: {
+                    "n_sources": v.n_sources,
+                    "n_clips": v.n_clips,
+                    "n_unique_texts": v.n_unique_texts,
+                    "level_sha256": v.level_sha256,
+                }
+                for k, v in chain.levels.items()
+            },
+            "gpu_used": False,
+            "v3_touched": False,
+        }
+    )
+    atomic_write_json(_receipt_path(wd, "receipt_cohort_chain.json"), receipt)
+    return receipt
+
+
+# ---------------------------------------------------------------------------
+# Entry 4: validate-assets (Cryptographic Verification of Every Gate!)
+# ---------------------------------------------------------------------------
 
 def op_validate_assets(
     *,
     work_dir: str | Path,
     generator_freeze_json: str | Path | None = None,
+    require_production_128: bool = True,
 ) -> dict[str, Any]:
-    """Strict CPU pre-GPU validation gate.
-
-    Verifies ALL 4 mandatory CPU prerequisites before GPU acceptance is permitted:
-    1. Frozen `FROZEN_PILOT_DECISION.json` SHA256 == `0b76d934...`.
-    2. `receipt_isolation_audit.json` status == `ISOLATION_VERIFIED` (blocks if `DATA_ISOLATION_BLOCKED`).
-    3. `receipt_cohort_chain.json` status == `COHORT_CHAIN_FROZEN` with `nesting_verified=True`.
-    4. `generator_freeze.json` status == `FROZEN_VERIFIED` (blocks if `CONFIG_FREEZE_REQUIRED`).
-    """
+    """Cryptographically validate protocol SHA, isolation, cohort/chain on-disk SHAs, and generator freeze."""
     wd = Path(work_dir)
+    wd.mkdir(parents=True, exist_ok=True)
     blockers: list[str] = []
 
     binding = load_frozen_protocol()
     if binding.decision_sha256 != FROZEN_DECISION_SHA256:
         blockers.append("FROZEN_PROTOCOL_SHA_MISMATCH")
 
-    iso_path = _receipt_path(wd, "receipt_isolation_audit.json")
-    if not iso_path.exists():
-        blockers.append(f"MISSING_ISOLATION_RECEIPT:{iso_path}")
-    else:
-        iso = read_json(iso_path)
-        if iso.get("status") != STATUS_ISOLATION_VERIFIED:
-            blockers.append(f"{STATUS_DATA_ISOLATION_BLOCKED}: {iso.get('blockers', [])}")
+    iso_sha = None
+    try:
+        iso_rec = verify_sealed_receipt(wd, "receipt_isolation_audit.json", expected_status=STATUS_ISOLATION_VERIFIED, gate_label="ISOLATION")
+        iso_sha = iso_rec["audit_sha256"]
+        fp = Path(iso_rec["full_artifact_path"])
+        if not fp.exists() or sha256_file(fp) != iso_rec["full_artifact_sha256"]:
+            blockers.append("ISOLATION_ARTIFACT_SHA_MISMATCH")
+    except GateBlockedError as exc:
+        blockers.append(str(exc))
 
-    cc_path = _receipt_path(wd, "receipt_cohort_chain.json")
-    if not cc_path.exists():
-        blockers.append(f"MISSING_COHORT_CHAIN_RECEIPT:{cc_path}")
-    else:
-        cc = read_json(cc_path)
-        if cc.get("status") != "COHORT_CHAIN_FROZEN" or not cc.get("nesting_verified", False):
-            blockers.append(f"COHORT_CHAIN_INVALID:{cc.get('status')}")
+    cohort_sha = None
+    chain_sha = None
+    try:
+        cc_rec = verify_sealed_receipt(wd, "receipt_cohort_chain.json", expected_status="COHORT_CHAIN_FROZEN", gate_label="COHORT_CHAIN")
+        cohort_sha = cc_rec["cohort_sha256"]
+        chain_sha = cc_rec["chain_sha256"]
+        if iso_sha is not None and cc_rec.get("isolation_audit_sha256") != iso_sha:
+            blockers.append("COHORT_CHAIN_ISOLATION_SHA_MISMATCH")
+        if not cc_rec.get("nesting_verified") or not cc_rec.get("relative_order_verified"):
+            blockers.append("COHORT_CHAIN_NESTING_FAILED")
+        cp = Path(cc_rec["cohort_file_path"])
+        chp = Path(cc_rec["chain_file_path"])
+        if not cp.exists() or sha256_file(cp) != cc_rec["cohort_file_sha256"]:
+            blockers.append("COHORT_FILE_SHA_MISMATCH")
+        if not chp.exists() or sha256_file(chp) != cc_rec["chain_file_sha256"]:
+            blockers.append("CHAIN_FILE_SHA_MISMATCH")
+        if require_production_128 and int(cc_rec.get("n_pilot_sources", -1)) != N_PILOT_SOURCES:
+            blockers.append(
+                f"PRODUCTION_DENOMINATOR_MISMATCH: n_pilot_sources={cc_rec.get('n_pilot_sources')} != {N_PILOT_SOURCES}"
+            )
+    except GateBlockedError as exc:
+        blockers.append(str(exc))
 
     gf_path = Path(generator_freeze_json) if generator_freeze_json else default_generator_freeze_candidate_path()
-    if not gf_path.exists():
-        blockers.append(f"CONFIG_FREEZE_REQUIRED: missing {gf_path}")
-    else:
-        gf = read_json(gf_path)
-        if gf.get("freeze_status") != "FROZEN_VERIFIED":
-            blockers.append(
-                f"CONFIG_FREEZE_REQUIRED: generator freeze status is {gf.get('freeze_status')!r} "
-                f"(must verify server search.py SHA256, decode_reserve_tokens, and prompt_file SHA256={ORIGINAL_PRODUCTION_PROMPT_SHA256})"
-            )
+    gen_cfg_sha = None
+    try:
+        _, gen_cfg_sha = load_verified_generator_config(gf_path)
+    except (GateBlockedError, RuntimeError) as exc:
+        blockers.append(str(exc))
 
     status = "PASS" if not blockers else "BLOCKED"
-    receipt = {
-        "schema_version": "uarcap_v42_validate_assets_receipt_v1",
-        "generated_at_utc": utc_now_iso(),
-        "status": status,
-        "blockers": blockers,
-        "frozen_protocol_sha256": binding.decision_sha256,
-        "gpu_used": False,
-        "v3_touched": False,
-    }
+    receipt = _seal_receipt(
+        {
+            "schema_version": "uarcap_v42_validate_assets_receipt_v2",
+            "generated_at_utc": utc_now_iso(),
+            "status": status,
+            "code_version": CODE_VERSION_TAG,
+            "work_dir": str(wd.resolve()),
+            "frozen_protocol_sha256": binding.decision_sha256,
+            "isolation_audit_sha256": iso_sha,
+            "cohort_sha256": cohort_sha,
+            "chain_sha256": chain_sha,
+            "generator_freeze_path": str(gf_path),
+            "generator_config_sha256": gen_cfg_sha,
+            "require_production_128": bool(require_production_128),
+            "blockers": blockers,
+            "gpu_used": False,
+            "v3_touched": False,
+        }
+    )
     atomic_write_json(_receipt_path(wd, "receipt_validate_assets.json"), receipt)
     return receipt
 
 
-def check_gpu_acceptance_gate(
-    *,
-    work_dir: str | Path,
-    authorized: bool,
-) -> dict[str, Any]:
-    """Enforce mandatory CPU prerequisites + explicit human authorization before GPU acceptance."""
+# ---------------------------------------------------------------------------
+# Entry 5 & 6 Gate Helpers + Local Test Backend Assembly
+# ---------------------------------------------------------------------------
+
+def check_gpu_acceptance_gate(*, work_dir: str | Path, authorized: bool) -> dict[str, Any]:
+    """Cryptographically enforce all CPU prerequisites + explicit authorization before GPU acceptance."""
     if not authorized:
         raise GateBlockedError(
-            "GATE_BLOCKED (GPU_ACCEPTANCE): explicit --authorize-gpu-acceptance flag required. "
-            "Never acquire shared GPU lock or touch GPU without independent authorization."
+            "GATE_BLOCKED (GPU_ACCEPTANCE): explicit --authorize-gpu-acceptance flag required."
         )
     wd = Path(work_dir)
-    _require_receipt_status(wd, "receipt_isolation_audit.json", STATUS_ISOLATION_VERIFIED, "ISOLATION")
-    _require_receipt_status(wd, "receipt_validate_assets.json", "PASS", "VALIDATE_ASSETS")
-    return {"gate_open": True, "stage": "gpu-acceptance"}
+    iso = verify_sealed_receipt(wd, "receipt_isolation_audit.json", expected_status=STATUS_ISOLATION_VERIFIED, gate_label="ISOLATION")
+    cc = verify_sealed_receipt(wd, "receipt_cohort_chain.json", expected_status="COHORT_CHAIN_FROZEN", gate_label="COHORT_CHAIN")
+    val = verify_sealed_receipt(wd, "receipt_validate_assets.json", expected_status="PASS", gate_label="VALIDATE_ASSETS")
+    if val["isolation_audit_sha256"] != iso["audit_sha256"] or val["cohort_sha256"] != cc["cohort_sha256"] or val["chain_sha256"] != cc["chain_sha256"]:
+        raise GateBlockedError("RECEIPT_INTEGRITY_ERROR: cross-receipt SHA chain mismatch before gpu-acceptance!")
+    return {"gate_open": True, "stage": "gpu-acceptance", "iso": iso, "cc": cc, "val": val}
 
 
 def check_frozen_pilot_gate(
     *,
     work_dir: str | Path,
     authorized: bool,
+    allow_local_test_acceptance: bool = False,
 ) -> dict[str, Any]:
-    """Enforce ALL 4 mandatory gates before formal 128-source frozen pilot may start."""
+    """Cryptographically enforce ALL 4 prior receipts + authorization + matching asset SHAs before pilot."""
     if not authorized:
         raise GateBlockedError(
-            "GATE_BLOCKED (RUN_FROZEN_PILOT): explicit --authorize-frozen-pilot flag required "
-            "(FROZEN_PILOT_DECISION.json has execution_authorized=false until independent sign-off)."
+            "GATE_BLOCKED (RUN_FROZEN_PILOT): explicit --authorize-frozen-pilot flag required."
         )
     wd = Path(work_dir)
-    _require_receipt_status(wd, "receipt_isolation_audit.json", STATUS_ISOLATION_VERIFIED, "ISOLATION")
-    _require_receipt_status(wd, "receipt_cohort_chain.json", "COHORT_CHAIN_FROZEN", "COHORT_CHAIN")
-    _require_receipt_status(wd, "receipt_validate_assets.json", "PASS", "VALIDATE_ASSETS")
-    _require_receipt_status(wd, "receipt_gpu_acceptance.json", "GPU_ACCEPTANCE_PASS", "GPU_ACCEPTANCE")
-    return {"gate_open": True, "stage": "run-frozen-pilot"}
+    iso = verify_sealed_receipt(wd, "receipt_isolation_audit.json", expected_status=STATUS_ISOLATION_VERIFIED, gate_label="ISOLATION")
+    cc = verify_sealed_receipt(wd, "receipt_cohort_chain.json", expected_status="COHORT_CHAIN_FROZEN", gate_label="COHORT_CHAIN")
+    val = verify_sealed_receipt(wd, "receipt_validate_assets.json", expected_status="PASS", gate_label="VALIDATE_ASSETS")
+    expected_gpu_status = None if allow_local_test_acceptance else "GPU_ACCEPTANCE_PASS"
+    gpu = verify_sealed_receipt(wd, "receipt_gpu_acceptance.json", expected_status=expected_gpu_status, gate_label="GPU_ACCEPTANCE")
 
+    if not allow_local_test_acceptance:
+        if gpu.get("backend_mode") != "production_gpu":
+            raise GateBlockedError(
+                f"GATE_BLOCKED: refusing to run production pilot using non-production acceptance mode={gpu.get('backend_mode')!r}"
+            )
+        if not gpu.get("all_g1_g7_passed"):
+            raise GateBlockedError("GATE_BLOCKED: G1-G7 acceptance did not pass all items!")
+        if int(cc.get("n_pilot_sources", -1)) != N_PILOT_SOURCES:
+            raise GateBlockedError(f"GATE_BLOCKED: production pilot requires exactly {N_PILOT_SOURCES} sources!")
+    else:
+        if gpu.get("status") not in {"GPU_ACCEPTANCE_PASS", "LOCAL_TEST_ACCEPTANCE_ONLY_NOT_SERVER_GPU"}:
+            raise GateBlockedError(f"GATE_BLOCKED: unexpected gpu acceptance status {gpu.get('status')!r}")
+
+    # Verify full cryptographic chain across ALL 4 receipts
+    for field_name, ref_val in (
+        ("isolation_audit_sha256", iso["audit_sha256"]),
+        ("cohort_sha256", cc["cohort_sha256"]),
+        ("chain_sha256", cc["chain_sha256"]),
+        ("generator_config_sha256", val["generator_config_sha256"]),
+    ):
+        if gpu.get(field_name) != ref_val:
+            raise GateBlockedError(f"RECEIPT_INTEGRITY_ERROR: gpu_acceptance {field_name} does not match current assets!")
+
+    return {"gate_open": True, "stage": "run-frozen-pilot", "iso": iso, "cc": cc, "val": val, "gpu": gpu}
+
+
+def _build_local_test_runtime_bundle(
+    *,
+    cohort_data: Mapping[str, Any],
+    chain_data: Mapping[str, Any],
+    generator_config: FrozenGeneratorConfig,
+    fixture_data: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Explicitly labeled LOCAL_TEST_ONLY runtime bundle for torch-free CLI end-to-end verification."""
+    large_unique = chain_data["large_unique_texts"]
+    large_texts = [str(u["text"]) for u in large_unique]
+    large_tids = [str(u["text_id"]) for u in large_unique]
+    small_mask = np.asarray(chain_data["small_membership_mask"], dtype=bool)
+
+    d_tiny = int(fixture_data.get("embed_dim", 12))
+    h_tiny = int(fixture_data.get("num_heads", 3))
+    r_tiny = int(fixture_data.get("rank", 2))
+    model = TinyNumpyXCLIPConditioner(embed_dim=d_tiny, num_heads=h_tiny, rank=r_tiny, seed=55)
+    rng = np.random.Generator(np.random.PCG64(int(fixture_data.get("rng_seed", 2026))))
+    E_mat = rng.standard_normal((len(large_texts), d_tiny))
+
+    refs_map = fixture_data.get("references_by_vid", {})
+
+    def _make_src_rows(entries: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+        out = []
+        for idx, e in enumerate(entries):
+            vid = str(e["representative_video_id"])
+            out.append(
+                {
+                    "canonical_source_key": str(e["canonical_component_key"]),
+                    "video_id": vid,
+                    "frame_features_sha256": sha256_text(f"local_test_frame_{vid}"),
+                    "I": rng.standard_normal((8, d_tiny)),
+                    "q": rng.standard_normal(d_tiny),
+                    "references": list(refs_map.get(vid, [f"reference {idx} alpha", f"reference {idx} beta"])),
+                }
+            )
+        return out
+
+    pilot_sources = _make_src_rows(cohort_data["pilot_sources"])
+    calib_sources = _make_src_rows(cohort_data["calibration_sources"])
+    rem_sources = _make_src_rows(cohort_data.get("remaining_train_sources", []))
+
+    class _LocalTestRetrievalBackend:
+        def __init__(self) -> None:
+            self.release_calls = 0
+            self.score_calls = 0
+
+        def score_and_z(self, src: Mapping[str, Any], q_override: np.ndarray | None = None) -> tuple:
+            self.score_calls += 1
+            q_use = src["q"] if q_override is None else q_override
+            sc, z = model.forward_direct(E_mat, src["I"], q_use)
+            return sc, z, q_use / np.linalg.norm(q_use), 0.01, 1.5
+
+        def vjp_s(self, src: Mapping[str, Any], w_s: np.ndarray) -> np.ndarray:
+            gU, gV = model.vjp_direct(E_mat, src["I"], src["q"], w_s)
+            return standardize_factor_gradient(gU, gV)
+
+        def release(self) -> None:
+            self.release_calls += 1
+
+    class _LocalTestGenerationBackend:
+        def __init__(self) -> None:
+            self.release_calls = 0
+            self.generate_calls = 0
+
+        def generate(self, vid: str, dual: DualIdentityPromptRecord) -> tuple[str, float, float, float]:
+            self.generate_calls += 1
+            tok0 = dual.effective_text_ids[0][:6] if dual.effective_text_ids else "empty"
+            return f"local_test_caption {vid} {tok0}", 0.02, 0.03, 4.0
+
+        def release(self) -> None:
+            self.release_calls += 1
+
+    def _local_scorer(vid: str, pred: str, refs: Sequence[str]) -> float:
+        return 50.0 + float(sum(ord(c) for c in pred) % 25)
+
+    q_mean = np.mean([s["q"] / np.linalg.norm(s["q"]) for s in (rem_sources or calib_sources)], axis=0)
+    tok = ExactNewlineAwareLocalTokenizer()
+    return {
+        "backend_mode": "local_test",
+        "pilot_sources": pilot_sources,
+        "calib_sources": calib_sources,
+        "large_texts": large_texts,
+        "large_tids": large_tids,
+        "small_mask": small_mask,
+        "q_center_mean_unit": q_mean,
+        "V_factor": model.V,
+        "tokenizer": tok,
+        "retrieval_backend": _LocalTestRetrievalBackend(),
+        "generation_backend": _LocalTestGenerationBackend(),
+        "scorer_fn": _local_scorer,
+    }
+
+
+def assemble_production_pilot_runtime(
+    *,
+    cohort_data: Mapping[str, Any],
+    chain_data: Mapping[str, Any],
+    generator_config: FrozenGeneratorConfig,
+    server_paths_json: str | Path | None = None,
+    device: str = "cuda:0",
+    use_h0_c_cache: bool = False,
+) -> dict[str, Any]:
+    """Assemble ALL real server production backends (X-CLIP, EVCap 5-beam, official PTB CIDEr + frozen train IDF)."""
+    cfg_path = Path(server_paths_json) if server_paths_json else default_server_paths_config()
+    cfg = read_json(cfg_path)
+    xc, ft, ev = cfg["xclip"], cfg["features"], cfg["evcap"]
+
+    large_unique = chain_data["large_unique_texts"]
+    large_texts = [str(u["text"]) for u in large_unique]
+    large_tids = [str(u["text_id"]) for u in large_unique]
+    rep_e_rows = [int(u["rep_e_row"]) for u in large_unique]
+    small_mask = np.asarray(chain_data["small_membership_mask"], dtype=bool)
+
+    refs_all = read_json(ft["references_json_path"])
+    q_all = np.load(ft["q_train_split1683_path"], mmap_mode="r")
+    ids_lines = [ln.strip() for ln in Path(ft["ids_train_split1683_path"]).read_text(encoding="utf-8").splitlines() if ln.strip()]
+    vid_to_row = {vid: idx for idx, vid in enumerate(ids_lines)}
+
+    # Locate Q-Former feature files (from server preflight registry directory layout)
+    qformer_dir = Path(ft["q_train_split1683_path"]).parent / "qformer_cache"
+    qformer_map: dict[str, Path] = {}
+    for group_key in ("pilot_sources", "calibration_sources"):
+        for item in cohort_data.get(group_key, []):
+            vid = str(item["representative_video_id"])
+            qformer_map[vid] = qformer_dir / f"{vid}.npy"
+
+    def _hydrate_sources(entries: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+        out = []
+        for e in entries:
+            vid = str(e["representative_video_id"])
+            qf_path = qformer_map[vid]
+            fsha = sha256_file(qf_path) if qf_path.exists() else sha256_text(f"missing_qformer:{vid}")
+            out.append(
+                {
+                    "canonical_source_key": str(e["canonical_component_key"]),
+                    "video_id": vid,
+                    "frame_features_sha256": fsha,
+                    "references": list(refs_all[vid]),
+                }
+            )
+        return out
+
+    pilot_sources = _hydrate_sources(cohort_data["pilot_sources"])
+    calib_sources = _hydrate_sources(cohort_data["calibration_sources"])
+
+    # Compute q_center_mean_unit strictly from remaining verified training sources (NEVER pilot references!)
+    rem_vids = [
+        str(e["representative_video_id"])
+        for e in cohort_data.get("remaining_train_sources", [])
+        if str(e["representative_video_id"]) in vid_to_row
+    ]
+    rem_qs = []
+    for v in rem_vids:
+        qv = np.asarray(q_all[vid_to_row[v]], dtype=np.float64)
+        nrm = float(np.linalg.norm(qv))
+        if nrm > 1e-12:
+            rem_qs.append(qv / nrm)
+    q_center_mean_unit = np.mean(rem_qs, axis=0) if rem_qs else np.zeros(512, dtype=np.float64)
+
+    # Frozen training IDF strictly from remaining training sources (excluding pilot & eval)
+    idf_vids = [str(v) for e in cohort_data.get("remaining_train_sources", []) for v in e.get("all_video_ids", [e["representative_video_id"]])]
+
+    ret_backend = RealServerXCLIPRetrievalBackend(
+        xclip_repo_dir=xc["repo_dir"],
+        xclip_checkpoint_path=xc["checkpoint_path"],
+        expected_checkpoint_sha256=xc["checkpoint_sha256"],
+        q_matrix_path=ft["q_train_split1683_path"],
+        I_matrix_path=ft["I_train_split1683_path"],
+        query_ids_path=ft["ids_train_split1683_path"],
+        E_matrix_path=ft["E_videoufo_path"],
+        dedup_rep_e_rows=rep_e_rows,
+        device=device,
+        use_h0_c_cache=use_h0_c_cache,
+    )
+    gen_backend = RealServerEVCapGenerationBackend(
+        evcap_repo_root=ev["repo_root"],
+        evcap_checkpoint_path=ev["checkpoint_path"],
+        vicuna_dir=ev["vicuna_dir"],
+        generator_config=generator_config,
+        qformer_feature_paths_by_vid=qformer_map,
+        device=device,
+    )
+    tok = gen_backend.load_real_vicuna_tokenizer()
+    scorer = RealServerPTBCIDErScorer(
+        cocoeval_dir=ev["scorer_dir"],
+        references_by_vid=refs_all,
+        idf_corpus_video_ids=idf_vids,
+    )
+    _, V_factor = init_frozen_low_rank_factors(512, LOW_RANK_R, seed=SEED_FACTOR_INIT)
+
+    return {
+        "backend_mode": "production_gpu",
+        "pilot_sources": pilot_sources,
+        "calib_sources": calib_sources,
+        "large_texts": large_texts,
+        "large_tids": large_tids,
+        "small_mask": small_mask,
+        "q_center_mean_unit": q_center_mean_unit,
+        "V_factor": V_factor,
+        "tokenizer": tok,
+        "retrieval_backend": ret_backend,
+        "generation_backend": gen_backend,
+        "scorer_fn": scorer,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Entry 5: gpu-acceptance (Real G1-G7 Execution!)
+# ---------------------------------------------------------------------------
+
+def op_gpu_acceptance(
+    *,
+    work_dir: str | Path,
+    authorized: bool,
+    server_paths_json: str | Path | None = None,
+    gpu_lock_path: str | Path = DEFAULT_SHARED_GPU_LOCK_PATH,
+    local_test_fixture_json: str | Path | None = None,
+) -> dict[str, Any]:
+    """Execute real G1-G7 GPU acceptance under continuous budget ledger & shared GPU lock."""
+    wd = Path(work_dir)
+    gate = check_gpu_acceptance_gate(work_dir=wd, authorized=authorized)
+    cc, val = gate["cc"], gate["val"]
+    cohort_data = read_json(cc["cohort_file_path"])
+    chain_data = read_json(cc["chain_file_path"])
+    gen_cfg, gen_cfg_sha = load_verified_generator_config(val["generator_freeze_path"])
+
+    ledger = ContinuousBudgetLedger(_receipt_path(wd, "pilot_budget_ledger.json"))
+    lock_ctx = (
+        contextlib.nullcontext()
+        if local_test_fixture_json is not None
+        else SharedGPULockGuard(gpu_lock_path, authorized=authorized)
+    )
+    with lock_ctx:
+        if local_test_fixture_json is not None:
+            rt = _build_local_test_runtime_bundle(
+                cohort_data=cohort_data,
+                chain_data=chain_data,
+                generator_config=gen_cfg,
+                fixture_data=read_json(local_test_fixture_json),
+            )
+        else:
+            rt = assemble_production_pilot_runtime(
+                cohort_data=cohort_data,
+                chain_data=chain_data,
+                generator_config=gen_cfg,
+                server_paths_json=server_paths_json,
+            )
+
+        return run_gpu_acceptance_suite(
+            work_dir=wd,
+            backend_mode=rt["backend_mode"],
+            retrieval_backend=rt["retrieval_backend"],
+            generation_backend=rt["generation_backend"],
+            tokenizer=rt["tokenizer"],
+            generator_config=gen_cfg,
+            sample_sources=rt["pilot_sources"][: min(8, len(rt["pilot_sources"]))],
+            large_texts=rt["large_texts"],
+            large_text_ids=rt["large_tids"],
+            budget_ledger=ledger,
+            cohort_sha256=cc["cohort_sha256"],
+            chain_sha256=cc["chain_sha256"],
+            isolation_audit_sha256=gate["iso"]["audit_sha256"],
+            generator_config_sha256=gen_cfg_sha,
+        )
+
+
+# ---------------------------------------------------------------------------
+# Entry 6: run-frozen-pilot (Real Calibration + Full Frozen Pilot Execution!)
+# ---------------------------------------------------------------------------
+
+def op_run_frozen_pilot(
+    *,
+    work_dir: str | Path,
+    authorized: bool,
+    server_paths_json: str | Path | None = None,
+    gpu_lock_path: str | Path = DEFAULT_SHARED_GPU_LOCK_PATH,
+    local_test_fixture_json: str | Path | None = None,
+    first8_gate_count: int = 8,
+    batch_size: int = 32,
+) -> dict[str, Any]:
+    """Execute complete frozen pilot under cryptographic gate chain, shared GPU lock, and continuous budget ledger."""
+    wd = Path(work_dir)
+    is_local_test = local_test_fixture_json is not None
+    gate = check_frozen_pilot_gate(
+        work_dir=wd,
+        authorized=authorized,
+        allow_local_test_acceptance=is_local_test,
+    )
+    cc, val = gate["cc"], gate["val"]
+    cohort_data = read_json(cc["cohort_file_path"])
+    chain_data = read_json(cc["chain_file_path"])
+    gen_cfg, _ = load_verified_generator_config(val["generator_freeze_path"])
+
+    ledger = ContinuousBudgetLedger(_receipt_path(wd, "pilot_budget_ledger.json"))
+    ledger.record_stage_event("run_frozen_pilot_start", {"local_test": is_local_test})
+
+    lock_ctx = contextlib.nullcontext() if is_local_test else SharedGPULockGuard(gpu_lock_path, authorized=authorized)
+    with lock_ctx:
+        if is_local_test:
+            fx = read_json(local_test_fixture_json)
+            rt = _build_local_test_runtime_bundle(
+                cohort_data=cohort_data,
+                chain_data=chain_data,
+                generator_config=gen_cfg,
+                fixture_data=fx,
+            )
+            n_boot = int(fx.get("n_bootstrap", 200))
+            min_comp = int(fx.get("min_comparable_sources", 2))
+            min_opp = int(fx.get("min_opportunity_sources", 2))
+            strict_128 = False
+        else:
+            rt = assemble_production_pilot_runtime(
+                cohort_data=cohort_data,
+                chain_data=chain_data,
+                generator_config=gen_cfg,
+                server_paths_json=server_paths_json,
+            )
+            n_boot = 10000
+            min_comp = 32
+            min_opp = 32
+            strict_128 = True
+
+        # Reward-free calibration on the 8 calibration sources (timed inside continuous budget ledger!)
+        calib_scores: dict[str, np.ndarray] = {}
+        calib_top5_caps: dict[str, list[str]] = {}
+        for csrc in rt["calib_sources"]:
+            sc, _, _, _, pk = rt["retrieval_backend"].score_and_z(csrc)
+            ledger.update_peak_gib(pk)
+            skey = str(csrc["canonical_source_key"])
+            calib_scores[skey] = sc
+            top5_idx = np.argsort(-sc)[:SLATE_K]
+            calib_top5_caps[skey] = [rt["large_texts"][int(i)] for i in top5_idx]
+
+        tau_cal = calibrate_tau_no_reward(calib_scores, rt["large_tids"])
+        b_cal = calibrate_budget_B_no_reward(
+            calib_top5_caps,
+            rt["tokenizer"],
+            prompt_template=gen_cfg.prompt_template,
+            context_window_tokens=gen_cfg.context_window_tokens,
+            decode_reserve_tokens=gen_cfg.decode_reserve_tokens,
+        )
+        calib_receipt = _seal_receipt(
+            {
+                "schema_version": "uarcap_v42_calibration_receipt_v1",
+                "generated_at_utc": utc_now_iso(),
+                "status": "CALIBRATION_FROZEN",
+                "code_version": CODE_VERSION_TAG,
+                "work_dir": str(wd.resolve()),
+                "frozen_protocol_sha256": FROZEN_DECISION_SHA256,
+                "tau_calibration": tau_cal,
+                "budget_calibration": b_cal,
+            }
+        )
+        atomic_write_json(_receipt_path(wd, "receipt_calibration.json"), calib_receipt)
+        ledger.record_stage_event("calibration_frozen", {"tau": tau_cal["selected_tau"], "budget_B": b_cal["budget_B"]})
+
+        guard = PilotResourceGuard(
+            max_sources=len(rt["pilot_sources"]),
+            max_logical_generations=MAX_LOGICAL_GENERATIONS,
+            max_physical_attempts=MAX_PHYSICAL_GENERATION_ATTEMPTS,
+            max_elapsed_seconds=float(MAX_ELAPSED_SECONDS),
+            max_allocated_gib=float(MAX_ALLOCATED_GIB),
+            budget_ledger=ledger,
+        )
+
+        report = run_frozen_pilot_execution(
+            sources=rt["pilot_sources"],
+            large_corpus_texts=rt["large_texts"],
+            large_corpus_text_ids=rt["large_tids"],
+            small_membership_mask=rt["small_mask"],
+            tau=float(tau_cal["selected_tau"]),
+            budget_B=int(b_cal["budget_B"]),
+            q_center_mean_unit=rt["q_center_mean_unit"],
+            V_factor=rt["V_factor"],
+            generator_config=gen_cfg,
+            tokenizer=rt["tokenizer"],
+            retrieval_backend=rt["retrieval_backend"],
+            generation_backend=rt["generation_backend"],
+            scorer_fn=rt["scorer_fn"],
+            cache_dir=wd / "v42_gen_cache",
+            output_dir=wd / "pilot_out",
+            resource_guard=guard,
+            n_bootstrap=n_boot,
+            min_comparable_sources=min_comp,
+            min_opportunity_sources=min_opp,
+            first8_gate_count=first8_gate_count,
+            batch_size=batch_size,
+            strict_production_128=strict_128,
+            execution_mode=rt["backend_mode"],
+        )
+
+    run_receipt = _seal_receipt(
+        {
+            "schema_version": "uarcap_v42_run_frozen_pilot_receipt_v1",
+            "generated_at_utc": utc_now_iso(),
+            "status": report["verdict"],
+            "execution_mode": rt["backend_mode"],
+            "code_version": CODE_VERSION_TAG,
+            "work_dir": str(wd.resolve()),
+            "frozen_protocol_sha256": FROZEN_DECISION_SHA256,
+            "tau": report["tau"],
+            "budget_B": report["budget_B"],
+            "n_source_records": report["n_source_records"],
+            "reasons": report["reasons"],
+            "resource_accounting": report["resource_accounting"],
+        }
+    )
+    atomic_write_json(_receipt_path(wd, "receipt_run_frozen_pilot.json"), run_receipt)
+    ledger.record_stage_event("run_frozen_pilot_done", {"verdict": report["verdict"]})
+    return report
+
+
+# ---------------------------------------------------------------------------
+# Entry 7: collect-results (Complete Audit Trail + Per-Source & Resource Ledgers!)
+# ---------------------------------------------------------------------------
 
 def op_collect_results(
     *,
     work_dir: str | Path,
     out_dir: str | Path,
 ) -> dict[str, Any]:
-    """Collect read-only receipts and pilot summaries into an isolated delivery directory with SHA256SUMS."""
+    """Collect ALL receipts, cohort/chain summaries, per-source ledger, resource ledger, decision, and SHA256SUMS."""
     wd = Path(work_dir)
     od = Path(out_dir)
     od.mkdir(parents=True, exist_ok=True)
@@ -257,11 +1163,19 @@ def op_collect_results(
 
     candidates = [
         wd / "receipts" / "receipt_inspect_assets.json",
+        wd / "receipts" / "receipt_isolation_plan.json",
         wd / "receipts" / "receipt_isolation_audit.json",
         wd / "receipts" / "receipt_cohort_chain.json",
         wd / "receipts" / "receipt_validate_assets.json",
         wd / "receipts" / "receipt_gpu_acceptance.json",
+        wd / "receipts" / "receipt_calibration.json",
+        wd / "receipts" / "receipt_run_frozen_pilot.json",
+        wd / "receipts" / "pilot_budget_ledger.json",
+        wd / "artifacts" / "frozen_cohort_128_plus_8.json",
+        wd / "artifacts" / "nested_chain_summary.json",
         wd / "pilot_out" / "PILOT_DECISION_SUMMARY.json",
+        wd / "pilot_out" / "PILOT_PER_SOURCE_LEDGER.json",
+        wd / "pilot_out" / "PILOT_RESOURCE_LEDGER.json",
     ]
     for src in candidates:
         if src.exists() and src.is_file():
@@ -272,14 +1186,16 @@ def op_collect_results(
             collected.append({"file": src.name, "sha256": h, "size_bytes": len(data)})
             sha_lines.append(f"{h}  {src.name}")
 
-    (od / "SHA256SUMS.txt").write_text("\n".join(sha_lines) + ("\n" if sha_lines else ""), encoding="utf-8", newline="\n")
     manifest = {
-        "schema_version": "uarcap_v42_collected_results_v1",
+        "schema_version": "uarcap_v42_collected_results_v2",
         "generated_at_utc": utc_now_iso(),
-        "work_dir": str(wd),
-        "delivery_dir": str(od),
+        "work_dir": str(wd.resolve()),
+        "delivery_dir": str(od.resolve()),
         "collected_files": collected,
         "manifest_sha256": sha256_json(collected),
     }
     atomic_write_json(od / "COLLECTION_MANIFEST.json", manifest)
+    mh = sha256_file(od / "COLLECTION_MANIFEST.json")
+    sha_lines.append(f"{mh}  COLLECTION_MANIFEST.json")
+    (od / "SHA256SUMS.txt").write_bytes(("\n".join(sorted(sha_lines)) + "\n").encode("utf-8"))
     return manifest

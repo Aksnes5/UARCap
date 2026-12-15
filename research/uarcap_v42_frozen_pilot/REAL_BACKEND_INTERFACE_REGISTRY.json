@@ -1,0 +1,62 @@
+{
+  "schema_version": "uarcap_v42_real_backend_interface_registry_v1",
+  "generated_at_utc": "2026-12-15T15:56:00Z",
+  "code_version": "uarcap_v42_frozen_pilot_v0.2.0",
+  "static_import_check_status": "LOCAL_TEST_PASS",
+  "server_gpu_runtime_status": "NOT_EXECUTED_GPU_ACCEPTANCE_REQUIRED",
+  "assembly_entrypoint": {
+    "function": "uarcap_v42_pilot.server_ops.assemble_production_pilot_runtime",
+    "file": "src/uarcap_v42_pilot/server_ops.py",
+    "wires_all_13_pilot_runner_inputs": true
+  },
+  "backends": {
+    "retrieval": {
+      "class": "uarcap_v42_pilot.server_backends.RealServerXCLIPRetrievalBackend",
+      "file": "src/uarcap_v42_pilot/server_backends.py",
+      "wraps": "uarcap_v42_pilot.xclip_differentiable.TorchXCLIPConditionedWrapper",
+      "xclip_source": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP/models/xclip_all.py",
+      "checkpoint_sha256": "0025fe390df1f9b3262717c32d9134e828db53418abc097d1b73b378bfd6154c",
+      "full_corpus_denominator_truncated": false,
+      "sparse_single_row_vjp_fast_path": {
+        "enabled": true,
+        "sparse_row_threshold": 64,
+        "behavior": "Slices ONLY E_dedup[nz] for single-row union-J VJPs (|J|<=20) instead of rescanning 500K rows; runs full-corpus chunked VJP (or validated h0/C) for the single shared-tail B VJP."
+      },
+      "time_slicing_release_method": "release()"
+    },
+    "generation": {
+      "class": "uarcap_v42_pilot.server_backends.RealServerEVCapGenerationBackend",
+      "file": "src/uarcap_v42_pilot/server_backends.py",
+      "evcap_repo_root": "/home/bn/videoufo_research/evcap_external",
+      "decoder_engine": "evcap_external/search.py:beam_search",
+      "search_py_inspector": "uarcap_v42_pilot.server_backends.inspect_search_py_contract",
+      "canonical_profile": "original_production_v3_beam5",
+      "beam_width": 5,
+      "max_num_frames": 16,
+      "prompt_template_sha256": "119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc",
+      "verifies_inputs_embeds_length": true,
+      "distinguishes_v3_5beam_from_v2_3beam": true,
+      "time_slicing_release_method": "release()"
+    },
+    "scoring": {
+      "class": "uarcap_v42_pilot.server_backends.RealServerPTBCIDErScorer",
+      "file": "src/uarcap_v42_pilot/server_backends.py",
+      "reuses_official_scorer": "uarcap_qfes.eval_adapter.build_official_pycocoevalcap_scorer",
+      "reuses_frozen_idf": "uarcap_next.common.stats_eval.build_frozen_cider_corpus_idf",
+      "idf_source": "remaining_train_sources_excluding_pilot_and_eval",
+      "supports_full_and_split_half_refs": true
+    },
+    "resource_and_lock": {
+      "continuous_budget_ledger": "uarcap_v42_pilot.server_backends.ContinuousBudgetLedger",
+      "shared_gpu_lock": "uarcap_v42_pilot.server_backends.SharedGPULockGuard",
+      "default_gpu_lock_path": "/home/bn/videoufo_research/gpu.lock",
+      "lock_mode": "fcntl.flock(LOCK_EX | LOCK_NB) non-blocking (never steals or interrupts V3)"
+    },
+    "gpu_acceptance": {
+      "function": "uarcap_v42_pilot.server_backends.run_gpu_acceptance_suite",
+      "covers_items": ["G1", "G2", "G3", "G4", "G5", "G6", "G7"],
+      "production_pass_status": "GPU_ACCEPTANCE_PASS",
+      "local_test_non_pass_status": "LOCAL_TEST_ACCEPTANCE_ONLY_NOT_SERVER_GPU"
+    }
+  }
+}

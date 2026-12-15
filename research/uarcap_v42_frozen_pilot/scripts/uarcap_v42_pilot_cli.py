@@ -1,21 +1,14 @@
 #!/usr/bin/env python3
-"""Independent CLI Entrypoint for UARCap V4.2 Minimal Frozen Scientific Pilot.
+"""Independent CLI Entrypoint for UARCap V4.2 Minimal Frozen Scientific Pilot (ZERO Placeholder Entrypoints).
 
-Exposes all 7 strictly-gated operations:
-  - inspect-assets
-  - prepare-isolation
-  - build-cohort-chain
-  - validate-assets
-  - gpu-acceptance
-  - run-frozen-pilot
-  - collect-results
-
-Safety Guarantees:
-  - Zero modification of V3 production DAG, Worker, Watchdog, caches, or X-CLIP/EVCap source files.
-  - Strict gating: `run-frozen-pilot` is HARD-BLOCKED unless `ISOLATION_VERIFIED`, `COHORT_CHAIN_FROZEN`,
-    `validate-assets == PASS` (including `FROZEN_VERIFIED` generator config), `GPU_ACCEPTANCE_PASS`,
-    and explicit `--authorize-frozen-pilot` are ALL satisfied.
-  - No unsolicited GPU lock acquisition.
+Every one of the 7 subcommands executes its real operational backend in `uarcap_v42_pilot.server_ops`:
+  1. `inspect-assets`     -> `op_inspect_assets` (CPU read-only + search.py contract inspection)
+  2. `prepare-isolation`  -> `op_prepare_isolation` (--plan-only OR real `run_source_isolation_audit`)
+  3. `build-cohort-chain` -> `op_build_cohort_chain` (real `build_frozen_pilot_cohort` + `build_compliant_nested_chain`)
+  4. `validate-assets`    -> `op_validate_assets` (cryptographic verification of ALL prior receipts & generator freeze)
+  5. `gpu-acceptance`     -> `op_gpu_acceptance` (real G1-G7 via `run_gpu_acceptance_suite`, continuous budget + GPU lock)
+  6. `run-frozen-pilot`   -> `op_run_frozen_pilot` (real calibration + `run_frozen_pilot_execution`, Stage-A first-8 gate + Stage-B batches)
+  7. `collect-results`    -> `op_collect_results` (all receipts + cohort/chain summaries + per-source & resource ledgers + SHA256SUMS)
 """
 
 from __future__ import annotations
@@ -29,17 +22,16 @@ _PKG_SRC = Path(__file__).resolve().parents[1] / "src"
 if str(_PKG_SRC) not in sys.path:
     sys.path.insert(0, str(_PKG_SRC))
 
-from uarcap_v42_pilot.atomic_io import atomic_write_json, read_json, utc_now_iso
-from uarcap_v42_pilot.data_isolation import (
-    STATUS_DATA_ISOLATION_BLOCKED,
-    plan_media_fingerprint_scan,
-)
+from uarcap_v42_pilot.data_isolation import STATUS_ISOLATION_VERIFIED
+from uarcap_v42_pilot.server_backends import DEFAULT_SHARED_GPU_LOCK_PATH
 from uarcap_v42_pilot.server_ops import (
     GateBlockedError,
-    check_frozen_pilot_gate,
-    check_gpu_acceptance_gate,
+    op_build_cohort_chain,
     op_collect_results,
+    op_gpu_acceptance,
     op_inspect_assets,
+    op_prepare_isolation,
+    op_run_frozen_pilot,
     op_validate_assets,
 )
 
@@ -51,38 +43,54 @@ def _print_json(obj: dict) -> None:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="uarcap_v42_pilot_cli.py",
-        description="UARCap V4.2 Minimal Frozen Scientific Pilot (strictly gated CLI)",
+        description="UARCap V4.2 Minimal Frozen Scientific Pilot (complete gated execution CLI)",
     )
     sub = p.add_subparsers(dest="command", required=True)
 
-    p_ins = sub.add_parser("inspect-assets", help="CPU read-only verification of server asset registry and hashes")
-    p_ins.add_argument("--work-dir", required=True, help="Isolated V4.2 working directory")
-    p_ins.add_argument("--server-paths-json", default=None, help="Optional override for server_asset_paths_from_handoff.json")
-    p_ins.add_argument("--hash-large-files", action="store_true", help="Also compute SHA256 for large checkpoints/features")
+    p_ins = sub.add_parser("inspect-assets", help="CPU read-only verification of server assets & search.py contract")
+    p_ins.add_argument("--work-dir", required=True)
+    p_ins.add_argument("--server-paths-json", default=None)
+    p_ins.add_argument("--hash-large-files", action="store_true")
 
-    p_iso = sub.add_parser("prepare-isolation", help="CPU deterministic source isolation & media near-duplicate audit")
-    p_iso.add_argument("--work-dir", required=True, help="Isolated V4.2 working directory")
-    p_iso.add_argument("--media-manifest-json", default=None, help="JSON list of local media paths to plan/audit")
-    p_iso.add_argument("--plan-only", action="store_true", help="Only estimate local media availability, disk size, and CPU time")
+    p_iso = sub.add_parser("prepare-isolation", help="Plan-only media scan OR full deterministic CPU source isolation audit")
+    p_iso.add_argument("--work-dir", required=True)
+    p_iso.add_argument("--plan-only", action="store_true")
+    p_iso.add_argument("--media-manifest-json", default=None)
+    p_iso.add_argument("--inputs-json", default=None, help="Structured JSON inputs for offline/custom source isolation audit")
+    p_iso.add_argument("--server-paths-json", default=None)
+    p_iso.add_argument("--fingerprints-json", default=None)
+    p_iso.add_argument("--require-eval-media-coverage", action="store_true")
+    p_iso.add_argument("--require-per-clip-coverage", action="store_true")
 
-    p_cc = sub.add_parser("build-cohort-chain", help="Build formal 128+8 cohort & 100K->500K nested chain (gated on ISOLATION_VERIFIED)")
-    p_cc.add_argument("--work-dir", required=True, help="Isolated V4.2 working directory")
+    p_cc = sub.add_parser("build-cohort-chain", help="Build real 128+8 frozen cohort & 100K->500K nested donor chain")
+    p_cc.add_argument("--work-dir", required=True)
+    p_cc.add_argument("--inputs-json", default=None)
+    p_cc.add_argument("--server-paths-json", default=None)
 
-    p_val = sub.add_parser("validate-assets", help="Verify protocol SHA, isolation, cohort/chain, and generator config freeze")
-    p_val.add_argument("--work-dir", required=True, help="Isolated V4.2 working directory")
-    p_val.add_argument("--generator-freeze-json", default=None, help="Path to signed generator_config_freeze.json")
+    p_val = sub.add_parser("validate-assets", help="Cryptographically verify protocol, isolation, cohort/chain & generator freeze")
+    p_val.add_argument("--work-dir", required=True)
+    p_val.add_argument("--generator-freeze-json", default=None)
+    p_val.add_argument("--allow-non-128-local-test", action="store_true", help="Test-only flag; production always requires N=128")
 
-    p_gpu = sub.add_parser("gpu-acceptance", help="Run 7-item real GPU acceptance checklist (gated + requires authorization)")
-    p_gpu.add_argument("--work-dir", required=True, help="Isolated V4.2 working directory")
-    p_gpu.add_argument("--authorize-gpu-acceptance", action="store_true", help="Explicit authorization for GPU acceptance")
+    p_gpu = sub.add_parser("gpu-acceptance", help="Execute real G1-G7 GPU acceptance suite under continuous budget ledger")
+    p_gpu.add_argument("--work-dir", required=True)
+    p_gpu.add_argument("--authorize-gpu-acceptance", action="store_true")
+    p_gpu.add_argument("--server-paths-json", default=None)
+    p_gpu.add_argument("--gpu-lock-path", default=DEFAULT_SHARED_GPU_LOCK_PATH)
+    p_gpu.add_argument("--local-test-fixture-json", default=None, help="Test-only local fixture; NEVER emits GPU_ACCEPTANCE_PASS")
 
-    p_run = sub.add_parser("run-frozen-pilot", help="Run 128-source frozen pilot (hard-gated on all prerequisites + authorization)")
-    p_run.add_argument("--work-dir", required=True, help="Isolated V4.2 working directory")
-    p_run.add_argument("--authorize-frozen-pilot", action="store_true", help="Explicit authorization for formal frozen pilot")
+    p_run = sub.add_parser("run-frozen-pilot", help="Execute complete frozen pilot (Stage-A first-8 gate + Stage-B batches)")
+    p_run.add_argument("--work-dir", required=True)
+    p_run.add_argument("--authorize-frozen-pilot", action="store_true")
+    p_run.add_argument("--server-paths-json", default=None)
+    p_run.add_argument("--gpu-lock-path", default=DEFAULT_SHARED_GPU_LOCK_PATH)
+    p_run.add_argument("--local-test-fixture-json", default=None, help="Test-only local fixture; NEVER emits production PILOT_PASS")
+    p_run.add_argument("--first8-gate-count", type=int, default=8)
+    p_run.add_argument("--batch-size", type=int, default=32)
 
-    p_col = sub.add_parser("collect-results", help="Collect anonymized receipts & SHA256SUMS into delivery dir")
-    p_col.add_argument("--work-dir", required=True, help="Isolated V4.2 working directory")
-    p_col.add_argument("--out-dir", required=True, help="Delivery output directory")
+    p_col = sub.add_parser("collect-results", help="Collect all receipts, per-source & resource ledgers, and SHA256SUMS")
+    p_col.add_argument("--work-dir", required=True)
+    p_col.add_argument("--out-dir", required=True)
 
     return p
 
@@ -96,75 +104,67 @@ def main(argv: list[str] | None = None) -> int:
             res = op_inspect_assets(
                 work_dir=args.work_dir,
                 server_paths_json=args.server_paths_json,
-                hash_large_files=args.hash_large_files,
+                hash_large_files=bool(args.hash_large_files),
             )
             _print_json(res)
             return 0
 
         if args.command == "prepare-isolation":
-            wd = Path(args.work_dir)
-            wd.mkdir(parents=True, exist_ok=True)
-            media_list = read_json(args.media_manifest_json) if args.media_manifest_json else []
-            plan = plan_media_fingerprint_scan(media_list)
-            receipt = {
-                "schema_version": "uarcap_v42_isolation_audit_v1",
-                "generated_at_utc": utc_now_iso(),
-                "status": STATUS_DATA_ISOLATION_BLOCKED,
-                "blockers": [
-                    "DATA_ISOLATION_BLOCKED: full MSR-VTT & VideoUFO media/visual fingerprint audit not yet completed "
-                    "(refusing YouTube-ID-only relaxation; auto-download disabled)."
-                ],
-                "media_scan_plan": plan,
-                "plan_only": bool(args.plan_only),
-            }
-            atomic_write_json(wd / "receipts" / "receipt_isolation_audit.json", receipt)
-            _print_json(receipt)
-            return 2
+            res = op_prepare_isolation(
+                work_dir=args.work_dir,
+                plan_only=bool(args.plan_only),
+                media_manifest_json=args.media_manifest_json,
+                inputs_json=args.inputs_json,
+                server_paths_json=args.server_paths_json,
+                fingerprints_json=args.fingerprints_json,
+                require_eval_media_coverage=bool(args.require_eval_media_coverage),
+                require_per_clip_coverage_for_multiclip=bool(args.require_per_clip_coverage),
+            )
+            _print_json(res)
+            if args.plan_only:
+                return 0
+            return 0 if res.get("status") == STATUS_ISOLATION_VERIFIED else 2
 
         if args.command == "build-cohort-chain":
-            wd = Path(args.work_dir)
-            iso_path = wd / "receipts" / "receipt_isolation_audit.json"
-            if not iso_path.exists() or read_json(iso_path).get("status") != "ISOLATION_VERIFIED":
-                raise GateBlockedError(
-                    "DATA_ISOLATION_BLOCKED: cannot build formal 128+8 cohort or 100K->500K chain "
-                    "until receipt_isolation_audit.json reports ISOLATION_VERIFIED."
-                )
-            _print_json({"status": "READY_FOR_SERVER_CHAIN_BUILD", "work_dir": str(wd)})
+            res = op_build_cohort_chain(
+                work_dir=args.work_dir,
+                inputs_json=args.inputs_json,
+                server_paths_json=args.server_paths_json,
+            )
+            _print_json(res)
             return 0
 
         if args.command == "validate-assets":
             res = op_validate_assets(
                 work_dir=args.work_dir,
                 generator_freeze_json=args.generator_freeze_json,
+                require_production_128=not bool(args.allow_non_128_local_test),
             )
             _print_json(res)
-            return 0 if res["status"] == "PASS" else 2
+            return 0 if res.get("status") == "PASS" else 2
 
         if args.command == "gpu-acceptance":
-            gate = check_gpu_acceptance_gate(
+            res = op_gpu_acceptance(
                 work_dir=args.work_dir,
                 authorized=bool(args.authorize_gpu_acceptance),
+                server_paths_json=args.server_paths_json,
+                gpu_lock_path=args.gpu_lock_path,
+                local_test_fixture_json=args.local_test_fixture_json,
             )
-            _print_json(
-                {
-                    "status": "GPU_ACCEPTANCE_READY_FOR_SERVER_TORCH_EXECUTION",
-                    "gate": gate,
-                    "note": "Execute with server venv_preflight Python + RTX A6000 after verifying idle GPU.",
-                }
-            )
-            return 0
+            _print_json(res)
+            return 0 if res.get("all_g1_g7_passed") else 2
 
         if args.command == "run-frozen-pilot":
-            gate = check_frozen_pilot_gate(
+            res = op_run_frozen_pilot(
                 work_dir=args.work_dir,
                 authorized=bool(args.authorize_frozen_pilot),
+                server_paths_json=args.server_paths_json,
+                gpu_lock_path=args.gpu_lock_path,
+                local_test_fixture_json=args.local_test_fixture_json,
+                first8_gate_count=int(args.first8_gate_count),
+                batch_size=int(args.batch_size),
             )
-            _print_json(
-                {
-                    "status": "FROZEN_PILOT_GATE_OPEN_READY_FOR_SERVER_EXECUTION",
-                    "gate": gate,
-                }
-            )
+            _print_json(res)
             return 0
 
         if args.command == "collect-results":
@@ -175,6 +175,9 @@ def main(argv: list[str] | None = None) -> int:
     except GateBlockedError as exc:
         _print_json({"status": "GATE_BLOCKED", "error": str(exc)})
         return 3
+    except RuntimeError as exc:
+        _print_json({"status": "RUNTIME_STOP", "error": str(exc)})
+        return 4
 
     return 1
 

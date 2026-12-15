@@ -1,0 +1,42 @@
+{
+  "schema_version": "uarcap_v42_resource_accounting_audit_v1",
+  "generated_at_utc": "2026-12-15T15:56:00Z",
+  "frozen_hard_limits": {
+    "independent_sources": 128,
+    "slots_per_source": 14,
+    "max_logical_generations": 1792,
+    "max_physical_generation_attempts": 1792,
+    "max_elapsed_seconds": 14400,
+    "max_allocated_gib": 42.0
+  },
+  "closures_verified": {
+    "stage_a_first8_end_to_end_before_remaining_120": {
+      "fixed": true,
+      "implementation": "src/uarcap_v42_pilot/pilot_runner.py:run_frozen_pilot_execution (Batch 0 = first 8 sources complete retrieval+gradients+release+generation+scoring+release -> check_first8_projection before Batch 1..K)",
+      "verified_by_test": "tests/test_v42_cli_closure_and_scalability.py::test_stage_a_first8_gate_stops_before_touching_remaining_sources"
+    },
+    "stage_b_batched_time_slicing": {
+      "fixed": true,
+      "default_batch_size": 32,
+      "rationale": "Processes remaining 120 sources in 4 time-sliced batches (32+32+32+24), avoiding per-video model reload overhead while keeping X-CLIP and EVCap strictly non-resident simultaneously."
+    },
+    "multiprocess_continuous_4h_clock": {
+      "fixed": true,
+      "ledger_file": "<work_dir>/receipts/pilot_budget_ledger.json",
+      "implementation": "src/uarcap_v42_pilot/server_backends.py:ContinuousBudgetLedger",
+      "behavior": "Clock starts once at pilot-dedicated gpu-acceptance / calibration / cold start and persists across separate CLI processes; never resets between gpu-acceptance and run-frozen-pilot.",
+      "verified_by_test": "tests/test_v42_cli_closure_and_scalability.py::test_multiprocess_continuous_budget_never_resets_and_pre_attempt_cap_prevents_overrun"
+    },
+    "pre_attempt_physical_decode_registration": {
+      "fixed": true,
+      "implementation": "guard.reserve_physical_attempt() called BEFORE generation_backend.generate(...); guard.mark_last_physical_attempt_failed() called on exception",
+      "prevents_overrun_above_1792": true,
+      "prevents_double_counting_failed_attempts": true
+    },
+    "shared_gpu_lock_protection": {
+      "fixed": true,
+      "implementation": "src/uarcap_v42_pilot/server_backends.py:SharedGPULockGuard",
+      "non_blocking_respects_v3": true
+    }
+  }
+}

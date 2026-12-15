@@ -1,29 +1,62 @@
-# UARCap V4.2 服务器端只读资产核验与前置准备执行指令（供服务器操作员 / Claude Code 使用）
+# UARCap V4.2 服务器端最终执行指令（闭环交付版，供服务器操作员 / Claude Code 使用）
 
-## 严格安全红线（不可违反）
-1. 禁止停止、暂停、重启或干扰旧 V3 Worker、DAG、Watchdog 或任何正在运行的 GPU 任务。
-2. 禁止修改 `/media/bn/.../X-CLIP/`、`/home/bn/videoufo_research/evcap_external/` 或 `/home/bn/UARCap_v3_repo/` 生产代码。
-3. 禁止复用或覆盖 V1/V2/V3 历史缓存与链清单。
-4. 禁止自动下载 VideoUFO 原始视频，禁止在缺少近重复核查时降级为仅靠 YouTube ID 匹配。
-5. 未完成 `ISOLATION_VERIFIED`、`FROZEN_VERIFIED` 配置冻结及 `GPU_ACCEPTANCE_PASS` 且未获独立人工授权前，禁止传入 `--authorize-gpu-acceptance` 或 `--authorize-frozen-pilot`，禁止申请共享 GPU 锁。
-6. 如发现任何程序缺陷，只保存日志与回执交回轻薄本修复，禁止在服务器现场改写算法代码。
+## 严格安全红线
+1. 严禁停止、重启或干扰旧 V3 Worker、DAG、Watchdog 或抢占/删除 `/home/bn/videoufo_research/gpu.lock`。
+2. 严禁修改 `/media/bn/.../X-CLIP/`、`/home/bn/videoufo_research/evcap_external/` 或 `/home/bn/UARCap_v3_repo/` 生产代码。
+3. 严禁手工伪造回执 `status: PASS` 或跨工作目录拷贝回执（系统会强制校验 `receipt_sha256`、`work_dir`、`code_version` 与协议/资产 SHA 链）。
+4. 严禁自动下载 VideoUFO 外部视频，严禁在媒体/指纹不足时降级为仅靠 YouTube ID 匹配。
+5. 如现场遇到环境/路径问题仅允许极小路径适配；如发现核心算法缺陷须保留日志交回轻薄本修复，不得在服务器现场重新开发算法。
 
-## 第一阶段：零 GPU 拉取与静态核验（可立即安全执行）
-1. 在独立目录 `/home/bn/videoufo_research/v42_frozen_pilot_workspace` 拉取 GitHub 分支：
-   `antigravity/uarcap-v42-frozen-pilot-development-20261215`
-   核验 `git rev-parse HEAD` 与轻薄本交付报告中的 40 位 SHA 一致，并校验 `research/uarcap_v42_frozen_pilot/SHA256SUMS.txt` 全部通过。
-2. 设置 `export CUDA_VISIBLE_DEVICES=""`，使用 `/home/bn/uarcap_v3_runtime/venv_preflight/bin/python` 在 `nice -n 19 ionice -c3` 下执行：
-   - `python research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py inspect-assets --work-dir /home/bn/videoufo_research/v42_frozen_pilot_runs/run_01`
-   - 只读检查 `/home/bn/videoufo_research/evcap_external/search.py`，记录其 SHA256、`beam_search` 默认 `entry_length` 与 `stop_token`，输出是否可签署 `original_production_v3_beam5` 的 `FROZEN_VERIFIED` 配置。
-   - `python research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py prepare-isolation --work-dir /home/bn/videoufo_research/v42_frozen_pilot_runs/run_01 --plan-only`
-   - 核查服务器本地实际存在的 VideoUFO 媒体或既有视觉指纹覆盖率。若无法覆盖候选外库供体，保持 `DATA_ISOLATION_BLOCKED` 并立即停止回报，不要继续构建正式链或申请 GPU。
+## 第一阶段：拉取最新冻结代码并校验完整性（零 GPU）
+```bash
+mkdir -p /home/bn/videoufo_research/v42_frozen_pilot_workspace
+cd /home/bn/videoufo_research/v42_frozen_pilot_workspace
+git clone --branch antigravity/uarcap-v42-frozen-pilot-development-20261215 --single-branch https://github.com/Aksnes5/UARCap.git repo_v42
+cd repo_v42
+git rev-parse HEAD   # 核验等于最新交付 40 位 SHA
+(cd research/uarcap_v42_frozen_pilot && sha256sum -c SHA256SUMS.txt)
+```
 
-## 第二阶段：仅在 `ISOLATION_VERIFIED` 且签署 `FROZEN_VERIFIED` 后（仍零 GPU）
-1. 运行 `build-cohort-chain --work-dir /home/bn/videoufo_research/v42_frozen_pilot_runs/run_01`。
-2. 运行 `validate-assets --work-dir /home/bn/videoufo_research/v42_frozen_pilot_runs/run_01 --generator-freeze-json /home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/generator_config_freeze.json`。
-3. 确认 `receipt_validate_assets.json` 返回 `"status": "PASS"` 后停止并汇报，等待独立人类授权。
+## 第二阶段：只读资产检查、`search.py` 冻结与来源隔离（零 GPU，低优先级 CPU）
+```bash
+export CUDA_VISIBLE_DEVICES=""
+PY=/home/bn/uarcap_v3_runtime/venv_preflight/bin/python
+CLI=research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py
+WD=/home/bn/videoufo_research/v42_frozen_pilot_runs/run_01
 
-## 第三阶段：仅在获得独立人类授权且 A6000 空闲时
-1. 执行 `gpu-acceptance --work-dir ... --authorize-gpu-acceptance`，检查 G1–G7 全部通过且无超限。
-2. 将 `receipt_gpu_acceptance.json` 回报审阅；仅在收到正式先导独立授权后，执行 `run-frozen-pilot --work-dir ... --authorize-frozen-pilot`。
-3. 结束后执行 `collect-results --work-dir ... --out-dir ...` 归档脱敏回执与 `SHA256SUMS.txt`。
+# 1. 静态资产与 search.py 契约检查（输出 search_py_contract 的 sha256 / entry_length / stop_token）
+nice -n 19 ionice -c3 $PY $CLI inspect-assets --work-dir "$WD"
+
+# 2. 本地媒体盘点计划（不下载、不无条件解码）
+nice -n 19 ionice -c3 $PY $CLI prepare-isolation --work-dir "$WD" --plan-only
+
+# 3. 正式 CPU 来源隔离审计（传入已盘点的指纹 JSON；若覆盖不足将真实输出 DATA_ISOLATION_BLOCKED 并停止）
+nice -n 19 ionice -c3 $PY $CLI prepare-isolation --work-dir "$WD" --fingerprints-json "$WD/server_fingerprints.json" --require-eval-media-coverage --require-per-clip-coverage
+```
+若第 3 步返回 `DATA_ISOLATION_BLOCKED`（退出码 2）：**立即停止并上报阻塞**，不得进入下一步。
+
+## 第三阶段：仅当 `ISOLATION_VERIFIED` 且已按 `receipt_inspect_assets.json` 签署 `generator_config_freeze.json` 后（仍零 GPU）
+```bash
+# 4. 实际构建 128+8 队列与 100K->500K 整源嵌套链
+nice -n 19 ionice -c3 $PY $CLI build-cohort-chain --work-dir "$WD"
+
+# 5. 全链路加密门禁核验（含固定 N=128 与 FROZEN_VERIFIED 生成配置校验）
+nice -n 19 ionice -c3 $PY $CLI validate-assets --work-dir "$WD" --generator-freeze-json "$WD/generator_config_freeze.json"
+```
+仅当 `receipt_validate_assets.json` 返回 `"status": "PASS"` 后停止并回报，等待独立 GPU 验收授权。
+
+## 第四阶段：仅在 A6000 空闲且获得独立人类授权后（连续 4 小时时钟自此启动）
+```bash
+unset CUDA_VISIBLE_DEVICES
+
+# 6. 真实 GPU 验收 G1-G7（自动持共享 gpu.lock 并初始化连续 pilot_budget_ledger.json）
+$PY $CLI gpu-acceptance --work-dir "$WD" --authorize-gpu-acceptance
+```
+审阅 `receipt_gpu_acceptance.json` 确认 `"status": "GPU_ACCEPTANCE_PASS"` 且再获正式先导独立授权后：
+```bash
+# 7. 正式 128 源冻结先导（沿用同一连续预算账本；先完整执行前 8 源端到端投影门禁，通过后再分批执行剩余 120 源）
+$PY $CLI run-frozen-pilot --work-dir "$WD" --authorize-frozen-pilot --first8-gate-count 8 --batch-size 32
+
+# 8. 归档完整回执、逐来源账本、资源账本与 SHA256SUMS.txt
+$PY $CLI collect-results --work-dir "$WD" --out-dir "$WD/delivery_bundle"
+```

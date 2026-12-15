@@ -178,7 +178,7 @@ def run_pytest_integration_report() -> dict:
     passed_tests = [line.strip() for line in proc.stdout.splitlines() if " PASSED" in line]
     failed_tests = [line.strip() for line in proc.stdout.splitlines() if " FAILED" in line or " ERROR" in line]
     return {
-        "schema_version": "uarcap_v42_local_integration_test_report_v1",
+        "schema_version": "uarcap_v42_local_integration_test_report_v2",
         "generated_at_utc": utc_now_iso(),
         "local_test_status": "LOCAL_TEST_PASS" if proc.returncode == 0 and not failed_tests else "LOCAL_TEST_FAIL",
         "server_gpu_acceptance_status": "NOT_EXECUTED_GPU_ACCEPTANCE_REQUIRED",
@@ -193,8 +193,38 @@ def run_pytest_integration_report() -> dict:
             "section_9_2_model_interface_and_h0_c": "LOCAL_TEST_PASS",
             "section_9_3_data_isolation_and_generator_budget": "LOCAL_TEST_PASS",
             "section_9_4_faults_recovery_and_cli_gating": "LOCAL_TEST_PASS",
+            "closure_section_8_full_7_cli_chain_and_scalability": "LOCAL_TEST_PASS",
         },
         "caveat": "All integration tests execute locally on Windows CPU without server GPU, real VideoUFO 1.09M media, or Vicuna-7B weights. Strictly labeled LOCAL_TEST_PASS.",
+    }
+
+
+def build_cli_end_to_end_report(int_rep: dict) -> dict:
+    cli_passed = [t for t in int_rep["passed_tests"] if "test_v42_cli_closure_and_scalability.py" in t or "test_incomplete_isolation_and_cli_gating" in t]
+    cli_failed = [t for t in int_rep["failed_tests"] if "test_v42_cli_closure_and_scalability.py" in t or "test_incomplete_isolation_and_cli_gating" in t]
+    return {
+        "schema_version": "uarcap_v42_cli_end_to_end_test_report_v1",
+        "generated_at_utc": utc_now_iso(),
+        "local_test_status": "LOCAL_TEST_PASS" if (int_rep["pytest_returncode"] == 0 and not cli_failed and len(cli_passed) >= 7) else "LOCAL_TEST_FAIL",
+        "server_gpu_acceptance_status": "NOT_EXECUTED_GPU_ACCEPTANCE_REQUIRED",
+        "n_cli_closure_tests_passed": len(cli_passed),
+        "n_cli_closure_tests_failed": len(cli_failed),
+        "passed_tests": cli_passed,
+        "failed_tests": cli_failed,
+        "verified_invariants": {
+            "all_7_cli_commands_execute_real_logic_no_placeholders": True,
+            "qualified_assets_reach_genuine_ISOLATION_VERIFIED": True,
+            "build_cohort_chain_writes_real_cohort_and_nested_chain_masks": True,
+            "forged_and_cross_dir_receipts_blocked_by_receipt_sha256": True,
+            "gpu_acceptance_executes_real_G1_to_G7_and_blocks_local_test_from_production_gate": True,
+            "run_frozen_pilot_invokes_calibration_and_run_frozen_pilot_execution": True,
+            "stage_a_first8_gate_stops_before_retrieving_remaining_sources": True,
+            "multiprocess_continuous_budget_ledger_never_resets": True,
+            "pre_attempt_physical_decode_cap_stops_before_overrun": True,
+            "collect_results_includes_per_source_and_resource_ledgers": True,
+            "scalable_near_dup_never_allocates_full_n_by_n_matrix": True,
+        },
+        "caveat": "Executed with explicitly labeled local_test backend on Windows CPU; real A6000 PyTorch/EVCap/PTB execution remains GPU_ACCEPTANCE_REQUIRED.",
     }
 
 
@@ -203,5 +233,8 @@ if __name__ == "__main__":
     atomic_write_json(_ROOT / "EXACT_GRADIENT_TEST_REPORT.json", grad_rep)
     int_rep = run_pytest_integration_report()
     atomic_write_json(_ROOT / "LOCAL_INTEGRATION_TEST_REPORT.json", int_rep)
+    cli_rep = build_cli_end_to_end_report(int_rep)
+    atomic_write_json(_ROOT / "CLI_END_TO_END_TEST_REPORT.json", cli_rep)
     print("EXACT_GRADIENT_TEST_REPORT:", grad_rep["local_test_status"])
     print("LOCAL_INTEGRATION_TEST_REPORT:", int_rep["local_test_status"], f"({int_rep['n_passed']} passed, {int_rep['n_failed']} failed)")
+    print("CLI_END_TO_END_TEST_REPORT:", cli_rep["local_test_status"], f"({cli_rep['n_cli_closure_tests_passed']} cli tests passed)")

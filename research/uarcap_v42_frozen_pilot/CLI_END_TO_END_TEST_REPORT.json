@@ -1,0 +1,32 @@
+{
+  "schema_version": "uarcap_v42_cli_end_to_end_test_report_v1",
+  "generated_at_utc": "2026-12-15T15:57:37Z",
+  "local_test_status": "LOCAL_TEST_PASS",
+  "server_gpu_acceptance_status": "NOT_EXECUTED_GPU_ACCEPTANCE_REQUIRED",
+  "n_cli_closure_tests_passed": 7,
+  "n_cli_closure_tests_failed": 0,
+  "passed_tests": [
+    "tests/test_v42_cli_closure_and_scalability.py::test_full_7_step_cli_end_to_end_and_result_collection PASSED [  3%]",
+    "tests/test_v42_cli_closure_and_scalability.py::test_forged_and_cross_directory_receipts_cannot_open_gates PASSED [  6%]",
+    "tests/test_v42_cli_closure_and_scalability.py::test_stage_a_first8_gate_stops_before_touching_remaining_sources PASSED [  9%]",
+    "tests/test_v42_cli_closure_and_scalability.py::test_multiprocess_continuous_budget_never_resets_and_pre_attempt_cap_prevents_overrun PASSED [ 12%]",
+    "tests/test_v42_cli_closure_and_scalability.py::test_scalable_near_dup_matches_exact_and_enforces_clip_and_eval_coverage PASSED [ 15%]",
+    "tests/test_v42_cli_closure_and_scalability.py::test_real_server_backend_imports_and_search_py_ast_inspector PASSED [ 18%]",
+    "tests/test_v42_faults_and_cli.py::test_incomplete_isolation_and_cli_gating PASSED [ 81%]"
+  ],
+  "failed_tests": [],
+  "verified_invariants": {
+    "all_7_cli_commands_execute_real_logic_no_placeholders": true,
+    "qualified_assets_reach_genuine_ISOLATION_VERIFIED": true,
+    "build_cohort_chain_writes_real_cohort_and_nested_chain_masks": true,
+    "forged_and_cross_dir_receipts_blocked_by_receipt_sha256": true,
+    "gpu_acceptance_executes_real_G1_to_G7_and_blocks_local_test_from_production_gate": true,
+    "run_frozen_pilot_invokes_calibration_and_run_frozen_pilot_execution": true,
+    "stage_a_first8_gate_stops_before_retrieving_remaining_sources": true,
+    "multiprocess_continuous_budget_ledger_never_resets": true,
+    "pre_attempt_physical_decode_cap_stops_before_overrun": true,
+    "collect_results_includes_per_source_and_resource_ledgers": true,
+    "scalable_near_dup_never_allocates_full_n_by_n_matrix": true
+  },
+  "caveat": "Executed with explicitly labeled local_test backend on Windows CPU; real A6000 PyTorch/EVCap/PTB execution remains GPU_ACCEPTANCE_REQUIRED."
+}

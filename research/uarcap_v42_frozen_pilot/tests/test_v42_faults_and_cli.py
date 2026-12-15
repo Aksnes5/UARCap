@@ -336,9 +336,19 @@ def test_incomplete_isolation_and_cli_gating(tmp_path: Path) -> None:
     for cmd in ("inspect-assets", "prepare-isolation", "build-cohort-chain", "validate-assets", "gpu-acceptance", "run-frozen-pilot", "collect-results"):
         assert cmd in p_help.stdout
 
-    # 2. prepare-isolation emits DATA_ISOLATION_BLOCKED (exit code 2)
-    p_iso = subprocess.run(
+    # 2a. prepare-isolation --plan-only produces plan receipt (exit 0) without falsely marking audit complete
+    p_plan = subprocess.run(
         [sys.executable, str(cli), "prepare-isolation", "--work-dir", str(wd), "--plan-only"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert p_plan.returncode == 0
+    assert "PLAN_ONLY_COMPLETED" in p_plan.stdout
+
+    # 2b. full prepare-isolation without real server inputs emits DATA_ISOLATION_BLOCKED (exit code 2)
+    p_iso = subprocess.run(
+        [sys.executable, str(cli), "prepare-isolation", "--work-dir", str(wd)],
         capture_output=True,
         text=True,
         check=False,
