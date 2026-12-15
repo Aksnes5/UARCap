@@ -1,10 +1,10 @@
 # UARCap V3 Reserve Selective Recovery Live Status
 
-- Updated (UTC): `2026-12-15T18:51:12Z`
+- Updated (UTC): `2026-12-15T19:06:12Z`
 - Authorized: `48` | States: `{"PENDING": 20, "READY": 23, "COMPLETE_VERIFIED": 4, "RUNNING": 1}`
 - Authorized GPU h: `4.1859h` | Total GPU h: `165.2256h` | Remaining est: `60.815h`
 - Current Task(s): `['p8a__msrvtt_orig__high_rel_low_red__k7']` | Worker PID: `2414430` alive=`True`
-- Heartbeat: task=`p8a__msrvtt_orig__high_rel_low_red__k7` samples=`2010/2990` activity=`GPU_INFERENCE_ACTIVE`
+- Heartbeat: task=`p8a__msrvtt_orig__high_rel_low_red__k7` samples=`2475/2990` activity=`GPU_INFERENCE_ACTIVE`
 - Watchdog: `ACTIVE_GPU_INFERENCE` / `HEALTHY_NO_INTERVENTION`
 - Hold: `None` | Safe-pause markers: `{"DRAIN_AFTER_CURRENT_TASK.json": false, "DRAIN_BOUNDARY_REACHED.json": false, "MAINTENANCE_WINDOW.json": false, "ROLLBACK_HOLD_ACTIVE.json": false, "RESEARCH_HOLD.json": false}`
 - Asset blocked: `['p7__msvd_orig__f5_qfes_joint__k3', 'p7__msvd_orig__f5_qfes_joint__k5', 'p7__videoufo_full__f5_qfes_joint__k3', 'p7__videoufo_full__f5_qfes_joint__k5', 'gate__p9_vidhalluc_assets_and_manifest']` | Scientific failed: `[]`
