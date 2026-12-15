@@ -1,0 +1,51 @@
+{
+  "schema_version": "uarcap_v42_server_cpu_preparation_remaining_blockers_v1",
+  "generated_at_utc": "2026-12-15T16:17:38Z",
+  "overall_status": "DATA_ISOLATION_BLOCKED",
+  "blockers": [
+    {
+      "id": "B1_DATA_ISOLATION_BLOCKED_DONOR_FINGERPRINT_COVERAGE",
+      "severity": "HARD_BLOCKER",
+      "code": "DATA_ISOLATION_BLOCKED",
+      "description": "343,454 donor sources lack complete clip/media fingerprint coverage. Only 12,065 of 1,091,712 donor clips have clip-level X-CLIP visual fingerprints; verified compliant donors = 1,983 sources / 2,055 clips vs 500,000 target. No content SHA256/dHash/phash assets.",
+      "evidence_receipt_sha256": "7ca34dc81bb00b169390907404111d5aadb9b9e351445bd30492f0a82773bf1c",
+      "action_required": "External protocol decision: authorize bounded extended CPU fingerprinting / approved fingerprint package / protocol scale amendment. Do not self-relax; do not use YouTube-ID-only bypass."
+    },
+    {
+      "id": "B2_BUILD_COHORT_CHAIN_AND_VALIDATE_ASSETS_NOT_REACHED",
+      "severity": "BLOCKED_BY_B1",
+      "description": "Formal 128+8 cohort and 100K->500K nested chain were not built; validate-assets was not run; receipt_validate_assets.json does not exist.",
+      "action_required": "Only after isolation is protocol-legally resolved."
+    },
+    {
+      "id": "B3_LATENT_GPU_STAGE_QFORMER_PATH_MISMATCH",
+      "severity": "HARD_BLOCKER_FOR_FUTURE_GPU_STAGE",
+      "description": "Discovered after 2-round compatibility fix cap, NOT fixed: server_ops.assemble_production_pilot_runtime expects Q-Former cache at <assets>/qformer_cache/<video_id>.npy, but actual verified cache is /home/bn/videoufo_research/next_method_runs/run_20261214/caches/frame_qformer_cache/<video_id>_<ckpt8>.npy (1683 files, shape [16,32,768] fp16) and frame_qformer_16x32x768/<video_id>.npy (6514 files). Current code would compute missing_qformer hashes and RealServerEVCapGenerationBackend.build_prompt_embeds would raise FileNotFoundError at GPU stage.",
+      "action_required": "Fix path/filename mapping in source fix round before GPU acceptance; no GPU run performed here."
+    },
+    {
+      "id": "B4_LATENT_GPU_STAGE_UNVERIFIED_AFTER_ROUND2_FIX",
+      "severity": "GPU_ACCEPTANCE_REQUIRED",
+      "description": "Round-2 compatibility patch to RealServerEVCapGenerationBackend._ensure_loaded (constructor kwargs, cwd for relative pretrained path, module. prefix stripping, repo_type patch) passes py_compile/AST/CPU tokenizer check only; full GPU model load and beam_search numerical equivalence not run.",
+      "action_required": "GPU acceptance G1-G7 after human authorization and old V3 idle."
+    },
+    {
+      "id": "B5_DONOR_TO_DONOR_VISUAL_COSINE_UNSCANNED_IN_ANCHOR_MODE",
+      "severity": "PROTOCOL_CLARIFICATION",
+      "description": "Audit scalability stats report visual_cosine_unscanned_scope=donor_to_donor_visual_cosine_not_scanned_in_anchor_mode; zero edges detected is not proof of no donor-to-donor visual near-duplicates.",
+      "action_required": "Protocol owner clarification if full donor-to-donor visual scan is required."
+    },
+    {
+      "id": "B6_GENERATOR_GPU_NUMERICAL_EQUIVALENCE_PENDING",
+      "severity": "GPU_ACCEPTANCE_REQUIRED",
+      "description": "Generator config original_production_v3_beam5 is FROZEN_VERIFIED statically (real search.py/prompt/weights/tokenizer hashes and params) but gpu_verified=false.",
+      "action_required": "GPU acceptance required."
+    },
+    {
+      "id": "B7_FORMAL_PILOT_AUTHORIZATION_PENDING",
+      "severity": "GOVERNANCE_GATE",
+      "description": "FROZEN_PILOT_DECISION.json execution_authorized remains false; formal GPU acceptance + pilot share one continuous 4h budget and require separate human authorization.",
+      "action_required": "No autonomous GPU launch; await explicit authorization."
+    }
+  ]
+}

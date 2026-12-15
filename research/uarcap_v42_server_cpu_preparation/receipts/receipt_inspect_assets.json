@@ -1,0 +1,236 @@
+{
+  "schema_version": "uarcap_v42_inspect_assets_receipt_v2",
+  "generated_at_utc": "2026-12-15T16:08:23Z",
+  "status": "ASSETS_PRESENT_STATIC",
+  "code_version": "uarcap_v42_frozen_pilot_v0.2.0",
+  "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/run_01",
+  "frozen_protocol_sha256": "0b76d93474c496a8263a8b3c9d88267d81bf8464eafff45ee60a64d9ec3d3363",
+  "server_paths_config": "/home/bn/videoufo_research/v42_frozen_pilot_workspace/repo/research/uarcap_v42_frozen_pilot/configs/server_asset_paths_from_handoff.json",
+  "n_checked": 20,
+  "n_missing": 0,
+  "n_sha_mismatches": 0,
+  "missing_paths": [],
+  "sha_mismatches": [],
+  "search_py_contract": {
+    "exists": true,
+    "path": "/home/bn/videoufo_research/evcap_external/search.py",
+    "sha256": "d54de4098d2ad5942f894a7607ee866fa2e8ad3932e36c7ebd8750380a4d4825",
+    "beam_search_found": true,
+    "defaults": {
+      "prompts": null,
+      "tokens": null,
+      "embeddings": null,
+      "temperature": 1.0,
+      "max_len": 32,
+      "beam_width": 5,
+      "length_penalty": 1.0,
+      "end_of_sentences": [
+        "\n",
+        ".",
+        " ."
+      ],
+      "tokenizer": null,
+      "model": null
+    },
+    "entry_length": 32,
+    "entry_length_source_field": "max_len",
+    "stop_token": [
+      "\n",
+      ".",
+      " ."
+    ],
+    "stop_token_source_field": "end_of_sentences",
+    "stop_tokens_list": [
+      "\n",
+      ".",
+      " ."
+    ],
+    "beam_width_default": 5,
+    "temperature_default": 1.0
+  },
+  "checks": [
+    {
+      "label": "xclip_checkpoint",
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP/modelpth/k600_16_16.pth",
+      "exists": true,
+      "size_bytes": 779893259,
+      "expected_sha256": "0025fe390df1f9b3262717c32d9134e828db53418abc097d1b73b378bfd6154c",
+      "actual_sha256": "0025fe390df1f9b3262717c32d9134e828db53418abc097d1b73b378bfd6154c",
+      "sha256_match": true
+    },
+    {
+      "label": "xclip_src:models/xclip_all.py",
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP/models/xclip_all.py",
+      "exists": true,
+      "size_bytes": 10881,
+      "expected_sha256": "a0615aa0d6d36d9126d1125c495b07f116ebe637f57ccc99421c90ffcb5f948c",
+      "actual_sha256": "a0615aa0d6d36d9126d1125c495b07f116ebe637f57ccc99421c90ffcb5f948c",
+      "sha256_match": true
+    },
+    {
+      "label": "xclip_src:models/prompt.py",
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP/models/prompt.py",
+      "exists": true,
+      "size_bytes": 3086,
+      "expected_sha256": "d22cd1773d5a914c285976bf8474059d9ed5fe762baaa95689304a9e7e928b29",
+      "actual_sha256": "d22cd1773d5a914c285976bf8474059d9ed5fe762baaa95689304a9e7e928b29",
+      "sha256_match": true
+    },
+    {
+      "label": "xclip_src:models/mit.py",
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP/models/mit.py",
+      "exists": true,
+      "size_bytes": 2194,
+      "expected_sha256": "037b8b7576bbb2d0875470b9b7c7336e91b5494b5e81a3931c0bf6221cf89948",
+      "actual_sha256": "037b8b7576bbb2d0875470b9b7c7336e91b5494b5e81a3931c0bf6221cf89948",
+      "sha256_match": true
+    },
+    {
+      "label": "xclip_src:models/cct.py",
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP/models/cct.py",
+      "exists": true,
+      "size_bytes": 5024,
+      "expected_sha256": "ad9b646099c3e3ead02aaad9f7165e58432d1accc467c245b27dbbb1964dcc8d",
+      "actual_sha256": "ad9b646099c3e3ead02aaad9f7165e58432d1accc467c245b27dbbb1964dcc8d",
+      "sha256_match": true
+    },
+    {
+      "label": "xclip_src:clip/model.py",
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP/clip/model.py",
+      "exists": true,
+      "size_bytes": 9190,
+      "expected_sha256": "e5481dfd1900f5372e52eb2858237a8203f50163d674df4b65ea1924cabcec7d",
+      "actual_sha256": "e5481dfd1900f5372e52eb2858237a8203f50163d674df4b65ea1924cabcec7d",
+      "sha256_match": true
+    },
+    {
+      "label": "xclip_src:clip/clip.py",
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP/clip/clip.py",
+      "exists": true,
+      "size_bytes": 7786,
+      "expected_sha256": "61c25bdf7fcb6e54296687a00314f79dd0d8954c33547627a5f14ddb851d0975",
+      "actual_sha256": "61c25bdf7fcb6e54296687a00314f79dd0d8954c33547627a5f14ddb851d0975",
+      "sha256_match": true
+    },
+    {
+      "label": "xclip_src:clip/simple_tokenizer.py",
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP/clip/simple_tokenizer.py",
+      "exists": true,
+      "size_bytes": 4632,
+      "expected_sha256": "d1b09f10ed3d1e2c343619cb98cbfacb92363dd8607526a43aa7fe2d60d15bad",
+      "actual_sha256": "d1b09f10ed3d1e2c343619cb98cbfacb92363dd8607526a43aa7fe2d60d15bad",
+      "sha256_match": true
+    },
+    {
+      "label": "q_train_split1683",
+      "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/msrvtt_train_split1683_xclip_faithful_v2_video_fp16.npy",
+      "exists": true,
+      "size_bytes": 1723520,
+      "expected_sha256": "cf3f8da993bf004f4049687d61ac07f64a0f6bc31bcb1a7bb149027a12d1a957",
+      "actual_sha256": "cf3f8da993bf004f4049687d61ac07f64a0f6bc31bcb1a7bb149027a12d1a957",
+      "sha256_match": true
+    },
+    {
+      "label": "I_train_split1683",
+      "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/msrvtt_train_split1683_xclip_faithful_v2_imgfeat_fp16.npy",
+      "exists": true,
+      "size_bytes": 337784960,
+      "expected_sha256": "56f088e19b62a876277698d9ca94475ab3c82e9a062f2d8eddd0357b383f00d6",
+      "actual_sha256": "56f088e19b62a876277698d9ca94475ab3c82e9a062f2d8eddd0357b383f00d6",
+      "sha256_match": true
+    },
+    {
+      "label": "ids_train_split1683",
+      "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/msrvtt_train_split1683_xclip_faithful_v2_ids.txt",
+      "exists": true,
+      "size_bytes": 16554,
+      "expected_sha256": "cbd51a8aceda85f2ef77f37759548b244fbf1b5372d3a45a915b229cac6aa948",
+      "actual_sha256": "cbd51a8aceda85f2ef77f37759548b244fbf1b5372d3a45a915b229cac6aa948",
+      "sha256_match": true
+    },
+    {
+      "label": "E_videoufo",
+      "path": "/home/bn/videoufo_research/embeddings/videoufo_brief_text_fp16.npy",
+      "exists": true,
+      "size_bytes": 1117913216,
+      "expected_sha256": "8ab1dc49204b4d378d1a1a49de65ff03f017babb15f087ac5d1c424cc25496a8",
+      "actual_sha256": "8ab1dc49204b4d378d1a1a49de65ff03f017babb15f087ac5d1c424cc25496a8",
+      "sha256_match": true
+    },
+    {
+      "label": "E_videoufo_ids",
+      "path": "/home/bn/videoufo_research/embeddings/videoufo_brief_ids.txt",
+      "exists": true,
+      "size_bytes": 15490270,
+      "expected_sha256": null,
+      "actual_sha256": "50ee0ad3721dab7d7ec03febb1d1a6f6a0836da70b434c63f42a9d6db456eba5",
+      "sha256_match": null
+    },
+    {
+      "label": "videoufo_csv",
+      "path": "/home/bn/datasets/VideoUFO/metadata/VideoUFO.csv",
+      "exists": true,
+      "size_bytes": 1234455730,
+      "expected_sha256": null,
+      "actual_sha256": "a456192ca88a320080f840c5ec007b0ce6c1852a98e27d0dfad61e2b1f357b52",
+      "sha256_match": null
+    },
+    {
+      "label": "source_split_manifest",
+      "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/stage0/SOURCE_SPLIT_MANIFEST.json",
+      "exists": true,
+      "size_bytes": 597567,
+      "expected_sha256": "8b6206cbd69618cf25c7936ba9a06e9367e54f01db1eb11ce305c5e088f61718",
+      "actual_sha256": "8b6206cbd69618cf25c7936ba9a06e9367e54f01db1eb11ce305c5e088f61718",
+      "sha256_match": true
+    },
+    {
+      "label": "references_json",
+      "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/references.json",
+      "exists": true,
+      "size_bytes": 7672413,
+      "expected_sha256": "df3ecfa490d41755fb47a858150741fea6e713cf2cb3da639b9a07ef4e16007f",
+      "actual_sha256": "df3ecfa490d41755fb47a858150741fea6e713cf2cb3da639b9a07ef4e16007f",
+      "sha256_match": true
+    },
+    {
+      "label": "evcap_model_file",
+      "path": "/home/bn/videoufo_research/evcap_external/models/old/evcap_fix_video_llama_xclip_msrvtt_smallcap_quality.py",
+      "exists": true,
+      "size_bytes": 16609,
+      "expected_sha256": "31842c777b698995ba4153f31ef1181dc16c9fc1a2fb01b359a6e543a0d23c6d",
+      "actual_sha256": "31842c777b698995ba4153f31ef1181dc16c9fc1a2fb01b359a6e543a0d23c6d",
+      "sha256_match": true
+    },
+    {
+      "label": "evcap_search_py",
+      "path": "/home/bn/videoufo_research/evcap_external/search.py",
+      "exists": true,
+      "size_bytes": 27618,
+      "expected_sha256": null,
+      "actual_sha256": "d54de4098d2ad5942f894a7607ee866fa2e8ad3932e36c7ebd8750380a4d4825",
+      "sha256_match": null
+    },
+    {
+      "label": "evcap_checkpoint",
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/old/train_evcap_msrvtt_quality/train_evcap_top7_bs1_prompt.pt",
+      "exists": true,
+      "size_bytes": 38666108,
+      "expected_sha256": "0bb883f88db8a9292e27e19e000a7cd06b37d9fabc728d65568e2d19d851673e",
+      "actual_sha256": "0bb883f88db8a9292e27e19e000a7cd06b37d9fabc728d65568e2d19d851673e",
+      "sha256_match": true
+    },
+    {
+      "label": "production_prompt_file",
+      "path": "/home/bn/uarcap_original_baseline_deploy/prompts/prompt_evcap_msrvtt_detail_smallcap.txt",
+      "exists": true,
+      "size_bytes": 70,
+      "expected_sha256": "119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc",
+      "actual_sha256": "119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc",
+      "sha256_match": true
+    }
+  ],
+  "gpu_used": false,
+  "v3_touched": false,
+  "receipt_sha256": "bb9c618a4eae86288c212ba8b6c27dcc32d43f3e5ca65fffdfc6b664644328e7"
+}

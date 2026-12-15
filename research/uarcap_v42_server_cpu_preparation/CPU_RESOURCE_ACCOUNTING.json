@@ -1,0 +1,125 @@
+{
+  "schema_version": "uarcap_v42_server_cpu_resource_accounting_v1",
+  "generated_at_utc": "2026-12-15T16:17:38Z",
+  "environment": {
+    "python": "/home/bn/uarcap_v3_runtime/venv_preflight/bin/python",
+    "CUDA_VISIBLE_DEVICES": "\"\"",
+    "priority": "nice -n 19",
+    "io_priority": "ionice -c3",
+    "gpu_hours": 0.0,
+    "cuda_initialized": false,
+    "gpu_lock_acquired": false,
+    "old_v3_touched": false
+  },
+  "measured_commands": [
+    {
+      "label": "inspect-assets --hash-large-files",
+      "wall_sec": 2.09,
+      "user_sec": 2.06,
+      "sys_sec": 2.3,
+      "maxrss_kb": 33792,
+      "exit_code": 0
+    },
+    {
+      "label": "prepare-isolation --plan-only (real 1,101,712-path manifest)",
+      "wall_sec": 7.24,
+      "user_sec": 6.28,
+      "sys_sec": 3.44,
+      "maxrss_kb": 664744,
+      "exit_code": 0
+    },
+    {
+      "label": "prepare-isolation full audit (exit 2 DATA_ISOLATION_BLOCKED)",
+      "wall_sec": 12.63,
+      "user_sec": 14.33,
+      "sys_sec": 5.95,
+      "maxrss_kb": 1745284,
+      "exit_code": 2
+    },
+    {
+      "label": "full generator weight byte-wise SHA256 hashing (16.0GB logical weights)",
+      "wall_sec": 7.43,
+      "user_sec": 5.8,
+      "sys_sec": 1.62,
+      "maxrss_kb": 18624,
+      "exit_code": 0
+    },
+    {
+      "label": "local pytest 33 tests round1",
+      "wall_sec": 18.24,
+      "user_sec": 24.09,
+      "sys_sec": 30.23,
+      "maxrss_kb": 1478060,
+      "exit_code": 0
+    },
+    {
+      "label": "local pytest 33 tests round2 after compat fixes",
+      "wall_sec": 18.36,
+      "user_sec": 23.93,
+      "sys_sec": 29.98,
+      "maxrss_kb": 1477660,
+      "exit_code": 0
+    },
+    {
+      "label": "build local media manifest JSON from real files",
+      "wall_sec": 2.08,
+      "user_sec": null,
+      "sys_sec": null,
+      "maxrss_kb": null,
+      "exit_code": 0
+    },
+    {
+      "label": "build server_fingerprints.json from existing features",
+      "wall_sec": 3.93,
+      "user_sec": null,
+      "sys_sec": null,
+      "maxrss_kb": null,
+      "exit_code": 0
+    }
+  ],
+  "aggregate": {
+    "measured_timed_wall_sec_sum": 72.0,
+    "measured_timed_wall_sec_sum_note": "Sum of 8 timed CPU command walls listed above; untimed small Python parsing/hash scripting and manual inspection extra; session wall includes reading/reporting.",
+    "cpu_prep_wall_cap_sec": 3600,
+    "within_60min_cpu_cap": true,
+    "media_decode_duration_sec": 0.0,
+    "unconditional_full_corpus_decode_executed": false,
+    "media_bytes_read_in_plan_estimation_gib": 810.2451,
+    "weights_logical_bytes_hashed": 16063119034,
+    "note": "Weight file SHA256 hashing read ~16.0GB logical data (page cache warm; wall 7.43s). No media files were decoded; plan-only estimated full-media scan cost at 88,136.96 CPU s and declined execution due cap/unattended rule."
+  },
+  "artifacts_local_not_uploaded": [
+    {
+      "path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/media_manifest_local_all.json",
+      "bytes": 71134760,
+      "sha256": "61cd2975d52413b9f4a3e7a5b1bcff60dbe7ff5aae8b0cac4e693e3036a6ef3c",
+      "reason": "71MB large path manifest; hash recorded only"
+    },
+    {
+      "path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/server_fingerprints.json",
+      "bytes": 72479179,
+      "sha256": "ac7e3171d1c8c720fcd896f6767822589a5e6fdb800fe8e7e7c0256508d2dd6e",
+      "reason": "72MB large fingerprint matrix; hash recorded only"
+    },
+    {
+      "path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/artifacts/isolation_audit_full.json",
+      "bytes": 34020487,
+      "sha256": "5521ac546a97ec1332a5b2d1ab1e145a2e40b901c241df076b2ec2c0c48aab25",
+      "reason": "34MB full audit artifact; small summary uploaded instead"
+    }
+  ],
+  "uploaded_artifacts": [
+    "small JSON receipts",
+    "generator freeze JSON",
+    "generator weight identity JSON",
+    "compatibility diff",
+    "audit summary",
+    "reports"
+  ],
+  "privacy": {
+    "raw_media_uploaded": false,
+    "model_weights_uploaded": false,
+    "large_feature_matrices_uploaded": false,
+    "credentials_uploaded": false
+  }
+}

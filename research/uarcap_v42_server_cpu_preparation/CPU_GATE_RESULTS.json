@@ -1,0 +1,101 @@
+{
+  "schema_version": "uarcap_v42_server_cpu_gate_results_v1",
+  "generated_at_utc": "2026-12-15T16:17:38Z",
+  "overall_status": "DATA_ISOLATION_BLOCKED",
+  "stopped_before_gpu": true,
+  "gpu_hours": 0.0,
+  "gpu_lock_acquired": false,
+  "cuda_initialized": false,
+  "gates": {
+    "code_fetch_and_integrity": {
+      "status": "PASS",
+      "branch": "antigravity/uarcap-v42-frozen-pilot-development-20261215",
+      "head_sha256_or_commit": "578c915db3350bdbfb9e429a8be6f7b308575201",
+      "head_matches_requested_fixed_sha": true,
+      "SHA256SUMS_lines_checked": 39,
+      "SHA256SUMS_all_pass": true
+    },
+    "local_tests_after_compat_fixes": {
+      "status": "PASS",
+      "passed": 33,
+      "failed": 0,
+      "round1_wall_sec": 18.24,
+      "round2_wall_sec": 18.36,
+      "test_command": "CUDA_VISIBLE_DEVICES=\"\" nice -n 19 ionice -c3 /home/bn/uarcap_v3_runtime/venv_preflight/bin/python -m pytest -q tests"
+    },
+    "inspect_assets": {
+      "status": "PASS",
+      "receipt_status": "ASSETS_PRESENT_STATIC",
+      "n_checked": 20,
+      "n_missing": 0,
+      "n_sha_mismatches": 0,
+      "receipt_sha256": "bb9c618a4eae86288c212ba8b6c27dcc32d43f3e5ca65fffdfc6b664644328e7",
+      "search_py_sha256": "d54de4098d2ad5942f894a7607ee866fa2e8ad3932e36c7ebd8750380a4d4825",
+      "search_entry_length": 32,
+      "search_stop_token": [
+        "\n",
+        ".",
+        " ."
+      ],
+      "search_beam_width_default": 5
+    },
+    "generator_config_freeze": {
+      "status": "FROZEN_VERIFIED",
+      "profile_id": "original_production_v3_beam5",
+      "freeze_sha256": "9faaf6c8e089e193a592ab1f4627e72b6746537bb9a7146f25b5771922144524",
+      "load_verified_ok": true,
+      "gpu_verified": false
+    },
+    "prepare_isolation_plan_only": {
+      "status": "PLAN_ONLY_COMPLETED",
+      "manifest_nonempty_real_media": true,
+      "requested_media": 1101712,
+      "existing_media": 1101712,
+      "missing_media": 0,
+      "total_gib": 810.2451,
+      "estimated_cpu_seconds": 88136.96,
+      "exceeds_unattended_cap": true,
+      "auto_download_permitted": false,
+      "receipt_sha256": "f6134236814738f98dab2fa92d35a96eba20a435a2109618b9e4bf3de702b315"
+    },
+    "prepare_isolation_full": {
+      "status": "DATA_ISOLATION_BLOCKED",
+      "exit_code": 2,
+      "receipt_sha256": "7ca34dc81bb00b169390907404111d5aadb9b9e351445bd30492f0a82773bf1c",
+      "blockers": [
+        "DATA_ISOLATION_BLOCKED: 343454 donor sources lack complete clip/media fingerprint coverage (UNCHECKED != CHECKED_NO_MATCH; refusing YouTube-ID-only bypass)"
+      ],
+      "query_unchecked": 0,
+      "eval_unchecked": 0,
+      "n_compliant_donor_sources": 1983,
+      "verified_compliant_donor_clips": 2055,
+      "can_reach_500k": false
+    },
+    "build_cohort_chain": {
+      "status": "NOT_RUN_BLOCKED_BY_ISOLATION",
+      "called": false,
+      "required_upstream": "prepare-isolation ISOLATION_VERIFIED"
+    },
+    "validate_assets": {
+      "status": "NOT_RUN_BLOCKED_BY_ISOLATION",
+      "called": false,
+      "receipt_validate_assets_present": false,
+      "required_upstream": "ISOLATION_VERIFIED + build-cohort-chain PASS"
+    },
+    "gpu_acceptance": {
+      "status": "NOT_RUN_NOT_AUTHORIZED",
+      "called": false,
+      "authorize_flag_passed": false
+    },
+    "run_frozen_pilot": {
+      "status": "NOT_RUN_NOT_AUTHORIZED",
+      "called": false,
+      "authorize_flag_passed": false
+    }
+  },
+  "notes": [
+    "Stopped at source isolation gate because DATA_ISOLATION_BLOCKED; did not reach receipt_validate_assets.json == PASS.",
+    "Did not call gpu-acceptance/run-frozen-pilot; did not acquire GPU lock or start CUDA.",
+    "No PASS is claimed for any gate not executed."
+  ]
+}

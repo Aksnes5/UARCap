@@ -1,0 +1,168 @@
+diff --git a/research/uarcap_v42_frozen_pilot/configs/server_asset_paths_from_handoff.json b/research/uarcap_v42_frozen_pilot/configs/server_asset_paths_from_handoff.json
+index 3cb8af2..c888824 100644
+--- a/research/uarcap_v42_frozen_pilot/configs/server_asset_paths_from_handoff.json
++++ b/research/uarcap_v42_frozen_pilot/configs/server_asset_paths_from_handoff.json
+@@ -23,7 +23,7 @@
+     "source_sha256": {
+       "models/xclip_all.py": "a0615aa0d6d36d9126d1125c495b07f116ebe637f57ccc99421c90ffcb5f948c",
+       "models/prompt.py": "d22cd1773d5a914c285976bf8474059d9ed5fe762baaa95689304a9e7e928b29",
+-      "models/mit.py": "037b8b7576bbb2d0875470b9b7c336e91b5494b5e81a3931c0bf6221cf89948",
++      "models/mit.py": "037b8b7576bbb2d0875470b9b7c7336e91b5494b5e81a3931c0bf6221cf89948",
+       "models/cct.py": "ad9b646099c3e3ead02aaad9f7165e58432d1accc467c245b27dbbb1964dcc8d",
+       "clip/model.py": "e5481dfd1900f5372e52eb2858237a8203f50163d674df4b65ea1924cabcec7d",
+       "clip/clip.py": "61c25bdf7fcb6e54296687a00314f79dd0d8954c33547627a5f14ddb851d0975",
+diff --git a/research/uarcap_v42_frozen_pilot/src/uarcap_v42_pilot/server_backends.py b/research/uarcap_v42_frozen_pilot/src/uarcap_v42_pilot/server_backends.py
+index 9f59b29..a1cf51e 100644
+--- a/research/uarcap_v42_frozen_pilot/src/uarcap_v42_pilot/server_backends.py
++++ b/research/uarcap_v42_frozen_pilot/src/uarcap_v42_pilot/server_backends.py
+@@ -291,8 +291,15 @@ def inspect_search_py_contract(search_py_path: str | Path) -> dict[str, Any]:
+                 except Exception:
+                     parsed_defaults[arg_name] = ast.unparse(d_node) if hasattr(ast, "unparse") else "<expr>"
+             fn_info["defaults"] = parsed_defaults
+-            fn_info["entry_length"] = parsed_defaults.get("entry_length")
+-            fn_info["stop_token"] = parsed_defaults.get("stop_token")
++            # Compatibility fix: actual production search.py defines `max_len` (decode
++            # reserve) and `end_of_sentences` (list of stop strings), not entry_length/stop_token.
++            raw_entry = parsed_defaults.get("entry_length")
++            raw_stop = parsed_defaults.get("stop_token")
++            fn_info["entry_length"] = raw_entry if raw_entry is not None else parsed_defaults.get("max_len")
++            fn_info["entry_length_source_field"] = "entry_length" if raw_entry is not None else ("max_len" if "max_len" in parsed_defaults else None)
++            fn_info["stop_token"] = raw_stop if raw_stop is not None else parsed_defaults.get("end_of_sentences")
++            fn_info["stop_token_source_field"] = "stop_token" if raw_stop is not None else ("end_of_sentences" if "end_of_sentences" in parsed_defaults else None)
++            fn_info["stop_tokens_list"] = parsed_defaults.get("end_of_sentences") if "end_of_sentences" in parsed_defaults else None
+             fn_info["beam_width_default"] = parsed_defaults.get("beam_width")
+             fn_info["temperature_default"] = parsed_defaults.get("temperature")
+             break
+@@ -573,36 +580,56 @@ class RealServerEVCapGenerationBackend:
+         ev_root = str(self.evcap_repo_root)
+         if ev_root not in sys.path:
+             sys.path.insert(0, ev_root)
+-        from models.old.evcap_fix_video_llama_xclip_msrvtt_smallcap_quality import EVCap  # type: ignore
+-        import search as evcap_search  # type: ignore
+-
+-        tok = self.load_real_vicuna_tokenizer()
+-        model = EVCap(
+-            ext_path=None,
+-            vit_model="eva_clip_g",
+-            q_former_model="https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/BLIP2/blip2_pretrained_flant5xxl.pth",
+-            img_size=224,
+-            drop_path_rate=0,
+-            use_grad_checkpoint=False,
+-            vit_precision="fp16",
+-            freeze_vit=True,
+-            freeze_qformer=True,
+-            num_query_token=32,
+-            num_query_token_txt=8,
+-            topn=5,
+-            llama_model=str(self.vicuna_dir),
+-            prompt_path="",
+-            prompt_template="",
+-            max_txt_len=160,
+-            end_sym="\n",
+-            low_resource=False,
+-            device_8bit=0,
+-            frozen_video_Qformer=True,
+-            frozen_llama_proj=False,
+-            llama_proj_model=str(self.evcap_repo_root / "download/videollama/baseline_2_7B_Pretrained.pth"),
+-        )
++        # Compatibility fix: production EVCap class uses relative pretrained path, rejects
++        # legacy repo_type kwarg under transformers 4.46, uses retriever/prompt_path/frames
++        # constructor kwargs, and exports DDP-prefixed (`module.`) checkpoint keys.
++        import os as _os
++        prev_cwd = _os.getcwd()
++        _os.chdir(ev_root)
++        try:
++            from models.modeling_llama import LlamaForCausalLM as _ProdLlamaForCausalLM  # type: ignore
++            if not getattr(_ProdLlamaForCausalLM, "_v42_repo_type_compat_patched", False):
++                _orig_lm_fp = _ProdLlamaForCausalLM.from_pretrained.__func__
++                def _lm_fp_compat(cls, *args, **kwargs):
++                    kwargs.pop("repo_type", None)
++                    return _orig_lm_fp(cls, *args, **kwargs)
++                _ProdLlamaForCausalLM.from_pretrained = classmethod(_lm_fp_compat)
++                _ProdLlamaForCausalLM._v42_repo_type_compat_patched = True
++            from models.old.evcap_fix_video_llama_xclip_msrvtt_smallcap_quality import EVCap  # type: ignore
++            import search as evcap_search  # type: ignore
++            tok = self.load_real_vicuna_tokenizer()
++            model = EVCap(
++                ext_path="",
++                vit_model="eva_clip_g",
++                q_former_model="https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/BLIP2/blip2_pretrained_flant5xxl.pth",
++                img_size=224,
++                drop_path_rate=0,
++                use_grad_checkpoint=False,
++                vit_precision="fp16",
++                freeze_vit=True,
++                freeze_qformer=True,
++                num_query_token=32,
++                num_query_token_txt=8,
++                topn=5,
++                llama_model=str(self.vicuna_dir),
++                prompt_path=None,
++                prompt_template="",
++                max_txt_len=160,
++                end_sym="\n",
++                low_resource=False,
++                device_8bit=0,
++                bs=1,
++                frames=16,
++                retriever=False,
++                num_video_query_token=32,
++                freeze_video_qformer=True,
++                freeze_qformer_txt=True,
++            )
++        finally:
++            _os.chdir(prev_cwd)
+         ckpt = torch.load(str(self.evcap_checkpoint_path), map_location="cpu")
+         state = ckpt["model"] if isinstance(ckpt, dict) and "model" in ckpt else ckpt
++        state = {(k[7:] if str(k).startswith("module.") else str(k)): v for k, v in state.items()}
+         model.load_state_dict(state, strict=False)
+         model = model.to(self.device).eval()
+ 
+diff --git a/research/uarcap_v42_frozen_pilot/src/uarcap_v42_pilot/server_ops.py b/research/uarcap_v42_frozen_pilot/src/uarcap_v42_pilot/server_ops.py
+index 0574374..ee6bbcb 100644
+--- a/research/uarcap_v42_frozen_pilot/src/uarcap_v42_pilot/server_ops.py
++++ b/research/uarcap_v42_frozen_pilot/src/uarcap_v42_pilot/server_ops.py
+@@ -346,12 +346,25 @@ def op_prepare_isolation(
+ 
+         sm = read_json(manifest_path)
+         v2c = sm.get("video_to_cluster", {})
+-        train_vids = sm.get("splits", {}).get("train_512", {}).get("videos", [])
++        # Compatibility fix: real server SOURCE_SPLIT_MANIFEST uses `splits_videos`
++        # (+ splits_clusters); legacy unit-test fixtures use `splits.<name>.videos`.
++        def _split_videos(sm_obj, split_name):
++            legacy = sm_obj.get("splits")
++            if isinstance(legacy, dict) and split_name in legacy:
++                obj = legacy.get(split_name, {})
++                if isinstance(obj, dict):
++                    return list(obj.get("videos", []))
++                if isinstance(obj, list):
++                    return list(obj)
++            vv = sm_obj.get("splits_videos", {})
++            return list(vv.get(split_name, [])) if isinstance(vv, dict) else []
++        split_names = list(sm.get("splits", {}).keys()) if isinstance(sm.get("splits"), dict) else list(sm.get("splits_videos", {}).keys())
++        train_vids = _split_videos(sm, "train_512")
+         query_records = [{"video_id": str(v), "source_key": v2c.get(str(v))} for v in train_vids]
+         eval_source_keys = []
+-        for split_name, split_obj in sm.get("splits", {}).items():
++        for split_name in split_names:
+             if split_name not in {"train_512", "reserve_train_pool"}:
+-                for v in split_obj.get("videos", []):
++                for v in _split_videos(sm, split_name):
+                     if str(v) in v2c:
+                         eval_source_keys.append(v2c[str(v)])
+         donor_rows = load_videoufo_csv_streaming(csv_path)
+@@ -499,7 +512,13 @@ def op_build_cohort_chain(
+         ft = cfg["features"]
+         sm = read_json(ft["source_split_manifest_path"])
+         v2c = sm.get("video_to_cluster", {})
+-        train_vids = sm.get("splits", {}).get("train_512", {}).get("videos", [])
++        # Compatibility fix: real server SOURCE_SPLIT_MANIFEST uses splits_videos.
++        legacy = sm.get("splits")
++        if isinstance(legacy, dict) and "train_512" in legacy:
++            _obj = legacy.get("train_512", {})
++            train_vids = list(_obj.get("videos", [])) if isinstance(_obj, dict) else list(_obj)
++        else:
++            train_vids = list(sm.get("splits_videos", {}).get("train_512", []))
+         train_videos = [{"video_id": str(v), "source_key": v2c.get(str(v))} for v in train_vids]
+         donor_rows = load_videoufo_csv_streaming(ft["videoufo_csv_path"])
+         e_path = Path(ft["E_videoufo_path"])

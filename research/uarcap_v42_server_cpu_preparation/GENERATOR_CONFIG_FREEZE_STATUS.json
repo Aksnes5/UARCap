@@ -1,0 +1,79 @@
+{
+  "schema_version": "uarcap_v42_server_cpu_generator_freeze_status_v1",
+  "generated_at_utc": "2026-12-15T16:17:38Z",
+  "status": "FROZEN_VERIFIED",
+  "canonical_profile_id": "original_production_v3_beam5",
+  "freeze_file_local_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/generator_config_freeze.json",
+  "freeze_file_sha256": "9faaf6c8e089e193a592ab1f4627e72b6746537bb9a7146f25b5771922144524",
+  "freeze_file_copied_to_delivery": true,
+  "freeze_file_copy": "generator_config_freeze.json",
+  "verification_method": {
+    "search_py_contract_from_real_AST": true,
+    "real_search_py_path": "/home/bn/videoufo_research/evcap_external/search.py",
+    "search_py_sha256": "d54de4098d2ad5942f894a7607ee866fa2e8ad3932e36c7ebd8750380a4d4825",
+    "beam_search_signature_verified": "beam_search(prompts,tokens,embeddings,temperature=1.0,max_len=32,beam_width=5,length_penalty=1.0,end_of_sentences=[\"\\n\",\".\",\" .\"],tokenizer,model)",
+    "entry_length_source_field": "max_len",
+    "decode_reserve_tokens": 32,
+    "stop_token_source_field": "end_of_sentences",
+    "stop_tokens_strings": [
+      "\n",
+      ".",
+      " ."
+    ],
+    "stop_token_ids_vicuna": [
+      13,
+      869,
+      869
+    ],
+    "prompt_file_path": "/home/bn/uarcap_original_baseline_deploy/prompts/prompt_evcap_msrvtt_detail_smallcap.txt",
+    "prompt_file_sha256": "119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc",
+    "prompt_template_exact": "<Video><VideoHere></Video> \nSimilar videos show \n{}.\nThis video shows\n",
+    "has_trailing_newline": true,
+    "tokenizer_model_sha256": "9e556afd44213b6bd1be2b850ebbbd98f5481437a8021afaf58ee7fb1818d347",
+    "evcap_checkpoint_sha256": "0bb883f88db8a9292e27e19e000a7cd06b37d9fabc728d65568e2d19d851673e",
+    "full_model_weights_sha256": "afdf411f5e9e18243c7670ca08d2a61ff60e5b4ac085fac35ef0291502db06cb",
+    "full_weight_identity_file": "generator_weight_identity.json",
+    "full_weight_identity_file_sha256": "6155f037c3a697ff57f3f8f686020cb86435095b9657a7d07f0f5b576e1fdb59",
+    "weights_hashed_byte_wise_not_sampled": true,
+    "sample_video_id": "video2364",
+    "sample_five_evidence_model_input_token_count": 100,
+    "sample_token_count_breakdown": {
+      "bos": 1,
+      "before": 3,
+      "visual": 32,
+      "after": 64
+    }
+  },
+  "frozen_parameters": {
+    "profile_id": "original_production_v3_beam5",
+    "beam_width": 5,
+    "max_num_frames": 16,
+    "do_sample": false,
+    "seed": 42,
+    "precision_mode": "fp16_autocast_original_evcap",
+    "context_window_tokens": 2048,
+    "decode_reserve_tokens": 32,
+    "visual_tokens_count": 32,
+    "bos_tokens_count": 1,
+    "temperature": 1.0,
+    "length_penalty": 1.0,
+    "no_mixing_with_3beam": true
+  },
+  "verification_checks": {
+    "inspect_assets_receipt_sha256": "44d4d8a92e4fa7e1777a6942a79ff57ba7fd8566b800b535a8c10904a5bf20fe",
+    "inspect_assets_status": "ASSETS_PRESENT_STATIC",
+    "n_checked": 20,
+    "n_missing": 0,
+    "n_sha_mismatches": 0,
+    "load_verified_generator_config": "FREEZE_VERIFIED_LOAD_OK",
+    "hand_filled_sha_bypass_used": false,
+    "real_param_hash_verification_performed": true
+  },
+  "gpu_verified": false,
+  "gpu_numerical_equivalence_status": "GPU_ACCEPTANCE_REQUIRED_NOT_EXECUTED",
+  "notes": [
+    "Generator config freeze is CPU static/config verification only; no CUDA model load or generation was run.",
+    "Decode reserve 32 derived from real search.py beam_search max_len default; stop tokens derived from end_of_sentences and real Vicuna tokenizer.",
+    "Protocol hash 0b76d93474c496a8263a8b3c9d88267d81bf8464eafff45ee60a64d9ec3d3363 unchanged."
+  ]
+}

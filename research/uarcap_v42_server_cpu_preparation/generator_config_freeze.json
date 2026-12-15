@@ -1,0 +1,167 @@
+{
+ "schema_version": "uarcap_v42_generator_config_freeze_v1",
+ "freeze_status": "FROZEN_VERIFIED",
+ "signed_at_utc": "2026-12-15T16:10:29Z",
+ "signed_by": "server_cpu_preparation_20261216",
+ "canonical_profile_spec": {
+  "profile_id": "original_production_v3_beam5",
+  "prompt_template_source": "/home/bn/uarcap_original_baseline_deploy/prompts/prompt_evcap_msrvtt_detail_smallcap.txt",
+  "prompt_template_exact": "<Video><VideoHere></Video> \nSimilar videos show \n{}.\nThis video shows\n",
+  "prompt_template_sha256": "119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc",
+  "has_trailing_newline": true,
+  "visual_tokens_count": 32,
+  "bos_tokens_count": 1,
+  "decoder_engine": "evcap_external/search.py:beam_search",
+  "search_file_path": "/home/bn/videoufo_research/evcap_external/search.py",
+  "search_py_sha256": "d54de4098d2ad5942f894a7607ee866fa2e8ad3932e36c7ebd8750380a4d4825",
+  "beam_width": 5,
+  "max_num_frames": 16,
+  "do_sample": false,
+  "seed": 42,
+  "precision_mode": "fp16_autocast_original_evcap",
+  "autocast_enabled": true,
+  "context_window_tokens": 2048,
+  "decode_reserve_tokens": 32,
+  "decode_reserve_tokens_source": "search.py:beam_search max_len default=32 (backend invokes with embeddings/tokenizer/beam_width=5/model, so default max_len applies)",
+  "stop_tokens_strings": [
+   "\n",
+   ".",
+   " ."
+  ],
+  "stop_token_ids_from_vicuna_tokenizer": [
+   13,
+   869,
+   869
+  ],
+  "stop_token_semantics": "search.py uses last token id of each of three end_of_sentences strings; asserts len(eos)==3",
+  "temperature": 1.0,
+  "length_penalty": 1.0,
+  "checkpoint_sha256": "0bb883f88db8a9292e27e19e000a7cd06b37d9fabc728d65568e2d19d851673e",
+  "full_model_weights_sha256": "afdf411f5e9e18243c7670ca08d2a61ff60e5b4ac085fac35ef0291502db06cb",
+  "full_model_weights_sha256_definition": "SYSTEM sha256 over canonical JSON (sorted keys, compact separators) of ordered list of {label,path,size_bytes,sha256} for all full weight/tokenizer/config files actually loaded by EVCap generation; content hashes computed byte-wise (no sampling).",
+  "full_model_weight_components": [
+   {
+    "label": "evcap_checkpoint",
+    "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/old/train_evcap_msrvtt_quality/train_evcap_top7_bs1_prompt.pt",
+    "size_bytes": 38666108,
+    "sha256": "0bb883f88db8a9292e27e19e000a7cd06b37d9fabc728d65568e2d19d851673e",
+    "elapsed_sec": 0.021
+   },
+   {
+    "label": "baseline_pretrained",
+    "path": "/home/bn/videoufo_research/evcap_external/download/videollama/baseline_2_7B_Pretrained.pth",
+    "size_bytes": 88245048,
+    "sha256": "a718a15e91158a466dd43935d4724a3ffce2c2597e361648f2df9d2d8cacb6d1",
+    "elapsed_sec": 0.043
+   },
+   {
+    "label": "blip2_qformer",
+    "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/torch_cache/hub/checkpoints/blip2_pretrained_flant5xxl.pth",
+    "size_bytes": 433481467,
+    "sha256": "4b3839ea6c617f315ead9bf4036bbb0f0cf6bf62695ecfc14968ea626af03a29",
+    "elapsed_sec": 0.209
+   },
+   {
+    "label": "eva_vit_g",
+    "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/torch_cache/hub/checkpoints/eva_vit_g.pth",
+    "size_bytes": 2025249237,
+    "sha256": "99d2bb36c6b52c94fe6e2e12373afb27de57ae81378c3d8c53bf0e83b0f4275f",
+    "elapsed_sec": 0.957
+   },
+   {
+    "label": "vicuna_model_00001",
+    "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3/pytorch_model-00001-of-00002.bin",
+    "size_bytes": 9976634558,
+    "sha256": "886e7beead6fbcd1b6c891ff2541d9f88e01518acc13ee3a9552eea8ae3fab3e",
+    "elapsed_sec": 4.595
+   },
+   {
+    "label": "vicuna_model_00002",
+    "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3/pytorch_model-00002-of-00002.bin",
+    "size_bytes": 3500315539,
+    "sha256": "1d5685431e9196b13ec60c51e071e2b29385ce4a44442947de81dc7fb46da642",
+    "elapsed_sec": 1.596
+   },
+   {
+    "label": "vicuna_model_index",
+    "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3/pytorch_model.bin.index.json",
+    "size_bytes": 26788,
+    "sha256": "aca3c1facc89d12311a667c32e85ac86e625990992ea8a189e3b036ba371b931",
+    "elapsed_sec": 0.0
+   },
+   {
+    "label": "vicuna_config",
+    "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3/config.json",
+    "size_bytes": 566,
+    "sha256": "3e2ce4e3a78d24ad4bbdddd6a7f1a8ee622f7135772f4cc6695f832fbafdcd8d",
+    "elapsed_sec": 0.0
+   },
+   {
+    "label": "vicuna_tokenizer_model",
+    "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3/tokenizer.model",
+    "size_bytes": 499723,
+    "sha256": "9e556afd44213b6bd1be2b850ebbbd98f5481437a8021afaf58ee7fb1818d347",
+    "elapsed_sec": 0.0
+   }
+  ],
+  "tokenizer_sha256": "9e556afd44213b6bd1be2b850ebbbd98f5481437a8021afaf58ee7fb1818d347",
+  "tokenizer_sha256_definition": "sha256 of vicuna-7b-v1.3/tokenizer.model (actual bytes)",
+  "tokenizer_source_dir": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
+  "sample_video_id": "video2364",
+  "sample_five_evidence_model_input_token_count": 100,
+  "sample_token_count_breakdown": {
+   "bos": 1,
+   "before": 3,
+   "visual": 32,
+   "after": 64
+  },
+  "no_retrieval_fallback_captions": []
+ },
+ "verification_evidence": {
+  "inspect_assets_receipt_sha256": "44d4d8a92e4fa7e1777a6942a79ff57ba7fd8566b800b535a8c10904a5bf20fe",
+  "prompt_file_actual_sha256": "119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc",
+  "search_py_actual_sha256": "d54de4098d2ad5942f894a7607ee866fa2e8ad3932e36c7ebd8750380a4d4825",
+  "search_py_contract": {
+   "exists": true,
+   "path": "/home/bn/videoufo_research/evcap_external/search.py",
+   "sha256": "d54de4098d2ad5942f894a7607ee866fa2e8ad3932e36c7ebd8750380a4d4825",
+   "beam_search_found": true,
+   "defaults": {
+    "prompts": null,
+    "tokens": null,
+    "embeddings": null,
+    "temperature": 1.0,
+    "max_len": 32,
+    "beam_width": 5,
+    "length_penalty": 1.0,
+    "end_of_sentences": [
+     "\n",
+     ".",
+     " ."
+    ],
+    "tokenizer": null,
+    "model": null
+   },
+   "entry_length": 32,
+   "entry_length_source_field": "max_len",
+   "stop_token": [
+    "\n",
+    ".",
+    " ."
+   ],
+   "stop_token_source_field": "end_of_sentences",
+   "stop_tokens_list": [
+    "\n",
+    ".",
+    " ."
+   ],
+   "beam_width_default": 5,
+   "temperature_default": 1.0
+  },
+  "weight_identity_file": "/home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/generator_weight_identity.json",
+  "weight_identity_file_sha256": "6155f037c3a697ff57f3f8f686020cb86435095b9657a7d07f0f5b576e1fdb59",
+  "tokenizer_model_actual_sha256": "9e556afd44213b6bd1be2b850ebbbd98f5481437a8021afaf58ee7fb1818d347",
+  "gpu_verified": false,
+  "note": "CPU static/config freeze only; GPU numerical equivalence remains GPU_ACCEPTANCE_REQUIRED."
+ }
+}

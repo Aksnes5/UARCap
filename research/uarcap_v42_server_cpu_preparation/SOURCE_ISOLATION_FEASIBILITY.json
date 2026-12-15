@@ -1,0 +1,148 @@
+{
+  "schema_version": "uarcap_v42_source_isolation_feasibility_v2",
+  "generated_at_utc": "2026-12-15T16:17:38Z",
+  "decision_case": "CASE_B_EXTERNAL_MEDIA_OR_FINGERPRINTS_INSUFFICIENT",
+  "overall_status": "DATA_ISOLATION_BLOCKED",
+  "isolation_verified": false,
+  "blockers": [
+    "DATA_ISOLATION_BLOCKED: 343454 donor sources lack complete clip/media fingerprint coverage (UNCHECKED != CHECKED_NO_MATCH; refusing YouTube-ID-only bypass)"
+  ],
+  "audit_receipt": {
+    "path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/receipts/receipt_isolation_audit.json",
+    "receipt_sha256": "7ca34dc81bb00b169390907404111d5aadb9b9e351445bd30492f0a82773bf1c",
+    "audit_sha256": "b1e4d2a7638d56fb5c57d669fc01598bd35fa480e1016ba6381aa2713823a481",
+    "full_artifact_sha256": "5521ac546a97ec1332a5b2d1ab1e145a2e40b901c241df076b2ec2c0c48aab25"
+  },
+  "five_state_audit_result": {
+    "query_records": {
+      "KNOWN_SAME_SOURCE": 0,
+      "KNOWN_NEAR_DUPLICATE": 0,
+      "CHECKED_NO_MATCH": 709,
+      "UNCHECKED": 0,
+      "UNKNOWN_SOURCE": 0
+    },
+    "eval_sources": {
+      "KNOWN_SAME_SOURCE": 0,
+      "KNOWN_NEAR_DUPLICATE": 0,
+      "CHECKED_NO_MATCH": 696,
+      "UNCHECKED": 0,
+      "UNKNOWN_SOURCE": 0
+    },
+    "donor_clips_state_counts": {
+      "KNOWN_SAME_SOURCE": 0,
+      "KNOWN_NEAR_DUPLICATE": 0,
+      "CHECKED_NO_MATCH": 2055,
+      "UNCHECKED": 1089657,
+      "UNKNOWN_SOURCE": 0
+    },
+    "donor_source_summary": {
+      "total": 345437,
+      "compliant_complete_coverage": 1983,
+      "excluded": 0,
+      "unchecked": 343454
+    },
+    "clip_summary": {
+      "total": 1091712,
+      "with_clip_level_fp": 12065,
+      "source_only_fp": 0,
+      "missing_fp": 1079647,
+      "multiclip_partial": 8727,
+      "verified_compliant_clips": 2055
+    },
+    "unknown_donor_clips": 0,
+    "excluded_clip_ids": 0,
+    "n_excluded_source_components_returned": 1208,
+    "csv_e_alignment": true,
+    "n_edges_detected": 0,
+    "near_dup_scope_note": "Anchor-mode visual cosine scans query/eval anchors vs all; donor_to_donor_visual_cosine_not_scanned_in_anchor_mode. Zero edges is NOT proof of no donor-to-donor near duplicates; UNCHECKED media were not marked checked."
+  },
+  "scale_feasibility": {
+    "target_chain_scales": [
+      "100000",
+      "500000"
+    ],
+    "verified_compliant_donor_clips": 2055,
+    "verified_compliant_donor_sources": 1983,
+    "can_reach_100k_from_verified_donors": false,
+    "can_reach_500k_from_verified_donors": false,
+    "missing_clips_to_500k": 497945,
+    "local_full_media_fingerprint_plan": {
+      "requested_media": 1101712,
+      "existing_media": 1101712,
+      "total_gib": 810.2451,
+      "estimated_cpu_seconds": 88136.96,
+      "estimated_cpu_hours": 24.4825,
+      "exceeds_60min_cpu_cap": true,
+      "unconditional_full_corpus_decode_executed": false,
+      "auto_download_permitted": false
+    }
+  },
+  "why_stopped": [
+    "CPU 60-minute cap and no-unconditional-full-corpus-decode rule forbid decoding/fingerprinting all 1,101,712 local media now.",
+    "Only 12,065 donor clip visual features exist (1,983 fully covered donor sources / 2,055 clips), far below 100K/500K chain target.",
+    "343,454 donor sources lack complete clip fingerprint coverage; unchecked != CHECKED_NO_MATCH.",
+    "No content SHA256/dHash/phash assets exist; YouTube-ID inequality cannot prove absence of near-duplicates.",
+    "Other local 768-d feature dirs are different feature space and still only 10,598 fully covered clips; static text features cannot act as visual fingerprints."
+  ],
+  "no_self_relaxation": {
+    "youtube_id_only_bypass_used": false,
+    "frozen_protocol_modified": false,
+    "unchecked_marked_checked": false,
+    "downloaded_videoufo_videos": 0,
+    "downloaded_any_media": false,
+    "build_cohort_chain_called": false,
+    "validate_assets_called": false,
+    "gpu_acceptance_called": false,
+    "run_frozen_pilot_called": false
+  },
+  "decision_value_alternatives": [
+    {
+      "id": "ALT_A_APPROVED_EXTENDED_CPU_FINGERPRINT_CAMPAIGN",
+      "description": "Submit protocol-change proposal to authorize a longer low-priority CPU campaign to decode/fingerprint local media (content SHA256 + dHash64 and/or approved visual embeddings) for all donor clips, then re-run isolation with donor-to-donor audit as required.",
+      "download_needed": false,
+      "estimated_cpu_time_from_plan_only": "88,136.96 CPU s (~24.48 CPU-hours) one-worker estimate for full media scan at plan cadence; wall-clock depends on parallelism; 810.2451 GiB read",
+      "storage_for_content_dhash_only_order_of_magnitude": "<1 GiB (8B dHash + 32B SHA per clip + metadata); X-CLIP 512-d fp16 for 1.09M clips ~1.04 GiB (V*D*2.5e-9? 1,091,712*512*2 bytes = 1.118 GB)",
+      "scientific_limitations": [
+        "Requires explicit protocol approval because it exceeds the 60min CPU prep cap and decodes all local media.",
+        "Content SHA256 detects exact copies only; dHash/phash are perceptual heuristics that may miss crops/re-encodes/long edits; visual cosine still heuristic.",
+        "Even full local scan cannot guarantee 500K compliant clips after excluding query/eval/near-dups/unknown sources; yield must be measured.",
+        "Current anchor-mode audit does not scan donor-to-donor visual cosine; protocol clarification needed for full near-dup graph."
+      ]
+    },
+    {
+      "id": "ALT_B_USE_EXISTING_VERIFIED_SUBSET_WITH_PROTOCOL_CHANGE",
+      "description": "Use only 1,983 fully covered compliant donor sources (2,055 clips) already verifiable from existing X-CLIP features; requires formal protocol change to redefine donor chain scales because frozen 100K->500K cannot be built.",
+      "download_needed": false,
+      "cost": "Near zero additional CPU (existing fingerprints already audited).",
+      "scientific_limitations": [
+        "2,055 clips is <1% of 500K and <3% of 100K target; scale-scaling scientific question of 100K->500K chain not answerable.",
+        "Only 12,065 clip features exist; no content/dHash coverage; donor-to-donor near-dup graph still unscanned in anchor mode.",
+        "Cannot be used without review/approval; self-relaxation forbidden."
+      ]
+    },
+    {
+      "id": "ALT_C_USE_OTHER_LOCAL_FEATURES",
+      "description": "Consider existing external_top7 / videollama_faithful_v2 768-d EVCap-style features.",
+      "download_needed": false,
+      "verified_counts": "EVCap768 union: 50,527 clips / 42,471 sources any / 10,194 full sources / 10,598 full clips; all-three union: 53,004 clips / 44,001 sources any / 10,590 full sources / 11,069 full clips.",
+      "scientific_limitations": [
+        "Different 768-d feature space from production X-CLIP 512-d q/eval -> cannot be mixed or treated as equivalent visual fingerprints without approved feature-space protocol.",
+        "Still only 10,598 fully covered clips << 100K/500K; partial source coverage remains UNCHECKED.",
+        "No content SHA256/dHash assets."
+      ]
+    },
+    {
+      "id": "ALT_D_PROTOCOL_CHANGE_PROPOSALS_FOR_REVIEW_ONLY",
+      "description": "Submit concrete proposals to protocol owners (laptop/Codex) without changing frozen protocol locally.",
+      "proposals": [
+        "P1: Authorize a bounded offline CPU fingerprinting campaign (content SHA256 + dHash64 + optional approved X-CLIP features) over local media, with explicit time/storage caps, fingerprint schema, and donor-to-donor audit requirement.",
+        "P2: Provide an approved external fingerprint package with provenance/hashes for donor clips covering at least 500K compliant clips, or reduce frozen chain target scales via formal protocol amendment.",
+        "P3: Clarify whether anchor-only visual cosine scan is sufficient for source isolation or whether donor-to-donor visual cosine scanning is mandatory once full fingerprints exist."
+      ],
+      "scientific_limitations": [
+        "All alternatives change resource/time or protocol assumptions and must be approved externally; none is silently applied here.",
+        "Under current frozen protocol, DATA_ISOLATION_BLOCKED remains the correct terminal state."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "schema_version": "uarcap_v42_server_real_media_coverage_report_v1",
+  "generated_at_utc": "2026-12-15T16:17:38Z",
+  "summary_status": "LOCAL_MEDIA_PRESENT_BUT_FINGERPRINT_COVERAGE_INSUFFICIENT",
+  "media_inventory": {
+    "videoufo_media_dir": "/home/bn/datasets/VideoUFO/videos/VideoUFO",
+    "videoufo_mp4_count": 1091712,
+    "videoufo_matches_clips_full_tsv": {
+      "missing": 0,
+      "extra": 0,
+      "exact_count_match": true
+    },
+    "videoufo_disk_usage": "807G (du -sh)",
+    "videoufo_metadata_csv": "/home/bn/datasets/VideoUFO/metadata/VideoUFO.csv",
+    "videoufo_metadata_csv_bytes": 1234455730,
+    "videoufo_metadata_csv_sha256": "a456192ca88a320080f840c5ec007b0ce6c1852a98e27d0dfad61e2b1f357b52",
+    "videoufo_unique_sources": 345437,
+    "msrvtt_videos_dir": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/datasets/MSRVTT-v2/videos",
+    "msrvtt_mp4_count": 10000,
+    "msrvtt_disk_usage": "6.3G",
+    "msrvtt_metadata_counts": {
+      "train_videos": 6513,
+      "val_videos": 497,
+      "test_videos": 2990,
+      "test_sources": 2151
+    },
+    "msrvtt_manifest_train_videos_covered": 6513,
+    "msrvtt_manifest_train_clusters": 5029,
+    "local_media_manifest_used": "/home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/media_manifest_local_all.json",
+    "local_media_manifest_bytes": 71134760,
+    "local_media_manifest_sha256": "61cd2975d52413b9f4a3e7a5b1bcff60dbe7ff5aae8b0cac4e693e3036a6ef3c",
+    "plan_only_requested_media_count": 1101712,
+    "plan_only_existing_media_count": 1101712,
+    "plan_only_missing_media_count": 0,
+    "plan_only_total_existing_bytes": 869994037703,
+    "plan_only_total_existing_gib": 810.2451,
+    "plan_only_estimated_cpu_seconds": 88136.96,
+    "plan_only_estimated_cpu_hours": 24.4825,
+    "plan_only_exceeds_unattended_cap": true,
+    "plan_only_auto_download_permitted": false,
+    "plan_receipt_sha256": "f6134236814738f98dab2fa92d35a96eba20a435a2109618b9e4bf3de702b315",
+    "note": "VideoUFO media are actually present locally (contrary to assuming missing media); no videos were downloaded in this round."
+  },
+  "existing_visual_fingerprint_assets": {
+    "xclip_video": {
+      "dir": "/home/bn/videoufo_research/features/xclip_video",
+      "n_clip_files": 12065,
+      "feature": "X-CLIP T=16 encode_video 512-d fp16",
+      "same_feature_space_as_production_query_eval": true,
+      "donor_sources_any_clip_covered": 10710,
+      "donor_sources_fully_clip_covered": 1983,
+      "donor_clips_in_fully_covered_sources": 2055,
+      "used_in_isolation_audit": true
+    },
+    "external_top7": {
+      "dir": "/home/bn/videoufo_research/features/external_top7",
+      "n_clip_files": 7431,
+      "shape": "[32,768]",
+      "feature_space": "EVCap 768-d Q-Former style (different from production 512-d X-CLIP)",
+      "donor_sources_any_clip_covered": 7089,
+      "donor_sources_fully_clip_covered": 1985,
+      "donor_clips_in_fully_covered_sources": 2011,
+      "used_in_isolation_audit": false
+    },
+    "videollama_faithful_v2": {
+      "dir": "/home/bn/videoufo_research/features/videollama_faithful_v2",
+      "n_clip_files": 47787,
+      "shape": "[32,768]",
+      "feature_space": "EVCap 768-d Q-Former style (different from production 512-d X-CLIP)",
+      "donor_sources_any_clip_covered": 40227,
+      "donor_sources_fully_clip_covered": 9376,
+      "donor_clips_in_fully_covered_sources": 9732,
+      "used_in_isolation_audit": false
+    },
+    "evcap_768_dirs_union": {
+      "n_clips": 50527,
+      "n_sources_any": 42471,
+      "n_sources_full_coverage": 10194,
+      "n_clips_in_full_sources": 10598,
+      "compatible_with_production_512d_xclip_space": false,
+      "note": "Feature-space mismatch with production X-CLIP 512-d q/eval; cannot be mixed as visual fingerprints without approved protocol."
+    },
+    "all_three_feature_dirs_union": {
+      "n_clips": 53004,
+      "n_sources_any": 44001,
+      "n_sources_full_coverage": 10590,
+      "n_clips_in_full_sources": 11069,
+      "note": "Still far below 100K/500K; EVCap768 portion is different feature space."
+    }
+  },
+  "content_and_perceptual_hash_inventory": {
+    "content_sha256_clip_fingerprints_found": 0,
+    "dhash64_clip_fingerprints_found": 0,
+    "phash_fingerprints_found": 0,
+    "searched_dirs": "VideoUFO metadata/state/shards, features dirs, prior method asset dirs",
+    "videoufo_state_shards_json_contains_only_download_stats": true,
+    "videoufo_metadata_parquet_has_hash_columns": false,
+    "no_unchecked_media_claimed_checked": true
+  },
+  "fingerprints_json_actually_used_for_isolation_audit": {
+    "local_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/server_fingerprints.json",
+    "bytes": 72479179,
+    "sha256": "ac7e3171d1c8c720fcd896f6767822589a5e6fdb800fe8e7e7c0256508d2dd6e",
+    "schema_version": "uarcap_v42_server_fingerprints_existing_assets_v1",
+    "query_fingerprints_sources": 512,
+    "query_query_records_covered": 709,
+    "eval_fingerprints_sources": 696,
+    "eval_source_videos_covered": 974,
+    "donor_clip_fingerprints": 12065,
+    "donor_source_level_fingerprints": 0,
+    "content_sha256_entries": 0,
+    "dhash64_entries": 0,
+    "explicit_same_source_pairs": 0,
+    "explicit_near_dup_pairs": 0,
+    "construction": "Built strictly from existing verified visual features: query/eval from q_train_split1683 X-CLIP video features averaged per canonical source; donor clips from features/xclip_video. No media decoded; no SHA256/dHash fabricated; missing donors left absent (UNCHECKED)."
+  },
+  "query_eval_feature_coverage": {
+    "query_feature_files_q_and_I": {
+      "train512_sources_covered": "709/709",
+      "probe96_sources_covered": "141/141",
+      "dev300_sources_covered": "408/408",
+      "replication300_sources_covered": "425/425",
+      "reserve_sources_covered": "0",
+      "test_videos_with_q_I": "2990/2990",
+      "val_videos_with_q_I": "497/497",
+      "msvd_videos_with_q_I": "670/670"
+    },
+    "isolation_audit_query_records": 709,
+    "isolation_audit_eval_sources": 696,
+    "isolation_audit_query_checkable_records": 709,
+    "isolation_audit_query_unchecked_records": 0,
+    "isolation_audit_eval_unchecked_sources": 0
+  },
+  "videoufo_database_alignment": {
+    "clips_csv_rows": 1091712,
+    "E_matrix_shape": [
+      1091712,
+      512
+    ],
+    "E_matrix_sha256": "8ab1dc49204b4d378d1a1a49de65ff03f017babb15f087ac5d1c424cc25496a8",
+    "csv_e_alignment": true,
+    "unique_texts": 812932,
+    "multi_clip_texts": 78869,
+    "multi_source_texts": 68597,
+    "note": "E matrix is text embedding (not media visual fingerprint); text features were NOT used as media visual fingerprints."
+  },
+  "isolation_clip_coverage": {
+    "donor_clips_total": 1091712,
+    "donor_clips_with_clip_level_fp": 12065,
+    "donor_clips_with_source_only_fp": 0,
+    "donor_clips_missing_fp": 1079647,
+    "multiclip_sources_with_partial_clip_fp": 8727,
+    "verified_compliant_donor_sources": 1983,
+    "verified_compliant_donor_clips": 2055,
+    "donor_sources_total": 345437,
+    "donor_sources_unchecked": 343454,
+    "target_large_clips": 500000,
+    "can_reach_target_from_verified_donors": false
+  },
+  "conclusions": [
+    "All 1,091,712 local VideoUFO mp4 plus 10,000 MSR-VTT mp4 exist on server; missing media is NOT the blocker.",
+    "Only 12,065 donor clip visual features (same 512-d X-CLIP space) exist; 1,079,647 donor clips have no clip-level fingerprint and 343,454 donor sources lack complete coverage.",
+    "No content SHA256 / dHash / phash fingerprint assets were found; static text embeddings are not media visual fingerprints.",
+    "Existing verified donors yield only 2,055 compliant clips vs 500,000 target; 100K->500K chain cannot be built."
+  ]
+}

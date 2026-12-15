@@ -1,0 +1,104 @@
+{
+  "schema_version": "uarcap_v42_isolation_audit_summary_extracted_v1",
+  "generated_at_utc_original": "2026-12-15T16:09:30Z",
+  "derived_at_utc": "2026-12-15T16:17:38Z",
+  "full_artifact_local_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/artifacts/isolation_audit_full.json",
+  "full_artifact_sha256": "5521ac546a97ec1332a5b2d1ab1e145a2e40b901c241df076b2ec2c0c48aab25",
+  "full_artifact_bytes": 34020487,
+  "summary": {
+    "schema_version": "uarcap_v42_isolation_audit_v2",
+    "generated_at_utc": "2026-12-15T16:09:30Z",
+    "status": "DATA_ISOLATION_BLOCKED",
+    "blockers": [
+      "DATA_ISOLATION_BLOCKED: 343454 donor sources lack complete clip/media fingerprint coverage (UNCHECKED != CHECKED_NO_MATCH; refusing YouTube-ID-only bypass)"
+    ],
+    "state_counts_query": {
+      "KNOWN_SAME_SOURCE": 0,
+      "KNOWN_NEAR_DUPLICATE": 0,
+      "CHECKED_NO_MATCH": 709,
+      "UNCHECKED": 0,
+      "UNKNOWN_SOURCE": 0
+    },
+    "state_counts_eval": {
+      "KNOWN_SAME_SOURCE": 0,
+      "KNOWN_NEAR_DUPLICATE": 0,
+      "CHECKED_NO_MATCH": 696,
+      "UNCHECKED": 0,
+      "UNKNOWN_SOURCE": 0
+    },
+    "state_counts_donor": {
+      "KNOWN_SAME_SOURCE": 0,
+      "KNOWN_NEAR_DUPLICATE": 0,
+      "CHECKED_NO_MATCH": 2055,
+      "UNCHECKED": 1089657,
+      "UNKNOWN_SOURCE": 0
+    },
+    "n_excluded_source_components": 1208,
+    "n_excluded_donor_sources": 0,
+    "n_excluded_clip_ids": 0,
+    "n_compliant_donor_sources": 1983,
+    "near_dup_graph_sha256": "255a76963ddb36c743e38a7419f975957c58f04c0668bedb4a3be2ee0f043e1b",
+    "csv_e_alignment": {
+      "aligned": true,
+      "n_csv_rows": 1091712,
+      "n_e_ids": 1091712,
+      "e_shape": [
+        1091712,
+        512
+      ],
+      "errors": [],
+      "mismatched_sample": []
+    },
+    "text_multi_source_audit": {
+      "n_rows": 1091712,
+      "n_unique_texts": 812932,
+      "n_multi_clip_texts": 78869,
+      "n_multi_source_texts": 68597
+    },
+    "scalability_stats": {
+      "n_total_fingerprints": 13273,
+      "n_content_sha256": 0,
+      "n_dhash64": 0,
+      "dhash_method": "exact_mih_pigeonhole_7chunks",
+      "dhash_exact_recall_guaranteed": true,
+      "dhash_candidate_pairs_checked": 0,
+      "n_visual_vecs": 13273,
+      "visual_cosine_scope": "exact_chunked_anchor_vs_all",
+      "visual_cosine_unscanned_scope": "donor_to_donor_visual_cosine_not_scanned_in_anchor_mode",
+      "visual_cosine_block_rows": 1024,
+      "visual_cosine_block_cols": 4096,
+      "visual_cosine_blocks_computed": 8,
+      "max_similarity_block_mib": 16.0,
+      "allocated_full_n_by_n_matrix": false,
+      "n_edges_detected": 0
+    },
+    "clip_coverage_audit": {
+      "n_donor_clips_total": 1091712,
+      "n_donor_clips_with_clip_level_fp": 12065,
+      "n_donor_clips_with_source_only_fp": 0,
+      "n_donor_clips_missing_fp": 1079647,
+      "n_multiclip_sources_with_partial_clip_fp": 8727,
+      "verified_compliant_donor_clips": 2055,
+      "target_large_clips_feasibility": 500000,
+      "can_reach_target_from_verified_donors": false,
+      "require_per_clip_coverage_for_multiclip": true,
+      "require_eval_media_coverage": true,
+      "n_unchecked_eval_sources": 0
+    },
+    "audit_sha256": "b1e4d2a7638d56fb5c57d669fc01598bd35fa480e1016ba6381aa2713823a481",
+    "details": {
+      "require_donor_media_coverage": true,
+      "require_eval_media_coverage": true,
+      "n_query_records": 709,
+      "n_eval_sources": 696,
+      "n_total_donor_rows": 1091712,
+      "n_total_donor_sources": 345437,
+      "n_unknown_donor_clips": 0,
+      "n_unchecked_donor_sources": 343454,
+      "n_unchecked_queries": 0,
+      "n_unchecked_evals": 0
+    }
+  },
+  "compliant_donor_sources_count": 1983,
+  "note": "Small derived summary only; full 34MB artifact and 71MB/72MB manifests are NOT uploaded (privacy/size)."
+}

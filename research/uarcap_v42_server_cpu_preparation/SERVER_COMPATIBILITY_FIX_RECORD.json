@@ -1,0 +1,96 @@
+{
+  "schema_version": "uarcap_v42_server_compat_fix_record_v1",
+  "generated_at_utc": "2026-12-15T16:17:38Z",
+  "frozen_code_commit": "578c915db3350bdbfb9e429a8be6f7b308575201",
+  "workspace": "/home/bn/videoufo_research/v42_frozen_pilot_workspace/repo/research/uarcap_v42_frozen_pilot",
+  "rounds_allowed": 2,
+  "rounds_used": 2,
+  "full_diff_file": "SERVER_COMPATIBILITY_FIXES.diff",
+  "full_diff_sha256": "d115bc3693c692d0173d5a02fe870cf25949663636a4e841d08d611d5f06972d",
+  "full_diff_lines": 168,
+  "core_algorithm_changed": false,
+  "frozen_protocol_changed": false,
+  "production_code_touched": false,
+  "fixes": [
+    {
+      "round": 1,
+      "id": "FIX1_MIT_PY_SHA_CONFIG_TYPO",
+      "file": "configs/server_asset_paths_from_handoff.json",
+      "before_sha256": "d27396bfa8d4dab55271a9ca6510782d3b239ad06cd47e86b42a151a5c3956f0",
+      "after_sha256": "17b810d75b5c4fa19d7bbec2f7e61ee8eb87f8b7dd93e825d1592cb699b2e4d5",
+      "change": "Replaced malformed 63-char expected SHA for models/mit.py with actual verified 64-char SHA 037b8b7576bbb2d0875470b9b7c7336e91b5494b5e81a3931c0bf6221cf89948 matching preflight 992a6f90 actual file.",
+      "verification": "inspect-assets --hash-large-files: n_checked=20, n_missing=0, n_sha_mismatches=0; status ASSETS_PRESENT_STATIC.",
+      "backup": "compat_fix_backup/server_asset_paths_from_handoff.json.orig (run_01, local)"
+    },
+    {
+      "round": 1,
+      "id": "FIX2_SEARCH_CONTRACT_FIELD_MAPPING",
+      "file": "src/uarcap_v42_pilot/server_backends.py",
+      "file_before_sha256": "fe88454e9e4536c21da8657f1ecc8fbb8251b96bb3fd1c44df68765ac10bda48",
+      "file_after_sha256": "a3fd5218424424f466f7995642f82ff9f66aebeff8d9cf13131dfc5095aeaf60",
+      "change": "inspect_search_py_contract now maps real search.py beam_search fields max_len -> entry_length (32) and end_of_sentences -> stop_token list while preserving legacy keys; reports source field names.",
+      "verification": "receipt_inspect_assets.json search_py_contract: entry_length=32 (max_len), stop_token=[\"\\n\",\".\",\" .\"] (end_of_sentences), beam_width_default=5, temperature_default=1.0; SHA matches actual search.py."
+    },
+    {
+      "round": 1,
+      "id": "FIX3_PREPARE_ISOLATION_SOURCE_SPLIT_SCHEMA",
+      "file": "src/uarcap_v42_pilot/server_ops.py",
+      "file_before_sha256": "64cf8e1a328f40f5b6ab22525fb28889525e41bcb0a702b79a9068f1c13fefac",
+      "file_after_sha256": "0f1ae6e1c47b6b4347160db0c10c7b37a0c832f3c20b700633bd7e8ff767ff62",
+      "change": "op_prepare_isolation now supports real SOURCE_SPLIT_MANIFEST schema splits_videos (plus legacy splits.<name>.videos via _split_videos helper). Without fix real server manifest would have yielded 0 query/eval records.",
+      "verification": "Full audit with real manifest observed query records=709 and eval sources=696 with all query/eval CHECKED_NO_MATCH (0 unchecked).",
+      "backup": "compat_fix_backup/server_ops.py.orig and server_ops.after_round1.py (run_01, local)"
+    },
+    {
+      "round": 2,
+      "id": "FIX4_BUILD_COHORT_CHAIN_SOURCE_SPLIT_SCHEMA",
+      "file": "src/uarcap_v42_pilot/server_ops.py",
+      "change": "op_build_cohort_chain now reads train_512 videos from splits_videos when legacy splits is absent; same schema adaptation as FIX3.",
+      "verification": "py_compile passed; not exercised end-to-end because DATA_ISOLATION_BLOCKED prevents build-cohort-chain; latent until isolation passes."
+    },
+    {
+      "round": 2,
+      "id": "FIX5_EVCAP_CONSTRUCTOR_CHECKPOINT_COMPAT",
+      "file": "src/uarcap_v42_pilot/server_backends.py",
+      "change": "RealServerEVCapGenerationBackend._ensure_loaded adapted to actual production EVCap signature (ext_path=\"\", prompt_path=None, retriever=False, bs=1, frames=16, num_video_query_token=32, freeze_video_qformer=True, freeze_qformer_txt=True, topn=5); chdir to evcap_external during construction for relative download/videollama/baseline_2_7B_Pretrained.pth; strips DDP module. prefix from checkpoint keys; patches models.modeling_llama.LlamaForCausalLM.from_pretrained to strip legacy repo_type=\"lmsys\" (same verified V2 fix).",
+      "verification": [
+        "py_compile passed; pytest 33/33 passed after patch (wall 18.36s).",
+        "AST check: all constructor kwargs are subset of actual EVCap.__init__ params.",
+        "Checkpoint key check (CPU): 39/39 keys have module. prefix, so stripping is required.",
+        "LlamaTokenizer.from_pretrained(..., repo_type=\"lmsys\", local_files_only=True) verified accepted under transformers 4.46.0.",
+        "NO GPU model load/beam_search run; GPU numerical/load acceptance remains required."
+      ]
+    }
+  ],
+  "unfixed_defects_discovered": [
+    {
+      "id": "LATENT_QFORMER_CACHE_PATH_MISMATCH",
+      "file": "src/uarcap_v42_pilot/server_ops.py (assemble_production_pilot_runtime, ~lines 873-879)",
+      "description": "Expects <assets>/qformer_cache/<video_id>.npy for pilot/calibration sources; actual verified cache directory /home/bn/videoufo_research/next_method_runs/run_20261214/assets/qformer_cache is missing/empty. Actual caches: /home/bn/videoufo_research/next_method_runs/run_20261214/caches/frame_qformer_cache/<video_id>_<ckpt8>.npy (1683 files, [16,32,768] fp16) and .../caches/frame_qformer_16x32x768/<video_id>.npy (6514 files, [16,32,768] fp16). Would cause missing frame_features_sha256 and FileNotFoundError in build_prompt_embeds at GPU stage.",
+      "why_unfixed": "Discovered after 2 compatibility rounds used; reported for laptop-side fix rather than exceeding allowed rounds or risking core changes."
+    },
+    {
+      "id": "NO_BUILTIN_MEDIA_TO_FINGERPRINT_CLI_SCANNER",
+      "description": "Frozen CLI provides plan-only scan planning and fingerprint JSON audit, not a built-in full media decode->fingerprint scanner; constructing 500K donor fingerprints would require approved additional tooling/campaign."
+    }
+  ],
+  "local_test_summary": {
+    "round1": {
+      "passed": 33,
+      "failed": 0,
+      "wall_sec": 18.24,
+      "user_sec": 24.09,
+      "sys_sec": 30.23,
+      "maxrss_kb": 1478060
+    },
+    "round2": {
+      "passed": 33,
+      "failed": 0,
+      "wall_sec": 18.36,
+      "user_sec": 23.93,
+      "sys_sec": 29.98,
+      "maxrss_kb": 1477660
+    }
+  },
+  "backups_local_run_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/compat_fix_backup"
+}

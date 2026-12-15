@@ -1,0 +1,71 @@
+{
+ "schema": "uarcap_v42_full_generator_weight_identity_v1",
+ "components": [
+  {
+   "label": "evcap_checkpoint",
+   "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/old/train_evcap_msrvtt_quality/train_evcap_top7_bs1_prompt.pt",
+   "size_bytes": 38666108,
+   "sha256": "0bb883f88db8a9292e27e19e000a7cd06b37d9fabc728d65568e2d19d851673e",
+   "elapsed_sec": 0.021
+  },
+  {
+   "label": "baseline_pretrained",
+   "path": "/home/bn/videoufo_research/evcap_external/download/videollama/baseline_2_7B_Pretrained.pth",
+   "size_bytes": 88245048,
+   "sha256": "a718a15e91158a466dd43935d4724a3ffce2c2597e361648f2df9d2d8cacb6d1",
+   "elapsed_sec": 0.043
+  },
+  {
+   "label": "blip2_qformer",
+   "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/torch_cache/hub/checkpoints/blip2_pretrained_flant5xxl.pth",
+   "size_bytes": 433481467,
+   "sha256": "4b3839ea6c617f315ead9bf4036bbb0f0cf6bf62695ecfc14968ea626af03a29",
+   "elapsed_sec": 0.209
+  },
+  {
+   "label": "eva_vit_g",
+   "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/torch_cache/hub/checkpoints/eva_vit_g.pth",
+   "size_bytes": 2025249237,
+   "sha256": "99d2bb36c6b52c94fe6e2e12373afb27de57ae81378c3d8c53bf0e83b0f4275f",
+   "elapsed_sec": 0.957
+  },
+  {
+   "label": "vicuna_model_00001",
+   "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3/pytorch_model-00001-of-00002.bin",
+   "size_bytes": 9976634558,
+   "sha256": "886e7beead6fbcd1b6c891ff2541d9f88e01518acc13ee3a9552eea8ae3fab3e",
+   "elapsed_sec": 4.595
+  },
+  {
+   "label": "vicuna_model_00002",
+   "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3/pytorch_model-00002-of-00002.bin",
+   "size_bytes": 3500315539,
+   "sha256": "1d5685431e9196b13ec60c51e071e2b29385ce4a44442947de81dc7fb46da642",
+   "elapsed_sec": 1.596
+  },
+  {
+   "label": "vicuna_model_index",
+   "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3/pytorch_model.bin.index.json",
+   "size_bytes": 26788,
+   "sha256": "aca3c1facc89d12311a667c32e85ac86e625990992ea8a189e3b036ba371b931",
+   "elapsed_sec": 0.0
+  },
+  {
+   "label": "vicuna_config",
+   "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3/config.json",
+   "size_bytes": 566,
+   "sha256": "3e2ce4e3a78d24ad4bbdddd6a7f1a8ee622f7135772f4cc6695f832fbafdcd8d",
+   "elapsed_sec": 0.0
+  },
+  {
+   "label": "vicuna_tokenizer_model",
+   "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3/tokenizer.model",
+   "size_bytes": 499723,
+   "sha256": "9e556afd44213b6bd1be2b850ebbbd98f5481437a8021afaf58ee7fb1818d347",
+   "elapsed_sec": 0.0
+  }
+ ],
+ "full_model_weights_sha256": "afdf411f5e9e18243c7670ca08d2a61ff60e5b4ac085fac35ef0291502db06cb",
+ "definition": "SYSTEM sha256 over canonical JSON (sorted keys, compact separators) of ordered list of {label,path,size_bytes,sha256} for all full weight/tokenizer/config files actually loaded by EVCap generation; content hashes computed byte-wise (no sampling).",
+ "elapsed_sec": 7.422
+}

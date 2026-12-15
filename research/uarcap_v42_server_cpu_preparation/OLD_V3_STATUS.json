@@ -1,0 +1,105 @@
+{
+  "schema_version": "uarcap_v42_old_v3_readonly_status_v1",
+  "snapshot_utc": "2026-12-15T16:16:26Z",
+  "snapshot_type": "READ_ONLY_ONLY",
+  "v3_touched": false,
+  "actions_taken": [],
+  "processes_signaled": false,
+  "gpu_lock_acquired_by_this_round": false,
+  "network_modified": false,
+  "worker": {
+    "pid": 2414430,
+    "ppid": 1839,
+    "alive": true,
+    "state": "Rsl",
+    "started_local": "2026-12-15 13:55:45 +0800",
+    "command": "/home/bn/uarcap_v3_runtime/venv_preflight/bin/python -m uarcap_qfes.server_runner --runtime-root /home/bn/uarcap_v3_runtime --repo-root /home/bn/UARCap_v3_repo --mode server --push-to-git",
+    "observed_child_pid": 2835753,
+    "observed_child_ppid": 2414430,
+    "observed_child_started_local": "2026-12-15 22:53:58 +0800",
+    "observed_child_note": "Child with same command line; observed only, not signaled."
+  },
+  "heartbeat": {
+    "path": "/home/bn/uarcap_v3_runtime/HEARTBEAT.json",
+    "utc": "2026-12-15T16:16:16.518839+00:00",
+    "pid": 2414430,
+    "task_id": "p8a__msrvtt_orig__high_rel_high_red__k7",
+    "samples_done": 2625,
+    "total_samples": 2990,
+    "last_image_id": "datasets/MSRVTT-v2/videos/video9634.mp4",
+    "worker_activity": "GPU_INFERENCE_ACTIVE"
+  },
+  "watchdog": {
+    "path": "/home/bn/uarcap_v3_runtime/WATCHDOG_LATEST.json",
+    "utc": "2026-12-15T16:16:10.078785+00:00",
+    "worker_alive": true,
+    "worker_pid": 2414430,
+    "own_worker_verified": true,
+    "health_status": "ACTIVE_GPU_INFERENCE",
+    "heartbeat_age_sec": 18.4,
+    "heartbeat_samples_done": 2610,
+    "active_task_id": "p8a__msrvtt_orig__high_rel_high_red__k7",
+    "dag_verdict": "IN_PROGRESS",
+    "recommended_action": "HEALTHY_NO_INTERVENTION",
+    "actions_taken": [],
+    "research_hold_active": false,
+    "maintenance_hold_active": false,
+    "actual_completed_gpu_hours": 162.346,
+    "remaining_runnable_tasks": 89,
+    "remaining_runnable_est_gpu_hours": 117.19,
+    "gpu": {
+      "available": true,
+      "gpu_util_pct": 100.0,
+      "mem_total_mb": 49140.0,
+      "mem_used_mb": 20320.0
+    }
+  },
+  "dag": {
+    "path": "/home/bn/uarcap_v3_runtime/TASK_DAG_LIVE.json",
+    "dag_status": "AUTHORIZED_WORK_COMPLETE",
+    "updated_utc": "2026-12-15T14:53:49.215035+00:00",
+    "n_tasks_total": 249,
+    "states": {
+      "COMPLETE_VERIFIED": 142,
+      "READY": 65,
+      "BLOCKED_BY_DEPENDENCY": 9,
+      "BLOCKED_BY_ASSET": 5,
+      "FAILED": 4,
+      "PENDING": 23,
+      "RUNNING": 1
+    }
+  },
+  "reserve_selective_recovery": {
+    "policy_id": "uarcap_v3_reserve_selective_recovery_20261215",
+    "authorization_path": "/home/bn/uarcap_v3_runtime/RESERVE_RECOVERY_AUTHORIZATION_20261215.json",
+    "whitelist_count": 48,
+    "whitelist_task_state_counts": {
+      "READY": 25,
+      "PENDING": 20,
+      "COMPLETE_VERIFIED": 2,
+      "RUNNING": 1
+    },
+    "delivery_tracker": {
+      "live_pushed": true,
+      "last_attempt_utc": "2026-12-15T16:05:12Z",
+      "live_snapshot_sha256": "3ff97cfaf5c2c07311567997b742a71e8e205b5b33ff77ce313bb11addcdb083"
+    },
+    "remote_branch": "bn/uarcap-v3-reserve-results-20261215",
+    "remote_branch_sha_observed": "1a836ec6e1164c6e3cff6cb97c25899056133e0d"
+  },
+  "gpu_lock": {
+    "path": "/home/bn/videoufo_research/gpu.lock",
+    "inode": 152602608,
+    "flock_holder_pid": 2414430,
+    "proc_locks_line": "14: FLOCK  ADVISORY  WRITE 2414430 103:02:152602608 0 EOF",
+    "held_by_old_v3": true,
+    "modified_by_this_round": false
+  },
+  "progress_comparison": {
+    "earlier_task_reference": "16:03Z snapshot p8a__msrvtt_orig__high_rel_high_red__k7 samples 2220/2990",
+    "16:12:33Z_heartbeat": "2505/2990",
+    "16:14:56Z_heartbeat": "2580/2990",
+    "16:16:16Z_heartbeat": "2625/2990",
+    "note": "Old V3 remains healthy and progressing; this round performed read-only checks only."
+  }
+}
