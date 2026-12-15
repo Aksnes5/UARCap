@@ -1,0 +1,29 @@
+# UARCap V4.2 服务器端只读资产核验与前置准备执行指令（供服务器操作员 / Claude Code 使用）
+
+## 严格安全红线（不可违反）
+1. 禁止停止、暂停、重启或干扰旧 V3 Worker、DAG、Watchdog 或任何正在运行的 GPU 任务。
+2. 禁止修改 `/media/bn/.../X-CLIP/`、`/home/bn/videoufo_research/evcap_external/` 或 `/home/bn/UARCap_v3_repo/` 生产代码。
+3. 禁止复用或覆盖 V1/V2/V3 历史缓存与链清单。
+4. 禁止自动下载 VideoUFO 原始视频，禁止在缺少近重复核查时降级为仅靠 YouTube ID 匹配。
+5. 未完成 `ISOLATION_VERIFIED`、`FROZEN_VERIFIED` 配置冻结及 `GPU_ACCEPTANCE_PASS` 且未获独立人工授权前，禁止传入 `--authorize-gpu-acceptance` 或 `--authorize-frozen-pilot`，禁止申请共享 GPU 锁。
+6. 如发现任何程序缺陷，只保存日志与回执交回轻薄本修复，禁止在服务器现场改写算法代码。
+
+## 第一阶段：零 GPU 拉取与静态核验（可立即安全执行）
+1. 在独立目录 `/home/bn/videoufo_research/v42_frozen_pilot_workspace` 拉取 GitHub 分支：
+   `antigravity/uarcap-v42-frozen-pilot-development-20261215`
+   核验 `git rev-parse HEAD` 与轻薄本交付报告中的 40 位 SHA 一致，并校验 `research/uarcap_v42_frozen_pilot/SHA256SUMS.txt` 全部通过。
+2. 设置 `export CUDA_VISIBLE_DEVICES=""`，使用 `/home/bn/uarcap_v3_runtime/venv_preflight/bin/python` 在 `nice -n 19 ionice -c3` 下执行：
+   - `python research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py inspect-assets --work-dir /home/bn/videoufo_research/v42_frozen_pilot_runs/run_01`
+   - 只读检查 `/home/bn/videoufo_research/evcap_external/search.py`，记录其 SHA256、`beam_search` 默认 `entry_length` 与 `stop_token`，输出是否可签署 `original_production_v3_beam5` 的 `FROZEN_VERIFIED` 配置。
+   - `python research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py prepare-isolation --work-dir /home/bn/videoufo_research/v42_frozen_pilot_runs/run_01 --plan-only`
+   - 核查服务器本地实际存在的 VideoUFO 媒体或既有视觉指纹覆盖率。若无法覆盖候选外库供体，保持 `DATA_ISOLATION_BLOCKED` 并立即停止回报，不要继续构建正式链或申请 GPU。
+
+## 第二阶段：仅在 `ISOLATION_VERIFIED` 且签署 `FROZEN_VERIFIED` 后（仍零 GPU）
+1. 运行 `build-cohort-chain --work-dir /home/bn/videoufo_research/v42_frozen_pilot_runs/run_01`。
+2. 运行 `validate-assets --work-dir /home/bn/videoufo_research/v42_frozen_pilot_runs/run_01 --generator-freeze-json /home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/generator_config_freeze.json`。
+3. 确认 `receipt_validate_assets.json` 返回 `"status": "PASS"` 后停止并汇报，等待独立人类授权。
+
+## 第三阶段：仅在获得独立人类授权且 A6000 空闲时
+1. 执行 `gpu-acceptance --work-dir ... --authorize-gpu-acceptance`，检查 G1–G7 全部通过且无超限。
+2. 将 `receipt_gpu_acceptance.json` 回报审阅；仅在收到正式先导独立授权后，执行 `run-frozen-pilot --work-dir ... --authorize-frozen-pilot`。
+3. 结束后执行 `collect-results --work-dir ... --out-dir ...` 归档脱敏回执与 `SHA256SUMS.txt`。

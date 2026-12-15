@@ -1,0 +1,32 @@
+{
+  "schema_version": "uarcap_v42_generator_freeze_candidate_v1",
+  "freeze_status": "CONFIG_FREEZE_REQUIRED",
+  "recommended_canonical_profile": "original_production_v3_beam5",
+  "rationale": "FROZEN_PILOT_DECISION.json requires '原模板、原完整解码、帧和精度'. The original production deployment (V3 / original_paper_faithful_baseline) uses prompt_evcap_msrvtt_detail_smallcap.txt (WITH trailing newline, SHA256 119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc) and evcap_external/search.py:beam_search(beam_width=5, max_num_frames=16, seed=42, autocast=True). However, search.py itself (specifically entry_length / decode reserve / stop_token defaults) was not hashed or exported in static preflight 992a6f90, and V2 bridge (num_beams=3, max_new_tokens=30, no trailing newline) is NOT equivalent. Therefore freeze_status remains CONFIG_FREEZE_REQUIRED until server inspect-assets / validate-assets inspects search.py, confirms exact decode_reserve_tokens and context_window, and signs the frozen receipt.",
+  "canonical_profile_spec": {
+    "profile_id": "original_production_v3_beam5",
+    "prompt_template_source": "/home/bn/uarcap_original_baseline_deploy/prompts/prompt_evcap_msrvtt_detail_smallcap.txt",
+    "prompt_template_exact": "<Video><VideoHere></Video> \nSimilar videos show \n{}.\nThis video shows\n",
+    "prompt_template_sha256": "119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc",
+    "has_trailing_newline": true,
+    "visual_tokens_count": 32,
+    "bos_tokens_count": 1,
+    "decoder_engine": "evcap_external/search.py:beam_search",
+    "beam_width": 5,
+    "max_num_frames": 16,
+    "do_sample": false,
+    "seed": 42,
+    "autocast_enabled": true,
+    "precision_mode": "fp16_autocast_original_evcap",
+    "context_window_tokens": 2048,
+    "decode_reserve_tokens_status": "MUST_VERIFY_FROM_SERVER_SEARCH_PY",
+    "search_py_sha256_status": "MUST_VERIFY_ON_SERVER",
+    "no_retrieval_fallback_captions": []
+  },
+  "disallowed_mixtures": [
+    "NEVER mix V2 3-beam/30-token bridge outputs with V3 5-beam search.py outputs.",
+    "NEVER claim 3-beam and 5-beam are equivalent.",
+    "NEVER mix prompt templates with and without trailing newline.",
+    "NEVER reuse V1/V2 legacy generation caches whose keys omit frame hash, template/tokenizer hash, full loaded weight hash, or raw-list vs effective-input identity."
+  ]
+}

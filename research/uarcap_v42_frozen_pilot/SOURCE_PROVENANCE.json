@@ -1,0 +1,52 @@
+{
+  "schema_version": "uarcap_v42_source_provenance_v1",
+  "generated_at_utc": "2026-12-15T15:23:00Z",
+  "repository": "https://github.com/Aksnes5/UARCap",
+  "development_branch": "antigravity/uarcap-v42-frozen-pilot-development-20261215",
+  "development_directory": "research/uarcap_v42_frozen_pilot",
+  "base_commit_sha": "721cd5ac943dd047f5c77bf642afdedcb7b64fe5",
+  "upstream_frozen_dependencies": {
+    "final_scientific_lock": {
+      "commit_sha": "1c42fe44fc86b7182aff144f4a84c0080066e52a",
+      "directory": "research/uarcap_v42_final_scientific_lock",
+      "frozen_pilot_decision_sha256": "0b76d93474c496a8263a8b3c9d88267d81bf8464eafff45ee60a64d9ec3d3363"
+    },
+    "server_asset_preflight": {
+      "commit_sha": "992a6f9095faa5c92e622be70067b5580590f43b",
+      "directory": "research/uarcap_v42_server_asset_preflight",
+      "static_status": "STATIC_PREFLIGHT_BLOCKED"
+    },
+    "retrieval_mechanism_debate_v42": {
+      "commit_sha": "df85ec97e14c0c727078c8443f176a2a7c6a871b",
+      "directory": "research/uarcap_retrieval_mechanism_debate_v42"
+    },
+    "reusable_production_v2": {
+      "commit_sha": "721cd5ac943dd047f5c77bf642afdedcb7b64fe5",
+      "note": "Includes server compatibility fix 4800aaf and official pycocoevalcap callable fix."
+    },
+    "reusable_v3_qfes_nested_retrieval": {
+      "commit_sha": "4a3b38878ce9bd789ecc6e548d101844fec15f96",
+      "directory": "research/uarcap_query_guided_selection"
+    }
+  },
+  "verified_server_asset_hashes_from_992a6f90": {
+    "xclip_k600_16_16_pth": "0025fe390df1f9b3262717c32d9134e828db53418abc097d1b73b378bfd6154c",
+    "xclip_models_xclip_all_py": "a0615aa0d6d36d9126d1125c495b07f116ebe637f57ccc99421c90ffcb5f948c",
+    "xclip_models_prompt_py": "d22cd1773d5a914c285976bf8474059d9ed5fe762baaa95689304a9e7e928b29",
+    "q_train_split1683_fp16_npy": "cf3f8da993bf004f4049687d61ac07f64a0f6bc31bcb1a7bb149027a12d1a957",
+    "I_train_split1683_fp16_npy": "56f088e19b62a876277698d9ca94475ab3c82e9a062f2d8eddd0357b383f00d6",
+    "E_videoufo_brief_text_fp16_npy": "8ab1dc49204b4d378d1a1a49de65ff03f017babb15f087ac5d1c424cc25496a8",
+    "evcap_checkpoint_top7_bs1_prompt_pt": "0bb883f88db8a9292e27e19e000a7cd06b37d9fabc728d65568e2d19d851673e",
+    "production_prompt_file_txt": "119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc",
+    "source_split_manifest_json": "8b6206cbd69618cf25c7936ba9a06e9367e54f01db1eb11ce305c5e088f61718",
+    "references_json": "df3ecfa490d41755fb47a858150741fea6e713cf2cb3da639b9a07ef4e16007f"
+  },
+  "safety_attestations": {
+    "server_gpu_executed": false,
+    "old_v3_modified": false,
+    "production_xclip_or_evcap_modified": false,
+    "formal_32_source_training_implemented": false,
+    "new_human_labels": 0,
+    "new_human_adjudication": 0
+  }
+}

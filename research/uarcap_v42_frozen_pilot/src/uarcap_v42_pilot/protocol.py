@@ -1,0 +1,176 @@
+"""Read-only binding to the authoritative `FROZEN_PILOT_DECISION.json`.
+
+Never modifies any frozen constant, seed, threshold, hard limit, or decision rule.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from .atomic_io import read_json, sha256_file
+
+FROZEN_LOCK_COMMIT = "1c42fe44fc86b7182aff144f4a84c0080066e52a"
+FROZEN_DECISION_SHA256 = "0b76d93474c496a8263a8b3c9d88267d81bf8464eafff45ee60a64d9ec3d3363"
+SERVER_PREFLIGHT_COMMIT = "992a6f9095faa5c92e622be70067b5580590f43b"
+DEBATE_V42_COMMIT = "df85ec97e14c0c727078c8443f176a2a7c6a871b"
+REUSABLE_V2_COMMIT = "721cd5ac943dd047f5c77bf642afdedcb7b64fe5"
+REUSABLE_V3_QFES_COMMIT = "4a3b38878ce9bd789ecc6e548d101844fec15f96"
+
+# Frozen constants extracted verbatim from FROZEN_PILOT_DECISION.json
+N_PILOT_SOURCES = 128
+N_CALIBRATION_SOURCES = 8
+SLATE_K = 5
+TOP_RERANK_POOL = 256
+
+ALLOC_BASE_AND_FULL = 4
+ALLOC_PAIRED_AND_INDEPENDENT = 4
+ALLOC_CAP_LOCAL = 4
+ALLOC_EXACT_LOCAL = 2
+ALLOC_TOTAL_PER_SOURCE = 14
+MAX_LOGICAL_GENERATIONS = 1792
+MAX_PHYSICAL_GENERATION_ATTEMPTS = 1792
+MAX_ELAPSED_SECONDS = 14400
+MAX_ALLOCATED_GIB = 42.0
+
+# Exact seeds from FROZEN_PILOT_DECISION.json
+SEED_PI = 421215
+SEED_PI2 = 421216
+SEED_BOOTSTRAP = 421217
+SEED_PLACEBO_CANDIDATES = 421218
+SEED_PLACEBO_PICK = 421219
+SEED_FACTOR_INIT = 421220
+
+TAU_GRID = (0.001, 0.002, 0.004, 0.008, 0.016)
+TAU_CALIBRATION_DRAWS = 16
+TAU_TARGET_HARD_TOP5_INTERSECTION = 3.0
+
+# Low-rank frozen geometry
+EMBED_DIM = 512
+LOW_RANK_R = 8
+NUM_HEADS = 8
+HEAD_DIM = 64
+ATTN_SCALE = 0.125
+VISUAL_TOKENS_M = 196
+TOTAL_LOW_RANK_PARAMS = 2 * EMBED_DIM * LOW_RANK_R  # 8192
+COORD_SCALE_DENOM = float(TOTAL_LOW_RANK_PARAMS) ** 0.5  # sqrt(8192)
+
+# Probe rotation angle: 2 * asin(0.1 / 2)
+PROBE_STEP_CHORD = 0.1
+
+# Matched placebo tolerances
+PLACEBO_NUM_RANDOM_CANDIDATES = 2048
+PLACEBO_TOP_CANDIDATES_PICK = 20
+PLACEBO_HIGH_RANK_DIFF_MAX = 1
+PLACEBO_LOW_RANK_RATIO_MIN = 0.5
+PLACEBO_LOW_RANK_RATIO_MAX = 2.0
+PLACEBO_TOKEN_LEN_DIFF_MAX = 3
+
+# Decision thresholds (resource admission gates; NOT confirmatory hypothesis tests)
+BOOTSTRAP_RESAMPLES = 10000
+SIMULTANEOUS_ALPHA = 0.05
+SIMULTANEOUS_NUM_CONTRASTS = 3
+SIMULTANEOUS_LOWER_Q = SIMULTANEOUS_ALPHA / SIMULTANEOUS_NUM_CONTRASTS  # 0.05 / 3
+SIMULTANEOUS_UPPER_Q = 1.0 - SIMULTANEOUS_LOWER_Q  # 1 - 0.05 / 3
+MIN_COMPARABLE_SOURCES = 32
+MIN_PRIOR_MATCH_RATIO = 0.80
+MAX_SECOND_MOMENT_RATIO = 0.90  # E||G_T||^2 <= 0.90 * min_m E||G_m||^2
+COND_WEIGHT_MIN = 0.1
+COND_WEIGHT_MAX = 0.9
+MIN_OPPORTUNITY_SOURCES = 32
+MIN_OPPORTUNITY_FULL_GAIN = 0.5
+DROP_TOP_K_SOURCES = 5
+
+# Nested chain targets
+CHAIN_PREFIX_SEED = "42-A"
+COHORT_PREFIX_SEED = "V4"
+CHAIN_LEVELS = (100000, 500000)
+
+# Local depth bands (1-based inclusive ranks in 500K original ranking)
+SHALLOW_BANDS = ("6-20", "21-64")
+DEEP_BANDS = ("65-128", "129-256")
+DEPTH_BAND_RANGES: dict[str, tuple[int, int]] = {
+    "6-20": (6, 20),
+    "21-64": (21, 64),
+    "65-128": (65, 128),
+    "129-256": (129, 256),
+}
+DEPTH_COMBINATIONS: tuple[tuple[str, str], ...] = (
+    ("6-20", "65-128"),
+    ("6-20", "129-256"),
+    ("21-64", "65-128"),
+    ("21-64", "129-256"),
+)
+
+# Exact 5-way verdicts
+VERDICT_INTEGRITY_HOLD = "INTEGRITY_HOLD"
+VERDICT_ENGINEERING_STOP = "ENGINEERING_STOP"
+VERDICT_UNIDENTIFIED = "UNIDENTIFIED"
+VERDICT_SCIENTIFIC_STOP = "SCIENTIFIC_STOP"
+VERDICT_PILOT_PASS = "PILOT_PASS"
+ALL_VERDICTS = (
+    VERDICT_INTEGRITY_HOLD,
+    VERDICT_ENGINEERING_STOP,
+    VERDICT_UNIDENTIFIED,
+    VERDICT_SCIENTIFIC_STOP,
+    VERDICT_PILOT_PASS,
+)
+
+
+def default_frozen_decision_path() -> Path:
+    return Path(__file__).resolve().parents[2] / "configs" / "frozen_pilot_decision_copy_readonly.json"
+
+
+def default_server_paths_config() -> Path:
+    return Path(__file__).resolve().parents[2] / "configs" / "server_asset_paths_from_handoff.json"
+
+
+def default_generator_freeze_candidate_path() -> Path:
+    return Path(__file__).resolve().parents[2] / "configs" / "generator_freeze_candidate.json"
+
+
+@dataclass(frozen=True)
+class FrozenProtocolBinding:
+    decision_path: Path
+    decision_sha256: str
+    decision_payload: dict[str, Any]
+    lock_commit: str = FROZEN_LOCK_COMMIT
+    preflight_commit: str = SERVER_PREFLIGHT_COMMIT
+
+    def assert_valid(self) -> None:
+        if self.decision_sha256 != FROZEN_DECISION_SHA256:
+            raise RuntimeError(
+                f"INTEGRITY_HOLD: FROZEN_PILOT_DECISION.json SHA256 mismatch: "
+                f"expected {FROZEN_DECISION_SHA256}, got {self.decision_sha256}"
+            )
+        hl = self.decision_payload.get("hard_limits", {})
+        if int(hl.get("independent_sources", -1)) != N_PILOT_SOURCES:
+            raise RuntimeError("INTEGRITY_HOLD: independent_sources mismatch in frozen decision")
+        if int(hl.get("max_logical_generations", -1)) != MAX_LOGICAL_GENERATIONS:
+            raise RuntimeError("INTEGRITY_HOLD: max_logical_generations mismatch in frozen decision")
+        if int(hl.get("max_physical_generation_attempts", -1)) != MAX_PHYSICAL_GENERATION_ATTEMPTS:
+            raise RuntimeError("INTEGRITY_HOLD: max_physical_generation_attempts mismatch")
+        if int(hl.get("max_elapsed_seconds", -1)) != MAX_ELAPSED_SECONDS:
+            raise RuntimeError("INTEGRITY_HOLD: max_elapsed_seconds mismatch")
+        if float(hl.get("max_allocated_gib", -1)) != MAX_ALLOCATED_GIB:
+            raise RuntimeError("INTEGRITY_HOLD: max_allocated_gib mismatch")
+        if int(self.decision_payload.get("human_labels", -1)) != 0:
+            raise RuntimeError("INTEGRITY_HOLD: human_labels must be 0")
+        if int(self.decision_payload.get("human_adjudication", -1)) != 0:
+            raise RuntimeError("INTEGRITY_HOLD: human_adjudication must be 0")
+
+
+def load_frozen_protocol(decision_path: str | Path | None = None) -> FrozenProtocolBinding:
+    path = Path(decision_path) if decision_path is not None else default_frozen_decision_path()
+    if not path.exists():
+        raise FileNotFoundError(f"Frozen protocol file not found: {path}")
+    actual_sha = sha256_file(path)
+    payload = read_json(path)
+    binding = FrozenProtocolBinding(
+        decision_path=path,
+        decision_sha256=actual_sha,
+        decision_payload=payload,
+    )
+    binding.assert_valid()
+    return binding

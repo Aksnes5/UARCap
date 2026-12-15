@@ -1,0 +1,57 @@
+{
+  "schema_version": "uarcap_v42_frozen_protocol_binding_v1",
+  "generated_at_utc": "2026-12-15T15:23:00Z",
+  "authoritative_lock_commit": "1c42fe44fc86b7182aff144f4a84c0080066e52a",
+  "authoritative_decision_path": "research/uarcap_v42_final_scientific_lock/FROZEN_PILOT_DECISION.json",
+  "local_readonly_copy_path": "configs/frozen_pilot_decision_copy_readonly.json",
+  "frozen_decision_sha256": "0b76d93474c496a8263a8b3c9d88267d81bf8464eafff45ee60a64d9ec3d3363",
+  "server_preflight_commit": "992a6f9095faa5c92e622be70067b5580590f43b",
+  "debate_v42_commit": "df85ec97e14c0c727078c8443f176a2a7c6a871b",
+  "reusable_v2_base_commit": "721cd5ac943dd047f5c77bf642afdedcb7b64fe5",
+  "reusable_v3_qfes_commit": "4a3b38878ce9bd789ecc6e548d101844fec15f96",
+  "execution_authorized": false,
+  "training_authorized": false,
+  "human_labels": 0,
+  "human_adjudication": 0,
+  "hard_limits": {
+    "independent_sources": 128,
+    "calibration_sources": 8,
+    "slots_per_source": 14,
+    "max_logical_generations": 1792,
+    "max_physical_generation_attempts": 1792,
+    "max_elapsed_seconds": 14400,
+    "max_allocated_gib": 42.0
+  },
+  "frozen_seeds": {
+    "cohort_prefix": "V4",
+    "chain_prefix": "42-A",
+    "pi": 421215,
+    "pi2": 421216,
+    "bootstrap_10000": 421217,
+    "placebo_candidates_2048": 421218,
+    "placebo_pick_top20": 421219,
+    "low_rank_V_init": 421220
+  },
+  "frozen_adapter": {
+    "module_path": "prompts_generator.decoder[-1].cross_attn.v_proj",
+    "cross_attn_class_name": "MulitHeadAttention",
+    "shape": [512, 512],
+    "bias": false,
+    "rank": 8,
+    "num_heads": 8,
+    "head_dim": 64,
+    "attn_scale": 0.125,
+    "coord_scale_denom": "sqrt(8192)"
+  },
+  "implementation_binding": {
+    "protocol_module": "src/uarcap_v42_pilot/protocol.py",
+    "data_isolation_module": "src/uarcap_v42_pilot/data_isolation.py",
+    "cohort_chain_module": "src/uarcap_v42_pilot/cohort_chain.py",
+    "xclip_module": "src/uarcap_v42_pilot/xclip_differentiable.py",
+    "exact_pl_module": "src/uarcap_v42_pilot/exact_pl_gradient.py",
+    "generator_module": "src/uarcap_v42_pilot/generator_interface.py",
+    "pilot_runner_module": "src/uarcap_v42_pilot/pilot_runner.py",
+    "server_ops_module": "src/uarcap_v42_pilot/server_ops.py",
+    "cli_entrypoint": "scripts/uarcap_v42_pilot_cli.py"
+  }
+}

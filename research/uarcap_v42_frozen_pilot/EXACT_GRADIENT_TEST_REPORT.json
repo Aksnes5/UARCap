@@ -1,0 +1,40 @@
+{
+  "schema_version": "uarcap_v42_exact_gradient_test_report_v1",
+  "generated_at_utc": "2026-12-15T15:29:26Z",
+  "local_test_status": "LOCAL_TEST_PASS",
+  "server_gpu_acceptance_status": "NOT_EXECUTED_GPU_ACCEPTANCE_REQUIRED",
+  "environment": {
+    "platform": "Windows-10-10.0.26200-SP0",
+    "python": "3.11.9",
+    "numpy": "2.3.5",
+    "torch_installed_locally": false
+  },
+  "frozen_lock_commit": "1c42fe44fc86b7182aff144f4a84c0080066e52a",
+  "frozen_decision_sha256": "0b76d93474c496a8263a8b3c9d88267d81bf8464eafff45ee60a64d9ec3d3363",
+  "server_preflight_commit": "992a6f9095faa5c92e622be70067b5580590f43b",
+  "benchmarks": {
+    "plan_section5_37row_6lists": {
+      "max_abs_diff_shared_tail_vs_direct": 1.1102230246251565e-15,
+      "max_abs_diff_vs_central_fd_1e5": 2.9745295115901627e-10,
+      "max_abs_coeff_sum_zero_check": 1.2628786905111156e-15,
+      "pass": true
+    },
+    "tiny_xclip_h0_c_vs_direct_replay": {
+      "max_abs_score_diff": 0.0,
+      "max_abs_grad_U_diff": 1.4094628242311558e-18,
+      "initial_grad_U_norm": 0.004148999471850602,
+      "initial_grad_V_max_abs": 0.0,
+      "pass": true
+    },
+    "q_adapter_analytical_vs_central_fd": {
+      "max_abs_diff_standardized_grad": 1.9480644319891383e-09,
+      "pass": true
+    },
+    "frozen_512x8_V_init_seed_421220": {
+      "U_max_abs": 0.0,
+      "V_orthonormality_max_abs_err": 4.440892098500626e-16,
+      "pass": true
+    }
+  },
+  "caveat": "All checks above are CPU FP64 mathematical and tiny-model interface validations (LOCAL_TEST_PASS). Real A6000 PyTorch autograd, FP32/FP16 numerical tolerances on 1.09M VideoUFO rows, and VRAM/wall-clock caps remain GPU_ACCEPTANCE_REQUIRED."
+}

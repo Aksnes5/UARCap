@@ -1,0 +1,50 @@
+{
+  "schema_version": "uarcap_v42_remaining_blockers_v1",
+  "generated_at_utc": "2026-12-15T15:23:00Z",
+  "overall_readiness_status": "LOCAL_DEV_COMPLETE_SERVER_BLOCKED",
+  "local_cpu_test_status": "LOCAL_TEST_PASS",
+  "server_gpu_acceptance_status": "NOT_EXECUTED_GPU_ACCEPTANCE_REQUIRED",
+  "pilot_execution_authorized": false,
+  "blockers": [
+    {
+      "id": "B1_DATA_ISOLATION_MEDIA_NEAR_DUP_GRAPH",
+      "code": "DATA_ISOLATION_BLOCKED",
+      "category": "SERVER_DATA_REQUIRED",
+      "severity": "HARD_BLOCKER",
+      "description": "MSR-VTT queries and VideoUFO donors lack a verified media/content-hash/perceptual near-duplicate graph on the server. Local media availability for VideoUFO (1.09M clips) is unverified; code strictly refuses YouTube-ID-only relaxation and forbids auto-downloading external media.",
+      "resolution_path": "Run CPU-only `prepare-isolation --plan-only` on server to audit actual locally available media & existing visual fingerprints. Only proceed to `build-cohort-chain` if `receipt_isolation_audit.json` achieves `ISOLATION_VERIFIED`; otherwise keep formal pilot blocked."
+    },
+    {
+      "id": "B2_COMPLIANT_100K_500K_NESTED_CHAIN_MATERIALIZATION",
+      "code": "CHAIN_NOT_MATERIALIZED",
+      "category": "SERVER_DATA_REQUIRED",
+      "severity": "HARD_BLOCKER",
+      "description": "Formal 128+8 cohort and compliant VideoUFO 100K->500K chain (ordered by SHA256('42-A|' + donor_source), excluding query/calib/eval/unknown/near-dup/linked clips) cannot be built locally because the 1.2GB VideoUFO.csv and 1.1GB E matrix reside only on the Ubuntu server.",
+      "resolution_path": "After B1 reaches `ISOLATION_VERIFIED`, run `build-cohort-chain` on server CPU to freeze cohort & nested chain manifests and SHA256 hashes without touching V3 chain_b/c."
+    },
+    {
+      "id": "B3_GENERATOR_CONFIG_FREEZE_SEARCH_PY",
+      "code": "CONFIG_FREEZE_REQUIRED",
+      "category": "SERVER_DATA_REQUIRED",
+      "severity": "HARD_BLOCKER",
+      "description": "Recommended canonical profile is `original_production_v3_beam5` (`prompt_evcap_msrvtt_detail_smallcap.txt` WITH trailing newline, SHA256 `119769a19d78...`, and `evcap_external/search.py:beam_search` beam_width=5, max_num_frames=16). However, `evcap_external/search.py` SHA256 and exact `entry_length` / `decode_reserve_tokens` were not exported in preflight `992a6f90`, and V2 3-beam bridge is NOT equivalent.",
+      "resolution_path": "Run `inspect-assets` on server to hash `search.py`, extract exact decode reserve & stop token, verify cached Q-Former vs live 16-frame equivalence in GPU acceptance, and sign `generator_config_freeze.json` with `freeze_status = FROZEN_VERIFIED`."
+    },
+    {
+      "id": "B4_REAL_GPU_ACCEPTANCE_G1_TO_G7",
+      "code": "GPU_ACCEPTANCE_REQUIRED",
+      "category": "GPU_ACCEPTANCE_REQUIRED",
+      "severity": "HARD_BLOCKER",
+      "description": "Windows laptop has no PyTorch/CUDA/A6000 and no model weights. Real GPU load of `k600_16_16.pth`, FP32 reference scores vs production FP16/autocast, 257+ slice chunk/tie error <= 1e-5, PyTorch autograd shared-tail vs direct VJP, `h0/C` vs direct replay on 500K rows, `inputs_embeds` exact token length match, and 42 GiB / 14400s timing projections have NOT been executed.",
+      "resolution_path": "Only after B1, B2, B3 pass (`validate-assets == PASS`) and explicit human authorization is granted (while old V3 is idle/finished without interrupting it), run `gpu-acceptance --authorize-gpu-acceptance`."
+    },
+    {
+      "id": "B5_SEPARATE_PILOT_AUTHORIZATION",
+      "code": "EXECUTION_UNAUTHORIZED",
+      "category": "GOVERNANCE_GATE",
+      "severity": "HARD_BLOCKER",
+      "description": "`FROZEN_PILOT_DECISION.json` sets `execution_authorized: false`. Formal 128-source pilot requires separate explicit authorization after B4 (`GPU_ACCEPTANCE_PASS`).",
+      "resolution_path": "Review `receipt_gpu_acceptance.json` and only then authorize `run-frozen-pilot --authorize-frozen-pilot`."
+    }
+  ]
+}
