@@ -1,0 +1,717 @@
+{
+  "date": "2026-12-15",
+  "repository": "https://github.com/Aksnes5/UARCap",
+  "branch": "codex/uarcap-retrieval-mechanism-debate-v42-20261215",
+  "inputs": {
+    "u015": {
+      "branch_or_containing": "bn/uarcap-u0-evidence-recovery-20261215",
+      "commit": "e3173ec2752f9f7c73b83aa7a92f2bab9029dadc",
+      "url_prefix": "https://github.com/Aksnes5/UARCap/blob/e3173ec2752f9f7c73b83aa7a92f2bab9029dadc/",
+      "files": [
+        {
+          "file": "research/uarcap_u0_evidence_recovery_20261215/SHA256SUMS.txt",
+          "sha256": "77b4430a9dc98883d1618024d93cdd0ba6792fd6ee5335763481a0fd0f071e66"
+        },
+        {
+          "file": "research/uarcap_u0_evidence_recovery_20261215/SOURCE_PROVENANCE.json",
+          "sha256": "eda27228727a125f0739284c68647e45c2c40c6c22275449d84f2a4b0814f397"
+        },
+        {
+          "file": "research/uarcap_u0_evidence_recovery_20261215/U0_ACTION_COVERAGE_BY_SCALE.json",
+          "sha256": "8a85413b4ead8e63322b786fa6d5d3a2d340cc8315418fc0c90ddbc825c3aba1"
+        },
+        {
+          "file": "research/uarcap_u0_evidence_recovery_20261215/U0_ASSET_REGISTRY.json",
+          "sha256": "0becdcda3bda5a568245e2b127a253f3865f5da6e89cdd2b3f47e898e4b566ea"
+        },
+        {
+          "file": "research/uarcap_u0_evidence_recovery_20261215/U0_BASELINE_REPLAY.json",
+          "sha256": "1f33d12fb694b3f2fd2e6fdcae622d7288e1ed4b6cb34a6992c3db737cc0ef8a"
+        },
+        {
+          "file": "research/uarcap_u0_evidence_recovery_20261215/U0_CALIBRATOR_SEED42_STATES.json",
+          "sha256": "a6c07df44dcc51fe1368f40bc7ab50b91bb7a55f757231af7f467ad2cf8480c9"
+        },
+        {
+          "file": "research/uarcap_u0_evidence_recovery_20261215/U0_EVIDENCE_RECOVERY_REPORT_ZH.md",
+          "sha256": "03ec7780615615364f8dd4bb0a4261c467d2987c6a86b90ae71b98913337633e"
+        },
+        {
+          "file": "research/uarcap_u0_evidence_recovery_20261215/U0_MISSING_EVIDENCE_REGISTER.json",
+          "sha256": "93f0d53482731a8a0ffeecf9f0947584e5cbe103cf358e499c850d05edf7abba"
+        },
+        {
+          "file": "research/uarcap_u0_evidence_recovery_20261215/U0_RECOVERED_ACTIONS.jsonl.gz",
+          "sha256": "1bf9b4d84c0286261f740f717d4f26ef721b536e0da02218ac525a32fc2a40ef"
+        },
+        {
+          "file": "research/uarcap_u0_evidence_recovery_20261215/U0_RECOVERY_SCRIPT.py",
+          "sha256": "4f779380733ea45c2623e860bbccc69681c6ccb7879caab86c81d0c6aae3112b"
+        },
+        {
+          "file": "research/uarcap_u0_evidence_recovery_20261215/U0_VIDEO_POOL_AUDIT.jsonl.gz",
+          "sha256": "8c84686aa3098151a1536e2920b3194b4cb4b9c897d9c1f6b4752273cfd9a3ad"
+        }
+      ]
+    },
+    "arch41": {
+      "commit": "721cd5ac943dd047f5c77bf642afdedcb7b64fe5",
+      "url_prefix": "https://github.com/Aksnes5/UARCap/blob/721cd5ac943dd047f5c77bf642afdedcb7b64fe5/",
+      "files": [
+        {
+          "file": "research/original_paper_faithful_baseline/scripts/bench_xclip.py",
+          "sha256": "63214c9ecfc06ccfe52a59865ad1256f239319d1eac1e5748ebd1e79c9185b68"
+        },
+        {
+          "file": "research/original_paper_faithful_baseline/scripts/retrieve_nested.py",
+          "sha256": "3cc2bf1853c45dae189f0012a460a49968d0848bc53a9bb6da306db53caf496e"
+        },
+        {
+          "file": "scripts/build_faiss_index.py",
+          "sha256": "1c1f0ff55a2c30a53aebc6316f6a2512e0be15dd8467cbbea56bfd9593cac975"
+        },
+        {
+          "file": "scripts/extract_external_features.py",
+          "sha256": "f8802ee81d4f343f93936bc2a9ff3396272e3290cd4eafdd5645e1cb565da5d2"
+        },
+        {
+          "file": "scripts/extract_external_features_v2.py",
+          "sha256": "ec4ad837e8dda2b9378356fc527ad1d193aa08177f1ada9749852bf042496b2f"
+        },
+        {
+          "file": "scripts/extract_msrvtt_query_features.py",
+          "sha256": "9097abf23b80619e81eaccbc36252ea558e239e2d45d9b7444d7317e6c0b489f"
+        },
+        {
+          "file": "scripts/extract_msrvtt_train_features.py",
+          "sha256": "80427efc485b6e278d309386be962cdb018c7ad33108b046b6ca29b246363de1"
+        },
+        {
+          "file": "scripts/extract_query_features_v2.py",
+          "sha256": "b02f178cd4868b9cf89468860779ee304f6859b210f9985da0117dd65b5ff61c"
+        },
+        {
+          "file": "scripts/extract_text_embeddings.py",
+          "sha256": "c7142897f9dc5291c3178a83cfc96ca056ea43d90c3e63be6ccc4113d05efd9b"
+        },
+        {
+          "file": "scripts/extract_val_query_features.py",
+          "sha256": "06c073aad330d75cb77c40c754ae9392941e4c2bb464fccb22552ee362f02d69"
+        },
+        {
+          "file": "scripts/extract_xclip_video_features.py",
+          "sha256": "94005751f2e1fbca9d45cbd8e155268f8709bc950f6ff2a171dad9d1b07ae098"
+        },
+        {
+          "file": "scripts/make_external_retrieval.py",
+          "sha256": "ce3bcfc980559e3542f1d5b0503dc1b6a2a5ab6f2fbf328a316958e568d05a60"
+        },
+        {
+          "file": "scripts/make_external_retrieval_msvd.py",
+          "sha256": "807dcb7bbee49565da907840949f1760980eb2961d850d1359cb6f7c7658ce32"
+        },
+        {
+          "file": "scripts/make_external_retrieval_scale.py",
+          "sha256": "482afa3d5c48f16239629e705b1678d1d66a529cbc34ade6978e16cccc16f76a"
+        },
+        {
+          "file": "scripts/make_external_retrieval_test.py",
+          "sha256": "9b0f571a01f72338953e4e5a0847b719ae687297d3f33a659c2a5ff010cb1d78"
+        },
+        {
+          "file": "scripts/make_external_retrieval_v2.py",
+          "sha256": "186c5922d1c9ff54aa93302a0ad2f09aabaee464dfac0e392e0e02b7ebf230f5"
+        },
+        {
+          "file": "scripts/make_external_retrieval_val.py",
+          "sha256": "d2cb0d83e0a93abcf034eb127163abe7611df2109ce2b922527d65ae85aea14f"
+        },
+        {
+          "file": "scripts/make_external_retrieval_val_scale.py",
+          "sha256": "38b60ba8c1e1a400d8fac5a20f161431c93afce291afe8ee2d5656099bc9d937"
+        },
+        {
+          "file": "scripts/make_indomain_retrieval_val.py",
+          "sha256": "b030cf46601c9152712817a70b2a91a1418a25dd188e48f3cbcc7a0c9269d47f"
+        },
+        {
+          "file": "scripts/retrieval_exact.py",
+          "sha256": "c5fb9d4cc14f396335daa841816d4fa3b937483644e8e2c2f0a0cce1c76416e0"
+        }
+      ]
+    },
+    "v3exec": {
+      "branch_or_containing": "bn/uarcap-v3-results-20261206",
+      "commit": "4a3b38878ce9bd789ecc6e548d101844fec15f96",
+      "url_prefix": "https://github.com/Aksnes5/UARCap/blob/4a3b38878ce9bd789ecc6e548d101844fec15f96/",
+      "files": [
+        {
+          "file": "research/uarcap_query_guided_selection/scripts/server_preflight.py",
+          "sha256": "2b703fa7df78400540ea5b8fbbc496e01f665ea85a8c72437b700b14fbea401b"
+        },
+        {
+          "file": "research/uarcap_query_guided_selection/src/uarcap_qfes/nested_manifests.py",
+          "sha256": "12de47a8163e2082b1b521e364e1554ca852c52119da660f5d44331b226e416f"
+        },
+        {
+          "file": "research/uarcap_query_guided_selection/src/uarcap_qfes/preflight.py",
+          "sha256": "72d95c4d5cc427bb3dcee366d0ecc265fabaa579220b49200c67ac010bcc37ef"
+        },
+        {
+          "file": "research/uarcap_query_guided_selection/src/uarcap_qfes/retrieval_nested_fixed.py",
+          "sha256": "dec6de1a582e95f8b70944b5ba24ac28d0273a30336981ac4900f6bfab59ade5"
+        },
+        {
+          "file": "research/uarcap_query_guided_selection/src/uarcap_qfes/server_runner.py",
+          "sha256": "3329cfefc16e171600e71b0e32c2c2fb5fbc4a3a9540bce29df759c7ee304948"
+        }
+      ]
+    },
+    "pre41": {
+      "commit": "7e090be22553f77c0a5018d1c427172702324431",
+      "url_prefix": "https://github.com/Aksnes5/UARCap/blob/7e090be22553f77c0a5018d1c427172702324431/",
+      "files": [
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/.gitattributes",
+          "sha256": "a79691a93b46e49ce460c26ef22afcc03d6eca1e63bf2edbc20e96159510f6c9"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/ACTIONS.csv",
+          "sha256": "108147e629912acae4cad344ac0700424f2ff0a13429e7b5999a650f732f8375"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/ASSOCIATIONS.csv",
+          "sha256": "245260800a0e5cbfed9c1adc3c4ce00bb3b63bfa8c9464a365833d070dea58d0"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/DONOR_CHECK.json",
+          "sha256": "50a2f0eaa0a0c95e02627330d8ab328a85af19fa934ea81e1c8072e933a25352"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/FINAL_METHOD_SELECTION_ZH.md",
+          "sha256": "6f3eefafc3e98850e4bb3f44ec636eaf2d84e1096a0fa5162eded8fa8e530424"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/LARGE_DATABASE_BOTTLENECK_ANALYSIS.md",
+          "sha256": "de0ec0f95d682e1c0da78aacb21cab852814af21b8fc0e790ba2b84652815205"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/LARGE_SCALE_VALIDATION_PROTOCOL.json",
+          "sha256": "8a768bd0a03eac6db37af645e3b1d83df7bee9955f6db8469918c60e2bf5c866"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/MATCHED_BUDGET.csv",
+          "sha256": "a55e27f9b023ffd33292df4ac5ba95ba3fccd2b09849f81501ace3a944115e0f"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/matched_checks.py",
+          "sha256": "65a59d2e7d6c76acebb91013376e0905d71e4985c2385a5901702f7f5000ab77"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/METHOD_CANDIDATES_V4.md",
+          "sha256": "44adff51e0fab4bc18e03fbda9cf42cfc0b1b73276fb53370aed1749b776481e"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/PAIRED_OPPORTUNITY.csv",
+          "sha256": "06400a7453800cf243fe046bb2c812fd757b682113981dc4ee3217cd2b086d93"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/PAPER_STORYLINE_AND_CONTRIBUTIONS.md",
+          "sha256": "c0f576aad6a0edb7fa7d61e0310b175893cc5cb5c385ddcdc5df7a94e0b3680e"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/README.md",
+          "sha256": "7f242880fcf6bf5820b6b34b55adb95dd585eab7ee276811440ac7c04630e997"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/RESEARCH_MAINLINE_ZH.md",
+          "sha256": "6f52d211df30a834f4c6c71696db4a2bf59b105dc4bea3d9103484ad68ec9324"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/RESERVE_STATUS.md",
+          "sha256": "01add35981f432e39d79a80d5d34d043e44361bbe136c615b87001b06ba46833"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/scale_recheck.py",
+          "sha256": "02b3a7d3b8c1a95e5d8a2d93bf9a7ebcf292e5bac89e3fd4bbc4f5e558ae65ca"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/SCALE_REPLAY.csv",
+          "sha256": "f2157ccbe8091a6593a606ab41fc9287ce4c8d3bc312ed708f9e43a570b390ef"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/SCIENTIFIC_PROBLEM_FORMULATION.md",
+          "sha256": "295ad093594c0d8aecb15f111c14292f26050e93632f8a2e32aa1b274ccedf4e"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/SHA256SUMS.txt",
+          "sha256": "44494113545ecb12046ae2eb959664a01cc2cd515ac6779fbd3c594a0a976580"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/SLOT_CHECKS.json",
+          "sha256": "328e729b0b2e9acdcdbf69ab16871fe247b86861cef15116408ebb03182ea22b"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/slot_checks.py",
+          "sha256": "ff0da3e04365c46d1a08a0cbfb33e04ba932417bc659998d9ecbe5f14c20020b"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/SOURCE_PROVENANCE.json",
+          "sha256": "7fcc052e38cd4ad76627d35cae9b06c66b51bf581835ba453ece0a8041f8809b"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/TARGETED_LITERATURE_REVIEW.md",
+          "sha256": "a0a38d4428b0eecbe3e39ea2a417ed92b73a7d60b243a168507a6a9178a96fc8"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/U0_INDEPENDENT_REANALYSIS.md",
+          "sha256": "8eba459fe66f5260d9edb7d16e00260fbf01cd944c45146d8e241da695334eaf"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/U0_NUMBERS.json",
+          "sha256": "816a78fcb5d15434b64a456ad2fe745c54223dd68ace88c1dd51a040d9cea17b"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/u0_recheck.py",
+          "sha256": "b680a0c336b8a770f5ab00226a3edfb8c254f22a0466091bfcf05ca4d48c8a8e"
+        },
+        {
+          "file": "research/uarcap_large_scale_retrieval_research_v4/VIDEO_BOUNDS.csv",
+          "sha256": "f02e78178839282a176b5d54bdfc34a16d20f538cd09ec8e6584b4c40e6adcf3"
+        }
+      ]
+    },
+    "v2": {
+      "branch_or_containing": "antigravity/uarcap-next-method-v2-24h",
+      "commit": "721cd5ac943dd047f5c77bf642afdedcb7b64fe5",
+      "url_prefix": "https://github.com/Aksnes5/UARCap/blob/721cd5ac943dd047f5c77bf642afdedcb7b64fe5/",
+      "files": [
+        {
+          "file": "research/uarcap_next_method_v2/CAPACITY_BY_SCIENTIFIC_OUTCOME.json",
+          "sha256": "bc2b45b3e0499317d279a6cc86522977d127adaa569706d38a917c9461148e21"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/CODEX_CAPACITY_EXTENSION_REQUEST.json",
+          "sha256": "1012fbf43e2382ba47bd729044fac0194eb40c95294e55cb3250c640e9c27621"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/LOCAL_TEST_REPORT_V2.md",
+          "sha256": "cf37dab5b2cf6826064b5d08777b57d2b44f0ba95a76a9ac9605aeb40d040f3c"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/README.md",
+          "sha256": "eb2a68728cc8d1797a2826d968df7552b8a54ef7eaa6835e0e1adcb565f598d7"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/REAL_THROUGHPUT_PROFILE.json",
+          "sha256": "4564aa2d93a5ce12c78be5bcd871a025f52a66b125e4149489020dba049627ad"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/RESERVE_SOURCE_EXPANSION_PLAN.json",
+          "sha256": "1b23e9b2eea7bb2608dfa44c04a6f5e834f72ee56861d58afff6ba82cfd2974d"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/scripts/__init__.py",
+          "sha256": "e70645f688e83fee16de1e24ebcdff02a1c21c5096fc9ef46087f99c612ae56a"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/scripts/deliver_v2_status_15min.py",
+          "sha256": "f9641e94b4b15cd65869ec1392c916758c391152de37fd9ed180328fa74f0fd6"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/scripts/deploy_v2_on_server.sh",
+          "sha256": "4a031991a64ac1f2b05d308dc5ff46b881c7d0787dbe175ec7a2b708b56c30b1"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/scripts/run_v2_env_acceptance.py",
+          "sha256": "c3a72eaa11c5bdd858d66be539bc527f3d893bb6e6625e9a5b5e30fae661c4d3"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/scripts/run_v2_overnight_worker.py",
+          "sha256": "d1139ba0c9ceeb4175d1f119c34227db1c75ecf5a9687c260b6b9be9ad507edc"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/scripts/v2_watchdog_patrol.sh",
+          "sha256": "5bdcd9e899fe12e8020dae567ed718b8e484b490d31d83b163e06c30f3884dab"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/SERVER_EXECUTION_PROMPT_V2.txt",
+          "sha256": "5873a7194d1381633388cf6d23bb923e988228f961bdc73b793bda2b4d29c0f2"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/SERVER_RUNBOOK_V2.md",
+          "sha256": "9b329bc64b438407aeca6e9a3cd9a0be5fd6013f02046ee6b6973ae02c816345"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/SHA256SUMS.txt",
+          "sha256": "a638b7e8c40c9f2d3ee8b296b60254d8031ebe8552b454e2b0e67c60db2293f9"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/__init__.py",
+          "sha256": "be1986bcdea54ff4c563f436018eb5f544ad1baa4e4ee022cb5758c3c45c4b4d"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/common/__init__.py",
+          "sha256": "3cea7c26d8def2f53b2ed032440e54f100e116c9fb6698310db740b689ac2080"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/common/evcap_runtime.py",
+          "sha256": "e4932f2fb0f5bbc450c960c49d62dd6d452559df44a6c97d510e4cec31f2c798"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/common/official_eval.py",
+          "sha256": "f8aa672f99c611eea72b738d4911b6137593b1e0d0bb5f430bb8a3aad63c40f9"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/common/reserve_expansion.py",
+          "sha256": "7a554a4b0b64ada68ad5d8c26ed361e798cc8e0aa660d671cae390847027d4bf"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/common/throughput_ledger.py",
+          "sha256": "65ea135b40ec728c91fda104ffae8350225e16eee8c321e2b36ced76595ed1db"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/route_a_lcev/__init__.py",
+          "sha256": "7d28208856c4e2e14d0336e88075b69632fb770280d81f992271304cd70cab70"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/route_a_lcev/semantic_lcev.py",
+          "sha256": "9982f2dfdd66113762ba828feae6caed4e1e69654655d091a3d562fad461bc2f"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/route_c_mrrb/__init__.py",
+          "sha256": "36827d00cadc3028e4810c4ea0c7c88cb6d345051c15d6563e93cf9a281059b2"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/route_c_mrrb/expanded_mrrb.py",
+          "sha256": "177b0443a803ca66b6fdd2d2b94b0b5852660fe5799391f1dff69723ca0cd57d"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/route_n1d_temporal/__init__.py",
+          "sha256": "0a0b5d27925f52c9254e1a9fc65691ff59714b1b73b210e7c446b13477f774f8"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/route_n1d_temporal/temporal_retrieval.py",
+          "sha256": "c5f2386b8887111ff7da5ea04a32a76169190931e5030c957939d19fde29eafd"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/route_n2_vgkd/__init__.py",
+          "sha256": "a92e6cc5f17df99534c7d02a19e0ab28e65ebcf5f1c3a9e6172b69f6ad247399"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/route_n2_vgkd/vgkd_distill.py",
+          "sha256": "21a54a3ae875d7ad33f8442743aee08f92a7118537a005eafdcb1867af71f1f9"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/route_n3_ecai/__init__.py",
+          "sha256": "b58427c208be6ea1ac4e49b044a5ff25478aafc2201d992f7865b464dc1b4603"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/route_n3_ecai/attribution_invariance.py",
+          "sha256": "2109bcb1155b1133d9f4ce4a902473cdce6797e00003e8c412d0db2d83c65f97"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/route_u_gen_utility/__init__.py",
+          "sha256": "8e1b9336dbc6d0a2507766ffc931e9040e373cd7b090fd99a34709fc312cfd95"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/route_u_gen_utility/gen_utility.py",
+          "sha256": "1c82c2ea91be88ac1eab0c57c12c4050aecfb7fa9721651566e82ce339bb0b41"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/scheduler/__init__.py",
+          "sha256": "6998267b70cf9bd75038a556e818a5614c59969f76fb3c5ff004be645e94bb7d"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/scheduler/v2_dag_engine.py",
+          "sha256": "89f02555f3be9cd5c321d2d76820d7c75cc1c92e3006b49d21c9bb597f63ae6a"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/watchdog/__init__.py",
+          "sha256": "8a9069b06e23a10d592235f6aa12de52617bacacfee227d897f75853ff51a35b"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/src/uarcap_v2/watchdog/v2_watchdog.py",
+          "sha256": "f90b5dd863e71c58831959b1f07623f92f2846f7366e53edd3bd0b2987f81877"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/systemd/install_v2_systemd_and_verify_linger.sh",
+          "sha256": "12f626c398f7cb00c6ac21918d826549dad125e421e48af23fdab9a3c55df0ca"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/systemd/uarcap-next-method-v2-watchdog.service",
+          "sha256": "05dcc08e448b2bb9c6a370b623a59b32b6c460b6d701fadf2476c61d8a438bbc"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/systemd/uarcap-next-method-v2-watchdog.timer",
+          "sha256": "b4030dace490ad93ed9a8e1374a394d8ca40066d40c45e512d5c6e269c228356"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/systemd/uarcap-next-method-v2-worker.service",
+          "sha256": "7e905db997353d44b0f7adeedec4084d9748ccf97041a0cea23d2cf4735e13d0"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/tests/test_v2_all_six_routes.py",
+          "sha256": "beda8d8ae347a61a47544feab620c219c642218086365339d05d0889a16b5695"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/tests/test_v2_core_eval_expansion_and_ledger.py",
+          "sha256": "0051999b647a8b14d147de9bf44348f14f0927379d53b5785762724a18d46ba9"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/tests/test_v2_scheduler_watchdog_and_acceptance.py",
+          "sha256": "00871512debfc2a1b739857758b12ac2651c4c352d3495d563f2e9753b237ce4"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/UNIQUE_COMPUTATION_LEDGER.json",
+          "sha256": "0ce05ed5889b5acd3fcd9d6281cfa869d1cebab0a2f0ce4e16d3ae6f0e7417b2"
+        },
+        {
+          "file": "research/uarcap_next_method_v2/V2_EXPERIMENT_DAG.json",
+          "sha256": "e8a3feff21d9bbfd5580d49dd9135cf22d628be7f54edb8d2d967df2bfa6817f"
+        }
+      ]
+    },
+    "v41": {
+      "commit": "a28a18477b9adf3260621bb78d7cd1aac2eb459d",
+      "url_prefix": "https://github.com/Aksnes5/UARCap/blob/a28a18477b9adf3260621bb78d7cd1aac2eb459d/",
+      "files": [
+        {
+          "file": "research/uarcap_method_debate_v41/.gitattributes",
+          "sha256": "a79691a93b46e49ce460c26ef22afcc03d6eca1e63bf2edbc20e96159510f6c9"
+        },
+        {
+          "file": "research/uarcap_method_debate_v41/DISCRIMINATING_PILOT_PROTOCOL.json",
+          "sha256": "e579047dc3780cb59f73c0039d90d898bd51c4f37184a31a7cedcdbce3a1281b"
+        },
+        {
+          "file": "research/uarcap_method_debate_v41/EXPANSION_EXCHANGE_NOVELTY_AUDIT.md",
+          "sha256": "d8de35eb9a24e4eedc9b7de7137f691acf7c67c2e32b5cf7efd0e7d4813378b9"
+        },
+        {
+          "file": "research/uarcap_method_debate_v41/FINAL_RESEARCH_POSITION_ZH.md",
+          "sha256": "b59055332b5ff7588d8ea12c5af0e44023149eca3afed7ecf78c9de535c6889a"
+        },
+        {
+          "file": "research/uarcap_method_debate_v41/METHOD_CANDIDATES_REVISED.md",
+          "sha256": "d756c12729fb6c34c8769a004ac4d4438ec5bad3ed700e66d81ee79b445ae0d9"
+        },
+        {
+          "file": "research/uarcap_method_debate_v41/QUERY_ADAPTATION_DEEP_REVIEW.md",
+          "sha256": "5883aae318e2c4908325ff2cee882a3a8dc3ea07fad5b048a5d8f98ce973d629"
+        },
+        {
+          "file": "research/uarcap_method_debate_v41/README.md",
+          "sha256": "fc06fcb50e7b356f2874c9fda9169dc09f3fb254f4aae2f63b69460b13e08381"
+        },
+        {
+          "file": "research/uarcap_method_debate_v41/RECHECK.json",
+          "sha256": "bddd2b35c8390788b96a4ab2bfc4bf6c4daf31fb464ba02c5ee53a5d97ed92af"
+        },
+        {
+          "file": "research/uarcap_method_debate_v41/recheck.py",
+          "sha256": "c6677a6684110945e6b8cee5a82a66555a5b9a24ba9e0d52f73a82f0eeb8c026"
+        },
+        {
+          "file": "research/uarcap_method_debate_v41/RESPONSE_TO_CHATGPT_ZH.md",
+          "sha256": "dbcb1b0731c032299a58c100a24d63c26fc98344e0d2be91ef2f4f9b246aadd0"
+        },
+        {
+          "file": "research/uarcap_method_debate_v41/RETRIEVAL_ASSET_FEASIBILITY.md",
+          "sha256": "e3764af248c32dfe9ffb567d23ae8e2281fbaf7548632870579389040350dec7"
+        },
+        {
+          "file": "research/uarcap_method_debate_v41/RETRIEVAL_VS_SELECTION_ANALYSIS.md",
+          "sha256": "1dd7cad9a8e0f3dd8d57d69b67ec82769e984626a95a20ae68bf1c3a35e1de9e"
+        },
+        {
+          "file": "research/uarcap_method_debate_v41/SHA256SUMS.txt",
+          "sha256": "94e4f28b16e7861f490de69202a6b1acc14fc7496e8b9586d36c15b5a881d9f8"
+        },
+        {
+          "file": "research/uarcap_method_debate_v41/SOURCE_PROVENANCE.json",
+          "sha256": "2edaa92bc05ed7e5de8a66010ad6ab24f7771a28e9b70957d101e18afca0996b"
+        },
+        {
+          "file": "research/uarcap_method_debate_v41/TARGETED_LITERATURE_SUPPLEMENT.md",
+          "sha256": "7b07322b0aa512e86a7ed589715bab643905ee7f01755658fd27701f88bb853d"
+        }
+      ]
+    },
+    "res42": {
+      "commit": "215145f7b3b6bc1c0b981860b63eb25deca6677e",
+      "url_prefix": "https://github.com/Aksnes5/UARCap/blob/215145f7b3b6bc1c0b981860b63eb25deca6677e/",
+      "files": [
+        {
+          "file": "research/uarcap_v3_reserve_results/live_status/ACTIVE_EXECUTION_POLICY.json",
+          "sha256": "7c456c89f16d4030eea3213bea329db90cd7b842ee3bb5c055585b11d259e68e"
+        },
+        {
+          "file": "research/uarcap_v3_reserve_results/live_status/RESERVE_RECOVERY_AUTHORIZATION_20261215.json",
+          "sha256": "a897bf259662f1df5519e3ac6b9021acc2bcb21c6ea41470ffdabcabfadb228c"
+        },
+        {
+          "file": "research/uarcap_v3_reserve_results/live_status/STATISTICAL_RESULTS.json",
+          "sha256": "4874d995729cba9530456994ef05aa778479a176007fee1472d008b2da1f0259"
+        },
+        {
+          "file": "research/uarcap_v3_reserve_results/live_status/V3_RESERVE_LIVE_STATUS.json",
+          "sha256": "f19a8018750b2f49aa1d5bf42c099b43a26087c816650b07c9e1df2a4e765fd2"
+        },
+        {
+          "file": "research/uarcap_v3_reserve_results/live_status/V3_RESERVE_LIVE_STATUS.md",
+          "sha256": "af965e8ef66f83f851b6678e7a44cc08f4066f250fad9629d775fa4297e07e39"
+        },
+        {
+          "file": "research/uarcap_v3_reserve_results/live_status/WATCHDOG_LATEST.json",
+          "sha256": "72e3b8d597881bd5d0bf42ae03fcf50bce9ffa16d8ed31f00bea4d4d603b498c"
+        }
+      ]
+    },
+    "res42b": {
+      "commit": "82402de7b391290b5625cc6058074835f1141d6e",
+      "url_prefix": "https://github.com/Aksnes5/UARCap/blob/82402de7b391290b5625cc6058074835f1141d6e/",
+      "files": [
+        {
+          "file": "research/uarcap_v3_reserve_results/live_status/ACTIVE_EXECUTION_POLICY.json",
+          "sha256": "7c456c89f16d4030eea3213bea329db90cd7b842ee3bb5c055585b11d259e68e"
+        },
+        {
+          "file": "research/uarcap_v3_reserve_results/live_status/RESERVE_RECOVERY_AUTHORIZATION_20261215.json",
+          "sha256": "a897bf259662f1df5519e3ac6b9021acc2bcb21c6ea41470ffdabcabfadb228c"
+        },
+        {
+          "file": "research/uarcap_v3_reserve_results/live_status/STATISTICAL_RESULTS.json",
+          "sha256": "4874d995729cba9530456994ef05aa778479a176007fee1472d008b2da1f0259"
+        },
+        {
+          "file": "research/uarcap_v3_reserve_results/live_status/V3_RESERVE_LIVE_STATUS.json",
+          "sha256": "cf1ff34dc2c5c6686e63b6cb8e409fc5db9c9423eab1e9dca2bcd0c1c96fffef"
+        },
+        {
+          "file": "research/uarcap_v3_reserve_results/live_status/V3_RESERVE_LIVE_STATUS.md",
+          "sha256": "aba5591dc68e69b6e17b0df20efe11895943986306e6a5f94e716835264fac71"
+        },
+        {
+          "file": "research/uarcap_v3_reserve_results/live_status/WATCHDOG_LATEST.json",
+          "sha256": "8579d7018ffb8f0663f8933ae17ac59e3c0a477417a9109e5daaf3eef66be95c"
+        }
+      ]
+    }
+  },
+  "verified_git_files": 136,
+  "upstream_reference": {
+    "commit": "1744b2159c3d11694f94dab4fcde8660c685e79a",
+    "files": [
+      {
+        "file": "X-CLIP/models/xclip.py",
+        "git_blob_sha": "ca5070f9eaeb9c4b4e559e830e6c22c5c29d5f1b",
+        "url": "https://github.com/microsoft/VideoX/blob/1744b2159c3d11694f94dab4fcde8660c685e79a/X-CLIP/models/xclip.py"
+      },
+      {
+        "file": "X-CLIP/models/prompt.py",
+        "git_blob_sha": "d969e3b92a5c63d5c18914c83f7ddf8cfcb0c407",
+        "url": "https://github.com/microsoft/VideoX/blob/1744b2159c3d11694f94dab4fcde8660c685e79a/X-CLIP/models/prompt.py"
+      },
+      {
+        "file": "X-CLIP/models/mit.py",
+        "git_blob_sha": "4633f6269fc00ac61ec92ced1dec239d503597b9",
+        "url": "https://github.com/microsoft/VideoX/blob/1744b2159c3d11694f94dab4fcde8660c685e79a/X-CLIP/models/mit.py"
+      },
+      {
+        "file": "X-CLIP/models/cct.py",
+        "git_blob_sha": "e0727ab48ede67b1ef9f244fd6254508c3e89c31",
+        "url": "https://github.com/microsoft/VideoX/blob/1744b2159c3d11694f94dab4fcde8660c685e79a/X-CLIP/models/cct.py"
+      }
+    ],
+    "warning": "SERVER_ASSET_UNVERIFIED. Public VideoX upstream is not proof of server xclip_all.py equality."
+  },
+  "audit": {
+    "verification": "Recomputed file SHA256 and compared Git blob object IDs with the frozen trees. Reused prior historical audit, did not repeat all experiments.",
+    "script": "audit_evidence.py",
+    "artifact": "EVIDENCE_CHECK.json",
+    "sha256_after_two_runs": "729e87981a0cbdff0c82ec1862556b936b9a779678318d6dab64356d5bc0fb2f",
+    "python": "3.11.9",
+    "inputs": [
+      "u015: U0_RECOVERED_ACTIONS.jsonl.gz and U0_VIDEO_POOL_AUDIT.jsonl.gz",
+      "historical U1 internal CIDEr-D x100 labels and logged token counts, no tokenization or generation",
+      "finite examples use 4 synthetic items with 12 ordered pairs, no fitted parameters"
+    ]
+  },
+  "claims": {
+    "objective": [
+      "v41/QUERY_ADAPTATION_DEEP_REVIEW.md",
+      "V4.2 derivations and Pareto counterexample in OBJECTIVE_FUNCTION_ANALYSIS.md"
+    ],
+    "estimator": [
+      "new hypothesis, conditional expectation identity, EVIDENCE_CHECK.json/toy",
+      "no guarantee over two independent draws or matched random swaps"
+    ],
+    "architecture": [
+      "arch41/scripts: extract_text_embeddings.py, extract_query_features_v2.py, build_faiss_index.py",
+      "v3exec: retrieval_nested_fixed.py 277+, server_runner.py 399",
+      "upstream_reference: xclip.py 106–148, prompt.py 10–97, cct.py and mit.py",
+      "v41/RETRIEVAL_ASSET_FEASIBILITY.md and v2 tree for absence of confirmed server implementation"
+    ],
+    "cost_and_design": [
+      "v41/DISCRIMINATING_PILOT_PROTOCOL.json",
+      "pre41/LARGE_SCALE_VALIDATION_PROTOCOL.json",
+      "V4.2 allocation and thresholds are proposals only"
+    ],
+    "literature": "NOVELTY_BOUNDARY_REVIEW.md gives primary-paper locations, comparison and limitations. No external replication."
+  },
+  "literature_links": [
+    "https://arxiv.org/pdf/1905.01413",
+    "https://arxiv.org/pdf/1911.10036",
+    "https://arxiv.org/pdf/2002.06043",
+    "https://arxiv.org/pdf/2007.00808",
+    "https://arxiv.org/pdf/2106.05346",
+    "https://arxiv.org/pdf/2208.02816",
+    "https://arxiv.org/pdf/2308.11512",
+    "https://arxiv.org/pdf/2410.02525",
+    "https://arxiv.org/pdf/2505.03075",
+    "https://arxiv.org/pdf/2604.02091",
+    "https://arxiv.org/pdf/2605.26385",
+    "https://arxiv.org/pdf/2607.11146",
+    "https://arxiv.org/pdf/2610.07731",
+    "https://arxiv.org/pdf/2612.08575",
+    "https://github.com/Aksnes5/UARCap/blob/a28a18477b9adf3260621bb78d7cd1aac2eb459d/research/uarcap_method_debate_v41/TARGETED_LITERATURE_SUPPLEMENT.md",
+    "https://github.com/microsoft/VideoX/blob/1744b2159c3d11694f94dab4fcde8660c685e79a/X-CLIP/models/prompt.py#L65",
+    "https://harrieo.github.io/files/2021-sigir-plrank.pdf"
+  ],
+  "server_execution": false,
+  "training": false,
+  "pilot_executed": false,
+  "reserve_snapshots": [
+    {
+      "group": "res42",
+      "utc": "2026-12-15T13:03:12Z",
+      "by_phase_state": {
+        "P4B/PENDING": 12,
+        "P6/READY": 12,
+        "P8A/PENDING": 12,
+        "P8B/PENDING": 8,
+        "P4B/READY": 2,
+        "P8A/RUNNING": 1,
+        "P8B/READY": 1
+      },
+      "new_hours": 0.0,
+      "n_metrics": 0
+    },
+    {
+      "group": "res42b",
+      "utc": "2026-12-15T13:18:22Z",
+      "by_phase_state": {
+        "P4B/PENDING": 12,
+        "P6/READY": 12,
+        "P8A/PENDING": 12,
+        "P8B/PENDING": 8,
+        "P4B/READY": 2,
+        "P8A/RUNNING": 1,
+        "P8B/READY": 1
+      },
+      "new_hours": 0.0,
+      "n_metrics": 0
+    }
+  ]
+}
