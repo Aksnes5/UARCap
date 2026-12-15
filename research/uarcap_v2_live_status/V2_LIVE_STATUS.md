@@ -1,9 +1,9 @@
 # UARCap Next-Method V2 Live Status
-- Updated (UTC): `2026-12-14T22:55:11Z`
-- Current Task: `v2_n1d_temporal_probe_1024` (`STARTING` 0/0, step=0)
+- Updated (UTC): `2026-12-15T00:20:00Z`
+- Current Task: `v2_n1d_temporal_learn_scale_rep` (`STARTING` 0/0, step=0)
 - Hold Status: `None` | Watchdog: `NOOP_HEALTHY`
-- Effective GPU Compute: `3.37743h` / `36.0h` (Est Remaining: `6.198h`)
-- Segregated Non-Effective Time: retry=`0.0h`, load=`0.021536h`, cpu=`0.0h`, wait=`0.0h`
+- Effective GPU Compute: `4.88046h` / `36.0h` (Est Remaining: `13.588h`)
+- Segregated Non-Effective Time: retry=`0.0h`, load=`0.024114h`, cpu=`0.0h`, wait=`0.0h`
 
 | Task | Route | State | Outcome | Eff GPU h | Retry h |
 |---|---|---|---|---:|---:|
@@ -19,8 +19,8 @@
 | `v2_u2_gen_utility_scale_2048` | U | `COMPLETE_VERIFIED` | `PASS` | 0.524695 | 0.0 |
 | `v2_n2_vgkd_gate_256` | N2 | `FAILED_SCIENTIFIC` | `FAILED_SCIENTIFIC_VISUAL_KD_NO_EXTRA_VALUE` | 0.61283 | 0.0 |
 | `v2_n2_vgkd_scale_1536_and_rep` | N2 | `SKIPPED_BY_GATE` | `None` | 0.0 | 0.0 |
-| `v2_n1d_temporal_probe_1024` | N1D | `RUNNING` | `None` | 0.0 | 0.0 |
-| `v2_n1d_temporal_learn_scale_rep` | N1D | `PENDING` | `None` | 0.0 | 0.0 |
+| `v2_n1d_temporal_probe_1024` | N1D | `COMPLETE_VERIFIED` | `PASS` | 1.50303 | 0.0 |
+| `v2_n1d_temporal_learn_scale_rep` | N1D | `RUNNING` | `None` | 0.0 | 0.0 |
 | `v2_exp2_reserve_assets_3972` | EXP | `PENDING` | `None` | 0.0 | 0.0 |
 | `v2_u3_gen_utility_scale_3972` | U | `PENDING` | `None` | 0.0 | 0.0 |
 | `v2_n3_ecai_reserve_train_eval` | N3 | `PENDING` | `None` | 0.0 | 0.0 |
