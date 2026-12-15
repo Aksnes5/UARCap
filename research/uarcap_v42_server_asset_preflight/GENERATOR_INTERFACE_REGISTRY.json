@@ -1,0 +1,316 @@
+{
+ "schema_version": "uarcap_v42_generator_interface_registry_v1",
+ "generated_at_utc": "2026-12-15T14:41:43Z",
+ "evcap_generator": {
+  "evcap_repo_root": "/home/bn/videoufo_research/evcap_external",
+  "model_file": {
+   "path": "/home/bn/videoufo_research/evcap_external/models/old/evcap_fix_video_llama_xclip_msrvtt_smallcap_quality.py",
+   "exists": true,
+   "size_bytes": 16609,
+   "sha256": "31842c777b698995ba4153f31ef1181dc16c9fc1a2fb01b359a6e543a0d23c6d"
+  },
+  "checkpoint": {
+   "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/old/train_evcap_msrvtt_quality/train_evcap_top7_bs1_prompt.pt",
+   "exists": true,
+   "size_bytes": 38666108,
+   "sha256": "0bb883f88db8a9292e27e19e000a7cd06b37d9fabc728d65568e2d19d851673e"
+  },
+  "vicuna_dir": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
+  "vicuna_files": {
+   "config.json": {
+    "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3/config.json",
+    "exists": true,
+    "size_bytes": 566,
+    "sha256": "3e2ce4e3a78d24ad4bbdddd6a7f1a8ee622f7135772f4cc6695f832fbafdcd8d"
+   },
+   "tokenizer.model": {
+    "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3/tokenizer.model",
+    "exists": true,
+    "size_bytes": 499723,
+    "sha256": "9e556afd44213b6bd1be2b850ebbbd98f5481437a8021afaf58ee7fb1818d347"
+   },
+   "tokenizer_config.json": {
+    "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3/tokenizer_config.json",
+    "exists": true,
+    "size_bytes": 727,
+    "sha256": "bd87e244d21d45c358e5d822aeb2efd4e4d60127e43b648ed3efe7823fd35060"
+   },
+   "special_tokens_map.json": {
+    "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3/special_tokens_map.json",
+    "exists": true,
+    "size_bytes": 435,
+    "sha256": "2ea88203b955648951a454e73a73967ff77ba4e79ae8ceb4400d4ab2cb040777"
+   },
+   "pytorch_model.bin.index.json": {
+    "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3/pytorch_model.bin.index.json",
+    "exists": true,
+    "size_bytes": 26788,
+    "sha256": "aca3c1facc89d12311a667c32e85ac86e625990992ea8a189e3b036ba371b931"
+   }
+  },
+  "vicuna_huge_shards_not_hashed": [
+   {
+    "name": "pytorch_model-00001-of-00002.bin",
+    "size_bytes": 9976634558
+   },
+   {
+    "name": "pytorch_model-00002-of-00002.bin",
+    "size_bytes": 3500315539
+   }
+  ],
+  "pretrained_deps": {
+   "baseline_2_7B_Pretrained.pth": {
+    "path": "/home/bn/videoufo_research/evcap_external/download/videollama/baseline_2_7B_Pretrained.pth",
+    "exists": true,
+    "size_bytes": 88245048,
+    "sha256": "a718a15e91158a466dd43935d4724a3ffce2c2597e361648f2df9d2d8cacb6d1"
+   },
+   "eva_vit_g_cached": {
+    "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/torch_cache/hub/checkpoints/eva_vit_g.pth",
+    "exists": true,
+    "size_bytes": 2025249237,
+    "sha256": null
+   },
+   "blip2_qformer_cached": {
+    "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/torch_cache/hub/checkpoints/blip2_pretrained_flant5xxl.pth",
+    "exists": true,
+    "size_bytes": 433481467,
+    "sha256": "4b3839ea6c617f315ead9bf4036bbb0f0cf6bf62695ecfc14968ea626af03a29"
+   }
+  },
+  "tokenizer_vicuna_dir": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
+  "tokenizer_provenance": "real_vicuna_llama_tokenizer",
+  "tokenizer_is_real_vicuna": true,
+  "prompt_file": {
+   "path": "/home/bn/uarcap_original_baseline_deploy/prompts/prompt_evcap_msrvtt_detail_smallcap.txt",
+   "sha256": "119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc",
+   "content": "<Video><VideoHere></Video> \nSimilar videos show \n{}.\nThis video shows\n",
+   "equals_token_budget_default_template": false,
+   "equals_default_after_rstrip_newline": true
+  },
+  "prompt_template_sha256": "41c1ca640f9bf7f14529697a7f5f60cc7ca9b081cb12da54b7b589c38ddca115",
+  "rendered_five_evidence_example": {
+   "video_id": "video2364",
+   "captions": [
+    "dog is licking a cat",
+    "a dog is staring at its owner",
+    "affecting shown by dog to the cat",
+    "a cat is panting at the camera",
+    "a cat sneaks up to its owner"
+   ],
+   "rendered": "<Video><VideoHere></Video> \nSimilar videos show \n\ndog is licking a cat\na dog is staring at its owner\naffecting shown by dog to the cat\na cat is panting at the camera\na cat sneaks up to its owner.\nThis video shows"
+  },
+  "token_count_interfaces": {
+   "text_only_budget_function": "uarcap_next.common.token_budget.RealPromptTokenizer.count_full_prompt_tokens(captions) (lines 123-131) -> tokenizer.encode(render_evcap_prompt(captions, template))",
+   "actual_bridge_input_sequence": "RealEVCapGeneratorBridge._build_prompt_embeds (evcap_bridge.py:544-566): [BOS] + tokenize(p_before, add_special_tokens=False) + 32 projected video Q-Former tokens (llama_proj) + tokenize(p_after, add_special_tokens=False); TF appends target tokens; generate inputs_embeds prompt length = prefix_len",
+   "sample_video": "video2364",
+   "sample_base_captions_n": 5,
+   "text_only_count_full_prompt_tokens": 68,
+   "bridge_actual_prompt_tokens_formula_1_before_32_after": 99,
+   "before_ids_len": 3,
+   "after_ids_len": 63,
+   "visual_tokens": 32,
+   "difference_text_only_minus_actual": -31,
+   "note": "The existing token_budget full-prompt counter counts `<VideoHere>` as ordinary text tokens and omits the 32 visual embeddings; it is NOT exact full model input length. A new exact counter using the split formula (and reserve for decoding) is required for V4.2 fixed cap B.",
+   "production_prompt_file_counts": {
+    "rendered": "<Video><VideoHere></Video> \nSimilar videos show \n\ndog is licking a cat\na dog is staring at its owner\naffecting shown by dog to the cat\na cat is panting at the camera\na cat sneaks up to its owner.\nThis video shows\n",
+    "text_only_count": 68,
+    "before_len": 3,
+    "after_len": 64,
+    "bridge_actual_prompt_tokens": 100
+   },
+   "v1_v2_default_template_counts": {
+    "rendered": "<Video><VideoHere></Video> \nSimilar videos show \n\ndog is licking a cat\na dog is staring at its owner\naffecting shown by dog to the cat\na cat is panting at the camera\na cat sneaks up to its owner.\nThis video shows",
+    "text_only_count": 68,
+    "before_len": 3,
+    "after_len": 63,
+    "bridge_actual_prompt_tokens": 99
+   },
+   "template_discrepancy": "production prompt file ends with trailing newline; token_budget.DEFAULT_EVCAP_PROMPT_TEMPLATE has no trailing newline; token/sequence length differ by trailing newline tokenization; V3 eval uses prompt file, V2 bridge uses token_budget default template."
+  },
+  "decoding_configs": {
+   "v1_v2_bridge_default": {
+    "num_beams": 3,
+    "max_new_tokens": 30,
+    "min_length": 1,
+    "do_sample": false,
+    "repetition_penalty": 1.0,
+    "length_penalty": 1.0,
+    "seed": 42,
+    "source": "uarcap_next/common/evcap_bridge.py:641-710"
+   },
+   "v3_eval_original_loop": {
+    "beam_width": 5,
+    "max_num_frames": 16,
+    "seed": 42,
+    "source": "uarcap_qfes/eval_adapter.py:888-1100 + search.py:188 beam_search"
+   },
+   "frozen_choice_status": "Both are available; V4.2 frozen protocol says original template/full decode; exact canonical decoder choice must be locked before pilot (GPU_ACCEPTANCE_REQUIRED / laptop contract)."
+  },
+  "scorer": {
+   "pycocoevalcap_dir": "/home/bn/uarcap_original_baseline_deploy/evaluation",
+   "builder": "uarcap_qfes.eval_adapter.build_official_pycocoevalcap_scorer(cocoeval_dir) (eval_adapter.py:428-506) returns callable(preds_by_id, refs_by_id, query_ids) with per_sample_cider/CIDEr_x100; V2 wrapper invoke_official_scorer_safe official_eval.py:31-70",
+   "metadata_train_references": {
+    "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/references.json",
+    "exists": true,
+    "size_bytes": 7672413,
+    "sha256": "df3ecfa490d41755fb47a858150741fea6e713cf2cb3da639b9a07ef4e16007f"
+   },
+   "n_reference_videos": 7010,
+   "train_512_n_videos": 709,
+   "frozen_idf_builder": "uarcap_next.common.stats_eval.build_frozen_cider_corpus_idf(refs_by_id, train_512_video_ids, corpus_name='train_512_source_isolated') (stats_eval.py:52-93); compute_cider_d_per_sample (stats_eval.py:94-...)",
+   "frozen_idf_sample_attrs": {
+    "corpus_name": "train_512_source_isolated",
+    "corpus_ids_sha256": "ddeb92f1f18af6d2b012f7158d80d7d3c8f4fa391034440116ab66947b2eb253"
+   },
+   "prepare_video": "/home/bn/uarcap_original_baseline_deploy/evaluation/cocoeval.py; note U0 verified official scorer callable real execution previously."
+  },
+  "generation_cache": {
+   "v2_cache_dir": "/home/bn/videoufo_research/next_method_v2_runs/v2_20261215/caches/gen_cache",
+   "v2_n_files": 23472,
+   "v1_cache_dir": "/home/bn/videoufo_research/next_method_runs/run_20261214/caches/gen_cache",
+   "v1_n_files": 1949,
+   "key_fields_current": "video_id, ordered evidence captions, decode_cfg, model_identity_sha256(checkpoint file sha), precision_mode, backend_kind (evcap_bridge.py:244-259)",
+   "missing_identity_fields_for_v42": [
+    "frame_features_hash",
+    "prompt_template/tokenizer hash",
+    "full loaded model/base-pretrained weight hash",
+    "original ordered retrieval list identity vs fallback prompt identity",
+    "cache mode/tag beyond decode_cfg"
+   ],
+   "list_vs_fallback_identity": "Current cache key uses rendered evidence_captions only; two different ordered lists that render identical prompt share key, and fallback marker is not persisted separately. V4.2 requires separate raw-list probability identity and effective fallback prompt identity."
+  },
+  "cap_implementation_status": "MISSING_INTERFACE: current V1/V2 code enforces non-increasing per-slot replacement token delta (token_budget.evaluate_slot_replacement_budget) but has no absolute prompt cap B nor fallback-at-prompt-level helper; implement exact actual-input token counter + cap/fallback on laptop."
+ },
+ "interface_status": {
+  "evcap_weights_tokenizer_scorer_idf_caches": "VERIFIED_STATIC for paths/hashes/existence; GPU forward/decode equivalence not executed -> GPU_ACCEPTANCE_REQUIRED",
+  "five_evidence_rendering": "VERIFIED_STATIC via render_evcap_prompt and template; production prompt file trailing-newline vs token_budget default template mismatch recorded -> must freeze one exact template",
+  "exact_full_prompt_token_count": "PARTIAL / MISSING_INTERFACE: existing count_full_prompt_tokens counts text-only string, not [BOS]+before+32 visual+after; exact cap B helper not implemented",
+  "list_vs_fallback_identity_cache": "MISSING_INTERFACE: current bridge key uses evidence captions only and lacks frame/template/full-weight/low-rank/list-vs-fallback identity fields"
+ },
+ "functions": [
+  {
+   "name": "render_evcap_prompt",
+   "module": "uarcap_next.common.token_budget",
+   "lines": "36-43",
+   "signature": "(captions: Sequence[str], prompt_template: str = DEFAULT_EVCAP_PROMPT_TEMPLATE) -> str",
+   "behavior": "joins stripped captions with newline prefix into '{}' of prompt template"
+  },
+  {
+   "name": "RealPromptTokenizer.count_full_prompt_tokens",
+   "module": "uarcap_next.common.token_budget",
+   "lines": "123-131",
+   "signature": "(captions: Sequence[str]) -> int",
+   "behavior": "len(encode(render_evcap_prompt(captions, template))); counts `<VideoHere>` as text tokens and omits 32 visual embeddings -> not exact full model input length"
+  },
+  {
+   "name": "evaluate_slot_replacement_budget",
+   "module": "uarcap_next.common.token_budget",
+   "lines": "200-242",
+   "signature": "(base_captions, slot_index, replacement_text, tokenizer, budget_mode='non_increasing', equal_tolerance_tokens=0) -> dict",
+   "behavior": "relative slot replacement token budget check; no absolute cap B / fallback"
+  },
+  {
+   "name": "load_production_prompt_tokenizer",
+   "module": "uarcap_next.common.token_budget",
+   "lines": "133-197",
+   "signature": "(vicuna_model_dir, *, prompt_template_path=None, server_paths=None, allow_local_proxy=False) -> RealPromptTokenizer",
+   "behavior": "loads local LlamaTokenizer offline; returns is_real_vicuna flag"
+  },
+  {
+   "name": "RealEVCapGeneratorBridge._build_prompt_embeds",
+   "module": "uarcap_next.common.evcap_bridge",
+   "lines": "544-566",
+   "signature": "(frame_features: np.ndarray, evidence_captions: Sequence[str]) -> (prompt_embeds, prompt_atts, prefix_len)",
+   "behavior": "split rendered prompt at `<VideoHere>`; tokenizes before/after add_special_tokens=False; embeds [BOS]+before+32 projected video Q-Former tokens+after"
+  },
+  {
+   "name": "RealEVCapGeneratorBridge.generate_caption",
+   "module": "uarcap_next.common.evcap_bridge",
+   "lines": "641-710",
+   "signature": "(video_id, frame_features, evidence_captions, *, decode_cfg=None) -> dict",
+   "behavior": "defaults num_beams=3,max_new_tokens=30,min_length=1,do_sample=False,repetition_penalty=1.0,length_penalty=1.0,seed=42; cache key sha256_json({video_id,evidence_captions,decode_cfg,model_identity_sha256,precision_mode,backend_kind})"
+  },
+  {
+   "name": "make_gen_cache_key",
+   "module": "uarcap_next.common.evcap_bridge",
+   "lines": "244-259",
+   "signature": "(video_id, evidence_captions, decode_cfg) -> str",
+   "behavior": "cache identity fields as above; does not include frame hash, full weight hash, template/tokenizer hash, list identity/fallback marker"
+  },
+  {
+   "name": "run_evcap_original_inference_loop",
+   "module": "uarcap_qfes.eval_adapter",
+   "lines": "910-1100",
+   "signature": "(dataloader, model, tokenizer, beam_search_fn, rearrange_fn, device, beam_width=5, mode='textonly', ...) -> list[dict]",
+   "behavior": "V3 production original EVCap inference loop, beam_width=5, max_num_frames=16"
+  },
+  {
+   "name": "build_official_pycocoevalcap_scorer",
+   "module": "uarcap_qfes.eval_adapter",
+   "lines": "428-506",
+   "signature": "(cocoeval_dir) -> Callable[[preds, refs, query_ids], dict]",
+   "behavior": "official PTB pycocoevalcap callable; per_sample_cider/CIDEr_x100; also V2 invoke_official_scorer_safe wrapper"
+  },
+  {
+   "name": "build_frozen_cider_corpus_idf",
+   "module": "uarcap_next.common.stats_eval",
+   "lines": "52-93",
+   "signature": "(refs_by_vid, corpus_video_ids, corpus_name='train_512_source_isolated') -> FrozenCIDErCorpusIDF",
+   "behavior": "train_512 sentence IDF for CIER-D proxy; corpus_ids_sha256 = ddeb92f1f18af6d2b012f7158d80d7d3c8f4fa391034440116ab66947b2eb253"
+  }
+ ],
+ "decoding_options": {
+  "v1_v2_bridge_default": {
+   "num_beams": 3,
+   "max_new_tokens": 30,
+   "min_length": 1,
+   "do_sample": false,
+   "repetition_penalty": 1.0,
+   "length_penalty": 1.0,
+   "seed": 42,
+   "source": "uarcap_next/common/evcap_bridge.py:641-710"
+  },
+  "v3_eval_original_loop": {
+   "beam_width": 5,
+   "max_num_frames": 16,
+   "seed": 42,
+   "source": "uarcap_qfes/eval_adapter.py:888-1100 + search.py:188 beam_search"
+  },
+  "frozen_choice_status": "Both are available; V4.2 frozen protocol says original template/full decode; exact canonical decoder choice must be locked before pilot (GPU_ACCEPTANCE_REQUIRED / laptop contract)."
+ },
+ "prompt_template_discrepancy": {
+  "production_file_content_repr": "'<Video><VideoHere></Video> \\nSimilar videos show \\n{}.\\nThis video shows\\n'",
+  "v1_v2_default_template_repr": "'<Video><VideoHere></Video> \\nSimilar videos show \\n{}.\\nThis video shows'",
+  "equals": false,
+  "equals_after_rstrip_newline": true,
+  "token_count_sample": {
+   "text_only_budget_function": "uarcap_next.common.token_budget.RealPromptTokenizer.count_full_prompt_tokens(captions) (lines 123-131) -> tokenizer.encode(render_evcap_prompt(captions, template))",
+   "actual_bridge_input_sequence": "RealEVCapGeneratorBridge._build_prompt_embeds (evcap_bridge.py:544-566): [BOS] + tokenize(p_before, add_special_tokens=False) + 32 projected video Q-Former tokens (llama_proj) + tokenize(p_after, add_special_tokens=False); TF appends target tokens; generate inputs_embeds prompt length = prefix_len",
+   "sample_video": "video2364",
+   "sample_base_captions_n": 5,
+   "text_only_count_full_prompt_tokens": 68,
+   "bridge_actual_prompt_tokens_formula_1_before_32_after": 99,
+   "before_ids_len": 3,
+   "after_ids_len": 63,
+   "visual_tokens": 32,
+   "difference_text_only_minus_actual": -31,
+   "note": "The existing token_budget full-prompt counter counts `<VideoHere>` as ordinary text tokens and omits the 32 visual embeddings; it is NOT exact full model input length. A new exact counter using the split formula (and reserve for decoding) is required for V4.2 fixed cap B.",
+   "production_prompt_file_counts": {
+    "rendered": "<Video><VideoHere></Video> \nSimilar videos show \n\ndog is licking a cat\na dog is staring at its owner\naffecting shown by dog to the cat\na cat is panting at the camera\na cat sneaks up to its owner.\nThis video shows\n",
+    "text_only_count": 68,
+    "before_len": 3,
+    "after_len": 64,
+    "bridge_actual_prompt_tokens": 100
+   },
+   "v1_v2_default_template_counts": {
+    "rendered": "<Video><VideoHere></Video> \nSimilar videos show \n\ndog is licking a cat\na dog is staring at its owner\naffecting shown by dog to the cat\na cat is panting at the camera\na cat sneaks up to its owner.\nThis video shows",
+    "text_only_count": 68,
+    "before_len": 3,
+    "after_len": 63,
+    "bridge_actual_prompt_tokens": 99
+   },
+   "template_discrepancy": "production prompt file ends with trailing newline; token_budget.DEFAULT_EVCAP_PROMPT_TEMPLATE has no trailing newline; token/sequence length differ by trailing newline tokenization; V3 eval uses prompt file, V2 bridge uses token_budget default template."
+  }
+ }
+}

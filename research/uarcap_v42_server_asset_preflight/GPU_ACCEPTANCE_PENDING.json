@@ -1,0 +1,42 @@
+{
+ "schema_version": "uarcap_v42_gpu_acceptance_pending_v1",
+ "generated_at_utc": "2026-12-15T14:41:43Z",
+ "status": "NOT_PASSED — GPU_ACCEPTANCE_REQUIRED for every item below; no GPU work performed this round (GPU hours=0)",
+ "items": [
+  {
+   "id": "G1_XCLIP_GPU_LOAD_KEYS_AND_FP32_REFERENCE",
+   "status": "GPU_ACCEPTANCE_REQUIRED",
+   "requirement": "Load k600_16_16.pth on A6000, verify full model keys/missing/unexpected, set eval mode, record dtype/autocast; establish FP32 reference score η(q)ᵀη(e+Pθ(e,I)); record checkpoint/runtime precision differences."
+  },
+  {
+   "id": "G2_CHUNK_REPLAY_AND_TIE_TOLERANCE",
+   "status": "GPU_ACCEPTANCE_REQUIRED",
+   "requirement": "257+ text validation slice incl. boundaries/multi-clip/extreme/nested masks; single-batch vs chunk vs replay abs error ≤1e-5, tie ordering fixed by UTF-8 SHA256 / reference; reproduce production ranking difference report."
+  },
+  {
+   "id": "G3_FULL_CORPUS_AUTOGRAD_TAIL_UNION_VJP",
+   "status": "GPU_ACCEPTANCE_REQUIRED",
+   "requirement": "Implement differentiable last-layer wrapper avoiding production no_grad/detach/cache_text; compare explicit prefix-denominator/tail+union VJP versus direct full autograd; FP64 coefficients/logp/w tolerances; no NaN/cancellation."
+  },
+  {
+   "id": "G4_LOW_RANK_FACTORS_AND_CACHE_EQUIVALENCE",
+   "status": "GPU_ACCEPTANCE_REQUIRED",
+   "requirement": "U=0,V nonzero: zero forward delta, zero V gradient, nonzero U gradient; two-factor path; h0/C caching equivalence vs direct recompute incl. MLP after cross-attn, alpha, residual normalization; verify no_grad/detach absent in active path."
+  },
+  {
+   "id": "G5_Q_AND_P_SHARED_INIT_AND_GRADIENT_CHECK",
+   "status": "GPU_ACCEPTANCE_REQUIRED",
+   "requirement": "Same q/P initial coordinates, zero-increment shared scores/lists/rewards, q tail moment analytic gradient vs autograd; report internal comparisons only."
+  },
+  {
+   "id": "G6_GENERATOR_DECODE_TOKEN_CAP_CACHE_IDENTITY",
+   "status": "GPU_ACCEPTANCE_REQUIRED",
+   "requirement": "Freeze exact EVCap decoder config/template bytes, verify actual prompt token count (BOS+before+32+after+reserve) and cap/fallback/list-identity cache keys; verify deterministic reuse only on identical video/frames/weights/input/precision/mode/decode."
+  },
+  {
+   "id": "G7_PILOT_RUNTIME_AND_MEMORY_LEDGER",
+   "status": "GPU_ACCEPTANCE_REQUIRED",
+   "requirement": "Measure cold/warm wall, GPU sync seconds, peak VRAM <=42GiB, H2D/D2H/disk bytes, full 128+8 source cohort behavior, 1792 max decodes / 4h hard clock; no pilot executed here."
+  }
+ ]
+}

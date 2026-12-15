@@ -1,0 +1,67 @@
+{
+ "schema_version": "uarcap_v42_missing_assets_and_blockers_v1",
+ "generated_at_utc": "2026-12-15T14:41:43Z",
+ "overall_status": "STATIC_PREFLIGHT_BLOCKED",
+ "summary": "Core X-CLIP source/weights, q/I/E features, EVCap generator assets, official scorer, 136 candidate videos' per-video assets are present and statically verified. However mandatory source-isolation/near-duplicate and compliant pilot-chain assets are not materialized, and exact generator token-cap/list-fallback/cache-identity interfaces plus real GPU acceptance remain. No GPU acceptance or pilot pass is claimed.",
+ "items": [
+  {
+   "id": "MISSING_NEAR_DUP_MEDIA_GRAPH",
+   "status": "MISSING",
+   "severity": "mandatory_for_pilot",
+   "description": "No media/content-hash or perceptual near-duplicate graph for MSR-VTT queries and VideoUFO donors found; source manifest clusters only by canonical URL/YouTube ID + temporal overlap audit, no content_hash.",
+   "remediation": "Compute deterministic media near-duplicate audit/hash for MSR-VTT train/val and VideoUFO candidate corpus using server raw videos/manifests (CPU/disk bounded); persist graph hash before cohort/chain freeze.",
+   "estimated_resources": "CPU-only, disk/time depends on scanned media count; no new human labels; avoid modifying existing caches"
+  },
+  {
+   "id": "MISSING_COMPLIANT_PILOT_CHAIN",
+   "status": "MISSING",
+   "severity": "mandatory_for_pilot",
+   "description": "Existing chain_a/b/c and runtime chain_b/c manifests/assets exist, but no V4.2 compliant VideoUFO 100K->500K chain materialized for the new 128 pilot queries with exclusion of query sources, all evaluation sources, unknown sources, cross-source near-duplicates and linked clip_ids.",
+   "remediation": "After near-dup/source-exclusion lists are built, filter load_videoufo_metadata_rows output and call nested_manifests.generate_nested_chain(..., chain_seed='uarcap_v3_nested_chain_D_seed_20261206' or frozen new chain seed, levels=[100000,500000]) into an independent output directory; verify nesting/unique texts/source counts/hash. Do not modify V3 chain manifests/assets.",
+   "estimated_resources": "CPU/disk few minutes + ~1.2GB CSV read/memory, then GPU retrieval scan when authorized (historical chain_b/c receipt ~1000s for 2990 queries; 136 queries roughly ~1/22 of query count plus fixed chunk overhead; GPU_ACCEPTANCE_REQUIRED for actual timing)."
+  },
+  {
+   "id": "MISSING_EXCLUSION_SOURCE_LISTS",
+   "status": "PARTIAL",
+   "severity": "mandatory_for_pilot",
+   "description": "train_512 source clusters and evaluation metadata/video lists exist, VideoUFO IDs all parse to source prefixes, but no prebuilt explicit exclusion list combining 128 pilot sources + evaluation + unknown + linked clip_ids for donor filtering.",
+   "remediation": "Derive deterministic exclusion set from frozen manifests/metadata + VideoUFO prefix table and hash-lock before chain build."
+  },
+  {
+   "id": "MISSING_TOKEN_CAP_AND_CACHE_IDENTITY_INTERFACE",
+   "status": "MISSING_INTERFACE",
+   "severity": "mandatory_for_protocol",
+   "description": "Existing token_budget counts text-only rendered prompt (incl. `<VideoHere>` tokens, excluding 32 visual tokens); no absolute prompt cap B / fallback implementation. Existing generation cache key omits frame hash, template/tokenizer hash, full weight hash, and original-list vs fallback-prompt identity.",
+   "remediation": "Implement laptop-side exact input token counter `1 + len(tok(p_before)) + 32 + len(tok(p_after))` plus frozen decode reserve, list/fallback identity fields, and constrained cache key; GPU equivalence test after implementation.",
+   "estimated_resources": "CPU development; GPU_ACCEPTANCE_REQUIRED for decode/cache acceptance"
+  },
+  {
+   "id": "PROMPT_TEMPLATE_TRAILING_NEWLINE_MISMATCH",
+   "status": "INCOMPATIBLE",
+   "severity": "must_freeze_choice",
+   "description": "Production prompt file prompt_evcap_msrvtt_detail_smallcap.txt has trailing newline; token_budget.DEFAULT_EVCAP_PROMPT_TEMPLATE does not. V3 eval uses prompt file; V2 bridge uses default template; sample base-5 input differs 99 vs 100 model prompt tokens (text-only count 68 both).",
+   "remediation": "Freeze exact prompt bytes/template for pilot (reference original production file or amended template) and align renderer/tokenizer/generation cache; do not change historical runs."
+  },
+  {
+   "id": "GPU_NUMERICAL_AND_GRADIENT_ACCEPTANCE",
+   "status": "GPU_ACCEPTANCE_REQUIRED",
+   "severity": "mandatory_before_pilot",
+   "description": "No GPU model load/FP32 reference/conditional scan/gradient/VRAM/time acceptance executed; all numerical tolerances and low-rank gradient path checks pending.",
+   "remediation": "Run separately authorized GPU acceptance checklist (A/B/C) with frozen limits; not part of this read-only preflight."
+  },
+  {
+   "id": "E_FULL_ROW_SCAN_SCOPE",
+   "status": "PARTIAL",
+   "severity": "optional_static_scope",
+   "description": "E file actual SHA matches manifest and 4096-row norm sample has no zero/nonfinite; full 1.09M row zero/finite scan not run to avoid large I/O; full CSV not reread.",
+   "remediation": "Can run full chunked validation on server or laptop before pilot; not blocking static interface development."
+  },
+  {
+   "id": "RESERVE_Q_I_FEATURES",
+   "status": "PARTIAL",
+   "severity": "not_required_for_pilot",
+   "description": "X-CLIP q/I faithful_v2 features exist for 1683 split videos including all train_512 (pilot 136 covered), but not for 4830 reserve videos (they have Q-Former caches only).",
+   "remediation": "Not needed for frozen 128-source pilot; if future expansion needs reserve X-CLIP features, extract with faithful_v2 pipeline on GPU after authorization."
+  }
+ ]
+}

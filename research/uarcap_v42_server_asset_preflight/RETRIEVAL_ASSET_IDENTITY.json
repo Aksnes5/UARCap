@@ -1,0 +1,554 @@
+{
+ "schema_version": "uarcap_v42_retrieval_asset_identity_v1",
+ "generated_at_utc": "2026-12-15T14:41:43Z",
+ "verification_scope": "CPU static identity + full q/I row scan for split1683; E full file SHA verified and 4096-row norm sample; CSV 1.2GB not fully re-read",
+ "q_features": {
+  "status": "VERIFIED_STATIC",
+  "primary_asset": "train_split1683_faithful_v2",
+  "details": {
+   "primary_for_pilot": "train_split1683_faithful_v2",
+   "files": {
+    "train_split1683_faithful_v2": {
+     "q_path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/msrvtt_train_split1683_xclip_faithful_v2_video_fp16.npy",
+     "I_path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/msrvtt_train_split1683_xclip_faithful_v2_imgfeat_fp16.npy",
+     "ids_path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/msrvtt_train_split1683_xclip_faithful_v2_ids.txt",
+     "q_exists": true,
+     "I_exists": true,
+     "ids_exists": true,
+     "q_shape": [
+      1683,
+      512
+     ],
+     "q_dtype": "float16",
+     "I_shape": [
+      1683,
+      196,
+      512
+     ],
+     "I_dtype": "float16",
+     "n_ids": 1683,
+     "ids_unique": 1683,
+     "id_first": "video0",
+     "id_last": "video992",
+     "q_size_bytes": 1723520,
+     "I_size_bytes": 337784960,
+     "q_sha256": "cf3f8da993bf004f4049687d61ac07f64a0f6bc31bcb1a7bb149027a12d1a957",
+     "I_sha256": "56f088e19b62a876277698d9ca94475ab3c82e9a062f2d8eddd0357b383f00d6",
+     "ids_sha256": "cbd51a8aceda85f2ef77f37759548b244fbf1b5372d3a45a915b229cac6aa948",
+     "q_scan": {
+      "rows": 1683,
+      "rows_finite": 1683,
+      "rows_nonfinite": 0,
+      "rows_all_zero": 0,
+      "row_norm_min": 11.956128120422363,
+      "row_norm_mean": 19.067090853296143,
+      "row_norm_max": 34.51481246948242
+     },
+     "I_scan": {
+      "rows": 1683,
+      "rows_finite": 1683,
+      "rows_nonfinite": 0,
+      "rows_all_zero": 0,
+      "mean_over_frames_norm_min": 127.14737701416016,
+      "mean_over_frames_norm_mean": 178.3220040723106,
+      "mean_over_frames_norm_max": 312.74200439453125
+     },
+     "coverage_train_512": {
+      "train_512_videos": 709,
+      "covered": 709,
+      "missing": []
+     },
+     "id_source_mapping": {
+      "n_ids_with_cluster": 1683,
+      "sample": [
+       {
+        "video_id": "video0",
+        "source_anon": "fcb942065962e118"
+       },
+       {
+        "video_id": "video100",
+        "source_anon": "bb8980f1a1c2ded4"
+       },
+       {
+        "video_id": "video1007",
+        "source_anon": "019c4d3da5eb7ee1"
+       }
+      ]
+     },
+     "extraction": {
+      "script": "/home/bn/videoufo_research/next_method_runs/run_20261214/scripts/prepare_crossdb_train_pool.py",
+      "script_sha256": "efaab9f4d387ea8c3b7bf3eeff4522021c059e2337ac5be4f576deb7cdc83695",
+      "protocol": "decord 16 uniform center frames + resize short 256 INTER_NEAREST + center crop 224 + ImageNet mean/std; model.encode_video(x); q=video feature [512]; I=im.mean(dim=1) [196,512] float16; same load_clip/encode_video logic as extract_query_features_v2.py"
+     }
+    },
+    "test2990_faithful_v2": {
+     "q_path": "/home/bn/videoufo_research/embeddings/msrvtt_test_video_xclip_faithful_v2_video_fp16.npy",
+     "I_path": "/home/bn/videoufo_research/embeddings/msrvtt_test_video_xclip_faithful_v2_imgfeat_fp16.npy",
+     "ids_path": "/home/bn/videoufo_research/embeddings/msrvtt_test_video_xclip_faithful_v2_ids.txt",
+     "q_exists": true,
+     "I_exists": true,
+     "ids_exists": true,
+     "q_shape": [
+      2990,
+      512
+     ],
+     "q_dtype": "float16",
+     "I_shape": [
+      2990,
+      196,
+      512
+     ],
+     "I_dtype": "float16",
+     "n_ids": 2990,
+     "ids_unique": 2990,
+     "id_first": "video7010",
+     "id_last": "video9999",
+     "q_size_bytes": 3061888,
+     "I_size_bytes": 600105088,
+     "sample_check": {
+      "rows_checked": 64,
+      "nonfinite": 0,
+      "all_zero_rows": 0
+     }
+    },
+    "val497_faithful_v2": {
+     "q_path": "/home/bn/videoufo_research/embeddings/msrvtt_val_video_xclip_faithful_v2_video_fp16.npy",
+     "I_path": "/home/bn/videoufo_research/embeddings/msrvtt_val_video_xclip_faithful_v2_imgfeat_fp16.npy",
+     "ids_path": "/home/bn/videoufo_research/embeddings/msrvtt_val_video_xclip_faithful_v2_ids.txt",
+     "q_exists": true,
+     "I_exists": true,
+     "ids_exists": true,
+     "q_shape": [
+      497,
+      512
+     ],
+     "q_dtype": "float16",
+     "I_shape": [
+      497,
+      196,
+      512
+     ],
+     "I_dtype": "float16",
+     "n_ids": 497,
+     "ids_unique": 497,
+     "id_first": "video6513",
+     "id_last": "video7009",
+     "q_size_bytes": 509056,
+     "I_size_bytes": 99750016,
+     "sample_check": {
+      "rows_checked": 64,
+      "nonfinite": 0,
+      "all_zero_rows": 0
+     }
+    },
+    "msvd670_faithful_v2": {
+     "q_path": "/home/bn/videoufo_research/embeddings/msvd_test_video_xclip_faithful_v2_video_fp16.npy",
+     "I_path": "/home/bn/videoufo_research/embeddings/msvd_test_video_xclip_faithful_v2_imgfeat_fp16.npy",
+     "ids_path": "/home/bn/videoufo_research/embeddings/msvd_test_video_xclip_faithful_v2_ids.txt",
+     "q_exists": true,
+     "I_exists": true,
+     "ids_exists": true,
+     "q_shape": [
+      670,
+      512
+     ],
+     "q_dtype": "float16",
+     "I_shape": [
+      670,
+      196,
+      512
+     ],
+     "I_dtype": "float16",
+     "n_ids": 670,
+     "ids_unique": 670,
+     "id_first": "eyhzdC936uk_15_27",
+     "id_last": "zzit5b_-ukg_5_20",
+     "q_size_bytes": 686208,
+     "I_size_bytes": 134471808,
+     "sample_check": {
+      "rows_checked": 64,
+      "nonfinite": 0,
+      "all_zero_rows": 0
+     }
+    }
+   },
+   "frame_order_and_mean_axis": "extract_query_features_v2.py: T=16 center frames via decord uniform sampling; model.encode_video returns v=[N,512], img_features=[N,T,196,512]; I saved as img_features.mean(dim=1) -> [N,196,512], i.e. temporal mean axis is frame axis T=1 after encode_video; q is from MIT over cls_features (not a mean of I).",
+   "note": "I is NOT generation-side Q-Former [16,32,768] cache; do not substitute. q/I split1683 covers all train_512 (709/709); reserve 4830 videos do not have X-CLIP q/I in these files."
+  },
+  "summary": {
+   "q_shape_dtype": "[1683,512] float16",
+   "I_shape_dtype": "[1683,196,512] float16",
+   "ids_count": 1683,
+   "train_512_coverage": "709/709",
+   "q_zero_or_nonfinite_rows": 0,
+   "I_zero_or_nonfinite_rows": 0,
+   "note": "q is X-CLIP video feature (MIT over cls features), I is temporal mean over frame axis of encode_video img_features (after prompts_visual_ln/proj) [196,512]; not generation Q-Former [16,32,768]. q/I share the same video id order and faithful_v2 16-frame extraction protocol; no missing/zero rows."
+  }
+ },
+ "I_features": {
+  "status": "VERIFIED_STATIC",
+  "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/msrvtt_train_split1683_xclip_faithful_v2_imgfeat_fp16.npy",
+  "shape": [
+   1683,
+   196,
+   512
+  ],
+  "dtype": "float16",
+  "sha256": "56f088e19b62a876277698d9ca94475ab3c82e9a062f2d8eddd0357b383f00d6",
+  "same_video_ids_as_q": true,
+  "frame_order_and_mean_axis": "extract_query_features_v2.py: T=16 center frames via decord uniform sampling; model.encode_video returns v=[N,512], img_features=[N,T,196,512]; I saved as img_features.mean(dim=1) -> [N,196,512], i.e. temporal mean axis is frame axis T=1 after encode_video; q is from MIT over cls_features (not a mean of I).",
+  "missing_or_invalid": 0
+ },
+ "E_features": {
+  "status": "VERIFIED_STATIC",
+  "details": {
+   "path": "/home/bn/videoufo_research/embeddings/videoufo_brief_text_fp16.npy",
+   "size_bytes": 1117913216,
+   "shape": [
+    1091712,
+    512
+   ],
+   "dtype": "float16",
+   "sha256_manifest_recorded": "8ab1dc49204b4d378d1a1a49de65ff03f017babb15f087ac5d1c424cc25496a8",
+   "sha256_actual": "8ab1dc49204b4d378d1a1a49de65ff03f017babb15f087ac5d1c424cc25496a8",
+   "manifest_path": "/home/bn/videoufo_research/embeddings/videoufo_brief_text_manifest.json",
+   "manifest": {
+    "corpus": "VideoUFO",
+    "caption_field": "Brief Caption",
+    "num_embeddings": 1091712,
+    "dim": 512,
+    "dtype": "float16",
+    "row_order": "same as metadata/VideoUFO.csv data rows; also videoufo_brief_ids.txt",
+    "xclip_repo": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP",
+    "xclip_checkpoint": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP/modelpth/k600_16_16.pth",
+    "xclip_checkpoint_sha256": "0025fe390df1f9b3262717c32d9134e828db53418abc097d1b73b378bfd6154c",
+    "arch": "ViT-B/16",
+    "num_frames": 16,
+    "context_length": 77,
+    "tokenize_cut": true,
+    "feature": "model.encode_text (before VideoSpecificPrompt residual)",
+    "merged_file": "/home/bn/videoufo_research/embeddings/videoufo_brief_text_fp16.npy",
+    "merged_sha256": "8ab1dc49204b4d378d1a1a49de65ff03f017babb15f087ac5d1c424cc25496a8",
+    "chunk_size": 50000,
+    "elapsed_sec": 228.1
+   },
+   "ids_path": "/home/bn/videoufo_research/embeddings/videoufo_brief_ids.txt",
+   "n_ids_lines": 1091712,
+   "id_first": "---MaV1RQGE.0",
+   "id_last": "zzzAtLSCpPE.7",
+   "sample_norms_4096": {
+    "min": 6.062423229217529,
+    "median": 7.901524543762207,
+    "max": 11.863264083862305,
+    "n_zero_norm": 0,
+    "n_nonfinite": 0
+   },
+   "normalized": false,
+   "feature_definition": "model.encode_text(clip.tokenize(Brief Caption, context_length=77, cut=True)) raw static text embedding BEFORE VideoSpecificPrompt residual; fp16; row order equals metadata/VideoUFO.csv data rows and videoufo_brief_ids.txt; not a conditioned retrieval vector.",
+   "checkpoint_sha256_manifest": "0025fe390df1f9b3262717c32d9134e828db53418abc097d1b73b378bfd6154c",
+   "checkpoint_sha256_actual": "0025fe390df1f9b3262717c32d9134e828db53418abc097d1b73b378bfd6154c",
+   "dedup_groups": {
+    "unique_caption_groups": 812932,
+    "multi_clip_groups": 78869,
+    "source": "CHAIN_A/B/C retrieval receipts embedding_equivalence (checked_groups, multi_clip_groups)",
+    "mapping_rule": "exact Brief Caption string; groups[cap] sorted clip_ids; representative row = first clip_id in sorted group; duplicate caption embeddings verified exact (max_abs_diff=0) in retrieval receipts"
+   },
+   "csv": {
+    "path": "/home/bn/datasets/VideoUFO/metadata/VideoUFO.csv",
+    "size_bytes": 1234455730,
+    "header_columns": [
+     "ID",
+     "Topic",
+     "Detailed Caption",
+     "Brief Caption",
+     "Start Time",
+     "End Time",
+     "Aesthetic Quality",
+     "Background Consistency",
+     "Dynamic Degree",
+     "Imaging Quality",
+     "Motion Smoothness",
+     "Subject Consistency"
+    ],
+    "read_scope_note": "Full 1.2GB CSV NOT read in this probe; columns taken from first header lines and extract_text_embeddings.py/nested_manifests.py parsers."
+   },
+   "clip_source_relation": "clip_id format '<source_id>.<clip_index>'; source_id = clip_id.rsplit('.',1)[0]; manifests clips_*.tsv columns clip_id, source_id, topic; full 1,091,712 clips / 345,437 unique sources"
+  },
+  "normalization": "raw encode_text output, NOT normalized; norms sampled ~6.06–11.86; conditioning residual VideoSpecificPrompt not applied; do not confuse static E with final conditioned vectors or FAISS index"
+ },
+ "database": {
+  "status": "PARTIAL",
+  "details": {
+   "manifest_stats_path": "/home/bn/videoufo_research/manifests/manifest_stats.json",
+   "manifest_stats_sha256_actual": "23ea63377d491ff56815e1949bc32d6e775cb5df6f54ed3accdf72c6c19a206c",
+   "manifest_stats": {
+    "total_clips": 1091712,
+    "total_sources": 345437,
+    "levels": {
+     "100k": {
+      "avg_clips_per_source": 1.0,
+      "clips": 100000,
+      "sha256_clip_ids": "4f954811ffab2e912bc0d67fdd876bd83b18964028bb1b7126c362924e1e4dfb",
+      "unique_sources": 100000
+     },
+     "10k": {
+      "avg_clips_per_source": 1.0,
+      "clips": 10000,
+      "sha256_clip_ids": "ffb891d608558eb3323c3c6be629b78243c8720dd8a1e805442e21b024120a10",
+      "unique_sources": 10000
+     },
+     "250k": {
+      "avg_clips_per_source": 1.0364,
+      "clips": 250000,
+      "sha256_clip_ids": "0bc4d8312ad5ab3ad5720b78428147dca3a13575fdfea317c12519be335374c1",
+      "unique_sources": 241211
+     },
+     "500k": {
+      "avg_clips_per_source": 1.4755,
+      "clips": 500000,
+      "sha256_clip_ids": "4e1db1060415c81978855eb0d2ee6182605589a5793567d45544862d4c1f8541",
+      "unique_sources": 338877
+     },
+     "50k": {
+      "avg_clips_per_source": 1.0,
+      "clips": 50000,
+      "sha256_clip_ids": "c008bea44914d77eed29917ec6ea38bbea0865bf2d41a8f0f99d23d541f3afa5",
+      "unique_sources": 50000
+     },
+     "full": {
+      "avg_clips_per_source": 3.1604,
+      "clips": 1091712,
+      "sha256_clip_ids": "3d63c4fc6d243487fc8282a68e9f274b8731825bdc475f55b171725bfb0b10cb",
+      "unique_sources": 345437
+     }
+    }
+   },
+   "manifest_files": {
+    "clips_10k.tsv": {
+     "path": "/home/bn/videoufo_research/manifests/clips_10k.tsv",
+     "size_bytes": 344453,
+     "n_lines": 10001,
+     "n_data_rows": 10000,
+     "header": "clip_id\tsource_id\ttopic",
+     "has_header": true,
+     "sha256_actual": "141e775bd36263b40463adcf38880a66297c5b342de20fffcc08e390787d4579",
+     "sha256_recorded": "141e775bd36263b40463adcf38880a66297c5b342de20fffcc08e390787d4579",
+     "sha256_match": true
+    },
+    "clips_50k.tsv": {
+     "path": "/home/bn/videoufo_research/manifests/clips_50k.tsv",
+     "size_bytes": 1722531,
+     "n_lines": 50001,
+     "n_data_rows": 50000,
+     "header": "clip_id\tsource_id\ttopic",
+     "has_header": true,
+     "sha256_actual": "b89fe74a52e23b1f5c3423df103b88d534ba24a0cf847c6db9f24b9030a74c81",
+     "sha256_recorded": "b89fe74a52e23b1f5c3423df103b88d534ba24a0cf847c6db9f24b9030a74c81",
+     "sha256_match": true
+    },
+    "clips_100k.tsv": {
+     "path": "/home/bn/videoufo_research/manifests/clips_100k.tsv",
+     "size_bytes": 3444995,
+     "n_lines": 100001,
+     "n_data_rows": 100000,
+     "header": "clip_id\tsource_id\ttopic",
+     "has_header": true,
+     "sha256_actual": "1436e5ff2ae0e77cb1f77d00fc90d75e72c914bd450f6daa89e0d74402937ddb",
+     "sha256_recorded": "1436e5ff2ae0e77cb1f77d00fc90d75e72c914bd450f6daa89e0d74402937ddb",
+     "sha256_match": true
+    },
+    "clips_250k.tsv": {
+     "path": "/home/bn/videoufo_research/manifests/clips_250k.tsv",
+     "size_bytes": 8612633,
+     "n_lines": 250001,
+     "n_data_rows": 250000,
+     "header": "clip_id\tsource_id\ttopic",
+     "has_header": true,
+     "sha256_actual": "77ad43769d75fd5e52e52f9c50d173644c56ef14e283b6677013db42d3910a02",
+     "sha256_recorded": "77ad43769d75fd5e52e52f9c50d173644c56ef14e283b6677013db42d3910a02",
+     "sha256_match": true
+    },
+    "clips_500k.tsv": {
+     "path": "/home/bn/videoufo_research/manifests/clips_500k.tsv",
+     "size_bytes": 17232329,
+     "n_lines": 500001,
+     "n_data_rows": 500000,
+     "header": "clip_id\tsource_id\ttopic",
+     "has_header": true,
+     "sha256_actual": "aac9401d0481a634341a9832754166ac39af2ffa8623df452639b53a5c989ed9",
+     "sha256_recorded": "aac9401d0481a634341a9832754166ac39af2ffa8623df452639b53a5c989ed9",
+     "sha256_match": true
+    },
+    "clips_full.tsv": {
+     "path": "/home/bn/videoufo_research/manifests/clips_full.tsv",
+     "size_bytes": 37731557,
+     "n_lines": 1091713,
+     "n_data_rows": 1091712,
+     "header": "clip_id\tsource_id\ttopic",
+     "has_header": true,
+     "sha256_actual": "f2bacf23ecb4803feb4cc585f24b149a49493f0c5f0d6882f43482a1e6ee4b5a",
+     "sha256_recorded": "f2bacf23ecb4803feb4cc585f24b149a49493f0c5f0d6882f43482a1e6ee4b5a",
+     "sha256_match": true
+    },
+    "clips_repB50k.tsv": {
+     "path": "/home/bn/videoufo_research/manifests/clips_repB50k.tsv",
+     "size_bytes": 709472,
+     "n_lines": 50000,
+     "n_data_rows": 50000,
+     "header": "KSV7Dq_W51Q.4",
+     "has_header": false,
+     "sha256_actual": "b0da62cab2f4192b663de3d4959692028f7aba1c0f98394d8e999efd25f1ec6c",
+     "sha256_recorded": null,
+     "sha256_match": null
+    },
+    "clips_repC50k.tsv": {
+     "path": "/home/bn/videoufo_research/manifests/clips_repC50k.tsv",
+     "size_bytes": 709422,
+     "n_lines": 50000,
+     "n_data_rows": 50000,
+     "header": "y4OFObfUTCo.1",
+     "has_header": false,
+     "sha256_actual": "e1d11acf020f62e73275c83b4261c3480616eb4baca8ba4d7e4c77e7345de3c8",
+     "sha256_recorded": null,
+     "sha256_match": null
+    },
+    "clips_repD250k.tsv": {
+     "path": "/home/bn/videoufo_research/manifests/clips_repD250k.tsv",
+     "size_bytes": 3547298,
+     "n_lines": 250000,
+     "n_data_rows": 250000,
+     "header": "wi-hy6Jho0A.4",
+     "has_header": false,
+     "sha256_actual": "a7e7430e21b9596f9017100d576ba0d30716c4b1877fa8a4062f59480327b321",
+     "sha256_recorded": null,
+     "sha256_match": null
+    }
+   },
+   "dedup_text_groups": 812932,
+   "multi_clip_caption_groups": 78869,
+   "clip_id_format_check": {
+    "regex": "^[A-Za-z0-9_-]{11}\\.\\d+$",
+    "n_ids": 1091712,
+    "n_malformed_sample": 0,
+    "n_unique_prefix_sources": 345437
+   },
+   "nested_chain_code": {
+    "file": "/home/bn/UARCap_v3_repo/research/uarcap_query_guided_selection/src/uarcap_qfes/nested_manifests.py",
+    "sha256": "12de47a8163e2082b1b521e364e1554ca852c52119da660f5d44331b226e416f",
+    "functions": [
+     "generate_nested_chain(rows, chain_id, chain_seed, levels, out_dir, source_csv_label='') -> stats",
+     "verify_nested_chain_files(manifest_paths_ascending)",
+     "load_videoufo_metadata_rows(csv_path) -> list[(cid, src, topic, brief)]",
+     "seeded_hash(value, seed)"
+    ],
+    "seed_rule": "seeded_hash(source, chain_seed)=sha256(f'{chain_seed}:{source}'); topic proportional allocation + source-balanced round robin; strict nested prefix check",
+    "config_path": "/home/bn/UARCap_v3_repo/research/uarcap_query_guided_selection/configs/nested_chains_config.json",
+    "config_sha256": "ce6fc12d397b94f141925ebe8183508635e3ea04283abd533df66f075c87ccb7",
+    "chain_d_seed": "uarcap_v3_nested_chain_D_seed_20261206",
+    "chain_e_seed": "uarcap_v3_nested_chain_E_seed_20261206",
+    "can_build_new_100k_500k_chain": true,
+    "limitations": "generate_nested_chain operates on full metadata rows without query-source / unknown-source / near-duplicate exclusion arguments; V4.2 compliant chain requires caller-side filtering and media near-duplicate handling not present as prebuilt asset."
+   },
+   "runtime_chain_manifests": {
+    "chain_b": {
+     "dir_exists": true,
+     "files": [
+      "chain_chain_b_stats.json",
+      "clips_chain_b_100k.tsv",
+      "clips_chain_b_10k.tsv",
+      "clips_chain_b_500k.tsv"
+     ],
+     "stats_summary": {
+      "chain_seed": "uarcap_v3_nested_chain_B_seed_20261206",
+      "levels": {
+       "100k": {
+        "clips": 100000,
+        "sha256_clip_ids": "5aa11fe89d64a36e7d4160927d948e84359956e840c1cd6de7ad18d339a6e572",
+        "unique_brief_caption_groups": 87654,
+        "unique_sources": 100000
+       },
+       "10k": {
+        "clips": 10000,
+        "sha256_clip_ids": "a610528c3293f61a8784bc8dd997411b19973a7b1c341b47a33acea6bac491e3",
+        "unique_brief_caption_groups": 9549,
+        "unique_sources": 10000
+       },
+       "500k": {
+        "clips": 500000,
+        "sha256_clip_ids": "0c2ee8365d1d7e28e97b300eb6c0c946634dc949b89ad25748b98665f69d061c",
+        "unique_brief_caption_groups": 395433,
+        "unique_sources": 338877
+       }
+      }
+     }
+    },
+    "chain_c": {
+     "dir_exists": true,
+     "files": [
+      "chain_chain_c_stats.json",
+      "clips_chain_c_100k.tsv",
+      "clips_chain_c_10k.tsv",
+      "clips_chain_c_500k.tsv"
+     ],
+     "stats_summary": {
+      "chain_seed": "uarcap_v3_nested_chain_C_seed_20261206",
+      "levels": {
+       "100k": {
+        "clips": 100000,
+        "sha256_clip_ids": "a6095b1e000c53790928d07e37482eb0f70b081b50a66e90165a9e747d59c3fb",
+        "unique_brief_caption_groups": 87544,
+        "unique_sources": 100000
+       },
+       "10k": {
+        "clips": 10000,
+        "sha256_clip_ids": "d9d1eb0dc6a4cbc35849b0e5e02697a34f0c84033d61cd85a965b7f578c5db9e",
+        "unique_brief_caption_groups": 9599,
+        "unique_sources": 10000
+       },
+       "500k": {
+        "clips": 500000,
+        "sha256_clip_ids": "8c34235e679c6ef7aa343d06805f163b0862872c22613cf725560445199654bb",
+        "unique_brief_caption_groups": 395130,
+        "unique_sources": 338877
+       }
+      }
+     }
+    },
+    "chain_d": {
+     "dir_exists": false,
+     "files": []
+    },
+    "chain_e": {
+     "dir_exists": false,
+     "files": []
+    }
+   },
+   "existing_retrieval_receipts": {
+    "chain_a_retrieval_receipt.json": {
+     "path": "/home/bn/uarcap_v3_runtime/assets/retrieval/chain_a_retrieval_receipt.json",
+     "sha256": "b85e40a50ce94d07ca375acac9109ae4f136eb2babf882387925906d7f3fe11b"
+    },
+    "chain_b_retrieval_receipt.json": {
+     "path": "/home/bn/uarcap_v3_runtime/assets/retrieval/chain_b_retrieval_receipt.json",
+     "sha256": "7405a56beeced83210af8f34f750d8650addb03ec42133f435ffaa92e50344d3"
+    },
+    "chain_c_retrieval_receipt.json": {
+     "path": "/home/bn/uarcap_v3_runtime/assets/retrieval/chain_c_retrieval_receipt.json",
+     "sha256": "11cd004faf24ee906ce3a9a9e8d3994be1317c1bb4e7ef65e08e3fdf1175c380"
+    }
+   },
+   "can_exclude_eval_unknown_near_dup_donors": {
+    "eval_source_exclusion": "PARTIAL: query source keys live in SOURCE_SPLIT_MANIFEST/VideoUFO prefix IDs; existing chain_b/c receipts report leaked_clips=0 only for test2990; no prebuilt exclusion list/chain for the new 128 pilot sources",
+    "unknown_source_exclusion": "PARTIAL: VideoUFO IDs parse to source_id prefix; malformed pattern count sampled/full prefix extraction done; no curated unknown-source exclusion list artifact",
+    "near_duplicate_donors": "MISSING: no media/content-hash near-duplicate graph for VideoUFO/query donors found in manifests/receipts"
+   }
+  },
+  "notes": [
+   "10k/100k/500k/full counts and source counts from manifest_stats + verified TSV headers/line counts; main 6 manifests actual SHA match recorded SHA256SUMS; repB/C/D have 50k/50k/250k lines and no header (recorded limitation).",
+   "VideoUFO clip_id regex matches all 1,091,712 ids; prefix source_id extraction yields 345,437 sources; 0 malformed in ids file.",
+   "Existing chain_b/c nested manifests and retrieval receipts present; chain_d/e not built at probe time. chain_d/e seeds configured; nested_manifests.generate_nested_chain can build new nested chains but lacks exclusion filters and media-near-dup graph.",
+   "VideoUFO CSV is 1.2GB and was not fully read in static probe; existing manifest_stats/chain receipts provide dedup counts (812,932 unique text groups; 78,869 multi-clip groups)."
+  ]
+ },
+ "pilot_query_asset_gap_note": "split1683 q/I covers all 709 train_512 videos including the 136 candidate cohort; reserve 4830 videos do not have q/I here (not needed for frozen pilot). q/I only available for faithful_v2 files listed; q/i test/val/msvd also registered."
+}
