@@ -1,0 +1,262 @@
+{
+  "M": {
+    "n": 13778,
+    "low": 9.122562408447266,
+    "high": 37.71443557739258,
+    "mean_words": 9.226447960516765,
+    "half_exact": 1,
+    "six_decimal": 2,
+    "rank_inversions": 0,
+    "base_equals_first5": 0,
+    "base_overlap_first5": 856
+  },
+  "F": {
+    "n": 14180,
+    "low": 0.0994873046875,
+    "high": 0.3857421875,
+    "mean_words": 14.10197461212976,
+    "half_exact": 14180,
+    "six_decimal": 190,
+    "rank_inversions": 0,
+    "base_equals_first5": 0,
+    "base_overlap_first5": 0
+  },
+  "sensitivity": {
+    "raw": {
+      "both": 334,
+      "choose_F": 0,
+      "mean": -0.004187059667521951,
+      "ties_between_sources": 0
+    },
+    "divide_M100": {
+      "both": 334,
+      "choose_F": 167,
+      "mean": -0.32611283963608473,
+      "ties_between_sources": 0
+    },
+    "rank20": {
+      "both": 334,
+      "choose_F": 121,
+      "mean": -0.8331806259511207,
+      "ties_between_sources": 46
+    }
+  },
+  "lexical": {
+    "verb3": {
+      "target": {
+        "total": 793,
+        "videos": 555
+      },
+      "hit5": {
+        "total": 351,
+        "videos": 296
+      },
+      "hit6_10": {
+        "total": 343,
+        "videos": 298
+      },
+      "hit20": {
+        "total": 498,
+        "videos": 400
+      },
+      "extra6_10": {
+        "total": 64,
+        "videos": 63
+      },
+      "extra6_20": {
+        "total": 147,
+        "videos": 136
+      },
+      "novel6_20": {
+        "total": 1487,
+        "videos": 603
+      }
+    },
+    "verb5": {
+      "target": {
+        "total": 426,
+        "videos": 374
+      },
+      "hit5": {
+        "total": 238,
+        "videos": 216
+      },
+      "hit6_10": {
+        "total": 233,
+        "videos": 214
+      },
+      "hit20": {
+        "total": 314,
+        "videos": 281
+      },
+      "extra6_10": {
+        "total": 35,
+        "videos": 35
+      },
+      "extra6_20": {
+        "total": 76,
+        "videos": 74
+      },
+      "novel6_20": {
+        "total": 1487,
+        "videos": 603
+      }
+    },
+    "object3": {
+      "target": {
+        "total": 1248,
+        "videos": 632
+      },
+      "hit5": {
+        "total": 589,
+        "videos": 438
+      },
+      "hit6_10": {
+        "total": 605,
+        "videos": 426
+      },
+      "hit20": {
+        "total": 860,
+        "videos": 536
+      },
+      "extra6_10": {
+        "total": 133,
+        "videos": 117
+      },
+      "extra6_20": {
+        "total": 271,
+        "videos": 225
+      },
+      "novel6_20": {
+        "total": 1750,
+        "videos": 633
+      }
+    },
+    "object5": {
+      "target": {
+        "total": 831,
+        "videos": 541
+      },
+      "hit5": {
+        "total": 431,
+        "videos": 350
+      },
+      "hit6_10": {
+        "total": 439,
+        "videos": 353
+      },
+      "hit20": {
+        "total": 605,
+        "videos": 441
+      },
+      "extra6_10": {
+        "total": 84,
+        "videos": 74
+      },
+      "extra6_20": {
+        "total": 174,
+        "videos": 153
+      },
+      "novel6_20": {
+        "total": 1750,
+        "videos": 633
+      }
+    }
+  },
+  "positive_stability": {
+    "all": {
+      "n": 276,
+      "mean_both_positive": 0.7126630434782608,
+      "below_half": 72,
+      "at_least_90pct": 137
+    },
+    "M": {
+      "n": 226,
+      "mean_both_positive": 0.7228982300884956,
+      "below_half": 56,
+      "at_least_90pct": 116
+    },
+    "F": {
+      "n": 50,
+      "mean_both_positive": 0.6664000000000001,
+      "below_half": 16,
+      "at_least_90pct": 21
+    }
+  },
+  "max_error": 1.3677947663381929e-13,
+  "logged": {
+    "all": {
+      "actions": 2441,
+      "active": 702,
+      "positive": 276,
+      "negative": 314,
+      "oracle": 6.034028836218227,
+      "worst": -6.731775947018295,
+      "split_select": 4.057923152470558
+    },
+    "M": {
+      "actions": 2047,
+      "active": 701,
+      "positive": 226,
+      "negative": 244,
+      "oracle": 5.019851119529927,
+      "worst": -5.690866839528684,
+      "split_select": 3.325454909726673
+    },
+    "F": {
+      "actions": 394,
+      "active": 335,
+      "positive": 50,
+      "negative": 70,
+      "oracle": 1.6740128646038999,
+      "worst": -2.0448320086785716,
+      "split_select": 1.1437626153035008
+    },
+    "F_equal": {
+      "actions": 209,
+      "active": 196,
+      "positive": 27,
+      "negative": 37,
+      "oracle": 0.984504140785324,
+      "worst": -1.039565387117853,
+      "split_select": 0.6865540421547351
+    },
+    "F_1_5": {
+      "actions": 233,
+      "active": 210,
+      "positive": 30,
+      "negative": 42,
+      "oracle": 0.9912094894051344,
+      "worst": -1.3652285244111084,
+      "split_select": 0.6253938605510595
+    },
+    "F_6_20": {
+      "actions": 161,
+      "active": 153,
+      "positive": 20,
+      "negative": 28,
+      "oracle": 0.6989874968149624,
+      "worst": -0.7076258411695545,
+      "split_select": 0.5295468109051729
+    }
+  },
+  "additional_F_split": 0.7324682427438849,
+  "matched_F": {
+    "same_slot": {
+      "pairs": 16,
+      "videos": 15
+    },
+    "same_slot_length": {
+      "pairs": 5,
+      "videos": 5
+    },
+    "same_slot_base_length": {
+      "pairs": 4,
+      "videos": 4
+    }
+  },
+  "additional_F_split_source_percentiles": [
+    0.19825462457457738,
+    1.435612603479688
+  ]
+}
