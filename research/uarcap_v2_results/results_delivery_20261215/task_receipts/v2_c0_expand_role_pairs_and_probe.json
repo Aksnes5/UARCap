@@ -1,0 +1,38 @@
+{
+ "effective_gpu_hours": 0.002649,
+ "model_load_hours": 0.002589,
+ "pair_gate": {
+  "gate_passed": true,
+  "historical_c0_receipt_preserved": true,
+  "min_clean_sources_gate": 256,
+  "n_pairs": 1394,
+  "n_unique_independent_sources": 1241,
+  "n_videos_with_supported_role": 2314,
+  "relation_kind_counts": {
+   "same_action_diff_role": 1393,
+   "swapped_subject_object": 1
+  },
+  "status": "PASS",
+  "strict_min_sources_gate": 256,
+  "tier_pair_counts": {
+   "tier_1024": 1101,
+   "tier_256": 239,
+   "tier_512": 495
+  }
+ },
+ "probe": {
+  "all_finite": true,
+  "max_vram_gib": 44.0,
+  "mean_grad_norm": 2.72088061,
+  "n_frozen_params": 7848417152,
+  "n_probe_pairs": 32,
+  "n_trainable_params": 3149824,
+  "nonzero_grad": true,
+  "peak_vram_gib": 32.618,
+  "probe_passed": true,
+  "weight_l2_change": 1.61502886
+ },
+ "scientific_outcome": "PASS",
+ "state": "COMPLETE_VERIFIED",
+ "task_id": "v2_c0_expand_role_pairs_and_probe"
+}

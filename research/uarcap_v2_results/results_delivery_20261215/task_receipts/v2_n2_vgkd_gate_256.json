@@ -1,0 +1,118 @@
+{
+ "cider_by_arm": {
+  "frozen_no_retrieval": 67.540615,
+  "joint_vgkd": 67.668264,
+  "plain_caption_ft": 61.585832,
+  "stability_only_kd": 67.452941,
+  "unfiltered_kd": 66.917138,
+  "visual_support_only_kd": 67.748431
+ },
+ "effective_gpu_hours": 0.61283,
+ "model_load_hours": 0.002573,
+ "rare_recall_by_arm": {
+  "frozen_no_retrieval": 0.032569,
+  "joint_vgkd": 0.038355,
+  "plain_caption_ft": 0.046846,
+  "stability_only_kd": 0.039053,
+  "unfiltered_kd": 0.038669,
+  "visual_support_only_kd": 0.038416
+ },
+ "scientific_outcome": "FAILED_SCIENTIFIC_VISUAL_KD_NO_EXTRA_VALUE",
+ "state": "FAILED_SCIENTIFIC",
+ "task_id": "v2_n2_vgkd_gate_256",
+ "train_logs": {
+  "frozen_no_retrieval": {
+   "arm_name": "frozen_no_retrieval",
+   "backend": "pytorch_frozen_backbone_llama_proj_vgkd",
+   "checkpoint_path": null,
+   "final_loss": 0.0,
+   "initial_loss": 0.0,
+   "mean_grad_norm": 0.0,
+   "n_trainable_params": 0,
+   "peak_vram_gib": 0.0,
+   "seed": 42,
+   "steps": 0,
+   "weight_l2_change": 0.0
+  },
+  "joint_vgkd": {
+   "arm_name": "joint_vgkd",
+   "backend": "pytorch_frozen_backbone_llama_proj_vgkd",
+   "checkpoint_path": "/home/bn/videoufo_research/next_method_v2_runs/v2_20261215/tasks/v2_n2_vgkd_gate_256/joint_vgkd.pt",
+   "final_loss": 2.34016633,
+   "initial_loss": 3.19270515,
+   "mean_grad_norm": 4.18870471,
+   "n_trainable_params": 3149824,
+   "peak_vram_gib": 30.241,
+   "seed": 42,
+   "steps": 500,
+   "weight_l2_change": 4.63849878
+  },
+  "plain_caption_ft": {
+   "arm_name": "plain_caption_ft",
+   "backend": "pytorch_frozen_backbone_llama_proj_vgkd",
+   "checkpoint_path": "/home/bn/videoufo_research/next_method_v2_runs/v2_20261215/tasks/v2_n2_vgkd_gate_256/plain_caption_ft.pt",
+   "final_loss": 2.19858027,
+   "initial_loss": 2.5291543,
+   "mean_grad_norm": 4.35184986,
+   "n_trainable_params": 3149824,
+   "peak_vram_gib": 30.241,
+   "seed": 42,
+   "steps": 500,
+   "weight_l2_change": 4.6867528
+  },
+  "stability_only_kd": {
+   "arm_name": "stability_only_kd",
+   "backend": "pytorch_frozen_backbone_llama_proj_vgkd",
+   "checkpoint_path": "/home/bn/videoufo_research/next_method_v2_runs/v2_20261215/tasks/v2_n2_vgkd_gate_256/stability_only_kd.pt",
+   "final_loss": 2.34547377,
+   "initial_loss": 3.26604056,
+   "mean_grad_norm": 4.18401241,
+   "n_trainable_params": 3149824,
+   "peak_vram_gib": 30.241,
+   "seed": 42,
+   "steps": 500,
+   "weight_l2_change": 4.65502453
+  },
+  "unfiltered_kd": {
+   "arm_name": "unfiltered_kd",
+   "backend": "pytorch_frozen_backbone_llama_proj_vgkd",
+   "checkpoint_path": "/home/bn/videoufo_research/next_method_v2_runs/v2_20261215/tasks/v2_n2_vgkd_gate_256/unfiltered_kd.pt",
+   "final_loss": 2.34527946,
+   "initial_loss": 3.26604056,
+   "mean_grad_norm": 4.18891856,
+   "n_trainable_params": 3149824,
+   "peak_vram_gib": 30.241,
+   "seed": 42,
+   "steps": 500,
+   "weight_l2_change": 4.65427208
+  },
+  "visual_support_only_kd": {
+   "arm_name": "visual_support_only_kd",
+   "backend": "pytorch_frozen_backbone_llama_proj_vgkd",
+   "checkpoint_path": "/home/bn/videoufo_research/next_method_v2_runs/v2_20261215/tasks/v2_n2_vgkd_gate_256/visual_support_only_kd.pt",
+   "final_loss": 2.33933687,
+   "initial_loss": 3.19270515,
+   "mean_grad_norm": 4.19599585,
+   "n_trainable_params": 3149824,
+   "peak_vram_gib": 30.241,
+   "seed": 42,
+   "steps": 500,
+   "weight_l2_change": 4.63729191
+  }
+ },
+ "verdict": {
+  "checks": {
+   "beats_frozen_no_retrieval": true,
+   "beats_plain_caption_ft": true,
+   "beats_unfiltered_kd": true,
+   "no_rare_visual_word_collapse": true,
+   "visual_filter_beats_stability_only_kd": false
+  },
+  "joint_vgkd_cider_x100": 67.668264,
+  "rare_word_recall_delta": 0.005786,
+  "scientific_outcome": "FAILED_SCIENTIFIC_VISUAL_KD_NO_EXTRA_VALUE",
+  "scientific_passed": false,
+  "stability_only_cider_x100": 67.452941,
+  "unfiltered_kd_cider_x100": 66.917138
+ }
+}

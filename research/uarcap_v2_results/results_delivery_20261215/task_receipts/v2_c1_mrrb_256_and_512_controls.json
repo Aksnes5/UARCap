@@ -1,0 +1,97 @@
+{
+ "cider_by_control": {
+  "hard_negative_ft": 14.53166,
+  "mrrb_no_role_loss_ablation": 8.814513,
+  "mrrb_role_binding": 7.793138,
+  "plain_caption_ft": 8.057848,
+  "unadapted_frozen": 67.990812
+ },
+ "effective_gpu_hours": 0.862703,
+ "model_load_hours": 0.002574,
+ "scientific_outcome": "FAILED_SCIENTIFIC_CONTROLS_EXPLAIN_GAIN",
+ "state": "FAILED_SCIENTIFIC",
+ "task_id": "v2_c1_mrrb_256_and_512_controls",
+ "train_logs": {
+  "hard_negative_ft": {
+   "backend": "pytorch_frozen_backbone_llama_proj",
+   "checkpoint_path": "/home/bn/videoufo_research/next_method_v2_runs/v2_20261215/tasks/v2_c1_mrrb_256_and_512_controls/hard_negative_ft.pt",
+   "final_mean_delta": 6.05178607,
+   "final_total_loss": 1.04808923,
+   "initial_mean_delta": 3.59845516,
+   "initial_total_loss": 1.9980846,
+   "mean_grad_norm": 2.48287439,
+   "mode": "mrrb_role_binding",
+   "n_frozen_params": 7848417152,
+   "n_trainable_params": 3149824,
+   "peak_vram_gib": 32.889,
+   "probe_passed": true,
+   "seed": 42,
+   "steps": 1200,
+   "weight_l2_change": 7.09309673
+  },
+  "mrrb_no_role_loss_ablation": {
+   "backend": "pytorch_frozen_backbone_llama_proj",
+   "checkpoint_path": "/home/bn/videoufo_research/next_method_v2_runs/v2_20261215/tasks/v2_c1_mrrb_256_and_512_controls/mrrb_no_role_loss_ablation.pt",
+   "final_mean_delta": 2.92077162,
+   "final_total_loss": 1.5739752,
+   "initial_mean_delta": 2.12638418,
+   "initial_total_loss": 2.15180391,
+   "mean_grad_norm": 2.18236025,
+   "mode": "mrrb_role_binding",
+   "n_frozen_params": 7848417152,
+   "n_trainable_params": 3149824,
+   "peak_vram_gib": 32.939,
+   "probe_passed": true,
+   "seed": 42,
+   "steps": 1200,
+   "weight_l2_change": 7.52491474
+  },
+  "mrrb_role_binding": {
+   "backend": "pytorch_frozen_backbone_llama_proj",
+   "checkpoint_path": "/home/bn/videoufo_research/next_method_v2_runs/v2_20261215/tasks/v2_c1_mrrb_256_and_512_controls/mrrb_role_binding.pt",
+   "final_mean_delta": 3.4378294,
+   "final_total_loss": 1.58371856,
+   "initial_mean_delta": 2.12638418,
+   "initial_total_loss": 2.25254835,
+   "mean_grad_norm": 2.57156384,
+   "mode": "mrrb_role_binding",
+   "n_frozen_params": 7848417152,
+   "n_trainable_params": 3149824,
+   "peak_vram_gib": 32.939,
+   "probe_passed": true,
+   "seed": 42,
+   "steps": 1200,
+   "weight_l2_change": 7.58940363
+  },
+  "plain_caption_ft": {
+   "backend": "pytorch_frozen_backbone_llama_proj",
+   "checkpoint_path": "/home/bn/videoufo_research/next_method_v2_runs/v2_20261215/tasks/v2_c1_mrrb_256_and_512_controls/plain_caption_ft.pt",
+   "final_mean_delta": 2.9191677,
+   "final_total_loss": 1.56146108,
+   "initial_mean_delta": 2.12638418,
+   "initial_total_loss": 2.15180391,
+   "mean_grad_norm": 2.17859445,
+   "mode": "plain_finetune_control",
+   "n_frozen_params": 7848417152,
+   "n_trainable_params": 3149824,
+   "peak_vram_gib": 32.941,
+   "probe_passed": true,
+   "seed": 42,
+   "steps": 1200,
+   "weight_l2_change": 7.68262386
+  }
+ },
+ "verdict": {
+  "checks": {
+   "mrrb_beats_hard_neg_role_delta": false,
+   "mrrb_beats_strongest_control_cider": false,
+   "weights_updated": true
+  },
+  "gain_over_strongest_control": -60.197674,
+  "mrrb_cider_x100": 7.793138,
+  "scientific_outcome": "FAILED_SCIENTIFIC_CONTROLS_EXPLAIN_GAIN",
+  "scientific_passed": false,
+  "strongest_control_cider_x100": 67.990812,
+  "strongest_control_name": "unadapted_frozen"
+ }
+}

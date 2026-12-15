@@ -1,0 +1,83 @@
+{
+ "effective_gpu_hours": 0.584394,
+ "model_load_hours": 0.002572,
+ "n_train_videos": 709,
+ "n_unique_generations": 3150,
+ "scientific_outcome": "PASS",
+ "state": "COMPLETE_VERIFIED",
+ "summaries": {
+  "oof_calibration": {
+   "alpha": 0.25,
+   "calibration_kind": "empirical_source_grouped_oof_residual_quantile_not_formal_coverage_guarantee",
+   "created_at_utc": "2026-12-14T21:35:28Z",
+   "is_true_source_grouped_oof": true,
+   "mean_abs_residual": 4.92373226,
+   "n_oof_folds": 5,
+   "n_oof_samples": 3150,
+   "n_unique_source_clusters": 512,
+   "oof_residual_sha256": "cc135bb62e7e45c92daf45014316e41aa1f8a077015bbf41002a2337c180c312",
+   "quantile_margin": 0.02986311,
+   "seed": 42,
+   "target_kind": "gen_utility"
+  },
+  "pairwise_ranking_utility": {
+   "final_loss": 0.74850811,
+   "initial_loss": 0.76621461,
+   "n_pairs": 1496,
+   "n_trainable_params": 832,
+   "weight_l2_change": 0.04198125
+  },
+  "plain_utility_mlp": {
+   "backend": "pytorch_nn_module_autograd",
+   "checkpoint_path": null,
+   "epochs": 25,
+   "final_loss": 1.20976281,
+   "hidden_dim": 64,
+   "initial_loss": 1.24797022,
+   "input_dim": 24,
+   "mean_grad_norm_first_epoch": 0.11111863,
+   "mean_grad_norm_last_epoch": 0.09722725,
+   "model_name": "plain_utility_mlp",
+   "n_train_samples": 3150,
+   "n_trainable_params": 3905,
+   "seed": 42,
+   "target_kind": "gen_utility",
+   "weight_l2_change": 10.4346714
+  },
+  "text_only_utility": {
+   "backend": "pytorch_nn_module_autograd",
+   "checkpoint_path": null,
+   "epochs": 25,
+   "final_loss": 1.21676815,
+   "hidden_dim": 64,
+   "initial_loss": 1.24965036,
+   "input_dim": 24,
+   "mean_grad_norm_first_epoch": 0.108929,
+   "mean_grad_norm_last_epoch": 0.03126688,
+   "model_name": "text_only_utility",
+   "n_train_samples": 3150,
+   "n_trainable_params": 3905,
+   "seed": 42,
+   "target_kind": "gen_utility_text_only",
+   "weight_l2_change": 6.74346828
+  },
+  "visual_conditioned_utility": {
+   "backend": "pytorch_nn_module_autograd",
+   "checkpoint_path": null,
+   "epochs": 25,
+   "final_loss": 1.20451939,
+   "hidden_dim": 64,
+   "initial_loss": 1.31180894,
+   "input_dim": 24,
+   "mean_grad_norm_first_epoch": 0.13620336,
+   "mean_grad_norm_last_epoch": 0.07945686,
+   "model_name": "visual_conditioned_utility",
+   "n_train_samples": 3150,
+   "n_trainable_params": 3905,
+   "seed": 43,
+   "target_kind": "gen_utility",
+   "weight_l2_change": 9.61420345
+  }
+ },
+ "task_id": "v2_u1_gen_utility_512"
+}

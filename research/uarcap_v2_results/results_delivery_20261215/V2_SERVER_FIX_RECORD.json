@@ -1,0 +1,26 @@
+{
+ "schema_version": "uarcap_v2_server_fix_record_v1",
+ "utc": "2026-12-14T19:24:00Z",
+ "deployed_sha": "721cd5ac943dd047f5c77bf642afdedcb7b64fe5",
+ "frozen_dev_branch_untouched": "antigravity/uarcap-next-method-v2-24h",
+ "old_v3_untouched": true,
+ "changes": [
+  {
+   "type": "runtime_environment",
+   "detail": "Systemd user drop-ins for uarcap-next-method-v2-worker/watchdog add certified LD_LIBRARY_PATH, HF_HOME, TRANSFORMERS_CACHE, TORCH_HOME, HF_HUB_OFFLINE/TRANSFORMERS_OFFLINE, and UARCAP_V2_PYTHON (systemd ExecStart expansion required it)."
+  },
+  {
+   "type": "deployment_workaround_no_core_code_change",
+   "detail": "Delivered worker re-ran v2_s0_env_acceptance while holding shared gpu.lock, so its own lock-nonblocking test failed (only step 08). Real 13/13 acceptance PASS was produced inside a separate real systemd transient service with lock free; report saved and acceptance task seeded COMPLETE_VERIFIED with that genuine report. No science gate or algorithm changed."
+  },
+  {
+   "type": "delivery_configuration",
+   "detail": "v2_watchdog_patrol.sh invocation of existing deliver_v2_status_15min.py now passes delivered CLI flags --git-push-branch/--git-repo-dir and invokes finalize_v2_delivery.py for terminal results; sanitized status/results push to independent branch bn/uarcap-next-method-v2-results-20261215."
+  }
+ ],
+ "evidence": {
+  "deploy_acceptance": "env_acceptance/V2_ENV_ACCEPTANCE_REPORT.json (13/13 PASS, official CIDEr real call)",
+  "systemd_acceptance": "systemd_env_acceptance/V2_ENV_ACCEPTANCE_REPORT.json (13/13 PASS in real systemd service)",
+  "watchdog_patch_backup": "history/pre_recovery_20261215/v2_watchdog_patrol.sh.orig"
+ }
+}

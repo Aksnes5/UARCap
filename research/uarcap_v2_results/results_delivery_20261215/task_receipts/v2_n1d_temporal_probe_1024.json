@@ -1,0 +1,39 @@
+{
+ "camera_motion_drift_median": 1.2400805,
+ "cider_by_arm": {
+  "equal_interval_segments": 67.09702,
+  "global_mean_pool": 67.663739,
+  "greedy_window_coverage": 67.630351,
+  "multigranularity_pyramid_query": 67.04869,
+  "n1_learned_state_change_head": 68.235654,
+  "n1_random_window_pair_control": 67.605374,
+  "n1_state_change_zero_shot": 67.198273,
+  "n1_time_reversed_control": 67.688222,
+  "simple_multiwindow_maxsim": 65.435715
+ },
+ "effective_gpu_hours": 1.50303,
+ "head_summary": {
+  "backend": "pytorch_nn_module_state_change_head",
+  "final_loss": 0.17169103,
+  "initial_loss": 0.73542839,
+  "n_trainable_params": 50304,
+  "seed": 42,
+  "steps": 60,
+  "weight_l2_change": 5.75412607
+ },
+ "model_load_hours": 0.002578,
+ "scientific_outcome": "PASS",
+ "state": "COMPLETE_VERIFIED",
+ "task_id": "v2_n1d_temporal_probe_1024",
+ "verdict": {
+  "global_mean_cider_x100": 67.663739,
+  "n1_best_cider_x100": 68.235654,
+  "n1_random_pair_cider_x100": 67.605374,
+  "n1_reversed_cider_x100": 67.688222,
+  "pyramid_d_cider_x100": 67.04869,
+  "route_d_passed": false,
+  "route_n1_direction_verified": true,
+  "scientific_outcome": "PASS",
+  "scientific_passed": true
+ }
+}

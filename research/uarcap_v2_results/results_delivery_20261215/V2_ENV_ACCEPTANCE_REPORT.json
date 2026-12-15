@@ -1,0 +1,134 @@
+{
+ "dry_run_offline": false,
+ "failed_steps": [],
+ "n_failed": 0,
+ "n_passed": 13,
+ "overall_status": "PASS",
+ "schema_version": "uarcap_v2_env_acceptance_v1",
+ "steps": {
+  "01_formal_imports": {
+   "detail": {
+    "imported": [
+     "uarcap_v2",
+     "uarcap_next",
+     "uarcap_qfes"
+    ],
+    "python": "/home/bn/uarcap_v3_runtime/venv_preflight/bin/python"
+   },
+   "status": "PASS"
+  },
+  "02_official_evaluator_real_call": {
+   "detail": {
+    "mode": "official_pycocoevalcap",
+    "v0_cider": 5.5912
+   },
+   "status": "PASS"
+  },
+  "03_single_video_visual_encode": {
+   "detail": {
+    "audit": {
+     "checkpoint_sha256": "0bb883f88db8a9292e27e19e000a7cd06b37d9fabc728d65568e2d19d851673e",
+     "inherited_server_fix_sha": "4800aafd6a80264f80ea31d0bedbd6676a37bfe2",
+     "model_eval_called": true,
+     "n_missing_keys": 1112,
+     "n_state_keys": 39,
+     "n_unexpected_keys": 0,
+     "stripped_module_prefix": true
+    },
+    "shape": [
+     16,
+     32,
+     768
+    ],
+    "vid": "video968"
+   },
+   "status": "PASS"
+  },
+  "04_single_video_generation": {
+   "detail": {
+    "caption": "the lyrics of a song",
+    "latency_sec": 0.8945
+   },
+   "status": "PASS"
+  },
+  "05_single_sample_teacher_forcing": {
+   "detail": {
+    "mean_log_likelihood": -2.460004,
+    "n_valid_tokens": 7
+   },
+   "status": "PASS"
+  },
+  "06_single_train_step_weight_update": {
+   "detail": {
+    "backend": "pytorch_nn_module_autograd",
+    "params": 1441,
+    "weight_l2_change": 0.38273588
+   },
+   "status": "PASS"
+  },
+  "07_checkpoint_save_and_reload": {
+   "detail": {
+    "checkpoint_path": "/home/bn/videoufo_research/next_method_v2_runs/v2_20261215/systemd_env_acceptance/isolated_acceptance_sandbox/accept_ckpt.pt",
+    "exact_reload_match": true
+   },
+   "status": "PASS"
+  },
+  "08_shared_gpu_lock": {
+   "detail": {
+    "lock_path": "/home/bn/videoufo_research/gpu.lock",
+    "non_destructive_verified": true
+   },
+   "status": "PASS"
+  },
+  "09_systemd_worker_service": {
+   "detail": {
+    "systemd_worker_unit": "INSTALLED"
+   },
+   "status": "PASS"
+  },
+  "10_systemd_watchdog_timer_active": {
+   "detail": {
+    "watchdog_timer_status": "active"
+   },
+   "status": "PASS"
+  },
+  "11_fault_injection_and_watchdog_heal": {
+   "detail": {
+    "env_script_restored": "/home/bn/videoufo_research/next_method_v2_runs/v2_20261215/systemd_env_acceptance/isolated_acceptance_sandbox/fault_injection_sandbox/v2_service_env.sh",
+    "isolated_tasks": [],
+    "remediated_tasks": [
+     {
+      "ok": true,
+      "reopened_downstream": [
+       "t_down"
+      ],
+      "task_id": "t_tech"
+     }
+    ],
+    "schema": "uarcap_v2.watchdog_self_heal.v1",
+    "scientific_failures_untouched": [
+     "t_sci"
+    ],
+    "utc": "2026-12-14T19:20:20Z"
+   },
+   "status": "PASS"
+  },
+  "12_verify_repaired_task_completes": {
+   "detail": {
+    "recovered_and_completed": [
+     "t_tech",
+     "t_down"
+    ]
+   },
+   "status": "PASS"
+  },
+  "13_verify_scientific_failure_never_retried": {
+   "detail": {
+    "refuse_reason": "REFUSED_SCIENTIFIC_FAILURE_NEVER_RETRIED",
+    "scientific_failure_never_reexecuted": true
+   },
+   "status": "PASS"
+  }
+ },
+ "utc": "2026-12-14T19:20:20Z"
+}

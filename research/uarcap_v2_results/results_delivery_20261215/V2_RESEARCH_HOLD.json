@@ -1,0 +1,160 @@
+{
+ "created_at_utc": "2026-12-15T03:39:14Z",
+ "hold_status": "HOLD_SCIENCE_EXHAUSTED",
+ "isolated_from_v3_and_v1": true,
+ "max_effective_gpu_hours": 36.0,
+ "recoverable_technical_tasks": [],
+ "rejected_original_b_never_rerun": true,
+ "schema_version": "uarcap_v2_research_hold_v1",
+ "task_state_counts": {
+  "COMPLETE_VERIFIED": 10,
+  "FAILED_SCIENTIFIC": 4,
+  "SKIPPED_BY_GATE": 3
+ },
+ "task_summary": {
+  "v2_a0_dispute_gate": {
+   "effective_gpu_hours": 0.297307,
+   "error_signature": null,
+   "retry_gpu_hours": 0.0,
+   "route": "A",
+   "scientific_outcome": "PASS",
+   "state": "COMPLETE_VERIFIED"
+  },
+  "v2_a1_lcev_512": {
+   "effective_gpu_hours": 0.383666,
+   "error_signature": null,
+   "retry_gpu_hours": 0.0,
+   "route": "A",
+   "scientific_outcome": "FAILED_SCIENTIFIC_LCEV_NO_ADVANTAGE",
+   "state": "FAILED_SCIENTIFIC"
+  },
+  "v2_a2_lcev_scale_1536_and_rep": {
+   "effective_gpu_hours": 0.0,
+   "error_signature": null,
+   "retry_gpu_hours": 0.0,
+   "route": "A",
+   "scientific_outcome": null,
+   "state": "SKIPPED_BY_GATE"
+  },
+  "v2_c0_expand_role_pairs_and_probe": {
+   "effective_gpu_hours": 0.002649,
+   "error_signature": null,
+   "retry_gpu_hours": 0.0,
+   "route": "C",
+   "scientific_outcome": "PASS",
+   "state": "COMPLETE_VERIFIED"
+  },
+  "v2_c1_mrrb_256_and_512_controls": {
+   "effective_gpu_hours": 0.862703,
+   "error_signature": null,
+   "retry_gpu_hours": 0.0,
+   "route": "C",
+   "scientific_outcome": "FAILED_SCIENTIFIC_CONTROLS_EXPLAIN_GAIN",
+   "state": "FAILED_SCIENTIFIC"
+  },
+  "v2_c2_mrrb_scale_1024_and_rep": {
+   "effective_gpu_hours": 0.0,
+   "error_signature": null,
+   "retry_gpu_hours": 0.0,
+   "route": "C",
+   "scientific_outcome": null,
+   "state": "SKIPPED_BY_GATE"
+  },
+  "v2_exp1_reserve_assets_2048": {
+   "effective_gpu_hours": 0.099709,
+   "error_signature": null,
+   "retry_gpu_hours": 0.0,
+   "route": "EXP",
+   "scientific_outcome": "PASS",
+   "state": "COMPLETE_VERIFIED"
+  },
+  "v2_exp2_reserve_assets_3972": {
+   "effective_gpu_hours": 0.122283,
+   "error_signature": null,
+   "retry_gpu_hours": 0.0,
+   "route": "EXP",
+   "scientific_outcome": "PASS",
+   "state": "COMPLETE_VERIFIED"
+  },
+  "v2_n1d_temporal_learn_scale_rep": {
+   "effective_gpu_hours": 2.209669,
+   "error_signature": null,
+   "retry_gpu_hours": 0.0,
+   "route": "N1D",
+   "scientific_outcome": "PASS",
+   "state": "COMPLETE_VERIFIED"
+  },
+  "v2_n1d_temporal_probe_1024": {
+   "effective_gpu_hours": 1.50303,
+   "error_signature": null,
+   "retry_gpu_hours": 0.0,
+   "route": "N1D",
+   "scientific_outcome": "PASS",
+   "state": "COMPLETE_VERIFIED"
+  },
+  "v2_n2_vgkd_gate_256": {
+   "effective_gpu_hours": 0.61283,
+   "error_signature": null,
+   "retry_gpu_hours": 0.0,
+   "route": "N2",
+   "scientific_outcome": "FAILED_SCIENTIFIC_VISUAL_KD_NO_EXTRA_VALUE",
+   "state": "FAILED_SCIENTIFIC"
+  },
+  "v2_n2_vgkd_scale_1536_and_rep": {
+   "effective_gpu_hours": 0.0,
+   "error_signature": null,
+   "retry_gpu_hours": 0.0,
+   "route": "N2",
+   "scientific_outcome": null,
+   "state": "SKIPPED_BY_GATE"
+  },
+  "v2_n3_ecai_reserve_train_eval": {
+   "effective_gpu_hours": 0.429786,
+   "error_signature": null,
+   "retry_gpu_hours": 0.0,
+   "route": "N3",
+   "scientific_outcome": "FAILED_SCIENTIFIC_NO_ATTRIBUTION_GAIN",
+   "state": "FAILED_SCIENTIFIC"
+  },
+  "v2_s0_env_acceptance": {
+   "effective_gpu_hours": 0.009477,
+   "error_signature": null,
+   "retry_gpu_hours": 0.0,
+   "route": "ENV",
+   "scientific_outcome": "PASS",
+   "state": "COMPLETE_VERIFIED"
+  },
+  "v2_u1_gen_utility_512": {
+   "effective_gpu_hours": 0.584394,
+   "error_signature": null,
+   "retry_gpu_hours": 0.0,
+   "route": "U",
+   "scientific_outcome": "PASS",
+   "state": "COMPLETE_VERIFIED"
+  },
+  "v2_u2_gen_utility_scale_2048": {
+   "effective_gpu_hours": 0.524695,
+   "error_signature": null,
+   "retry_gpu_hours": 0.0,
+   "route": "U",
+   "scientific_outcome": "PASS",
+   "state": "COMPLETE_VERIFIED"
+  },
+  "v2_u3_gen_utility_scale_3972": {
+   "effective_gpu_hours": 0.642275,
+   "error_signature": null,
+   "retry_gpu_hours": 0.0,
+   "route": "U",
+   "scientific_outcome": "PASS",
+   "state": "COMPLETE_VERIFIED"
+  }
+ },
+ "throughput_scale_factor": 0.4566,
+ "timing_breakdown_hours": {
+  "cpu_analysis_hours": 0.0,
+  "effective_gpu_compute_hours": 8.284473,
+  "gpu_wait_hours": 0.0,
+  "model_load_hours": 0.034456,
+  "technical_failure_retry_hours": 0.0
+ }
+}

@@ -1,0 +1,192 @@
+{
+ "schema_version": "uarcap_v2_gate_results_v1",
+ "generated_at_utc": "2026-12-15T03:41:10Z",
+ "tasks": {
+  "v2_s0_env_acceptance": {
+   "state": "COMPLETE_VERIFIED",
+   "scientific_outcome": "PASS"
+  },
+  "v2_exp1_reserve_assets_2048": {
+   "state": "COMPLETE_VERIFIED",
+   "scientific_outcome": "PASS"
+  },
+  "v2_a0_dispute_gate": {
+   "state": "COMPLETE_VERIFIED",
+   "scientific_outcome": "PASS",
+   "coverage_gate": {
+    "base_mean_cider_x100": 67.990812,
+    "dispute_type_counts": {
+     "full_event_clause": 22,
+     "function_word_only": 4,
+     "identical": 163,
+     "multi_argument_role": 100,
+     "multi_word_span": 94,
+     "single_word_diff": 25
+    },
+    "eligible_oracle_ceiling_gain_cider_x100": 7.806867,
+    "eligible_rate": 0.590686,
+    "gate_passed": true,
+    "min_oracle_ceiling_cider": 1.0,
+    "n_eligible_disputes": 241,
+    "n_videos_full_denominator": 408,
+    "note": "Oracle ceiling is a feasibility gate upper bound only, NEVER an end-to-end method score.",
+    "single_word_only_ceiling_gain_cider_x100": 0.754574,
+    "status": "PASS"
+   }
+  },
+  "v2_a1_lcev_512": {
+   "state": "FAILED_SCIENTIFIC",
+   "scientific_outcome": "FAILED_SCIENTIFIC_LCEV_NO_ADVANTAGE",
+   "verdict": {
+    "allow_counterfactual_innovation_claim": false,
+    "checks": {
+     "lcev_beats_default_by_margin": false,
+     "lcev_beats_learned_no_intervention": false,
+     "lcev_beats_matched_2decode_indb_control": false,
+     "lcev_beats_random_window_intervention": false
+    },
+    "counterfactual_margin_over_plain_verifier": -0.44476,
+    "default_cider_x100": 67.990812,
+    "in_db_two_decode_cider_x100": 69.526619,
+    "lcev_cider_x100": 67.970585,
+    "learned_no_intervention_cider_x100": 68.415345,
+    "plain_verifier_explains_all_gain": true,
+    "random_window_cider_x100": 69.43717,
+    "scientific_outcome": "FAILED_SCIENTIFIC_LCEV_NO_ADVANTAGE",
+    "scientific_passed": false
+   }
+  },
+  "v2_a2_lcev_scale_1536_and_rep": {
+   "state": "SKIPPED_BY_GATE",
+   "scientific_outcome": null
+  },
+  "v2_c0_expand_role_pairs_and_probe": {
+   "state": "COMPLETE_VERIFIED",
+   "scientific_outcome": "PASS"
+  },
+  "v2_c1_mrrb_256_and_512_controls": {
+   "state": "FAILED_SCIENTIFIC",
+   "scientific_outcome": "FAILED_SCIENTIFIC_CONTROLS_EXPLAIN_GAIN",
+   "verdict": {
+    "checks": {
+     "mrrb_beats_hard_neg_role_delta": false,
+     "mrrb_beats_strongest_control_cider": false,
+     "weights_updated": true
+    },
+    "gain_over_strongest_control": -60.197674,
+    "mrrb_cider_x100": 7.793138,
+    "scientific_outcome": "FAILED_SCIENTIFIC_CONTROLS_EXPLAIN_GAIN",
+    "scientific_passed": false,
+    "strongest_control_cider_x100": 67.990812,
+    "strongest_control_name": "unadapted_frozen"
+   }
+  },
+  "v2_c2_mrrb_scale_1024_and_rep": {
+   "state": "SKIPPED_BY_GATE",
+   "scientific_outcome": null
+  },
+  "v2_u1_gen_utility_512": {
+   "state": "COMPLETE_VERIFIED",
+   "scientific_outcome": "PASS"
+  },
+  "v2_u2_gen_utility_scale_2048": {
+   "state": "COMPLETE_VERIFIED",
+   "scientific_outcome": "PASS"
+  },
+  "v2_n2_vgkd_gate_256": {
+   "state": "FAILED_SCIENTIFIC",
+   "scientific_outcome": "FAILED_SCIENTIFIC_VISUAL_KD_NO_EXTRA_VALUE",
+   "verdict": {
+    "checks": {
+     "beats_frozen_no_retrieval": true,
+     "beats_plain_caption_ft": true,
+     "beats_unfiltered_kd": true,
+     "no_rare_visual_word_collapse": true,
+     "visual_filter_beats_stability_only_kd": false
+    },
+    "joint_vgkd_cider_x100": 67.668264,
+    "rare_word_recall_delta": 0.005786,
+    "scientific_outcome": "FAILED_SCIENTIFIC_VISUAL_KD_NO_EXTRA_VALUE",
+    "scientific_passed": false,
+    "stability_only_cider_x100": 67.452941,
+    "unfiltered_kd_cider_x100": 66.917138
+   },
+   "cider_by_arm": {
+    "frozen_no_retrieval": 67.540615,
+    "joint_vgkd": 67.668264,
+    "plain_caption_ft": 61.585832,
+    "stability_only_kd": 67.452941,
+    "unfiltered_kd": 66.917138,
+    "visual_support_only_kd": 67.748431
+   }
+  },
+  "v2_n2_vgkd_scale_1536_and_rep": {
+   "state": "SKIPPED_BY_GATE",
+   "scientific_outcome": null
+  },
+  "v2_n1d_temporal_probe_1024": {
+   "state": "COMPLETE_VERIFIED",
+   "scientific_outcome": "PASS",
+   "verdict": {
+    "global_mean_cider_x100": 67.663739,
+    "n1_best_cider_x100": 68.235654,
+    "n1_random_pair_cider_x100": 67.605374,
+    "n1_reversed_cider_x100": 67.688222,
+    "pyramid_d_cider_x100": 67.04869,
+    "route_d_passed": false,
+    "route_n1_direction_verified": true,
+    "scientific_outcome": "PASS",
+    "scientific_passed": true
+   },
+   "cider_by_arm": {
+    "equal_interval_segments": 67.09702,
+    "global_mean_pool": 67.663739,
+    "greedy_window_coverage": 67.630351,
+    "multigranularity_pyramid_query": 67.04869,
+    "n1_learned_state_change_head": 68.235654,
+    "n1_random_window_pair_control": 67.605374,
+    "n1_state_change_zero_shot": 67.198273,
+    "n1_time_reversed_control": 67.688222,
+    "simple_multiwindow_maxsim": 65.435715
+   }
+  },
+  "v2_n1d_temporal_learn_scale_rep": {
+   "state": "COMPLETE_VERIFIED",
+   "scientific_outcome": "PASS",
+   "verdict": {
+    "global_mean_cider_x100": 67.096814,
+    "n1_best_cider_x100": 68.276293,
+    "n1_random_pair_cider_x100": 66.821323,
+    "n1_reversed_cider_x100": 67.730061,
+    "pyramid_d_cider_x100": 66.969447,
+    "route_d_passed": false,
+    "route_n1_direction_verified": true,
+    "scientific_outcome": "PASS",
+    "scientific_passed": true
+   },
+   "cider_by_arm": {
+    "equal_interval_segments": 66.360513,
+    "global_mean_pool": 67.096814,
+    "greedy_window_coverage": 68.509844,
+    "multigranularity_pyramid_query": 66.969447,
+    "n1_learned_state_change_head": 66.691364,
+    "n1_random_window_pair_control": 66.821323,
+    "n1_state_change_zero_shot": 68.276293,
+    "n1_time_reversed_control": 67.730061,
+    "simple_multiwindow_maxsim": 67.73978
+   }
+  },
+  "v2_exp2_reserve_assets_3972": {
+   "state": "COMPLETE_VERIFIED",
+   "scientific_outcome": "PASS"
+  },
+  "v2_u3_gen_utility_scale_3972": {
+   "state": "COMPLETE_VERIFIED",
+   "scientific_outcome": "PASS"
+  },
+  "v2_n3_ecai_reserve_train_eval": {
+   "state": "FAILED_SCIENTIFIC",
+   "scientific_outcome": "FAILED_SCIENTIFIC_NO_ATTRIBUTION_GAIN"
+  }
+ }
+}
