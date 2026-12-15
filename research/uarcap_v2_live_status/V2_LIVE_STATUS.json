@@ -1,18 +1,17 @@
 {
   "current_status": "STARTING",
-  "current_task_id": "v2_u3_gen_utility_scale_3972",
-  "estimated_remaining_gpu_hours": 7.192,
-  "generated_at_utc": "2026-12-15T02:36:10Z",
+  "current_task_id": "v2_n3_ecai_reserve_train_eval",
+  "estimated_remaining_gpu_hours": 3.52,
+  "generated_at_utc": "2026-12-15T03:26:40Z",
   "hold_status": null,
   "max_effective_gpu_hours": 36.0,
   "progress_done": 0,
   "progress_total": 0,
   "schema_version": "uarcap_v2_live_status_v1",
-  "substantive_state_sha256": "5d3a926bc2d55c3c709fff00a97379f0adf66acbf3c1ef9b144241a005835291",
+  "substantive_state_sha256": "11f609ac461a221e32eba991c88e5395c986b257041ba48067c78d058f83da9e",
   "task_state_counts": {
-    "COMPLETE_VERIFIED": 9,
+    "COMPLETE_VERIFIED": 10,
     "FAILED_SCIENTIFIC": 3,
-    "PENDING": 1,
     "RUNNING": 1,
     "SKIPPED_BY_GATE": 3
   },
@@ -153,12 +152,12 @@
       "task_id": "v2_exp2_reserve_assets_3972"
     },
     {
-      "effective_gpu_hours": 0.0,
+      "effective_gpu_hours": 0.642275,
       "error_signature": null,
       "retry_gpu_hours": 0.0,
       "route": "U",
-      "scientific_outcome": null,
-      "state": "RUNNING",
+      "scientific_outcome": "PASS",
+      "state": "COMPLETE_VERIFIED",
       "task_id": "v2_u3_gen_utility_scale_3972"
     },
     {
@@ -167,15 +166,15 @@
       "retry_gpu_hours": 0.0,
       "route": "N3",
       "scientific_outcome": null,
-      "state": "PENDING",
+      "state": "RUNNING",
       "task_id": "v2_n3_ecai_reserve_train_eval"
     }
   ],
   "timing_breakdown_hours": {
     "cpu_analysis_hours": 0.0,
-    "effective_gpu_compute_hours": 7.212412,
+    "effective_gpu_compute_hours": 7.854687,
     "gpu_wait_hours": 0.0,
-    "model_load_hours": 0.029254,
+    "model_load_hours": 0.031888,
     "technical_failure_retry_hours": 0.0
   },
   "train_step": 0,

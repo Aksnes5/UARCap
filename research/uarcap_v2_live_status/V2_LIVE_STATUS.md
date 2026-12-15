@@ -1,9 +1,9 @@
 # UARCap Next-Method V2 Live Status
-- Updated (UTC): `2026-12-15T02:36:10Z`
-- Current Task: `v2_u3_gen_utility_scale_3972` (`STARTING` 0/0, step=0)
+- Updated (UTC): `2026-12-15T03:26:40Z`
+- Current Task: `v2_n3_ecai_reserve_train_eval` (`STARTING` 0/0, step=0)
 - Hold Status: `None` | Watchdog: `NOOP_HEALTHY`
-- Effective GPU Compute: `7.212412h` / `36.0h` (Est Remaining: `7.192h`)
-- Segregated Non-Effective Time: retry=`0.0h`, load=`0.029254h`, cpu=`0.0h`, wait=`0.0h`
+- Effective GPU Compute: `7.854687h` / `36.0h` (Est Remaining: `3.52h`)
+- Segregated Non-Effective Time: retry=`0.0h`, load=`0.031888h`, cpu=`0.0h`, wait=`0.0h`
 
 | Task | Route | State | Outcome | Eff GPU h | Retry h |
 |---|---|---|---|---:|---:|
@@ -22,5 +22,5 @@
 | `v2_n1d_temporal_probe_1024` | N1D | `COMPLETE_VERIFIED` | `PASS` | 1.50303 | 0.0 |
 | `v2_n1d_temporal_learn_scale_rep` | N1D | `COMPLETE_VERIFIED` | `PASS` | 2.209669 | 0.0 |
 | `v2_exp2_reserve_assets_3972` | EXP | `COMPLETE_VERIFIED` | `PASS` | 0.122283 | 0.0 |
-| `v2_u3_gen_utility_scale_3972` | U | `RUNNING` | `None` | 0.0 | 0.0 |
-| `v2_n3_ecai_reserve_train_eval` | N3 | `PENDING` | `None` | 0.0 | 0.0 |
+| `v2_u3_gen_utility_scale_3972` | U | `COMPLETE_VERIFIED` | `PASS` | 0.642275 | 0.0 |
+| `v2_n3_ecai_reserve_train_eval` | N3 | `RUNNING` | `None` | 0.0 | 0.0 |
