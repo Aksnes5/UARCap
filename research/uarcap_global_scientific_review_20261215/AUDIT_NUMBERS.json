@@ -1,0 +1,174 @@
+{
+  "checks": {
+    "results_delivery_20261214": 16,
+    "results_delivery_20261215": 22,
+    "v2_freeze": {
+      "total": 45,
+      "mismatches": []
+    },
+    "states": {
+      "COMPLETE_VERIFIED": 10,
+      "FAILED_SCIENTIFIC": 4,
+      "SKIPPED_BY_GATE": 3
+    },
+    "hours": {
+      "cpu_analysis_hours": 0.0,
+      "effective_gpu_compute_hours": 8.284473,
+      "gpu_wait_hours": 0.0,
+      "model_load_hours": 0.034456,
+      "technical_failure_retry_hours": 0.0
+    },
+    "planned_executed": 27.839600000000004,
+    "receipts": 14,
+    "old_same_receipts": 5,
+    "prior_assets": {
+      "older14": {
+        "result_count": 77,
+        "statistics_rows": 56
+      },
+      "older15": {
+        "result_count": 109,
+        "statistics_rows": 56
+      },
+      "live15": {
+        "result_count": 113,
+        "statistics_rows": 56
+      }
+    },
+    "v1_fix": {
+      "scripts/run_next_method_gpu_stage.py": {
+        "before": true,
+        "after": true
+      },
+      "src/uarcap_next/common/asset_builders.py": {
+        "before": true,
+        "after": true
+      }
+    }
+  },
+  "sources": {
+    "sets": {
+      "dev_300": {
+        "groups": 300,
+        "videos": 408,
+        "overlap_test_sources": 0
+      },
+      "probe_96": {
+        "groups": 96,
+        "videos": 141,
+        "overlap_test_sources": 0
+      },
+      "replication_300": {
+        "groups": 300,
+        "videos": 425,
+        "overlap_test_sources": 0
+      },
+      "reserve_train_pool": {
+        "groups": 3460,
+        "videos": 4830,
+        "overlap_test_sources": 0
+      },
+      "train_512": {
+        "groups": 512,
+        "videos": 709,
+        "overlap_test_sources": 0
+      }
+    },
+    "disjoint_pairs": 10,
+    "all_7010_overlap_test_sources": 0,
+    "tiers": {
+      "512": {
+        "n": 709,
+        "n_sources": 512,
+        "triplet_anchors_sources": 231,
+        "adjacent_same_source": 1
+      },
+      "1024": {
+        "n": 1437,
+        "n_sources": 1024,
+        "triplet_anchors_sources": 243,
+        "adjacent_same_source": 0
+      },
+      "2048": {
+        "n": 2885,
+        "n_sources": 2048,
+        "triplet_anchors_sources": 244,
+        "adjacent_same_source": 0
+      },
+      "3972": {
+        "n": 5539,
+        "n_sources": 3972,
+        "triplet_anchors_sources": 253,
+        "adjacent_same_source": 0
+      }
+    },
+    "identical_training_pairs_n1": 61,
+    "n2": {
+      "videos": 345,
+      "sources": 324,
+      "from_initial_train": 86,
+      "same_source_counterfactual": 0
+    },
+    "triplets_from_original_512": {
+      "512": 256,
+      "1024": 124,
+      "2048": 64,
+      "3972": 32
+    },
+    "hard_control": {
+      "fixed_before": 2,
+      "distinct_full": 1392,
+      "distinct_1200": 1199,
+      "unchanged_set_overlap": 1043
+    }
+  },
+  "utility": [
+    {
+      "tier": "u1",
+      "groups": 512,
+      "videos": 709,
+      "rows": 3150,
+      "nonkeep": 2441,
+      "keep_pct": 22.5079,
+      "pairs": 1496,
+      "MAE": 4.92373226,
+      "absolute_residual_sum": 15509.75662,
+      "constant_sum_MAE": 4.923732,
+      "q75": 0.02986311,
+      "huber_sum": 3810.75285
+    },
+    {
+      "tier": "u2",
+      "groups": 2048,
+      "videos": 2885,
+      "rows": 5326,
+      "nonkeep": 2441,
+      "keep_pct": 54.1682,
+      "pairs": 1496,
+      "MAE": 2.90972341,
+      "absolute_residual_sum": 15497.18688,
+      "constant_sum_MAE": 2.912083,
+      "q75": 0.00527802,
+      "huber_sum": 3833.81447
+    },
+    {
+      "tier": "u3",
+      "groups": 3972,
+      "videos": 5539,
+      "rows": 7980,
+      "nonkeep": 2441,
+      "keep_pct": 69.411,
+      "pairs": 1496,
+      "MAE": 1.93949453,
+      "absolute_residual_sum": 15477.16635,
+      "constant_sum_MAE": 1.943579,
+      "q75": 0.00324829,
+      "huber_sum": 3836.38141
+    }
+  ],
+  "v3": {
+    "index": 119,
+    "identical": 108,
+    "P7_label_discrepancy": 6
+  }
+}
