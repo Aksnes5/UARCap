@@ -1,6 +1,6 @@
 # UARCap V3.0 Full Research Status
 
-Generated (UTC): `2026-12-15T00:40:12.417382+00:00`
+Generated (UTC): `2026-12-15T01:10:12.434671+00:00`
 
 ## 1. Phase accounting
 
