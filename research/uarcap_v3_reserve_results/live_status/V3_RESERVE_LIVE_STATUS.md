@@ -1,11 +1,11 @@
 # UARCap V3 Reserve Selective Recovery Live Status
 
-- Updated (UTC): `2026-12-15T13:33:32Z`
-- Authorized: `48` | States: `{"PENDING": 32, "READY": 15, "RUNNING": 1}`
+- Updated (UTC): `2026-12-15T13:48:42Z`
+- Authorized: `48` | States: `{"PENDING": 20, "READY": 26, "RUNNING": 1, "COMPLETE_VERIFIED": 1}`
 - Authorized GPU h: `0.0h` | Total GPU h: `161.0397h` | Remaining est: `64.94h`
-- Current Task(s): `['prep__p8a_relevance_redundancy_packs']` | Worker PID: `2414430` alive=`True`
-- Heartbeat: task=`prep__p8a_relevance_redundancy_packs` samples=`2750/2990` activity=`PREP_P8A:videoufo_full:qfes_matched_low_red:k7`
-- Watchdog: `CPU_PREPROCESS` / `WAIT_NO_INTERVENTION`
+- Current Task(s): `['p8a__msrvtt_orig__high_rel_high_red__k5']` | Worker PID: `2414430` alive=`True`
+- Heartbeat: task=`p8a__msrvtt_orig__high_rel_high_red__k5` samples=`495/2990` activity=`GPU_INFERENCE_ACTIVE`
+- Watchdog: `ACTIVE_GPU_INFERENCE` / `HEALTHY_NO_INTERVENTION`
 - Hold: `None` | Safe-pause markers: `{"DRAIN_AFTER_CURRENT_TASK.json": false, "DRAIN_BOUNDARY_REACHED.json": false, "MAINTENANCE_WINDOW.json": false, "ROLLBACK_HOLD_ACTIVE.json": false, "RESEARCH_HOLD.json": false}`
 - Asset blocked: `['p7__msvd_orig__f5_qfes_joint__k3', 'p7__msvd_orig__f5_qfes_joint__k5', 'p7__videoufo_full__f5_qfes_joint__k3', 'p7__videoufo_full__f5_qfes_joint__k5', 'gate__p9_vidhalluc_assets_and_manifest']` | Scientific failed: `[]`
 
@@ -35,18 +35,18 @@
 | `p6__videoufo_full__f5_qfes_joint__k7` | P6 | `READY` | `None` | 0.0 |
 | `p6__videoufo_full__original__k5` | P6 | `READY` | `None` | 0.0 |
 | `p6__videoufo_full__original__k7` | P6 | `READY` | `None` | 0.0 |
-| `p8a__msrvtt_orig__high_rel_high_red__k5` | P8A | `PENDING` | `None` | 0.0 |
-| `p8a__msrvtt_orig__high_rel_high_red__k7` | P8A | `PENDING` | `None` | 0.0 |
-| `p8a__msrvtt_orig__high_rel_low_red__k5` | P8A | `PENDING` | `None` | 0.0 |
-| `p8a__msrvtt_orig__high_rel_low_red__k7` | P8A | `PENDING` | `None` | 0.0 |
-| `p8a__msrvtt_orig__qfes_matched_low_red__k5` | P8A | `PENDING` | `None` | 0.0 |
-| `p8a__msrvtt_orig__qfes_matched_low_red__k7` | P8A | `PENDING` | `None` | 0.0 |
-| `p8a__videoufo_full__high_rel_high_red__k5` | P8A | `PENDING` | `None` | 0.0 |
-| `p8a__videoufo_full__high_rel_high_red__k7` | P8A | `PENDING` | `None` | 0.0 |
-| `p8a__videoufo_full__high_rel_low_red__k5` | P8A | `PENDING` | `None` | 0.0 |
-| `p8a__videoufo_full__high_rel_low_red__k7` | P8A | `PENDING` | `None` | 0.0 |
-| `p8a__videoufo_full__qfes_matched_low_red__k5` | P8A | `PENDING` | `None` | 0.0 |
-| `p8a__videoufo_full__qfes_matched_low_red__k7` | P8A | `PENDING` | `None` | 0.0 |
+| `p8a__msrvtt_orig__high_rel_high_red__k5` | P8A | `RUNNING` | `None` | 0.0 |
+| `p8a__msrvtt_orig__high_rel_high_red__k7` | P8A | `READY` | `None` | 0.0 |
+| `p8a__msrvtt_orig__high_rel_low_red__k5` | P8A | `READY` | `None` | 0.0 |
+| `p8a__msrvtt_orig__high_rel_low_red__k7` | P8A | `READY` | `None` | 0.0 |
+| `p8a__msrvtt_orig__qfes_matched_low_red__k5` | P8A | `READY` | `None` | 0.0 |
+| `p8a__msrvtt_orig__qfes_matched_low_red__k7` | P8A | `READY` | `None` | 0.0 |
+| `p8a__videoufo_full__high_rel_high_red__k5` | P8A | `READY` | `None` | 0.0 |
+| `p8a__videoufo_full__high_rel_high_red__k7` | P8A | `READY` | `None` | 0.0 |
+| `p8a__videoufo_full__high_rel_low_red__k5` | P8A | `READY` | `None` | 0.0 |
+| `p8a__videoufo_full__high_rel_low_red__k7` | P8A | `READY` | `None` | 0.0 |
+| `p8a__videoufo_full__qfes_matched_low_red__k5` | P8A | `READY` | `None` | 0.0 |
+| `p8a__videoufo_full__qfes_matched_low_red__k7` | P8A | `READY` | `None` | 0.0 |
 | `p8b__msrvtt_orig__high_rel_high_sup__k5` | P8B | `PENDING` | `None` | 0.0 |
 | `p8b__msrvtt_orig__high_rel_low_sup__k5` | P8B | `PENDING` | `None` | 0.0 |
 | `p8b__msrvtt_orig__low_rel_high_sup__k5` | P8B | `PENDING` | `None` | 0.0 |
@@ -57,5 +57,5 @@
 | `p8b__videoufo_full__low_rel_low_sup__k5` | P8B | `PENDING` | `None` | 0.0 |
 | `prep__p4b__chain_d_manifests_retrieval_rerank` | P4B | `READY` | `None` | 0.0 |
 | `prep__p4b__chain_e_manifests_retrieval_rerank` | P4B | `READY` | `None` | 0.0 |
-| `prep__p8a_relevance_redundancy_packs` | P8A | `RUNNING` | `None` | 0.0 |
+| `prep__p8a_relevance_redundancy_packs` | P8A | `COMPLETE_VERIFIED` | `None` | 0.0 |
 | `prep__p8b_four_state_conflict_packs` | P8B | `READY` | `None` | 0.0 |
