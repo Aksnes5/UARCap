@@ -1,10 +1,10 @@
 # UARCap V3 Reserve Selective Recovery Live Status
 
-- Updated (UTC): `2026-12-16T21:23:16Z`
-- Authorized: `48` | States: `{"PENDING": 12, "READY": 14, "COMPLETE_VERIFIED": 21, "RUNNING": 1}`
-- Authorized GPU h: `29.9971h` | Total GPU h: `191.0368h` | Remaining est: `38.815h`
-- Current Task(s): `['p8b__videoufo_full__low_rel_low_sup__k5']` | Worker PID: `2414430` alive=`True`
-- Heartbeat: task=`p8b__videoufo_full__low_rel_low_sup__k5` samples=`2790/2990` activity=`GPU_INFERENCE_ACTIVE`
+- Updated (UTC): `2026-12-16T21:38:19Z`
+- Authorized: `48` | States: `{"PENDING": 12, "READY": 13, "RUNNING": 1, "COMPLETE_VERIFIED": 22}`
+- Authorized GPU h: `31.7723h` | Total GPU h: `192.812h` | Remaining est: `37.44h`
+- Current Task(s): `['p6__msrvtt_orig__original__k5']` | Worker PID: `2414430` alive=`True`
+- Heartbeat: task=`p6__msrvtt_orig__original__k5` samples=`240/2990` activity=`GPU_INFERENCE_ACTIVE`
 - Watchdog: `ACTIVE_GPU_INFERENCE` / `HEALTHY_NO_INTERVENTION`
 - Hold: `None` | Safe-pause markers: `{"DRAIN_AFTER_CURRENT_TASK.json": false, "DRAIN_BOUNDARY_REACHED.json": false, "MAINTENANCE_WINDOW.json": false, "ROLLBACK_HOLD_ACTIVE.json": false, "RESEARCH_HOLD.json": false}`
 - Asset blocked: `['p7__msvd_orig__f5_qfes_joint__k3', 'p7__msvd_orig__f5_qfes_joint__k5', 'p7__videoufo_full__f5_qfes_joint__k3', 'p7__videoufo_full__f5_qfes_joint__k5', 'gate__p9_vidhalluc_assets_and_manifest']` | Scientific failed: `[]`
@@ -27,7 +27,7 @@
 | `p6__msrvtt_orig__f2a_random_span_seedA__k7` | P6 | `READY` | `None` | 0.0 |
 | `p6__msrvtt_orig__f5_qfes_joint__k5` | P6 | `READY` | `None` | 0.0 |
 | `p6__msrvtt_orig__f5_qfes_joint__k7` | P6 | `READY` | `None` | 0.0 |
-| `p6__msrvtt_orig__original__k5` | P6 | `READY` | `None` | 0.0 |
+| `p6__msrvtt_orig__original__k5` | P6 | `RUNNING` | `None` | 0.0 |
 | `p6__msrvtt_orig__original__k7` | P6 | `READY` | `None` | 0.0 |
 | `p6__videoufo_full__f2a_random_span_seedA__k5` | P6 | `READY` | `None` | 0.0 |
 | `p6__videoufo_full__f2a_random_span_seedA__k7` | P6 | `READY` | `None` | 0.0 |
@@ -54,7 +54,7 @@
 | `p8b__videoufo_full__high_rel_high_sup__k5` | P8B | `COMPLETE_VERIFIED` | `None` | 1.752551 |
 | `p8b__videoufo_full__high_rel_low_sup__k5` | P8B | `COMPLETE_VERIFIED` | `None` | 1.787619 |
 | `p8b__videoufo_full__low_rel_high_sup__k5` | P8B | `COMPLETE_VERIFIED` | `None` | 1.749252 |
-| `p8b__videoufo_full__low_rel_low_sup__k5` | P8B | `RUNNING` | `None` | 0.0 |
+| `p8b__videoufo_full__low_rel_low_sup__k5` | P8B | `COMPLETE_VERIFIED` | `None` | 1.775188 |
 | `prep__p4b__chain_d_manifests_retrieval_rerank` | P4B | `READY` | `None` | 0.0 |
 | `prep__p4b__chain_e_manifests_retrieval_rerank` | P4B | `READY` | `None` | 0.0 |
 | `prep__p8a_relevance_redundancy_packs` | P8A | `COMPLETE_VERIFIED` | `None` | 0.0 |
