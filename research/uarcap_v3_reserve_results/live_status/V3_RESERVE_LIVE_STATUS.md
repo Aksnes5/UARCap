@@ -1,10 +1,10 @@
 # UARCap V3 Reserve Selective Recovery Live Status
 
-- Updated (UTC): `2026-12-16T10:22:59Z`
-- Authorized: `48` | States: `{"PENDING": 12, "READY": 21, "COMPLETE_VERIFIED": 14, "RUNNING": 1}`
-- Authorized GPU h: `19.5407h` | Total GPU h: `180.5803h` | Remaining est: `48.44h`
-- Current Task(s): `['p8b__msrvtt_orig__high_rel_high_sup__k5']` | Worker PID: `2414430` alive=`True`
-- Heartbeat: task=`p8b__msrvtt_orig__high_rel_high_sup__k5` samples=`2775/2990` activity=`GPU_INFERENCE_ACTIVE`
+- Updated (UTC): `2026-12-16T10:38:03Z`
+- Authorized: `48` | States: `{"PENDING": 12, "READY": 20, "COMPLETE_VERIFIED": 15, "RUNNING": 1}`
+- Authorized GPU h: `20.7952h` | Total GPU h: `181.8349h` | Remaining est: `47.065h`
+- Current Task(s): `['p8b__msrvtt_orig__high_rel_low_sup__k5']` | Worker PID: `2414430` alive=`True`
+- Heartbeat: task=`p8b__msrvtt_orig__high_rel_low_sup__k5` samples=`330/2990` activity=`GPU_INFERENCE_ACTIVE`
 - Watchdog: `ACTIVE_GPU_INFERENCE` / `HEALTHY_NO_INTERVENTION`
 - Hold: `None` | Safe-pause markers: `{"DRAIN_AFTER_CURRENT_TASK.json": false, "DRAIN_BOUNDARY_REACHED.json": false, "MAINTENANCE_WINDOW.json": false, "ROLLBACK_HOLD_ACTIVE.json": false, "RESEARCH_HOLD.json": false}`
 - Asset blocked: `['p7__msvd_orig__f5_qfes_joint__k3', 'p7__msvd_orig__f5_qfes_joint__k5', 'p7__videoufo_full__f5_qfes_joint__k3', 'p7__videoufo_full__f5_qfes_joint__k5', 'gate__p9_vidhalluc_assets_and_manifest']` | Scientific failed: `[]`
@@ -47,8 +47,8 @@
 | `p8a__videoufo_full__high_rel_low_red__k7` | P8A | `COMPLETE_VERIFIED` | `None` | 2.210389 |
 | `p8a__videoufo_full__qfes_matched_low_red__k5` | P8A | `COMPLETE_VERIFIED` | `None` | 1.458386 |
 | `p8a__videoufo_full__qfes_matched_low_red__k7` | P8A | `COMPLETE_VERIFIED` | `None` | 1.833745 |
-| `p8b__msrvtt_orig__high_rel_high_sup__k5` | P8B | `RUNNING` | `None` | 0.0 |
-| `p8b__msrvtt_orig__high_rel_low_sup__k5` | P8B | `READY` | `None` | 0.0 |
+| `p8b__msrvtt_orig__high_rel_high_sup__k5` | P8B | `COMPLETE_VERIFIED` | `None` | 1.254531 |
+| `p8b__msrvtt_orig__high_rel_low_sup__k5` | P8B | `RUNNING` | `None` | 0.0 |
 | `p8b__msrvtt_orig__low_rel_high_sup__k5` | P8B | `READY` | `None` | 0.0 |
 | `p8b__msrvtt_orig__low_rel_low_sup__k5` | P8B | `READY` | `None` | 0.0 |
 | `p8b__videoufo_full__high_rel_high_sup__k5` | P8B | `READY` | `None` | 0.0 |
