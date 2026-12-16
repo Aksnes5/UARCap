@@ -1,10 +1,10 @@
 # UARCap V3 Reserve Selective Recovery Live Status
 
-- Updated (UTC): `2026-12-16T22:53:18Z`
-- Authorized: `48` | States: `{"PENDING": 12, "READY": 13, "RUNNING": 1, "COMPLETE_VERIFIED": 22}`
-- Authorized GPU h: `31.7723h` | Total GPU h: `192.812h` | Remaining est: `37.44h`
-- Current Task(s): `['p6__msrvtt_orig__original__k5']` | Worker PID: `2414430` alive=`True`
-- Heartbeat: task=`p6__msrvtt_orig__original__k5` samples=`2775/2990` activity=`GPU_INFERENCE_ACTIVE`
+- Updated (UTC): `2026-12-16T23:08:22Z`
+- Authorized: `48` | States: `{"PENDING": 12, "READY": 12, "COMPLETE_VERIFIED": 23, "RUNNING": 1}`
+- Authorized GPU h: `33.2644h` | Total GPU h: `194.3041h` | Remaining est: `35.77h`
+- Current Task(s): `['p6__msrvtt_orig__original__k7']` | Worker PID: `2414430` alive=`True`
+- Heartbeat: task=`p6__msrvtt_orig__original__k7` samples=`225/2990` activity=`GPU_INFERENCE_ACTIVE`
 - Watchdog: `ACTIVE_GPU_INFERENCE` / `HEALTHY_NO_INTERVENTION`
 - Hold: `None` | Safe-pause markers: `{"DRAIN_AFTER_CURRENT_TASK.json": false, "DRAIN_BOUNDARY_REACHED.json": false, "MAINTENANCE_WINDOW.json": false, "ROLLBACK_HOLD_ACTIVE.json": false, "RESEARCH_HOLD.json": false}`
 - Asset blocked: `['p7__msvd_orig__f5_qfes_joint__k3', 'p7__msvd_orig__f5_qfes_joint__k5', 'p7__videoufo_full__f5_qfes_joint__k3', 'p7__videoufo_full__f5_qfes_joint__k5', 'gate__p9_vidhalluc_assets_and_manifest']` | Scientific failed: `[]`
@@ -27,8 +27,8 @@
 | `p6__msrvtt_orig__f2a_random_span_seedA__k7` | P6 | `READY` | `None` | 0.0 |
 | `p6__msrvtt_orig__f5_qfes_joint__k5` | P6 | `READY` | `None` | 0.0 |
 | `p6__msrvtt_orig__f5_qfes_joint__k7` | P6 | `READY` | `None` | 0.0 |
-| `p6__msrvtt_orig__original__k5` | P6 | `RUNNING` | `None` | 0.0 |
-| `p6__msrvtt_orig__original__k7` | P6 | `READY` | `None` | 0.0 |
+| `p6__msrvtt_orig__original__k5` | P6 | `COMPLETE_VERIFIED` | `None` | 1.492113 |
+| `p6__msrvtt_orig__original__k7` | P6 | `RUNNING` | `None` | 0.0 |
 | `p6__videoufo_full__f2a_random_span_seedA__k5` | P6 | `READY` | `None` | 0.0 |
 | `p6__videoufo_full__f2a_random_span_seedA__k7` | P6 | `READY` | `None` | 0.0 |
 | `p6__videoufo_full__f5_qfes_joint__k5` | P6 | `READY` | `None` | 0.0 |
