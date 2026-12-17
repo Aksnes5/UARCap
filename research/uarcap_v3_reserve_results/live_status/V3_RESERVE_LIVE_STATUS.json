@@ -1,6 +1,6 @@
 {
  "schema_version": "uarcap_v3_reserve_live_status_v1",
- "generated_at_utc": "2026-12-17T05:53:28Z",
+ "generated_at_utc": "2026-12-17T06:08:32Z",
  "task_scope": "SELECTIVE_RESERVE_44_FORMAL_PLUS_4_PREP",
  "authorized_task_ids": [
   "p4b__chain_d_videoufo_100k__original__k5",
@@ -55,9 +55,9 @@
  "authorized_task_count": 48,
  "authorized_task_states": {
   "PENDING": 12,
+  "COMPLETE_VERIFIED": 27,
   "RUNNING": 1,
-  "READY": 9,
-  "COMPLETE_VERIFIED": 26
+  "READY": 8
  },
  "authorized_tasks": [
   {
@@ -183,9 +183,9 @@
   {
    "task_id": "p6__msrvtt_orig__f2a_random_span_seedA__k5",
    "phase": "P6",
-   "state": "RUNNING",
+   "state": "COMPLETE_VERIFIED",
    "scientific_outcome": null,
-   "actual_gpu_hours": 0.0,
+   "actual_gpu_hours": 1.429848,
    "est_gpu_hours": 1.67,
    "blocked_reason": null,
    "failure_reason": null
@@ -193,7 +193,7 @@
   {
    "task_id": "p6__msrvtt_orig__f2a_random_span_seedA__k7",
    "phase": "P6",
-   "state": "READY",
+   "state": "RUNNING",
    "scientific_outcome": null,
    "actual_gpu_hours": 0.0,
    "est_gpu_hours": 1.67,
@@ -546,53 +546,53 @@
  "overall_state_counts": {
   "BLOCKED_BY_ASSET": 5,
   "BLOCKED_BY_DEPENDENCY": 9,
-  "COMPLETE_VERIFIED": 166,
+  "COMPLETE_VERIFIED": 167,
   "FAILED": 4,
   "PENDING": 14,
-  "READY": 50,
+  "READY": 49,
   "RUNNING": 1,
   "SCIENTIFIC_FAIL": 0,
   "SKIPPED_VALIDATED": 0
  },
  "dag_verdict": "IN_PROGRESS",
- "actual_gpu_hours_total": 199.9047,
- "actual_gpu_hours_authorized_tasks": 38.865,
- "authorized_remaining_est_gpu_hours": 30.76,
+ "actual_gpu_hours_total": 201.3345,
+ "actual_gpu_hours_authorized_tasks": 40.2949,
+ "authorized_remaining_est_gpu_hours": 29.09,
  "worker_pid": 2414430,
  "worker_alive": true,
  "current_running_tasks": [
-  "p6__msrvtt_orig__f2a_random_span_seedA__k5"
+  "p6__msrvtt_orig__f2a_random_span_seedA__k7"
  ],
  "heartbeat": {
-  "epoch": 1797486785.3687167,
-  "last_image_id": "datasets/MSRVTT-v2/videos/video9649.mp4",
+  "epoch": 1797487681.4985394,
+  "last_image_id": "datasets/MSRVTT-v2/videos/video7144.mp4",
   "pid": 2414430,
-  "samples_done": 2640,
-  "task_id": "p6__msrvtt_orig__f2a_random_span_seedA__k5",
+  "samples_done": 135,
+  "task_id": "p6__msrvtt_orig__f2a_random_span_seedA__k7",
   "total_samples": 2990,
-  "utc": "2026-12-17T05:53:05.368720+00:00",
+  "utc": "2026-12-17T06:08:01.498543+00:00",
   "worker_activity": "GPU_INFERENCE_ACTIVE"
  },
  "gpu": {
   "util_pct": 100.0,
-  "mem_used_mb": 19166.0,
+  "mem_used_mb": 19176.0,
   "mem_total_mb": 49140.0
  },
  "watchdog": {
-  "utc": "2026-12-17T05:51:54.924289+00:00",
+  "utc": "2026-12-17T06:06:56.429709+00:00",
   "health_status": "ACTIVE_GPU_INFERENCE",
   "recommended_action": "HEALTHY_NO_INTERVENTION",
   "worker_pid": 2414430,
   "worker_alive": true,
-  "active_task_id": "p6__msrvtt_orig__f2a_random_span_seedA__k5",
+  "active_task_id": "p6__msrvtt_orig__f2a_random_span_seedA__k7",
   "heartbeat_activity": "GPU_INFERENCE_ACTIVE",
-  "heartbeat_samples_done": 2595,
+  "heartbeat_samples_done": 90,
   "cpu_progress": true,
   "gpu": {
    "available": true,
    "gpu_util_pct": 100.0,
    "mem_total_mb": 49140.0,
-   "mem_used_mb": 19166.0
+   "mem_used_mb": 19176.0
   }
  },
  "asset_blocked_tasks": [
@@ -620,6 +620,35 @@
   "RESEARCH_HOLD.json": false
  },
  "authorized_metrics": {
+  "p6__msrvtt_orig__f2a_random_span_seedA__k5": {
+   "evaluator": "official_pycocoevalcap",
+   "splits": {
+    "dev300": {
+     "n_queries": 300,
+     "CIDEr_x100": 66.926,
+     "ROUGE_L": 0.646993,
+     "METEOR": 0.318587,
+     "Bleu_4": 0.480043,
+     "evaluator": "official_pycocoevalcap"
+    },
+    "test2690": {
+     "n_queries": 2690,
+     "CIDEr_x100": 72.326,
+     "ROUGE_L": 0.667611,
+     "METEOR": 0.326335,
+     "Bleu_4": 0.497542,
+     "evaluator": "official_pycocoevalcap"
+    },
+    "test2990": {
+     "n_queries": 2990,
+     "CIDEr_x100": 71.4296,
+     "ROUGE_L": 0.665542,
+     "METEOR": 0.325551,
+     "Bleu_4": 0.495778,
+     "evaluator": "official_pycocoevalcap"
+    }
+   }
+  },
   "p6__msrvtt_orig__original__k5": {
    "evaluator": "official_pycocoevalcap",
    "splits": {
