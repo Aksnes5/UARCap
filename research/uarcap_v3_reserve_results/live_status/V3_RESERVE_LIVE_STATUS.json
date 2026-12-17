@@ -1,6 +1,6 @@
 {
  "schema_version": "uarcap_v3_reserve_live_status_v1",
- "generated_at_utc": "2026-12-17T04:23:26Z",
+ "generated_at_utc": "2026-12-17T04:38:30Z",
  "task_scope": "SELECTIVE_RESERVE_44_FORMAL_PLUS_4_PREP",
  "authorized_task_ids": [
   "p4b__chain_d_videoufo_100k__original__k5",
@@ -55,9 +55,9 @@
  "authorized_task_count": 48,
  "authorized_task_states": {
   "PENDING": 12,
-  "READY": 10,
-  "COMPLETE_VERIFIED": 25,
-  "RUNNING": 1
+  "RUNNING": 1,
+  "READY": 9,
+  "COMPLETE_VERIFIED": 26
  },
  "authorized_tasks": [
   {
@@ -183,7 +183,7 @@
   {
    "task_id": "p6__msrvtt_orig__f2a_random_span_seedA__k5",
    "phase": "P6",
-   "state": "READY",
+   "state": "RUNNING",
    "scientific_outcome": null,
    "actual_gpu_hours": 0.0,
    "est_gpu_hours": 1.67,
@@ -293,9 +293,9 @@
   {
    "task_id": "p6__videoufo_full__original__k7",
    "phase": "P6",
-   "state": "RUNNING",
+   "state": "COMPLETE_VERIFIED",
    "scientific_outcome": null,
-   "actual_gpu_hours": 0.0,
+   "actual_gpu_hours": 2.063366,
    "est_gpu_hours": 1.67,
    "blocked_reason": null,
    "failure_reason": null
@@ -546,47 +546,47 @@
  "overall_state_counts": {
   "BLOCKED_BY_ASSET": 5,
   "BLOCKED_BY_DEPENDENCY": 9,
-  "COMPLETE_VERIFIED": 165,
+  "COMPLETE_VERIFIED": 166,
   "FAILED": 4,
   "PENDING": 14,
-  "READY": 51,
+  "READY": 50,
   "RUNNING": 1,
   "SCIENTIFIC_FAIL": 0,
   "SKIPPED_VALIDATED": 0
  },
  "dag_verdict": "IN_PROGRESS",
- "actual_gpu_hours_total": 197.8413,
- "actual_gpu_hours_authorized_tasks": 36.8017,
- "authorized_remaining_est_gpu_hours": 32.43,
+ "actual_gpu_hours_total": 199.9047,
+ "actual_gpu_hours_authorized_tasks": 38.865,
+ "authorized_remaining_est_gpu_hours": 30.76,
  "worker_pid": 2414430,
  "worker_alive": true,
  "current_running_tasks": [
-  "p6__videoufo_full__original__k7"
+  "p6__msrvtt_orig__f2a_random_span_seedA__k5"
  ],
  "heartbeat": {
-  "epoch": 1797481390.4724612,
-  "last_image_id": "datasets/MSRVTT-v2/videos/video9664.mp4",
+  "epoch": 1797482278.7544692,
+  "last_image_id": "datasets/MSRVTT-v2/videos/video7024.mp4",
   "pid": 2414430,
-  "samples_done": 2655,
-  "task_id": "p6__videoufo_full__original__k7",
+  "samples_done": 15,
+  "task_id": "p6__msrvtt_orig__f2a_random_span_seedA__k5",
   "total_samples": 2990,
-  "utc": "2026-12-17T04:23:10.472464+00:00",
+  "utc": "2026-12-17T04:37:58.754485+00:00",
   "worker_activity": "GPU_INFERENCE_ACTIVE"
  },
  "gpu": {
-  "util_pct": 100.0,
-  "mem_used_mb": 21316.0,
+  "util_pct": 97.0,
+  "mem_used_mb": 18778.0,
   "mem_total_mb": 49140.0
  },
  "watchdog": {
-  "utc": "2026-12-17T04:21:46.428054+00:00",
+  "utc": "2026-12-17T04:36:47.936545+00:00",
   "health_status": "ACTIVE_GPU_INFERENCE",
   "recommended_action": "HEALTHY_NO_INTERVENTION",
   "worker_pid": 2414430,
   "worker_alive": true,
   "active_task_id": "p6__videoufo_full__original__k7",
   "heartbeat_activity": "GPU_INFERENCE_ACTIVE",
-  "heartbeat_samples_done": 2610,
+  "heartbeat_samples_done": 2970,
   "cpu_progress": true,
   "gpu": {
    "available": true,
@@ -703,6 +703,35 @@
      "ROUGE_L": 0.661682,
      "METEOR": 0.324614,
      "Bleu_4": 0.483739,
+     "evaluator": "official_pycocoevalcap"
+    }
+   }
+  },
+  "p6__videoufo_full__original__k7": {
+   "evaluator": "official_pycocoevalcap",
+   "splits": {
+    "dev300": {
+     "n_queries": 300,
+     "CIDEr_x100": 64.2325,
+     "ROUGE_L": 0.63507,
+     "METEOR": 0.31213,
+     "Bleu_4": 0.451534,
+     "evaluator": "official_pycocoevalcap"
+    },
+    "test2690": {
+     "n_queries": 2690,
+     "CIDEr_x100": 70.648,
+     "ROUGE_L": 0.660963,
+     "METEOR": 0.325198,
+     "Bleu_4": 0.479923,
+     "evaluator": "official_pycocoevalcap"
+    },
+    "test2990": {
+     "n_queries": 2990,
+     "CIDEr_x100": 69.6722,
+     "ROUGE_L": 0.658365,
+     "METEOR": 0.323861,
+     "Bleu_4": 0.47704,
      "evaluator": "official_pycocoevalcap"
     }
    }
