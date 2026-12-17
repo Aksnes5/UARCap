@@ -1,6 +1,6 @@
 {
  "schema_version": "uarcap_v3_reserve_live_status_v1",
- "generated_at_utc": "2026-12-17T17:38:44Z",
+ "generated_at_utc": "2026-12-17T17:53:48Z",
  "task_scope": "SELECTIVE_RESERVE_44_FORMAL_PLUS_4_PREP",
  "authorized_task_ids": [
   "p4b__chain_d_videoufo_100k__original__k5",
@@ -55,9 +55,9 @@
  "authorized_task_count": 48,
  "authorized_task_states": {
   "PENDING": 12,
-  "COMPLETE_VERIFIED": 33,
+  "COMPLETE_VERIFIED": 34,
   "RUNNING": 1,
-  "READY": 2
+  "READY": 1
  },
  "authorized_tasks": [
   {
@@ -273,9 +273,9 @@
   {
    "task_id": "p6__videoufo_full__f5_qfes_joint__k7",
    "phase": "P6",
-   "state": "RUNNING",
+   "state": "COMPLETE_VERIFIED",
    "scientific_outcome": null,
-   "actual_gpu_hours": 0.0,
+   "actual_gpu_hours": 1.863622,
    "est_gpu_hours": 1.67,
    "blocked_reason": null,
    "failure_reason": null
@@ -503,7 +503,7 @@
   {
    "task_id": "prep__p4b__chain_d_manifests_retrieval_rerank",
    "phase": "P4B",
-   "state": "READY",
+   "state": "RUNNING",
    "scientific_outcome": null,
    "actual_gpu_hours": 0.0,
    "est_gpu_hours": 0.45,
@@ -546,53 +546,50 @@
  "overall_state_counts": {
   "BLOCKED_BY_ASSET": 5,
   "BLOCKED_BY_DEPENDENCY": 9,
-  "COMPLETE_VERIFIED": 173,
+  "COMPLETE_VERIFIED": 174,
   "FAILED": 4,
   "PENDING": 14,
-  "READY": 43,
+  "READY": 42,
   "RUNNING": 1,
   "SCIENTIFIC_FAIL": 0,
   "SKIPPED_VALIDATED": 0
  },
  "dag_verdict": "IN_PROGRESS",
- "actual_gpu_hours_total": 211.0195,
- "actual_gpu_hours_authorized_tasks": 49.9798,
- "authorized_remaining_est_gpu_hours": 19.07,
+ "actual_gpu_hours_total": 212.8831,
+ "actual_gpu_hours_authorized_tasks": 51.8435,
+ "authorized_remaining_est_gpu_hours": 17.4,
  "worker_pid": 2414430,
  "worker_alive": true,
  "current_running_tasks": [
-  "p6__videoufo_full__f5_qfes_joint__k7"
+  "prep__p4b__chain_d_manifests_retrieval_rerank"
  ],
  "heartbeat": {
-  "epoch": 1797529093.8755481,
-  "last_image_id": "datasets/MSRVTT-v2/videos/video9979.mp4",
+  "epoch": 1797529163.0571938,
   "pid": 2414430,
-  "samples_done": 2970,
-  "task_id": "p6__videoufo_full__f5_qfes_joint__k7",
-  "total_samples": 2990,
-  "utc": "2026-12-17T17:38:13.875552+00:00",
+  "task_id": "prep__p4b__chain_d_manifests_retrieval_rerank",
+  "utc": "2026-12-17T17:39:23.057194+00:00",
   "worker_activity": "GPU_INFERENCE_ACTIVE"
  },
  "gpu": {
   "util_pct": 100.0,
-  "mem_used_mb": 19772.0,
+  "mem_used_mb": 41012.0,
   "mem_total_mb": 49140.0
  },
  "watchdog": {
-  "utc": "2026-12-17T17:38:00.926024+00:00",
+  "utc": "2026-12-17T17:53:02.429085+00:00",
   "health_status": "ACTIVE_GPU_INFERENCE",
   "recommended_action": "HEALTHY_NO_INTERVENTION",
   "worker_pid": 2414430,
   "worker_alive": true,
-  "active_task_id": "p6__videoufo_full__f5_qfes_joint__k7",
+  "active_task_id": "prep__p4b__chain_d_manifests_retrieval_rerank",
   "heartbeat_activity": "GPU_INFERENCE_ACTIVE",
-  "heartbeat_samples_done": 2955,
+  "heartbeat_samples_done": null,
   "cpu_progress": true,
   "gpu": {
    "available": true,
-   "gpu_util_pct": 98.0,
+   "gpu_util_pct": 100.0,
    "mem_total_mb": 49140.0,
-   "mem_used_mb": 19772.0
+   "mem_used_mb": 41012.0
   }
  },
  "asset_blocked_tasks": [
@@ -877,6 +874,35 @@
      "ROUGE_L": 0.663849,
      "METEOR": 0.324965,
      "Bleu_4": 0.490202,
+     "evaluator": "official_pycocoevalcap"
+    }
+   }
+  },
+  "p6__videoufo_full__f5_qfes_joint__k7": {
+   "evaluator": "official_pycocoevalcap",
+   "splits": {
+    "dev300": {
+     "n_queries": 300,
+     "CIDEr_x100": 65.5352,
+     "ROUGE_L": 0.648321,
+     "METEOR": 0.318741,
+     "Bleu_4": 0.474256,
+     "evaluator": "official_pycocoevalcap"
+    },
+    "test2690": {
+     "n_queries": 2690,
+     "CIDEr_x100": 71.3959,
+     "ROUGE_L": 0.665302,
+     "METEOR": 0.3256,
+     "Bleu_4": 0.491061,
+     "evaluator": "official_pycocoevalcap"
+    },
+    "test2990": {
+     "n_queries": 2990,
+     "CIDEr_x100": 70.4698,
+     "ROUGE_L": 0.663598,
+     "METEOR": 0.324903,
+     "Bleu_4": 0.489368,
      "evaluator": "official_pycocoevalcap"
     }
    }
