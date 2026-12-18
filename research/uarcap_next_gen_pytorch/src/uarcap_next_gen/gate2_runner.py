@@ -26,6 +26,8 @@ from .cohort_builder import verify_media_isolation_and_e_row_mapping
 from .gates_runner import assert_gate_prerequisites
 from .gpu_ledger import PersistentGPUBudgetLedger
 from .protocol_lock import (
+    V5_CACHE_COMPAT_SALT,
+    V5_VALIDITY_REVISION,
     assert_not_sealed_video_ids,
     atomic_write_json,
     load_protocol_lock,
@@ -186,7 +188,12 @@ def _build_or_load_teacher_label_record(
     cache_path = cache_dir / f"{vid}.json"
     if cache_path.exists():
         rec = read_json(cache_path)
-        if rec.get("complete") is True and rec.get("video_id") == vid:
+        if (
+            rec.get("complete") is True
+            and rec.get("video_id") == vid
+            and rec.get("schema_version") == "uarcap_next_gen_gate2_teacher_v2_validity_fixed"
+            and rec.get("cache_compat_salt") == V5_CACHE_COMPAT_SALT
+        ):
             if ledger is not None:
                 ledger.record_u_idf_cache_hit()
             return rec
@@ -320,7 +327,9 @@ def _build_or_load_teacher_label_record(
         patch_attn=patch_attn,
     )
     record = {
-        "schema_version": "uarcap_next_gen_gate2_teacher_v1",
+        "schema_version": "uarcap_next_gen_gate2_teacher_v2_validity_fixed",
+        "protocol_revision": V5_VALIDITY_REVISION,
+        "cache_compat_salt": V5_CACHE_COMPAT_SALT,
         "complete": True,
         "video_id": vid,
         "source_id": str(item.get("source_id", vid)),
@@ -367,7 +376,12 @@ def _train_or_load_arm_checkpoint(
 
     if ckpt_path.exists() and meta_path.exists():
         meta = read_json(meta_path)
-        if meta.get("completed") is True and meta.get("arm_name") == arm_name:
+        if (
+            meta.get("completed") is True
+            and meta.get("arm_name") == arm_name
+            and meta.get("schema_version") == "uarcap_next_gen_gate2_arm_meta_v2_validity_fixed"
+            and meta.get("cache_compat_salt") == V5_CACHE_COMPAT_SALT
+        ):
             ckpt = safe_torch_load(ckpt_path, map_location="cpu")
             return {"meta": meta, "checkpoint": ckpt, "resumed": True}
 
@@ -524,7 +538,9 @@ def _train_or_load_arm_checkpoint(
     tmp_ckpt.replace(ckpt_path)
 
     meta = {
-        "schema_version": "uarcap_next_gen_gate2_arm_meta_v1",
+        "schema_version": "uarcap_next_gen_gate2_arm_meta_v2_validity_fixed",
+        "protocol_revision": V5_VALIDITY_REVISION,
+        "cache_compat_salt": V5_CACHE_COMPAT_SALT,
         "completed": True,
         "completed_utc": utc_now_iso(),
         "arm_name": arm_name,
@@ -810,10 +826,11 @@ def run_gate2_retriever_shootout(
                     ev_p = arm_cond_dir / f"{vid}.json"
                     if ev_p.exists():
                         ev_rec = read_json(ev_p)
-                        cond_scores.append(float(ev_rec["cider"]))
-                        if ledger is not None:
-                            ledger.record_beam5_cache_hit()
-                        continue
+                        if ev_rec.get("cache_compat_salt") == V5_CACHE_COMPAT_SALT:
+                            cond_scores.append(float(ev_rec["cider"]))
+                            if ledger is not None:
+                                ledger.record_beam5_cache_hit()
+                            continue
 
                     sel = select_captions_with_gate2_arm(
                         arm_checkpoint=arm_artifacts[arm]["checkpoint"],
@@ -829,10 +846,10 @@ def run_gate2_retriever_shootout(
                         device=dev_t,
                     )
                     caps = sel["captions"]
-                    slate_key = sha256_json({"vid": vid, "caps": caps})
+                    slate_key = sha256_json({"cache_compat_salt": V5_CACHE_COMPAT_SALT, "vid": vid, "caps": caps})
                     slate_p = slate_cache_dir / f"{slate_key[:2]}" / f"{slate_key}.json"
-                    if slate_p.exists():
-                        sl_rec = read_json(slate_p)
+                    sl_rec = read_json(slate_p) if slate_p.exists() else None
+                    if sl_rec is not None and sl_rec.get("cache_compat_salt") == V5_CACHE_COMPAT_SALT:
                         pred_txt = str(sl_rec["prediction"])
                         cider_v = float(sl_rec["cider"])
                         if ledger is not None:
@@ -847,12 +864,21 @@ def run_gate2_retriever_shootout(
                             ledger.record_beam5_completion(dt_b, _vram())
                         atomic_write_json(
                             slate_p,
-                            {"video_id": vid, "captions": caps, "prediction": str(pred_txt), "cider": float(cider_v)},
+                            {
+                                "protocol_revision": V5_VALIDITY_REVISION,
+                                "cache_compat_salt": V5_CACHE_COMPAT_SALT,
+                                "video_id": vid,
+                                "captions": caps,
+                                "prediction": str(pred_txt),
+                                "cider": float(cider_v),
+                            },
                         )
 
                     atomic_write_json(
                         ev_p,
                         {
+                            "protocol_revision": V5_VALIDITY_REVISION,
+                            "cache_compat_salt": V5_CACHE_COMPAT_SALT,
                             "arm": arm,
                             "condition": cond_key,
                             "video_id": vid,
@@ -982,7 +1008,9 @@ def run_gate2_retriever_shootout(
 
     best_meta = arm_artifacts[best_candidate_arm]["meta"]
     receipt: dict[str, Any] = {
-        "schema_version": "uarcap_next_gen_gate2_receipt_v1",
+        "schema_version": "uarcap_next_gen_gate2_receipt_v2_validity_fixed",
+        "protocol_revision": V5_VALIDITY_REVISION,
+        "cache_compat_salt": V5_CACHE_COMPAT_SALT,
         "completed_utc": utc_now_iso(),
         "media_isolation_binding": isolation_binding,
         "prerequisites_verified": {

@@ -1486,6 +1486,216 @@ def test_gate0_gate1_end_to_end_and_prerequisite_blocking_and_cli(tmp_path: Path
         help_txt = subprocess.check_output([sys.executable, str(cli), subcmd, "--help"], text=True)
         assert subcmd.replace("-", " ") or "--" in help_txt
 
+    # Environment-independent asset audit check (works on BOTH Windows dev laptop AND Linux A6000 server!)
     asset_audit = audit_server_assets(load_server_asset_audit(), verify_small_sha256=False)
-    assert asset_audit["gate0_ready"] is False
+    assert isinstance(asset_audit["gate0_ready"], bool)
     assert "E_msrvtt_10k_static_text_fp16" in asset_audit["blockers_gate2_3"]
+    # Explicit missing-path synthetic audit must deterministically report gate0_ready=False
+    fake_spec = json.loads(json.dumps(load_server_asset_audit()))
+    for a in fake_spec.get("assets", []):
+        if a.get("path"):
+            a["path"] = str(tmp_path / "nonexistent" / Path(a["path"]).name)
+        if isinstance(a.get("paths"), dict):
+            a["paths"] = {k: (str(tmp_path / "nonexistent" / Path(v).name) if v else v) for k, v in a["paths"].items()}
+    assert audit_server_assets(fake_spec, verify_small_sha256=False)["gate0_ready"] is False
+
+
+# ---------------------------------------------------------------------------
+# P0 Validity-Fix Regression Suite (V5-S1, V5-S2, V5-S3, V5-M1, 280a9510, Cache Lock)
+# ---------------------------------------------------------------------------
+
+def _load_real_vicuna_tokenizer_if_available():
+    """Load real `lmsys/vicuna-7b-v1.3` `LlamaTokenizer` from local cache or server path."""
+    import os
+
+    candidates = [
+        os.environ.get("V5_VICUNA_TOKENIZER_DIR", ""),
+        r"D:\Antigravity\vicuna_tokenizer_cache",
+        "/home/bn/vicuna-7b-v1.3",
+        "/home/bn/uarcap_original_baseline_deploy/vicuna-7b-v1.3",
+    ]
+    for c in candidates:
+        if c and (Path(c) / "tokenizer.model").exists():
+            from transformers import AutoTokenizer
+
+            tok = AutoTokenizer.from_pretrained(c, local_files_only=True, use_fast=False)
+            tok.pad_token = tok.eos_token
+            tok.padding_side = "right"
+            return tok
+    return None
+
+
+def test_p0_real_vicuna_tokenizer_bit_exact_prompt_parity_across_edge_cases() -> None:
+    """P0.3: Verify bit-exact token-ID identity vs production `EVCap.prompt_wrap` on REAL Vicuna tokenizer."""
+    tok = _load_real_vicuna_tokenizer_if_available()
+    if tok is None:
+        pytest.skip("Real Vicuna tokenizer.model not present in environment (set V5_VICUNA_TOKENIZER_DIR).")
+
+    assert len(tok) == 32000
+    emb = nn.Embedding(32000, 32)
+    builder = EVCapPromptBuilder(tok, emb)
+    vis = torch.zeros(1, 32, 32)
+    tmpl = "<Video><VideoHere></Video> \nSimilar videos show \n{}.\nThis video shows\n"
+    p_before, p_after_tmpl = tmpl.split("<VideoHere>", 1)
+    prod_before_ids = tok(p_before, add_special_tokens=False)["input_ids"]
+
+    edge_cases = [
+        [],
+        ["a camel walks on sand"],
+        ["a camel walks on sand."],
+        ["a camel walks on sand..."],
+        ['a man says "hello!" in a room', "two   men playing volleyball", "robotic arm in lab."],
+        ["don't stop running!", "100% pure juice - fresh", "a girl's bike", "cat & dog", "final cap..."],
+        ["cap1", "cap2", "cap3", "cap4", "cap5", "cap6", "cap7"],
+        ["caption with\ninternal newline", "  extra leading and trailing spaces  ", "hyphenated-word test!"],
+    ]
+    for caps in edge_cases:
+        built = builder.build(vis, caps)
+        clean_caps = [" ".join(str(c).splitlines()).strip() for c in caps]
+        clean_caps = [c for c in clean_caps if c]
+        cap_block = ("\n" + "\n".join(clean_caps)) if clean_caps else ""
+        # Exact production `EVCap.prompt_wrap` single-string tokenization
+        prod_after_ids = tok(p_after_tmpl.format(cap_block), add_special_tokens=False)["input_ids"]
+
+        assert built.before_token_ids == prod_before_ids
+        assert built.after_token_ids == prod_after_ids
+        assert built.prompt_len == 1 + len(prod_before_ids) + 32 + len(prod_after_ids)
+        assert len(built.caption_spans) == len(clean_caps)
+
+        if clean_caps:
+            # Contiguous retrieved_token_mask [ret_start, ret_end) with ZERO unmasked gaps!
+            assert built.ret_end > built.ret_start
+            assert bool(built.retrieved_token_mask[0, built.ret_start : built.ret_end].all().item()) is True
+            assert bool(built.retrieved_token_mask[0, : built.ret_start].any().item()) is False
+            assert bool(built.retrieved_token_mask[0, built.ret_end :].any().item()) is False
+            # Suffix tokens after ret_end MUST contain '\nThis video shows\n' (at least 5 tokens)!
+            assert built.prompt_len - built.ret_end >= 5
+        else:
+            assert bool(built.retrieved_token_mask.any().item()) is False
+
+
+def test_p0_word_chain_rule_subword_invariance_and_evcap_end_sym_newline() -> None:
+    """P0.1 (V5-S3): Verify EVCap end_sym='\\n' single-call tokenization & exact multi-subword invariance."""
+    tok = _load_real_vicuna_tokenizer_if_available()
+    refs = {
+        "video1": ["a man plays volleyball on sand"],
+        "video2": ["a man rides a camel on sand"],
+        "video3": ["a woman walks in a room"],
+        "video4": ["a person talks in a park"],
+    }
+    idf = TrainingCorpusIDF.fit_from_training_references(refs, list(refs.keys()))
+    if tok is not None:
+        tids_vb, wn_vb, wd_vb = idf.word_chain_rule_weights_for_caption("a volleyball", tok, end_sym="\n", eos_weight=1.0)
+        pieces_vb = tok.convert_ids_to_tokens(tids_vb)
+        # Single-call 'a volleyball\n' MUST end in '<0x0A>' (ID 13) WITHOUT spurious '29871' before it!
+        assert tids_vb[-1] == 13 and pieces_vb[-1] == "<0x0A>"
+        assert 29871 not in tids_vb[-2:]
+        # 'volleyball' splits into 3 subwords ['▁vol', 'ley', 'ball']; sum(w_den) MUST equal 1 * w_IDF!
+        vb_idxs = [i for i, p in enumerate(pieces_vb) if p in {"▁vol", "ley", "ball"}]
+        assert len(vb_idxs) == 3
+        w_vb = idf.word_idf["volleyball"]
+        assert all(math.isclose(wn_vb[i], w_vb, rel_tol=1e-6) for i in vb_idxs)
+        assert math.isclose(sum(wd_vb[i] for i in vb_idxs), w_vb, rel_tol=1e-6)
+
+        # Compare identical log-prob gain on 3-subword 'volleyball' vs 1-subword 'dog' (same synthetic IDF):
+        idf.word_idf["dog"] = w_vb
+        tids_dg, wn_dg, wd_dg = idf.word_chain_rule_weights_for_caption("a dog", tok, end_sym="\n", eos_weight=1.0)
+        assert math.isclose(sum(wd_vb), sum(wd_dg), rel_tol=1e-6)
+    else:
+        t_mini = MiniSentencePieceTokenizer()
+        tids, wn, wd = idf.word_chain_rule_weights_for_caption("a volleyball", t_mini, end_sym="\n", eos_weight=1.0)
+        assert t_mini.convert_ids_to_tokens([tids[-1]])[0] == "\n"
+        assert sum(wd) < sum(wn)
+
+
+def test_p0_vv_abg_zero_multihop_leakage_5_captions_and_prod_search_beam(tmp_path: Path) -> None:
+    """P0.1 (V5-S2) & P0.4: Prove exact 0.0 multi-hop leakage across k=5 captions + prod search.py beam_search."""
+    from uarcap_next_gen.gates_runner import production_search_beam_search_replica
+
+    llama = _make_tiny_hf_llama("eager")
+    tok = MiniSentencePieceTokenizer()
+    builder = EVCapPromptBuilder(tok, llama.model.embed_tokens)
+    vis = torch.randn(1, 6, 64)
+    caps_5 = [
+        "a camel walks on sand",
+        "two people ride camels",
+        "a desert animal moves",
+        "tourists see a camel",
+        "dry sand dunes shine",
+    ]
+    built = builder.build(vis, caps_5)
+    vv = VisualVerifiedAttentionBiasGateTorch(hidden_size=64, num_llama_layers=2, bottleneck_dim=16, mlp_hidden=16)
+
+    # Full compat audit now independently validates TF, KV-cache, multi-hop 0-leak, prod search.py beam_search, AND HF generate!
+    rep = run_vv_abg_compatibility_audit(
+        llama_model=llama,
+        tokenizer=tok,
+        prompt_builder=builder,
+        vv_abg=vv,
+        visual_embeds=vis,
+        sample_captions=caps_5,
+        sample_reference="a camel walks on sand",
+        beam_width=3,
+        max_new_tokens=6,
+        prod_beam_search_fn=production_search_beam_search_replica,
+        output_dir=tmp_path / "compat_p0",
+    )
+    assert rep["passed"] is True
+    assert rep["schema_version"] == "uarcap_next_gen_vv_abg_compat_v3_validity_fixed"
+    assert rep["vv_abg_gate_boundary"] == "ret_end"
+    assert rep["zero_init_short_circuited"] is True
+    assert rep["zero_init_fwd_max_diff"] == 0.0
+    assert rep["zero_init_kv_max_diff"] == 0.0
+    assert rep["suffix_2hop_leak_under_minus1000"] < 1e-5
+    assert rep["prod_beam_zero_exact_match"] is True
+    assert rep["prod_beam_active_ran_ok"] is True
+    assert rep["prod_beam_used_real_search_fn"] is True
+
+
+def test_p0_cache_and_protocol_invalidation_forbids_stale_v1_reuse(tmp_path: Path) -> None:
+    """P0.6 & P0.7: Verify stale pre-fix v1 caches/protocols are rejected & no new H_risk mixed into V5."""
+    lock = load_protocol_lock()
+    assert lock["schema_version"] == "uarcap_next_gen_protocol_lock_v2_validity_fixed"
+    assert lock["validity_fixes_applied"]["new_algorithm_changes_included"] is False
+    assert lock["validity_fixes_applied"]["pre_fix_cache_reuse_forbidden"] is True
+
+    # Old v1 protocol JSON MUST be rejected
+    bad_lock = tmp_path / "old_v1_lock.json"
+    atomic_write_json(bad_lock, {"schema_version": "uarcap_next_gen_protocol_lock_v1"})
+    with pytest.raises(ValueError, match="strictly incompatible"):
+        load_protocol_lock(bad_lock)
+
+    # Plant a poisoned stale v1 cache entry at the EXACT target path -> scorer MUST ignore & recompute!
+    tok = MiniSentencePieceTokenizer()
+    llama = _make_tiny_hf_llama("eager")
+    refs = {"video10": ["a camel walks on sand"]}
+    idf = TrainingCorpusIDF.fit_from_training_references(refs, ["video10"])
+    builder = EVCapPromptBuilder(tok, llama.model.embed_tokens)
+    cdir = tmp_path / "uidf_cache"
+    scorer = UIDFReferenceScorer(llama, tok, idf, builder, cache_dir=cdir)
+    vis = torch.randn(1, 4, 64)
+    caps = ["a camel in desert"]
+    key = scorer._cache_key("video10", caps, refs["video10"])
+    cp = cdir / f"{key[:2]}" / f"{key}.json"
+    atomic_write_json(cp, {"video_id": "video10", "u_idf": -9999.0, "u_nll": -9999.0})  # missing v2 schema/salt!
+
+    assert scorer.is_cached("video10", caps, refs["video10"]) is False
+    res = scorer.score_contrastive_u_idf("video10", vis, caps, refs["video10"])
+    assert res["cache_hit"] is False
+    assert res["u_idf"] > -100.0
+    assert res["cache_schema_version"] == "u_idf_cache_v2_validity_fixed"
+    assert "h_risk" not in res and "u_smi" not in res  # P0.6: strictly NO new algorithm mixed into V5!
+    assert scorer.is_cached("video10", caps, refs["video10"]) is True
+
+
+def test_p0_server_linux_280a9510_compat_and_sc_vrss_honesty_preserved() -> None:
+    """P0.2 & P0.5: Confirm 280a9510 server Linux fixes preserved and invalid submodularity claims removed."""
+    sl_txt = (PKG_ROOT / "src" / "uarcap_next_gen" / "server_loaders.py").read_text(encoding="utf-8")
+    uidf_txt = (PKG_ROOT / "src" / "uarcap_next_gen" / "u_idf_scorer.py").read_text(encoding="utf-8")
+    sc_txt = (PKG_ROOT / "src" / "uarcap_next_gen" / "sc_vrss_torch.py").read_text(encoding="utf-8")
+    assert "import clip as _xclip_clip_pkg" in sl_txt
+    assert "DynamicCache.from_legacy_cache" in uidf_txt
+    assert "guarantees monotone submodularity" not in sc_txt
+    assert "exact monotone submodularity" not in sc_txt
+    assert "NOT a monotone submodular set function" in sc_txt
+

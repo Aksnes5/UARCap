@@ -1,6 +1,8 @@
-# UARCap Next-Gen PyTorch Implementation (`U-IDF`, `SC-VRSS`, `VV-ABG`)
+# UARCap Next-Gen PyTorch Implementation (`U-IDF`, `SC-VRSS`, `VV-ABG`) — Validity-Fixed `v2`
 
-Production-ready PyTorch execution chain, single-source-of-truth gate lock, real server asset audit, per-gate GPU authorization & persistent budget ledger, compliant Gate 0–3 trainers/evaluators, automated real-model interface tests (including server `torch 2.2.0` + `transformers 4.46.0` exact interface compatibility), and standalone CLI — built cleanly without modifying any `V4.2` frozen protocol or interrupting running server tasks.
+Production-ready PyTorch execution chain (`v5_validity_fixed_v2_20261218`, merged with Linux server fixes `280a9510`), single-source-of-truth gate lock (`PROTOCOL_LOCK_GATES.json` v2), real Vicuna tokenizer single-string `p_after` parity (`V5-S1`), zero-leak `q_abs >= ret_end` `VV-ABG` gating (`V5-S2`), EVCap `end_sym="\n"` + word-chain-rule IDF + production `search.py:beam_search` compatibility (`V5-S3`), honest non-submodular `SC-VRSS` specification (`V5-M1`), and strict cache/protocol invalidation forbidding reuse of pre-fix `be12c083`/`280a9510` caches. See `V5_VALIDITY_FIXES_CHANGELOG.md`.
+
+> **Strict Separation**: Contains ONLY validity fixes restoring original V5 semantics (no `H_risk`/`U-SMI` or `SC-VRR` mixed in). Does NOT modify `V4.2` frozen protocols or interrupt running server tasks.
 
 ## Key Components
 
@@ -28,7 +30,7 @@ Production-ready PyTorch execution chain, single-source-of-truth gate lock, real
 PY=/home/bn/uarcap_v3_runtime/venv_preflight/bin/python
 CLI=research/uarcap_next_gen_pytorch/scripts/uarcap_next_gen_cli.py
 CFG=research/uarcap_v42_frozen_pilot/configs/server_asset_paths_from_handoff.json
-RUN=/home/bn/videoufo_research/next_gen_runs
+RUN=/home/bn/videoufo_research/next_gen_runs_v2_validity_fixed
 ISO=/home/bn/videoufo_research/v42_isolation/MEDIA_ISOLATION_RECEIPT.json
 
 # Step 0 (Zero-GPU): Verify server assets & mint explicit per-gate authorization JSONs

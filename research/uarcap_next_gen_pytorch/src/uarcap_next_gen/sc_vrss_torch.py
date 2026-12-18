@@ -536,14 +536,23 @@ def risk_averse_listwise_kl_torch(
 
 
 class VisualResidualSetSelectorTorch(nn.Module):
-    """Stage-2 PyTorch Visual-Residual Set Selector with explicit component ablation switches."""
+    """Stage-2 PyTorch Sequential Greedy Set Selector with explicit component ablation switches.
+
+    Mathematical Accuracy Note (Defect V5-M1 fix):
+      While the concave patch-coverage term `phi_concave` alone has diminishing returns, the
+      overall greedy step score includes path-dependent max-similarity repulsion (`-w_red * max_j sim`)
+      and potentially negative linear/hubness terms. Therefore, the overall SC-VRSS objective is a
+      sequential greedy heuristic — NOT a monotone submodular set function — and carries NO (1 - 1/e)
+      Nemhauser-Wolsey approximation guarantee!
+    """
 
     def __init__(self, ablation_cfg: SCVRSSAblationConfig | None = None) -> None:
         super().__init__()
         self.cfg = ablation_cfg or ABLATION_PRESETS["sc_vrss_full"]
         self.w_xclip = nn.Parameter(torch.tensor(1.0, dtype=torch.float32))
         self.w_s1 = nn.Parameter(torch.tensor(0.8 if self.cfg.use_multiaspect else 0.0, dtype=torch.float32))
-        # Softplus-parameterized non-negative submodular coverage weight (guarantees monotone submodularity!)
+        # Softplus-parameterized non-negative concave coverage weight (diminishing returns on coverage
+        # term ONLY; overall greedy score with -w_red*max_sim is NOT monotone submodular!)
         self.raw_w_cov = nn.Parameter(torch.tensor(0.5, dtype=torch.float32))
         self.w_red = nn.Parameter(torch.tensor(0.35, dtype=torch.float32))
         self.w_hub = nn.Parameter(torch.tensor(0.35, dtype=torch.float32))
@@ -567,7 +576,7 @@ class VisualResidualSetSelectorTorch(nn.Module):
         coverage_state: torch.Tensor,  # [P]
         selected_local: Sequence[int],
     ) -> torch.Tensor:
-        """Compute marginal utility score for all M candidates strictly honoring ablation flags."""
+        """Compute sequential greedy step score for all M candidates strictly honoring ablation flags."""
         scores = self.w_xclip * xclip_scores
 
         if self.cfg.use_multiaspect:
@@ -576,7 +585,7 @@ class VisualResidualSetSelectorTorch(nn.Module):
         if self.cfg.use_patch_coverage:
             P = float(patch_attn.shape[1])
             kappa = torch.exp(torch.clamp(self.log_kappa, -3.0, 4.0))
-            w_cov = F.softplus(self.raw_w_cov)  # strictly >= 0 -> exact monotone submodularity!
+            w_cov = F.softplus(self.raw_w_cov)  # non-negative concave coverage weight (NOT overall submodular)
             u_before = (coverage_state * P).unsqueeze(0)
             u_after = u_before + (patch_attn * P)
             delta_phi = self.phi_concave(u_after, kappa) - self.phi_concave(u_before, kappa)

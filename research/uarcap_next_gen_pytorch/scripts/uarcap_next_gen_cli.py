@@ -529,7 +529,7 @@ def _cmd_vv_abg_compat_check(args: argparse.Namespace) -> int:
     assert_not_sealed_video_ids([args.probe_video_id], context="cli.vv_abg_compat")
 
     with NonBlockingGPULock(args.gpu_lock_path, authorized=bool(args.authorize_gpu)):
-        evcap, tok, _ = load_real_evcap_and_vicuna(
+        evcap, tok, beam_search_fn = load_real_evcap_and_vicuna(
             evcap_repo_root=spec["evcap"]["repo_root"],
             evcap_checkpoint_path=spec["evcap"]["checkpoint_path"],
             vicuna_dir=spec["evcap"]["vicuna_dir"],
@@ -558,6 +558,7 @@ def _cmd_vv_abg_compat_check(args: argparse.Namespace) -> int:
             sample_reference="a man is riding a camel across the sand",
             beam_width=5,
             max_new_tokens=16,
+            prod_beam_search_fn=beam_search_fn,
             output_dir=args.output_dir,
             ledger=ledger,
         )

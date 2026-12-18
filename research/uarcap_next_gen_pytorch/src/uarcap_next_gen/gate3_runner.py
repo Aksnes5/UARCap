@@ -26,6 +26,8 @@ from .gate2_runner import select_captions_with_gate2_arm, source_clustered_paire
 from .gates_runner import assert_gate_prerequisites
 from .gpu_ledger import PersistentGPUBudgetLedger
 from .protocol_lock import (
+    V5_CACHE_COMPAT_SALT,
+    V5_VALIDITY_REVISION,
     assert_not_sealed_video_ids,
     atomic_write_json,
     load_protocol_lock,
@@ -39,7 +41,7 @@ from .sc_vrss_torch import (
     XCLIPStage2Conditioner,
 )
 from .server_loaders import safe_torch_load
-from .u_idf_scorer import EVCapPromptBuilder, TrainingCorpusIDF
+from .u_idf_scorer import EVCapPromptBuilder, PRODUCTION_END_SYM, TrainingCorpusIDF
 from .vv_abg_torch import (
     VisualVerifiedAttentionBiasGateTorch,
     compute_vv_abg_counterfactual_loss,
@@ -224,7 +226,13 @@ def run_gate3_vv_abg_audit(
             p_attn = torch.ones((1, built.prompt_len), dtype=torch.long, device=dev_t)
             out_base = llama_model(inputs_embeds=built.prompt_embeds, attention_mask=p_attn, use_cache=False, return_dict=True).logits.float()
             g0 = vv_abg(built.prompt_embeds, built.visual_embeds, built.retrieved_token_mask, caption_spans=built.caption_spans)
-            with vv_abg.apply_to_llama(llama_model, g0.token_bias, prompt_len=built.prompt_len):
+            with vv_abg.apply_to_llama(
+                llama_model,
+                g0.token_bias,
+                prompt_len=built.prompt_len,
+                ret_end=built.ret_end,
+                retrieved_token_mask=built.retrieved_token_mask,
+            ):
                 out_z = llama_model(inputs_embeds=built.prompt_embeds, attention_mask=p_attn, use_cache=False, return_dict=True).logits.float()
             probe_max_logit_diff = max(probe_max_logit_diff, float((out_base - out_z).abs().max().item()))
 
@@ -238,7 +246,13 @@ def run_gate3_vv_abg_audit(
             if ledger is not None:
                 ledger.reserve_beam5_decode()
             t1 = time.perf_counter()
-            with vv_abg.apply_to_llama(llama_model, g0.token_bias, prompt_len=built.prompt_len):
+            with vv_abg.apply_to_llama(
+                llama_model,
+                g0.token_bias,
+                prompt_len=built.prompt_len,
+                ret_end=built.ret_end,
+                retrieved_token_mask=built.retrieved_token_mask,
+            ):
                 pred_zero = str(generate_fn(built.prompt_embeds))
             if ledger is not None:
                 ledger.record_beam5_completion(time.perf_counter() - t1, _vram())
@@ -260,7 +274,9 @@ def run_gate3_vv_abg_audit(
     }
     if not zero_init_ok:
         receipt = {
-            "schema_version": "uarcap_next_gen_gate3_receipt_v1",
+            "schema_version": "uarcap_next_gen_gate3_receipt_v2_validity_fixed",
+            "protocol_revision": V5_VALIDITY_REVISION,
+            "cache_compat_salt": V5_CACHE_COMPAT_SALT,
             "completed_utc": utc_now_iso(),
             "media_isolation_binding": isolation_binding,
             "zero_init_probe": zero_init_report,
@@ -283,13 +299,18 @@ def run_gate3_vv_abg_audit(
     loss_history: list[dict[str, Any]] = []
     if state_ckpt_path.exists():
         saved = safe_torch_load(state_ckpt_path, map_location=str(dev_t))
-        vv_abg.load_state_dict(saved["vv_abg_state_dict"])
-        opt.load_state_dict(saved["optimizer_state_dict"])
-        start_epoch = int(saved["epoch_completed"]) + 1
-        global_step = int(saved["global_step"])
-        loss_history = list(saved.get("loss_history", []))
-        if ledger is not None:
-            ledger.log_event("gate3_training_resumed", {"start_epoch": start_epoch, "global_step": global_step})
+        if (
+            saved.get("protocol_revision") == V5_VALIDITY_REVISION
+            and saved.get("cache_compat_salt") == V5_CACHE_COMPAT_SALT
+            and saved.get("vv_abg_gate_boundary") == "ret_end"
+        ):
+            vv_abg.load_state_dict(saved["vv_abg_state_dict"])
+            opt.load_state_dict(saved["optimizer_state_dict"])
+            start_epoch = int(saved["epoch_completed"]) + 1
+            global_step = int(saved["global_step"])
+            loss_history = list(saved.get("loss_history", []))
+            if ledger is not None:
+                ledger.log_event("gate3_training_resumed", {"start_epoch": start_epoch, "global_step": global_step})
 
     has_clean_scale = clean_scale_key in scale_bundles
     vv_abg.train()
@@ -337,15 +358,21 @@ def run_gate3_vv_abg_audit(
                 )
                 clean_built = prompt_builder.build(vis, sel_clean["captions"])
 
-            # Deterministically cycle references across epochs
+            # Deterministically cycle references across epochs (fixes V5-S3: EVCap end_sym='\n' + word chain rule!)
             n_r = min(int(refs_per_video_per_epoch), len(refs))
             for r_off in range(n_r):
                 ref_txt = refs[(ep * n_r + r_off) % len(refs)]
-                tids, w_list = corpus_idf.subword_weights_for_caption(ref_txt, tokenizer)
+                tids, w_num_list, w_den_list = corpus_idf.word_chain_rule_weights_for_caption(
+                    ref_txt,
+                    tokenizer,
+                    end_sym=PRODUCTION_END_SYM,
+                    eos_weight=1.0,
+                )
                 if not tids:
                     continue
                 tgt_t = torch.tensor([tids], dtype=torch.long, device=dev_t)
-                w_t = torch.tensor([w_list], dtype=torch.float32, device=dev_t)
+                w_num_t = torch.tensor([w_num_list], dtype=torch.float32, device=dev_t)
+                w_den_t = torch.tensor([w_den_list], dtype=torch.float32, device=dev_t)
 
                 if ledger is not None:
                     ledger.reserve_backward_step()
@@ -360,11 +387,14 @@ def run_gate3_vv_abg_audit(
                     noisy_ret_mask=noisy_built.retrieved_token_mask,
                     noisy_caption_spans=noisy_built.caption_spans,
                     target_ids=tgt_t,
-                    target_idf_weights=w_t,
+                    target_idf_weights=w_num_t,
+                    target_idf_den_weights=w_den_t,
+                    noisy_ret_end=noisy_built.ret_end,
                     clean_prompt_embeds=clean_built.prompt_embeds if clean_built is not None else None,
                     clean_visual_embeds=clean_built.visual_embeds if clean_built is not None else None,
                     clean_ret_mask=clean_built.retrieved_token_mask if clean_built is not None else None,
                     clean_caption_spans=clean_built.caption_spans if clean_built is not None else None,
+                    clean_ret_end=clean_built.ret_end if clean_built is not None else None,
                     lambda_kl=float(lambda_kl),
                     lambda_sparsity=float(lambda_sparsity),
                     backward_inside_contexts=True,
@@ -393,6 +423,11 @@ def run_gate3_vv_abg_audit(
         tmp_st = state_ckpt_path.with_suffix(".pt.tmp")
         torch.save(
             {
+                "protocol_revision": V5_VALIDITY_REVISION,
+                "cache_compat_salt": V5_CACHE_COMPAT_SALT,
+                "vv_abg_gate_boundary": "ret_end",
+                "target_end_sym": PRODUCTION_END_SYM,
+                "word_chain_rule_norm": True,
                 "epoch_completed": int(ep),
                 "global_step": int(global_step),
                 "vv_abg_state_dict": vv_abg.state_dict(),
@@ -413,7 +448,12 @@ def run_gate3_vv_abg_audit(
     tmp_fin = final_ckpt_path.with_suffix(".pt.tmp")
     torch.save(
         {
-            "schema_version": "uarcap_next_gen_vv_abg_ckpt_v1",
+            "schema_version": "uarcap_next_gen_vv_abg_ckpt_v2_validity_fixed",
+            "protocol_revision": V5_VALIDITY_REVISION,
+            "cache_compat_salt": V5_CACHE_COMPAT_SALT,
+            "vv_abg_gate_boundary": "ret_end",
+            "target_end_sym": PRODUCTION_END_SYM,
+            "word_chain_rule_norm": True,
             "vv_abg_state_dict": vv_abg.state_dict(),
             "config": {
                 "hidden_size": hidden_size,
@@ -451,10 +491,12 @@ def run_gate3_vv_abg_audit(
                 refs = [str(r) for r in it["references"]]
                 ev_p = a_dir / f"{vid}.json"
                 if ev_p.exists():
-                    sc_list.append(float(read_json(ev_p)["cider"]))
-                    if ledger is not None:
-                        ledger.record_beam5_cache_hit()
-                    continue
+                    ev_rec = read_json(ev_p)
+                    if ev_rec.get("cache_compat_salt") == V5_CACHE_COMPAT_SALT:
+                        sc_list.append(float(ev_rec["cider"]))
+                        if ledger is not None:
+                            ledger.record_beam5_cache_hit()
+                        continue
 
                 vis = get_visual_embeds_fn(vid)
                 sel = select_captions_with_gate2_arm(
@@ -482,7 +524,13 @@ def run_gate3_vv_abg_audit(
                             built.retrieved_token_mask,
                             caption_spans=built.caption_spans,
                         )
-                        with vv_abg.apply_to_llama(llama_model, g_out.token_bias, prompt_len=built.prompt_len):
+                        with vv_abg.apply_to_llama(
+                            llama_model,
+                            g_out.token_bias,
+                            prompt_len=built.prompt_len,
+                            ret_end=built.ret_end,
+                            retrieved_token_mask=built.retrieved_token_mask,
+                        ):
                             pred = str(generate_fn(built.prompt_embeds))
                     else:
                         pred = str(generate_fn(built.prompt_embeds))
@@ -492,6 +540,8 @@ def run_gate3_vv_abg_audit(
                 atomic_write_json(
                     ev_p,
                     {
+                        "protocol_revision": V5_VALIDITY_REVISION,
+                        "cache_compat_salt": V5_CACHE_COMPAT_SALT,
                         "arm": arm_label,
                         "scale": s_key,
                         "video_id": vid,
@@ -550,7 +600,12 @@ def run_gate3_vv_abg_audit(
     verdict = "GATE3_PASS" if passed else "GATE3_KILL_VV_ABG"
 
     receipt: dict[str, Any] = {
-        "schema_version": "uarcap_next_gen_gate3_receipt_v1",
+        "schema_version": "uarcap_next_gen_gate3_receipt_v2_validity_fixed",
+        "protocol_revision": V5_VALIDITY_REVISION,
+        "cache_compat_salt": V5_CACHE_COMPAT_SALT,
+        "vv_abg_gate_boundary": "ret_end",
+        "target_end_sym": PRODUCTION_END_SYM,
+        "word_chain_rule_norm": True,
         "completed_utc": utc_now_iso(),
         "media_isolation_binding": isolation_binding,
         "prerequisites_verified": {

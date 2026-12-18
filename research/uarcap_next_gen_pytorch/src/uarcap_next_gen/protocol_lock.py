@@ -59,11 +59,19 @@ def read_json(path: str | Path) -> Any:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+V5_VALIDITY_REVISION = "v5_validity_fixed_v2_20261218"
+V5_PROTOCOL_LOCK_SCHEMA = "uarcap_next_gen_protocol_lock_v2_validity_fixed"
+V5_CACHE_COMPAT_SALT = "v5_validity_fixed_v2_single_p_after_word_chain_eos_ret_end"
+
+
 def load_protocol_lock(path: str | Path | None = None) -> dict[str, Any]:
     p = Path(path) if path is not None else PROTOCOL_LOCK_PATH
     data = read_json(p)
-    if data.get("schema_version") != "uarcap_next_gen_protocol_lock_v1":
-        raise ValueError(f"Unexpected protocol lock schema_version: {data.get('schema_version')!r}")
+    if data.get("schema_version") != V5_PROTOCOL_LOCK_SCHEMA:
+        raise ValueError(
+            f"Unexpected protocol lock schema_version: {data.get('schema_version')!r} "
+            f"(expected {V5_PROTOCOL_LOCK_SCHEMA!r}; pre-fix v1 protocols/caches are strictly incompatible)."
+        )
     return data
 
 

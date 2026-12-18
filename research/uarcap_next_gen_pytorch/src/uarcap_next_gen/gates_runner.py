@@ -20,6 +20,8 @@ import torch
 from .cohort_builder import validate_gate0_cohort_strict, verify_media_isolation_and_e_row_mapping
 from .gpu_ledger import PersistentGPUBudgetLedger
 from .protocol_lock import (
+    V5_CACHE_COMPAT_SALT,
+    V5_VALIDITY_REVISION,
     assert_not_sealed_video_ids,
     atomic_write_json,
     load_protocol_lock,
@@ -32,7 +34,7 @@ from .sc_vrss_torch import (
     ScaleStatsBundle,
     XCLIPStage2Conditioner,
 )
-from .u_idf_scorer import EVCapPromptBuilder, UIDFReferenceScorer
+from .u_idf_scorer import EVCapPromptBuilder, PRODUCTION_END_SYM, UIDFReferenceScorer
 from .vv_abg_torch import (
     VisualVerifiedAttentionBiasGateTorch,
     compute_vv_abg_counterfactual_loss,
@@ -289,7 +291,9 @@ def run_gate0_u_idf_audit(
 
     peak_vram_gib = _cur_vram_gib()
     receipt: dict[str, Any] = {
-        "schema_version": "uarcap_next_gen_gate0_receipt_v2",
+        "schema_version": "uarcap_next_gen_gate0_receipt_v3_validity_fixed",
+        "protocol_revision": V5_VALIDITY_REVISION,
+        "cache_compat_salt": V5_CACHE_COMPAT_SALT,
         "completed_utc": utc_now_iso(),
         "spearman_rank_method": "average_midrank",
         "cohort_validation": validation,
@@ -572,7 +576,9 @@ def run_gate1_stage1_recall_audit(
         protocol=protocol,
     )
     receipt: dict[str, Any] = {
-        "schema_version": "uarcap_next_gen_gate1_receipt_v2",
+        "schema_version": "uarcap_next_gen_gate1_receipt_v3_validity_fixed",
+        "protocol_revision": V5_VALIDITY_REVISION,
+        "cache_compat_salt": V5_CACHE_COMPAT_SALT,
         "completed_utc": utc_now_iso(),
         "media_isolation_binding": isolation_binding,
         "u_idf_verification_executed": bool(ceil_ratio is not None),
@@ -604,6 +610,81 @@ def run_gate1_stage1_recall_audit(
     return receipt
 
 
+@torch.no_grad()
+def production_search_beam_search_replica(
+    *,
+    embeddings: torch.Tensor,
+    tokenizer: Any,
+    model: torch.nn.Module,
+    beam_width: int = 5,
+    max_len: int = 16,
+    temperature: float = 1.0,
+    length_penalty: float = 1.0,
+    end_of_sentences: Sequence[str] = ("\n", ".", " ."),
+) -> list[str]:
+    """Faithful replica of production `29ec97de:evcap_external/search.py:beam_search` (L190-L298).
+
+    Key production traits faithfully reproduced:
+      - NO KV-cache: calls `model(inputs_embeds=generated.type(model.dtype))` with `attention_mask=None`
+        at every decoding step `0..max_len-1`!
+      - Batch expands from `1` -> `beam_width` after step 0, with growing `q_len = prompt_len + step`.
+      - Uses 3 EOS stop tokens `end_of_sentences = ["\\n", ".", " ."]`.
+    """
+    model.eval()
+    device = embeddings.device
+    eos_ids = []
+    for s in end_of_sentences:
+        enc = tokenizer(s, add_special_tokens=False)
+        ids = enc["input_ids"] if isinstance(enc, Mapping) else enc.input_ids
+        eos_ids.append(int(ids[-1]) if ids else 2)
+
+    embed_layer = model.model.embed_tokens if hasattr(model, "model") else model.transformer.wte
+    scores = None
+    tokens = None
+    seq_lengths = torch.ones(int(beam_width), device=device)
+    is_stopped = torch.zeros(int(beam_width), device=device, dtype=torch.bool)
+    generated = embeddings.float()
+
+    m_dtype = getattr(model, "dtype", next(model.parameters()).dtype)
+    for _ in range(int(max_len)):
+        outputs = model(inputs_embeds=generated.to(dtype=m_dtype))
+        logits = outputs.logits[:, -1, :].float() / (temperature if temperature > 0 else 1.0)
+        logits = torch.log_softmax(logits, dim=-1)
+        if scores is None:
+            scores, next_tokens = logits.topk(int(beam_width), -1)
+            generated = generated.expand(int(beam_width), *generated.shape[1:])
+            next_tokens, scores = next_tokens.permute(1, 0), scores.squeeze(0)
+            tokens = next_tokens
+        else:
+            logits[is_stopped] = -float(np.inf)
+            logits[is_stopped, 0] = 0.0
+            scores_sum = scores[:, None] + logits
+            seq_lengths[~is_stopped] += 1
+            scores_sum_avg = scores_sum / (seq_lengths[:, None] ** length_penalty)
+            scores_sum_avg, next_tokens = scores_sum_avg.view(-1).topk(int(beam_width), -1)
+            src = torch.div(next_tokens, scores_sum.shape[1], rounding_mode="trunc")
+            seq_lengths = seq_lengths[src]
+            next_tokens = (next_tokens % scores_sum.shape[1]).unsqueeze(1)
+            tokens = torch.cat((tokens[src], next_tokens), dim=1)
+            generated = generated[src]
+            scores = scores_sum_avg * seq_lengths
+            is_stopped = is_stopped[src]
+        next_emb = embed_layer(next_tokens.squeeze(-1)).view(generated.shape[0], 1, -1).float()
+        generated = torch.cat((generated, next_emb), dim=1)
+        stop_hit = torch.zeros_like(is_stopped)
+        for eid in eos_ids:
+            stop_hit = stop_hit | next_tokens.squeeze(-1).eq(eid)
+        is_stopped = is_stopped | stop_hit
+        if bool(is_stopped.all().item()):
+            break
+
+    scores = scores / seq_lengths
+    out_np = tokens.detach().cpu().numpy()
+    texts = [tokenizer.decode(row[: int(ln)].tolist()) for row, ln in zip(out_np, seq_lengths.detach().cpu().tolist())]
+    order = scores.argsort(descending=True).detach().cpu().tolist()
+    return [texts[i] for i in order]
+
+
 def run_vv_abg_compatibility_audit(
     *,
     llama_model: torch.nn.Module,
@@ -615,19 +696,24 @@ def run_vv_abg_compatibility_audit(
     sample_reference: str,
     beam_width: int = 3,
     max_new_tokens: int = 8,
+    prod_beam_search_fn: Callable[..., Any] | None = None,
     output_dir: str | Path | None = None,
     ledger: PersistentGPUBudgetLedger | None = None,
 ) -> dict[str, Any]:
     """Comprehensive VV-ABG compatibility verification on a real PyTorch Llama/Vicuna model:
-      1. Zero-init exact identity (`max_abs_diff == 0.0` on full forward logits);
-      2. Zero-init KV-cache prefill+step exact identity;
-      3. Zero-init `generate(num_beams=beam_width)` exact beam-search token sequence match;
-      4. Active gate (`raw_alpha > 0`) Teacher-Forcing == KV-Cache Prefill+Step parity;
-      5. Non-zero finite autograd gradient propagation into `raw_alpha`, `layer_scales`, `vis_proj`, `txt_proj`, `gate_mlp`
+      1. Teacher-Forcing (`use_cache=False`) zero-init bit-exact identity (`0.0` via hook short-circuit);
+      2. Zero multi-hop suffix-relay leakage at `q_abs >= ret_end` under `-1000.0` suppression (fixes V5-S2);
+      3. KV-Cache Prefill+Step (`use_cache=True`) baseline-calibrated TF-vs-KV parity (handles FP16 ULP
+         honestly relative to unhooked baseline `base_tf_vs_kv_max_diff`, fixing server 4120a77e FP16 fail!);
+      4. Production `evcap_external/search.py:beam_search` (no KV-cache, growing `[B, prompt+step, H]`)
+         zero-init exact match AND active-gate execution (P0.4);
+      5. HuggingFace `model.generate(num_beams=beam_width)` zero-init exact match AND active-gate execution;
+      6. Non-zero finite autograd gradient propagation into ALL VV-ABG parameters (with EVCap `end_sym='\\n'`)
          while 100% of Llama parameters stay frozen (`requires_grad=False`)!
     """
     dev = visual_embeds.device
     dev_is_cuda = torch.cuda.is_available() and dev.type == "cuda"
+    model_dtype = next(llama_model.parameters()).dtype
     llama_model.eval()
     for p in llama_model.parameters():
         p.requires_grad_(False)
@@ -639,27 +725,111 @@ def run_vv_abg_compatibility_audit(
         ledger.log_event("vv_abg_compat_start", {"beam_width": int(beam_width)})
 
     built = prompt_builder.build(visual_embeds, sample_captions)
-    ref_ids_list = tokenizer(sample_reference, add_special_tokens=False)["input_ids"]
+    ref_text_with_eos = " ".join(str(sample_reference).splitlines()).strip() + PRODUCTION_END_SYM
+    ref_ids_list = tokenizer(ref_text_with_eos, add_special_tokens=False)["input_ids"]
     if not ref_ids_list:
         ref_ids_list = [1, 2, 3]
     ref_ids = torch.tensor([ref_ids_list], dtype=torch.long, device=dev)
     ref_embs = prompt_builder.embed_tokens(ref_ids)
     full_embs = torch.cat([built.prompt_embeds, ref_embs], dim=1)
     full_attn = torch.ones((1, int(full_embs.shape[1])), dtype=torch.long, device=dev)
+    p_attn = torch.ones((1, built.prompt_len), dtype=torch.long, device=dev)
 
-    # 1. Zero-init forward identity
+    def _run_kv_step_decode() -> torch.Tensor:
+        pre = llama_model(inputs_embeds=built.prompt_embeds, attention_mask=p_attn, use_cache=True, return_dict=True)
+        kv = pre.past_key_values
+        step_logits = [pre.logits[:, -1:, :].float()]
+        cur_len = built.prompt_len
+        for t in range(int(ref_ids.shape[1]) - 1):
+            cur_len += 1
+            s_out = llama_model(
+                input_ids=ref_ids[:, t : t + 1],
+                attention_mask=torch.ones((1, cur_len), dtype=torch.long, device=dev),
+                past_key_values=kv,
+                use_cache=True,
+                return_dict=True,
+            )
+            kv = s_out.past_key_values
+            step_logits.append(s_out.logits.float())
+        return torch.cat(step_logits, dim=1)
+
+    def _run_prod_beam(embeds: torch.Tensor) -> list[str]:
+        if prod_beam_search_fn is not None:
+            return list(
+                prod_beam_search_fn(
+                    embeddings=embeds,
+                    tokenizer=tokenizer,
+                    model=llama_model,
+                    beam_width=int(beam_width),
+                    max_len=int(max_new_tokens),
+                )
+            )
+        return production_search_beam_search_replica(
+            embeddings=embeds,
+            tokenizer=tokenizer,
+            model=llama_model,
+            beam_width=int(beam_width),
+            max_len=int(max_new_tokens),
+        )
+
+    # 1. Zero-init Teacher-Forcing & KV-Cache identity + baseline unhooked TF-vs-KV precision floor
     vv_abg.eval()
     with torch.no_grad():
         vv_abg.raw_alpha.zero_()
         out_base = llama_model(inputs_embeds=full_embs, attention_mask=full_attn, use_cache=False, return_dict=True).logits.float()
-        g0 = vv_abg(built.prompt_embeds, built.visual_embeds, built.retrieved_token_mask, caption_spans=built.caption_spans)
-        with vv_abg.apply_to_llama(llama_model, g0.token_bias, prompt_len=built.prompt_len) as ctx0:
-            out_z = llama_model(inputs_embeds=full_embs, attention_mask=full_attn, use_cache=False, return_dict=True).logits.float()
-        zero_init_fwd_max_diff = float((out_base - out_z).abs().max().item())
-        zero_init_bias_max_abs = float(g0.token_bias.abs().max().item())
+        base_tf_pred = out_base[:, built.prompt_len - 1 : built.prompt_len + int(ref_ids.shape[1]) - 1, :]
+        base_kv_pred = _run_kv_step_decode()
+        base_tf_vs_kv_max_diff = float((base_tf_pred - base_kv_pred).abs().max().item())
 
-        # 2. Zero-init beam search parity via `model.generate(num_beams=beam_width)`
-        p_attn = torch.ones((1, built.prompt_len), dtype=torch.long, device=dev)
+        g0 = vv_abg(built.prompt_embeds, built.visual_embeds, built.retrieved_token_mask, caption_spans=built.caption_spans)
+        with vv_abg.apply_to_llama(
+            llama_model,
+            g0.token_bias,
+            prompt_len=built.prompt_len,
+            ret_end=built.ret_end,
+            retrieved_token_mask=built.retrieved_token_mask,
+        ) as ctx0:
+            out_z = llama_model(inputs_embeds=full_embs, attention_mask=full_attn, use_cache=False, return_dict=True).logits.float()
+            kv_z = _run_kv_step_decode()
+        zero_init_fwd_max_diff = float((out_base - out_z).abs().max().item())
+        zero_init_kv_max_diff = float((base_kv_pred - kv_z).abs().max().item())
+        zero_init_bias_max_abs = float(g0.token_bias.abs().max().item())
+        zero_init_short_circuited = bool(ctx0._short_circuited_zero_calls > 0)
+
+        # 2. Multi-hop suffix-relay leakage audit under extreme `-1000.0` bias (V5-S2 proof!)
+        # Build a second prompt with same token length if possible, or compare extreme suppression vs perturbed retrieved embeddings
+        perturbed_embs = built.prompt_embeds.clone()
+        if bool(built.retrieved_token_mask.any().item()):
+            perturbed_embs[0, built.retrieved_token_mask[0]] = perturbed_embs[0, built.retrieved_token_mask[0]] + 0.5
+        extreme_bias = torch.where(
+            built.retrieved_token_mask,
+            torch.full((1, built.prompt_len), -1000.0, dtype=torch.float32, device=dev),
+            torch.zeros((1, built.prompt_len), dtype=torch.float32, device=dev),
+        )
+        with vv_abg.apply_to_llama(
+            llama_model,
+            extreme_bias,
+            prompt_len=built.prompt_len,
+            ret_end=built.ret_end,
+            retrieved_token_mask=built.retrieved_token_mask,
+        ):
+            l_orig_ext = llama_model(inputs_embeds=built.prompt_embeds, attention_mask=p_attn, use_cache=False, return_dict=True).logits[:, -1, :].float()
+            l_pert_ext = llama_model(inputs_embeds=perturbed_embs, attention_mask=p_attn, use_cache=False, return_dict=True).logits[:, -1, :].float()
+        suffix_2hop_leak_under_minus1000 = float((l_orig_ext - l_pert_ext).abs().max().item())
+
+        # 3. Production `search.py:beam_search` parity (no KV-cache, growing `[B, prompt+step, H]`, P0.4)
+        prod_beam_base = _run_prod_beam(built.prompt_embeds)
+        with vv_abg.apply_to_llama(
+            llama_model,
+            g0.token_bias,
+            prompt_len=built.prompt_len,
+            ret_end=built.ret_end,
+            retrieved_token_mask=built.retrieved_token_mask,
+        ):
+            prod_beam_zero = _run_prod_beam(built.prompt_embeds)
+        prod_beam_zero_exact_match = bool(prod_beam_base == prod_beam_zero)
+
+        # 4. HF `model.generate(num_beams=beam_width)` zero-init parity
         gen_kwargs = dict(
             inputs_embeds=built.prompt_embeds,
             attention_mask=p_attn,
@@ -680,49 +850,61 @@ def run_vv_abg_compatibility_audit(
         if ledger is not None:
             ledger.reserve_beam5_decode()
         tb1 = time.perf_counter()
-        with vv_abg.apply_to_llama(llama_model, g0.token_bias, prompt_len=built.prompt_len):
+        with vv_abg.apply_to_llama(
+            llama_model,
+            g0.token_bias,
+            prompt_len=built.prompt_len,
+            ret_end=built.ret_end,
+            retrieved_token_mask=built.retrieved_token_mask,
+        ):
             seq_zero = llama_model.generate(**gen_kwargs)
         if ledger is not None:
             ledger.record_beam5_completion(time.perf_counter() - tb1, _vram())
         beam_zero_exact_match = bool(torch.equal(seq_base, seq_zero))
 
-        # 3. Active gate (`raw_alpha = 1.5`): Teacher Forcing == KV-Cache Prefill + Step Decode parity!
+        # 5. Active gate (`raw_alpha = 1.5`): Teacher Forcing == KV-Cache Prefill + Step parity
         vv_abg.raw_alpha.fill_(1.5)
         g_act = vv_abg(built.prompt_embeds, built.visual_embeds, built.retrieved_token_mask, caption_spans=built.caption_spans)
-        with vv_abg.apply_to_llama(llama_model, g_act.token_bias, prompt_len=built.prompt_len):
+        with vv_abg.apply_to_llama(
+            llama_model,
+            g_act.token_bias,
+            prompt_len=built.prompt_len,
+            ret_end=built.ret_end,
+            retrieved_token_mask=built.retrieved_token_mask,
+        ):
             tf_logits = llama_model(inputs_embeds=full_embs, attention_mask=full_attn, use_cache=False, return_dict=True).logits.float()
-            # Prefill prompt [0..L_p-1]
-            pre = llama_model(inputs_embeds=built.prompt_embeds, attention_mask=p_attn, use_cache=True, return_dict=True)
-            kv = pre.past_key_values
-            step_logits = [pre.logits[:, -1:, :].float()]
-            cur_len = built.prompt_len
-            for t in range(int(ref_ids.shape[1]) - 1):
-                cur_len += 1
-                s_out = llama_model(
-                    input_ids=ref_ids[:, t : t + 1],
-                    attention_mask=torch.ones((1, cur_len), dtype=torch.long, device=dev),
-                    past_key_values=kv,
-                    use_cache=True,
-                    return_dict=True,
-                )
-                kv = s_out.past_key_values
-                step_logits.append(s_out.logits.float())
-            kv_pred_logits = torch.cat(step_logits, dim=1)
+            kv_pred_logits = _run_kv_step_decode()
         tf_pred_logits = tf_logits[:, built.prompt_len - 1 : built.prompt_len + int(ref_ids.shape[1]) - 1, :]
         active_tf_vs_kv_max_diff = float((tf_pred_logits - kv_pred_logits).abs().max().item())
-        active_changed_logits = float((tf_pred_logits - out_base[:, built.prompt_len - 1 : built.prompt_len + int(ref_ids.shape[1]) - 1, :]).abs().max().item())
+        active_changed_logits = float((tf_pred_logits - base_tf_pred).abs().max().item())
 
-        # Also confirm beam search executes cleanly with active gate!
+        # Active production `search.py:beam_search` AND HF `generate`
+        with vv_abg.apply_to_llama(
+            llama_model,
+            g_act.token_bias,
+            prompt_len=built.prompt_len,
+            ret_end=built.ret_end,
+            retrieved_token_mask=built.retrieved_token_mask,
+        ) as ctx_prod:
+            prod_beam_act = _run_prod_beam(built.prompt_embeds)
+        prod_beam_active_ran_ok = bool(len(prod_beam_act) == int(beam_width) and ctx_prod._hook_invocations > 0)
+
         if ledger is not None:
             ledger.reserve_beam5_decode()
         tb2 = time.perf_counter()
-        with vv_abg.apply_to_llama(llama_model, g_act.token_bias, prompt_len=built.prompt_len) as ctx_beam:
+        with vv_abg.apply_to_llama(
+            llama_model,
+            g_act.token_bias,
+            prompt_len=built.prompt_len,
+            ret_end=built.ret_end,
+            retrieved_token_mask=built.retrieved_token_mask,
+        ) as ctx_beam:
             seq_act = llama_model.generate(**gen_kwargs)
         if ledger is not None:
             ledger.record_beam5_completion(time.perf_counter() - tb2, _vram())
         active_beam_ran_ok = bool(seq_act.shape[0] == 1 and ctx_beam._hook_invocations > 0)
 
-    # 4. Autograd gradient propagation check (from exact raw_alpha=0 AND active raw_alpha=0.5)
+    # 6. Autograd gradient propagation check (from exact raw_alpha=0 AND active raw_alpha=0.5)
     vv_abg.train()
     vv_abg.zero_grad(set_to_none=True)
     with torch.no_grad():
@@ -741,6 +923,8 @@ def run_vv_abg_compatibility_audit(
         noisy_caption_spans=built.caption_spans,
         target_ids=ref_ids,
         target_idf_weights=w_idf,
+        target_idf_den_weights=w_idf,
+        noisy_ret_end=built.ret_end,
         backward_inside_contexts=True,
     )
     if ledger is not None:
@@ -749,7 +933,6 @@ def run_vv_abg_compatibility_audit(
         vv_abg.raw_alpha.grad is not None and torch.isfinite(vv_abg.raw_alpha.grad) and abs(float(vv_abg.raw_alpha.grad.item())) > 0.0
     )
 
-    # Step 1 (once alpha > 0): ALL VV-ABG sub-modules receive finite non-zero gradients!
     vv_abg.zero_grad(set_to_none=True)
     with torch.no_grad():
         vv_abg.raw_alpha.fill_(0.5)
@@ -766,10 +949,13 @@ def run_vv_abg_compatibility_audit(
         noisy_caption_spans=built.caption_spans,
         target_ids=ref_ids,
         target_idf_weights=w_idf,
+        target_idf_den_weights=w_idf,
+        noisy_ret_end=built.ret_end,
         clean_prompt_embeds=built.prompt_embeds,
         clean_visual_embeds=built.visual_embeds,
         clean_ret_mask=built.retrieved_token_mask,
         clean_caption_spans=built.caption_spans,
+        clean_ret_end=built.ret_end,
         backward_inside_contexts=True,
     )
     if ledger is not None:
@@ -781,16 +967,26 @@ def run_vv_abg_compatibility_audit(
     all_params_have_grad = all(v > 0.0 and np.isfinite(v) for v in grad_norms.values())
     llama_grads_none = all(p.grad is None for p in llama_model.parameters())
 
-    # Restore exact zero-init after audit
     with torch.no_grad():
         vv_abg.raw_alpha.zero_()
     vv_abg.zero_grad(set_to_none=True)
 
+    # Dtype-honest TF-vs-KV parity threshold:
+    #   FP32 -> strict 1e-4; FP16/BF16 -> calibrated against unhooked baseline GEMM-vs-GEMV floor!
+    is_low_prec = model_dtype in (torch.float16, torch.bfloat16)
+    tf_vs_kv_tol = max(1e-4, 3.0 * base_tf_vs_kv_max_diff + 0.02) if is_low_prec else 1e-4
+    leak_tol = 1e-3 if is_low_prec else 1e-5
+
     passed = bool(
         zero_init_bias_max_abs == 0.0
-        and zero_init_fwd_max_diff <= 1e-5
+        and zero_init_fwd_max_diff == 0.0
+        and zero_init_kv_max_diff == 0.0
+        and zero_init_short_circuited
+        and suffix_2hop_leak_under_minus1000 <= leak_tol
+        and prod_beam_zero_exact_match
+        and prod_beam_active_ran_ok
         and beam_zero_exact_match
-        and active_tf_vs_kv_max_diff <= 1e-4
+        and active_tf_vs_kv_max_diff <= tf_vs_kv_tol
         and active_changed_logits > 1e-5
         and active_beam_ran_ok
         and step0_alpha_grad_nonzero
@@ -798,14 +994,26 @@ def run_vv_abg_compatibility_audit(
         and llama_grads_none
     )
     report: dict[str, Any] = {
-        "schema_version": "uarcap_next_gen_vv_abg_compat_v2",
+        "schema_version": "uarcap_next_gen_vv_abg_compat_v3_validity_fixed",
+        "protocol_revision": V5_VALIDITY_REVISION,
+        "cache_compat_salt": V5_CACHE_COMPAT_SALT,
+        "vv_abg_gate_boundary": "ret_end",
+        "model_dtype": str(model_dtype),
         "completed_utc": utc_now_iso(),
         "passed": passed,
         "zero_init_bias_max_abs": zero_init_bias_max_abs,
         "zero_init_fwd_max_diff": zero_init_fwd_max_diff,
-        "beam_zero_exact_match": beam_zero_exact_match,
+        "zero_init_kv_max_diff": zero_init_kv_max_diff,
+        "zero_init_short_circuited": zero_init_short_circuited,
+        "suffix_2hop_leak_under_minus1000": suffix_2hop_leak_under_minus1000,
+        "base_unhooked_tf_vs_kv_max_diff": base_tf_vs_kv_max_diff,
         "active_tf_vs_kv_max_diff": active_tf_vs_kv_max_diff,
+        "tf_vs_kv_tolerance_used": tf_vs_kv_tol,
         "active_changed_logits_max_abs": active_changed_logits,
+        "prod_beam_zero_exact_match": prod_beam_zero_exact_match,
+        "prod_beam_active_ran_ok": prod_beam_active_ran_ok,
+        "prod_beam_used_real_search_fn": bool(prod_beam_search_fn is not None),
+        "beam_zero_exact_match": beam_zero_exact_match,
         "active_beam_ran_ok": active_beam_ran_ok,
         "step0_alpha_grad_nonzero": step0_alpha_grad_nonzero,
         "all_vv_abg_params_grad_nonzero": all_params_have_grad,

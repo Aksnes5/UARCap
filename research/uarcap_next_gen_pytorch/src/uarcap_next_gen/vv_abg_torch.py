@@ -192,13 +192,35 @@ class VisualVerifiedAttentionBiasGateTorch(nn.Module):
         token_bias: torch.Tensor,  # [B_orig, L_prompt]
         *,
         prompt_len: int | None = None,
+        ret_end: int | None = None,
+        retrieved_token_mask: torch.Tensor | None = None,
     ) -> "VVABGAttentionContext":
-        """Context manager injecting layer-scaled VV-ABG attention bias into frozen Vicuna/Llama."""
+        """Context manager injecting layer-scaled VV-ABG attention bias into frozen Vicuna/Llama.
+
+        Fixes Defect V5-S2:
+          - Gates ALL absolute query positions `q_abs >= ret_end` (covering BOTH the prompt suffix
+            `'.\\nThis video shows\\n'` AND all generated tokens), eliminating 2-hop suffix-relay
+            leakage while keeping retrieved-caption self-encoding (`q_abs < ret_end`) untouched.
+          - If `ret_end` is not passed explicitly, infers it from `retrieved_token_mask` (last True + 1)
+            or non-zero columns of `token_bias` — NEVER silently leaving suffix tokens ungated!
+        """
+        p_len = int(prompt_len) if prompt_len is not None else int(token_bias.shape[1])
+        if ret_end is not None:
+            gate_start = int(ret_end)
+        elif retrieved_token_mask is not None and bool(retrieved_token_mask.any().item()):
+            nz = torch.nonzero(retrieved_token_mask.bool(), as_tuple=False)[:, -1]
+            gate_start = int(nz.max().item()) + 1
+        elif bool((token_bias != 0).any().item()):
+            nz = torch.nonzero(token_bias != 0, as_tuple=False)[:, -1]
+            gate_start = int(nz.max().item()) + 1
+        else:
+            gate_start = max(0, p_len - 1)
         return VVABGAttentionContext(
             llama_model=llama_model,
             token_bias=token_bias,
             layer_scales=self.layer_scales,
-            prompt_len=int(prompt_len) if prompt_len is not None else int(token_bias.shape[1]),
+            prompt_len=p_len,
+            gate_start_pos=gate_start,
         )
 
 
@@ -256,13 +278,17 @@ class VVABGAttentionContext:
         token_bias: torch.Tensor,  # [B_orig, L_p]
         layer_scales: torch.Tensor,  # [num_layers]
         prompt_len: int,
+        *,
+        gate_start_pos: int | None = None,
     ) -> None:
         self.llama_model = llama_model
         self.token_bias = token_bias
         self.layer_scales = layer_scales
         self.prompt_len = int(prompt_len)
+        self.gate_start_pos = int(gate_start_pos) if gate_start_pos is not None else max(0, self.prompt_len - 1)
         self._handles: list[Any] = []
         self._hook_invocations: int = 0
+        self._short_circuited_zero_calls: int = 0
 
     def _get_layers(self) -> nn.ModuleList:
         if hasattr(self.llama_model, "model") and hasattr(self.llama_model.model, "layers"):
@@ -281,6 +307,16 @@ class VVABGAttentionContext:
 
         def _pre_hook(_mod: nn.Module, args: tuple[Any, ...], kwargs: dict[str, Any]):
             self._hook_invocations += 1
+            # Exact zero-init fast short-circuit (fixes Defect V5-S3 FP16/SDPA kernel-switch drift!):
+            # In inference (`not torch.is_grad_enabled()`) or when neither bias nor scales require grad,
+            # return None immediately if bias is identically zero (never touching attention_mask!).
+            if (not torch.is_grad_enabled()) or (
+                (not self.token_bias.requires_grad) and (not self.layer_scales.requires_grad)
+            ):
+                if float(self.token_bias.abs().max().item()) == 0.0:
+                    self._short_circuited_zero_calls += 1
+                    return None
+
             hidden_states = args[0] if len(args) > 0 else kwargs["hidden_states"]
             B_eff, q_len, _ = hidden_states.shape
             dev = hidden_states.device
@@ -313,10 +349,11 @@ class VVABGAttentionContext:
                 layer_idx=layer_idx,
             )
 
-            # Determine absolute query positions eligible for VV-ABG bias:
-            # q_abs >= L_prompt - 1 (last prompt token predicting y_0 AND all generated/target tokens!)
+            # Determine absolute query positions eligible for VV-ABG bias (fixes Defect V5-S2):
+            # q_abs >= ret_end (covers prompt suffix '.\nThis video shows\n' AND all generated tokens,
+            # preventing 2-hop relay leakage while keeping retrieved caption self-encoding untouched!).
             q_abs = torch.arange(past_len, past_len + q_len, device=dev)
-            gen_q_mask = q_abs >= (self.prompt_len - 1)  # [q_len] bool
+            gen_q_mask = q_abs >= self.gate_start_pos  # [q_len] bool
             if not bool(gen_q_mask.any().item()):
                 return None
 
@@ -394,12 +431,15 @@ def compute_vv_abg_counterfactual_loss(
     noisy_visual_embeds: torch.Tensor,  # [1, N_vis, H]
     noisy_ret_mask: torch.Tensor,  # [1, L_n] bool
     noisy_caption_spans: Sequence[tuple[int, int]],
-    target_ids: torch.Tensor,  # [1, L_t] long
-    target_idf_weights: torch.Tensor,  # [1, L_t] float
+    target_ids: torch.Tensor,  # [1, L_t] long (includes EVCap end_sym='\n')
+    target_idf_weights: torch.Tensor,  # [1, L_t] float (word-chain-rule numerator weights)
+    target_idf_den_weights: torch.Tensor | None = None,  # [1, L_t] float (word-chain-rule denominator weights)
+    noisy_ret_end: int | None = None,
     clean_prompt_embeds: torch.Tensor | None = None,  # [1, L_c, H]
     clean_visual_embeds: torch.Tensor | None = None,  # [1, N_vis, H]
     clean_ret_mask: torch.Tensor | None = None,  # [1, L_c] bool
     clean_caption_spans: Sequence[tuple[int, int]] | None = None,
+    clean_ret_end: int | None = None,
     lambda_kl: float = 0.25,
     lambda_sparsity: float = 0.05,
     backward_inside_contexts: bool = False,
@@ -410,19 +450,16 @@ def compute_vv_abg_counterfactual_loss(
       + lambda_kl * KL(p_frozen(. | V, S_clean) || p_phi(. | V, S_clean))
       + lambda_sparsity * mean(|b(S_clean)|)
 
-    CRITICAL GRADIENT-CHECKPOINTING NOTE:
-      When `llama_model` uses gradient checkpointing (`use_grad_checkpoint=True`), set
-      `backward_inside_contexts=True`! This calls `.backward()` on each term while its own
-      `VVABGAttentionContext` pre-hooks are still active (guaranteeing identical forward &
-      recomputation graphs AND cutting peak training VRAM roughly in half by freeing the noisy
-      graph before allocating the clean graph!).
+    Validity-fixed v2 semantics:
+      - Gates at `ret_end` (eliminating 2-hop prompt-suffix relay bypass; V5-S2).
+      - Uses exact word-level chain-rule denominator `target_idf_den_weights` (V5-S3).
     """
     dev = noisy_prompt_embeds.device
     tgt_embs = embed_tokens(target_ids.to(dev))  # [1, L_t, H]
     L_n = int(noisy_prompt_embeds.shape[1])
     L_t = int(target_ids.shape[1])
 
-    # 1. Noisy / multi-scale forward WITH VV-ABG attention bias
+    # 1. Noisy / multi-scale forward WITH VV-ABG attention bias starting at noisy_ret_end
     gate_noisy = vv_abg(
         noisy_prompt_embeds,
         noisy_visual_embeds,
@@ -431,13 +468,24 @@ def compute_vv_abg_counterfactual_loss(
     )
     full_noisy = torch.cat([noisy_prompt_embeds, tgt_embs], dim=1)
     attn_noisy = torch.ones((1, L_n + L_t), dtype=torch.long, device=dev)
-    with vv_abg.apply_to_llama(llama_model, gate_noisy.token_bias, prompt_len=L_n):
+    with vv_abg.apply_to_llama(
+        llama_model,
+        gate_noisy.token_bias,
+        prompt_len=L_n,
+        ret_end=noisy_ret_end,
+        retrieved_token_mask=noisy_ret_mask,
+    ):
         out_noisy = llama_model(inputs_embeds=full_noisy, attention_mask=attn_noisy, use_cache=False, return_dict=True)
         shift_logits = out_noisy.logits[:, L_n - 1 : L_n + L_t - 1, :].float()  # [1, L_t, V]
         log_probs = F.log_softmax(shift_logits, dim=-1)
         nll_tok = -log_probs.gather(dim=-1, index=target_ids.to(dev).unsqueeze(-1)).squeeze(-1)  # [1, L_t]
-        w_t = target_idf_weights.to(device=dev, dtype=torch.float32)
-        loss_idf_ce = (nll_tok * w_t).sum() / torch.clamp(w_t.sum(), min=1e-6)
+        w_num = target_idf_weights.to(device=dev, dtype=torch.float32)
+        w_den = (
+            target_idf_den_weights.to(device=dev, dtype=torch.float32)
+            if target_idf_den_weights is not None
+            else w_num
+        )
+        loss_idf_ce = (nll_tok * w_num).sum() / torch.clamp(w_den.sum(), min=1e-6)
         if backward_inside_contexts:
             loss_idf_ce.backward()
 
@@ -460,7 +508,13 @@ def compute_vv_abg_counterfactual_loss(
             clean_ret_mask,
             caption_spans=clean_caption_spans,
         )
-        with vv_abg.apply_to_llama(llama_model, gate_clean.token_bias, prompt_len=L_c):
+        with vv_abg.apply_to_llama(
+            llama_model,
+            gate_clean.token_bias,
+            prompt_len=L_c,
+            ret_end=clean_ret_end,
+            retrieved_token_mask=clean_ret_mask,
+        ):
             cur_out = llama_model(inputs_embeds=full_clean, attention_mask=attn_clean, use_cache=False, return_dict=True)
             cur_logp = F.log_softmax(cur_out.logits[:, L_c - 1 : L_c + L_t - 1, :].float(), dim=-1)
             loss_kl = torch.sum(ref_p * (ref_logp - cur_logp), dim=-1).mean()

@@ -28,6 +28,8 @@ import torch
 import torch.nn.functional as F
 
 from .protocol_lock import (
+    V5_CACHE_COMPAT_SALT,
+    V5_VALIDITY_REVISION,
     assert_not_sealed_video_ids,
     atomic_write_json,
     read_json,
@@ -36,6 +38,8 @@ from .protocol_lock import (
 )
 
 PRODUCTION_PROMPT_TEMPLATE = "<Video><VideoHere></Video> \nSimilar videos show \n{}.\nThis video shows\n"
+PRODUCTION_END_SYM = "\n"
+UIDF_CACHE_SCHEMA_VERSION = "u_idf_cache_v2_validity_fixed"
 WORD_RE = re.compile(r"[A-Za-z0-9']+")
 
 
@@ -90,24 +94,40 @@ class TrainingCorpusIDF:
         corpus_sha = sha256_json({"n_docs": n_docs, "vids": ordered_vids})
         return cls(word_idf, n_docs=n_docs, default_oov_idf=default_oov, corpus_sha256=corpus_sha)
 
-    def subword_weights_for_caption(self, caption: str, tokenizer: Any) -> tuple[list[int], list[float]]:
-        """Tokenize caption and align each subword to its parent word's frozen training IDF weight.
+    def word_chain_rule_weights_for_caption(
+        self,
+        caption: str,
+        tokenizer: Any,
+        *,
+        end_sym: str = PRODUCTION_END_SYM,
+        eos_weight: float = 1.0,
+    ) -> tuple[list[int], list[float], list[float]]:
+        """Tokenize `caption + end_sym` in ONE call (matching `EVCap.forward`) and return exact
+        word-level chain-rule numerator and denominator subword weights `(token_ids, w_num, w_den)`.
 
-        Handles SentencePiece (`▁`), BPE (`Ġ`), and simple whitespace tokenizers cleanly so
-        multi-subword rare entities (e.g. `▁vol` + `leyball`) retain their full rare-word IDF.
+        Fixes Defect V5-S3:
+          1. Appends EVCap's true stop token (`end_sym="\\n"`) in a single tokenization call so
+             SentencePiece does NOT inject a spurious `29871` dummy prefix before `<0x0A>` (ID 13).
+          2. For a word W split into m subwords s_1..s_m with IDF w_W:
+               w_num[s_k] = w_W       -> sum_k w_num[s_k] * log P(s_k) = w_W * log P(W) (exact chain rule!)
+               w_den[s_k] = w_W / m   -> sum_k w_den[s_k] = w_W        (100% invariant to subword count m!)
         """
-        enc = tokenizer(str(caption).strip(), add_special_tokens=False)
-        token_ids = [int(t) for t in enc["input_ids"]]
+        clean_cap = " ".join(str(caption).splitlines()).strip()
+        if not clean_cap:
+            return [], [], []
+        full_text = clean_cap + (str(end_sym) if end_sym else "")
+        enc = tokenizer(full_text, add_special_tokens=False)
+        token_ids = [int(t) for t in (enc["input_ids"] if isinstance(enc, Mapping) else enc.input_ids)]
         if not token_ids:
-            return [], []
+            return [], [], []
 
         if hasattr(tokenizer, "convert_ids_to_tokens"):
             pieces = list(tokenizer.convert_ids_to_tokens(token_ids))
         else:
             pieces = [str(tokenizer.decode([tid])) for tid in token_ids]
 
-        # Group contiguous subwords into normalized words
-        weights = [0.25] * len(token_ids)
+        w_num = [0.25] * len(token_ids)
+        w_den = [0.25] * len(token_ids)
         cur_chars: list[str] = []
         cur_idxs: list[int] = []
 
@@ -115,12 +135,11 @@ class TrainingCorpusIDF:
             if not cur_idxs:
                 return
             w_clean = re.sub(r"[^a-z0-9']", "", "".join(cur_chars).lower())
-            if w_clean:
-                w_val = self.word_idf.get(w_clean, self.default_oov_idf)
-            else:
-                w_val = 0.15  # pure punctuation
+            w_val = float(self.word_idf.get(w_clean, self.default_oov_idf)) if w_clean else 0.15
+            m = float(len(cur_idxs))
             for i in cur_idxs:
-                weights[i] = float(w_val)
+                w_num[i] = w_val
+                w_den[i] = w_val / m
             cur_chars.clear()
             cur_idxs.clear()
 
@@ -128,20 +147,38 @@ class TrainingCorpusIDF:
             p_str = str(piece)
             if p_str in {"<pad>", "<s>", "</s>", "<unk>"}:
                 _flush()
-                weights[idx] = 0.0
+                w_num[idx] = 0.0
+                w_den[idx] = 0.0
+                continue
+            # Explicit EVCap end_sym ('\n' -> '<0x0A>' in Llama SentencePiece or literal '\n')
+            if p_str in {"<0x0A>", "\n", "Ċ"}:
+                _flush()
+                w_num[idx] = float(eos_weight)
+                w_den[idx] = float(eos_weight)
                 continue
             starts_word = p_str.startswith("▁") or p_str.startswith("Ġ") or p_str.startswith(" ") or idx == 0
             clean = p_str.lstrip("▁Ġ ")
             if clean and not re.search(r"[A-Za-z0-9]", clean):
                 _flush()
-                weights[idx] = 0.15
+                w_num[idx] = 0.15
+                w_den[idx] = 0.15
+                continue
+            if not clean:
+                _flush()
+                w_num[idx] = 0.0
+                w_den[idx] = 0.0
                 continue
             if starts_word and cur_idxs:
                 _flush()
             cur_chars.append(clean)
             cur_idxs.append(idx)
         _flush()
-        return token_ids, weights
+        return token_ids, w_num, w_den
+
+    def subword_weights_for_caption(self, caption: str, tokenizer: Any) -> tuple[list[int], list[float]]:
+        """Backward-compatible helper returning `(token_ids, w_num)` with EVCap `end_sym='\\n'`."""
+        tids, w_num, _w_den = self.word_chain_rule_weights_for_caption(caption, tokenizer)
+        return tids, w_num
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -164,19 +201,23 @@ class TrainingCorpusIDF:
 
 @dataclass
 class BuiltEVCapPrompt:
-    """Exact prompt tensor bundle matching production EVCap + VV-ABG token span metadata."""
+    """Exact prompt tensor bundle matching production `EVCap.prompt_wrap` + exact VV-ABG span boundaries."""
 
     prompt_embeds: torch.Tensor  # [1, L_p, H]
     visual_embeds: torch.Tensor  # [1, N_vis, H]
     prompt_len: int
     visual_span: tuple[int, int]  # [start, end) inside prompt_embeds
-    retrieved_token_mask: torch.Tensor  # [1, L_p] bool, True ONLY on retrieved caption tokens
+    retrieved_token_mask: torch.Tensor  # [1, L_p] bool, contiguous True over [ret_start, ret_end)
     caption_spans: list[tuple[int, int]]  # per-caption [start, end) token positions inside prompt_embeds
     rendered_prompt: str
+    ret_start: int = 0  # First token index of retrieved captions inside prompt_embeds
+    ret_end: int = 0  # Exact first token index AFTER retrieved captions (VV-ABG gate boundary!)
+    before_token_ids: list[int] = None  # type: ignore[assignment]
+    after_token_ids: list[int] = None  # type: ignore[assignment]
 
 
 class EVCapPromptBuilder:
-    """Builds exact EVCap prompt embeddings and precise retrieved-caption token masks."""
+    """Builds bit-exact EVCap prompt embeddings matching production `EVCap.prompt_wrap` (fixes Defect V5-S1)."""
 
     def __init__(
         self,
@@ -192,22 +233,31 @@ class EVCapPromptBuilder:
         self.prompt_template = str(prompt_template)
         self.template_sha256 = sha256_text(self.prompt_template)
 
-    def _encode_no_special(self, text: str, device: torch.device) -> torch.Tensor:
+    def _encode_ids_list(self, text: str) -> list[int]:
         if not text:
-            return torch.empty((1, 0), dtype=torch.long, device=device)
-        enc = self.tokenizer(text, return_tensors="pt", add_special_tokens=False)
+            return []
+        enc = self.tokenizer(text, add_special_tokens=False)
         ids = enc["input_ids"] if isinstance(enc, Mapping) else enc.input_ids
-        return ids.to(device)
+        if torch.is_tensor(ids):
+            return [int(x) for x in ids.view(-1).tolist()]
+        return [int(x) for x in ids]
 
     def build(
         self,
         visual_embeds: torch.Tensor,  # [1, 32, H] or [32, H]
         evidence_captions: Sequence[str],
     ) -> BuiltEVCapPrompt:
-        """Assemble `[BOS] + p_before + visual_embeds + p_after` and exact retrieved token spans.
+        """Assemble `[BOS] + p_before + visual_embeds + p_after` with SINGLE-STRING `p_after` tokenization.
 
-        Matches `RealServerEVCapGenerationBackend.build_prompt_embeds` formatting:
-          cap_block = '\\n' + '\\n'.join(evidence_captions)  (empty string when evidence_captions is empty)
+        Fixes Defect V5-S1:
+          - Tokenizes `p_after_full = p_after_head + cap_block + p_after_tail` in ONE call,
+            matching `evcap_fix_video_llama_xclip_msrvtt_smallcap_quality.py:prompt_wrap` bit-for-bit
+            on real Vicuna `LlamaTokenizer` (no spurious `29871` dummy prefixes!).
+          - Recovers exact `caption_spans` and contiguous `[ret_start, ret_end)` mask via cumulative
+            prefix alignment without altering a single token ID of `after_token_ids`.
+          - Handles SentencePiece punctuation merges across the last-caption / tail boundary
+            (e.g., `'lab.' + '.\n'` -> `'..'` ID 636) cleanly so `ret_end` ALWAYS lands strictly
+            before `'\nThis video shows\n'` and leaves zero unmasked inter-caption newline gaps!
         """
         vis = visual_embeds.unsqueeze(0) if visual_embeds.ndim == 2 else visual_embeds
         if vis.ndim != 3 or vis.shape[0] != 1:
@@ -218,54 +268,94 @@ class EVCapPromptBuilder:
         p_before, p_after_tmpl = self.prompt_template.split("<VideoHere>", 1)
         p_after_head, p_after_tail = p_after_tmpl.split("{}", 1)
 
-        clean_caps = [str(c).strip() for c in evidence_captions if str(c).strip()]
+        # Normalize internal newlines inside individual captions so '\n' strictly separates captions
+        clean_caps = [" ".join(str(c).splitlines()).strip() for c in evidence_captions]
+        clean_caps = [c for c in clean_caps if c]
         cap_block = ("\n" + "\n".join(clean_caps)) if clean_caps else ""
-        rendered = p_before + "<VideoHere>" + p_after_head + cap_block + p_after_tail
+        p_after_full = p_after_head + cap_block + p_after_tail
+        rendered = p_before + "<VideoHere>" + p_after_full
 
         bos_id = self.tokenizer.bos_token_id
         if bos_id is None:
             bos_id = 1
+        before_ids_list = self._encode_ids_list(p_before)
+        after_ids_list = self._encode_ids_list(p_after_full)
+
         bos_ids = torch.full((1, 1), int(bos_id), dtype=torch.long, device=dev)
-        before_ids = self._encode_no_special(p_before, dev)
-        head_ids = self._encode_no_special(p_after_head, dev)
-        tail_ids = self._encode_no_special(p_after_tail, dev)
-
-        # Tokenize captions individually to track exact per-caption token spans cleanly while
-        # preserving exact delimiter placement. Note: also support exact whole-string match
-        # check against p_after_head + cap_block + p_after_tail when needed.
-        cap_id_chunks: list[torch.Tensor] = []
-        caption_spans: list[tuple[int, int]] = []
-        prefix_before_caps = 1 + int(before_ids.shape[1]) + int(vis.shape[1]) + int(head_ids.shape[1])
-        cursor = prefix_before_caps
-        for idx_c, cap_txt in enumerate(clean_caps):
-            seg = ("\n" + cap_txt) if idx_c == 0 else ("\n" + cap_txt)
-            seg_ids = self._encode_no_special(seg, dev)
-            seg_len = int(seg_ids.shape[1])
-            cap_id_chunks.append(seg_ids)
-            caption_spans.append((cursor, cursor + seg_len))
-            cursor += seg_len
-
-        caps_ids = (
-            torch.cat(cap_id_chunks, dim=1)
-            if cap_id_chunks
+        before_ids = (
+            torch.tensor([before_ids_list], dtype=torch.long, device=dev)
+            if before_ids_list
             else torch.empty((1, 0), dtype=torch.long, device=dev)
         )
-        all_after_ids = torch.cat([head_ids, caps_ids, tail_ids], dim=1)
+        all_after_ids = (
+            torch.tensor([after_ids_list], dtype=torch.long, device=dev)
+            if after_ids_list
+            else torch.empty((1, 0), dtype=torch.long, device=dev)
+        )
+
+        vis_start = 1 + len(before_ids_list)
+        vis_end = vis_start + int(vis.shape[1])
+        after_offset = vis_end
+
+        # Locate exact per-caption spans inside `after_ids_list` without modifying `after_ids_list`
+        caption_spans: list[tuple[int, int]] = []
+        if clean_caps:
+            cum = p_after_head + "\n"
+            head_nl_ids = self._encode_ids_list(cum)
+            cur_start = len(head_nl_ids) if after_ids_list[: len(head_nl_ids)] == head_nl_ids else len(self._encode_ids_list(p_after_head))
+            ret_start_local = cur_start
+            for idx_c, cap_txt in enumerate(clean_caps):
+                cum_c = cum + cap_txt
+                if idx_c < len(clean_caps) - 1:
+                    nxt_ids = self._encode_ids_list(cum_c + "\n")
+                    nxt_end = min(len(nxt_ids), len(after_ids_list))
+                    # Include trailing '\n' delimiter inside span so ret_mask is 100% contiguous
+                    # (eliminating any unmasked inter-caption newline 2-hop relay gap!)
+                    caption_spans.append((after_offset + cur_start, after_offset + max(nxt_end, cur_start)))
+                    cur_start = nxt_end
+                    cum = cum_c + "\n"
+                else:
+                    end_ids = self._encode_ids_list(cum_c)
+                    if after_ids_list[: len(end_ids)] == end_ids:
+                        cap_end = len(end_ids)
+                    elif p_after_tail.startswith(".\n"):
+                        # Real Vicuna SentencePiece merges trailing '.' of last caption with '.' of '.\n' -> '..'
+                        with_dot_nl = self._encode_ids_list(cum_c + ".\n")
+                        if after_ids_list[: len(with_dot_nl)] == with_dot_nl and len(with_dot_nl) >= 1:
+                            cap_end = len(with_dot_nl) - 1
+                        else:
+                            cap_end = min(len(end_ids), len(after_ids_list))
+                    else:
+                        cap_end = min(len(end_ids), len(after_ids_list))
+                    caption_spans.append((after_offset + cur_start, after_offset + max(cap_end, cur_start)))
+            ret_start = after_offset + ret_start_local
+            ret_end = caption_spans[-1][1]
+        else:
+            head_len = len(self._encode_ids_list(p_after_head))
+            ret_start = after_offset + min(head_len, len(after_ids_list))
+            ret_end = ret_start
 
         with torch.no_grad():
             bos_emb = self.embed_tokens(bos_ids)
-            before_emb = self.embed_tokens(before_ids) if before_ids.shape[1] > 0 else torch.empty((1, 0, vis.shape[-1]), dtype=dtype, device=dev)
-            after_emb = self.embed_tokens(all_after_ids) if all_after_ids.shape[1] > 0 else torch.empty((1, 0, vis.shape[-1]), dtype=dtype, device=dev)
+            before_emb = (
+                self.embed_tokens(before_ids)
+                if before_ids.shape[1] > 0
+                else torch.empty((1, 0, vis.shape[-1]), dtype=dtype, device=dev)
+            )
+            after_emb = (
+                self.embed_tokens(all_after_ids)
+                if all_after_ids.shape[1] > 0
+                else torch.empty((1, 0, vis.shape[-1]), dtype=dtype, device=dev)
+            )
 
         vis_cast = vis.to(dtype=dtype)
         prompt_embeds = torch.cat([bos_emb, before_emb, vis_cast, after_emb], dim=1)
         prompt_len = int(prompt_embeds.shape[1])
-        vis_start = 1 + int(before_ids.shape[1])
-        vis_end = vis_start + int(vis.shape[1])
 
         ret_mask = torch.zeros((1, prompt_len), dtype=torch.bool, device=dev)
-        for st, ed in caption_spans:
-            ret_mask[0, st:ed] = True
+        if clean_caps and ret_end > ret_start:
+            # Contiguous [ret_start, ret_end) mask guarantees ZERO unmasked inter-caption relay tokens
+            ret_mask[0, ret_start:ret_end] = True
 
         return BuiltEVCapPrompt(
             prompt_embeds=prompt_embeds,
@@ -275,6 +365,10 @@ class EVCapPromptBuilder:
             retrieved_token_mask=ret_mask,
             caption_spans=caption_spans,
             rendered_prompt=rendered,
+            ret_start=int(ret_start),
+            ret_end=int(ret_end),
+            before_token_ids=before_ids_list,
+            after_token_ids=after_ids_list,
         )
 
 
@@ -322,7 +416,16 @@ def _repeat_past_key_values(past_key_values: Any, repeats: int) -> Any:
 
 
 class UIDFReferenceScorer:
-    """Production KV-cached multi-reference U-IDF and uniform U-NLL scorer on frozen Vicuna/EVCap."""
+    """Production KV-cached multi-reference U-IDF and uniform U-NLL scorer on frozen Vicuna/EVCap.
+
+    Validity-fixed v2 semantics (strictly restoring original V5 U-IDF without new H_risk/U-SMI):
+      - Single-string `p_after` tokenization matching production `EVCap.prompt_wrap` (V5-S1).
+      - Appends EVCap stop token `end_sym="\\n"` in a single tokenization call (V5-S3).
+      - Exact word-level chain-rule IDF denominator (`sum_W w_W`, invariant to subword splits; V5-S3).
+      - Strictly rejects incompatible pre-fix v1 disk caches via `UIDF_CACHE_SCHEMA_VERSION`.
+    """
+
+    CACHE_SCHEMA_VERSION: str = UIDF_CACHE_SCHEMA_VERSION
 
     def __init__(
         self,
@@ -334,6 +437,8 @@ class UIDFReferenceScorer:
         ref_batch_size: int = 10,
         cache_dir: str | Path | None = None,
         model_identity_tag: str = "evcap_vicuna7b_fp16",
+        end_sym: str = PRODUCTION_END_SYM,
+        eos_weight: float = 1.0,
     ) -> None:
         self.llama_model = llama_model
         self.tokenizer = tokenizer
@@ -344,36 +449,63 @@ class UIDFReferenceScorer:
         if self.cache_dir is not None:
             self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.model_identity_tag = str(model_identity_tag)
+        self.end_sym = str(end_sym)
+        self.eos_weight = float(eos_weight)
         self._empty_baseline_mem: dict[str, dict[str, Any]] = {}
 
     def _cache_key(self, video_id: str, evidence_captions: Sequence[str], ref_texts: Sequence[str]) -> str:
         return sha256_json(
             {
+                "cache_schema_version": self.CACHE_SCHEMA_VERSION,
+                "protocol_revision": V5_VALIDITY_REVISION,
+                "cache_compat_salt": V5_CACHE_COMPAT_SALT,
                 "video_id": str(video_id),
-                "evidence": [str(c).strip() for c in evidence_captions],
-                "refs_sha": sha256_json([str(r).strip() for r in ref_texts]),
+                "evidence": [" ".join(str(c).splitlines()).strip() for c in evidence_captions],
+                "refs_sha": sha256_json([" ".join(str(r).splitlines()).strip() for r in ref_texts]),
                 "idf_sha": self.corpus_idf.corpus_sha256,
                 "tmpl_sha": self.prompt_builder.template_sha256,
                 "model_tag": self.model_identity_tag,
+                "end_sym": self.end_sym,
+                "eos_weight": self.eos_weight,
+                "word_chain_rule_norm": True,
+                "single_string_p_after": True,
             }
         )
 
+    def _read_validated_cache(self, cp: Path) -> dict[str, Any] | None:
+        """Read cache entry ONLY if it matches current validity-fixed schema and protocol salt."""
+        if not cp.exists():
+            return None
+        out = read_json(cp)
+        if (
+            out.get("cache_schema_version") != self.CACHE_SCHEMA_VERSION
+            or out.get("protocol_revision") != V5_VALIDITY_REVISION
+            or out.get("cache_compat_salt") != V5_CACHE_COMPAT_SALT
+        ):
+            return None
+        return out
+
     def is_cached(self, video_id: str, evidence_captions: Sequence[str], ref_texts: Sequence[str]) -> bool:
-        """Return True iff the exact contrastive U-IDF entry already exists in disk cache."""
+        """Return True iff a schema-validated contrastive U-IDF entry already exists in disk cache."""
         if self.cache_dir is None:
             return False
         key = self._cache_key(video_id, evidence_captions, ref_texts)
-        return (self.cache_dir / f"{key[:2]}" / f"{key}.json").exists()
+        return self._read_validated_cache(self.cache_dir / f"{key[:2]}" / f"{key}.json") is not None
 
     def _prepare_reference_tensors(
         self,
         references: Sequence[str],
-    ) -> list[tuple[list[int], list[float]]]:
-        prepared: list[tuple[list[int], list[float]]] = []
+    ) -> list[tuple[list[int], list[float], list[float]]]:
+        prepared: list[tuple[list[int], list[float], list[float]]] = []
         for r in references:
-            tids, ws = self.corpus_idf.subword_weights_for_caption(str(r), self.tokenizer)
+            tids, w_num, w_den = self.corpus_idf.word_chain_rule_weights_for_caption(
+                str(r),
+                self.tokenizer,
+                end_sym=self.end_sym,
+                eos_weight=self.eos_weight,
+            )
             if tids:
-                prepared.append((tids, ws))
+                prepared.append((tids, w_num, w_den))
         if not prepared:
             raise ValueError("No valid non-empty tokenized references available for U-IDF scoring.")
         return prepared
@@ -411,17 +543,17 @@ class UIDFReferenceScorer:
         for st in range(0, len(prepared), self.ref_batch_size):
             batch = prepared[st : st + self.ref_batch_size]
             bsz = len(batch)
-            max_len = max(len(tids) for tids, _ in batch)
+            max_len = max(len(tids) for tids, _, _ in batch)
 
-            # Target tensor [B, max_len] + weight tensor [B, max_len] + valid mask [B, max_len]
+            # Target tensor [B, max_len] + exact word-chain-rule num/den weights [B, max_len]
             tgt_ids = torch.full((bsz, max_len), int(pad_id), dtype=torch.long, device=dev)
-            w_mat = torch.zeros((bsz, max_len), dtype=torch.float32, device=dev)
-            valid_mask = torch.zeros((bsz, max_len), dtype=torch.bool, device=dev)
-            for b_i, (tids, ws) in enumerate(batch):
+            w_num_mat = torch.zeros((bsz, max_len), dtype=torch.float32, device=dev)
+            w_den_mat = torch.zeros((bsz, max_len), dtype=torch.float32, device=dev)
+            for b_i, (tids, w_num, w_den) in enumerate(batch):
                 L = len(tids)
                 tgt_ids[b_i, :L] = torch.tensor(tids, dtype=torch.long, device=dev)
-                w_mat[b_i, :L] = torch.tensor(ws, dtype=torch.float32, device=dev)
-                valid_mask[b_i, :L] = True
+                w_num_mat[b_i, :L] = torch.tensor(w_num, dtype=torch.float32, device=dev)
+                w_den_mat[b_i, :L] = torch.tensor(w_den, dtype=torch.float32, device=dev)
 
             if max_len == 1:
                 pred_logits = last_prompt_logits.expand(bsz, 1, -1)
@@ -431,13 +563,14 @@ class UIDFReferenceScorer:
                 in_len = int(in_ids.shape[1])
                 full_attn = torch.ones((bsz, prompt_len + in_len), dtype=torch.long, device=dev)
                 kv_batch = _repeat_past_key_values(prompt_kv, bsz)
-                # Compatibility fix (Linux server transformers 4.46.0): HF LlamaModel returns a legacy
-                # tuple from prefill when past_key_values was None, but its forward rejects a raw tuple
-                # when use_cache=False. Convert legacy tuple to DynamicCache only for HF PreTrainedModel
-                # (custom evcap_external legacy modeling_llama.py keeps tuple KV cache unchanged).
+                # Compatibility fix (Linux server transformers 4.46.0, merged from 280a9510):
+                # HF LlamaModel returns a legacy tuple from prefill when past_key_values was None,
+                # but its forward rejects a raw tuple when use_cache=False. Convert legacy tuple to
+                # DynamicCache only for HF PreTrainedModel (custom evcap_external keeps tuple cache).
                 if isinstance(kv_batch, tuple) and type(self.llama_model).__module__.startswith("transformers."):
                     try:
                         from transformers.cache_utils import DynamicCache
+
                         if hasattr(DynamicCache, "from_legacy_cache"):
                             kv_batch = DynamicCache.from_legacy_cache(kv_batch)
                     except Exception:
@@ -455,12 +588,13 @@ class UIDFReferenceScorer:
             log_probs = F.log_softmax(pred_logits, dim=-1)  # [B, max_len, V]
             tok_lps = log_probs.gather(dim=-1, index=tgt_ids.unsqueeze(-1)).squeeze(-1)  # [B, max_len]
 
-            for b_i, (tids, _) in enumerate(batch):
+            for b_i, (tids, _, _) in enumerate(batch):
                 L = len(tids)
                 lp_row = tok_lps[b_i, :L]
-                w_row = w_mat[b_i, :L]
-                w_sum = float(w_row.sum().item())
-                idf_val = float((w_row * lp_row).sum().item() / max(w_sum, 1e-8))
+                wn_row = w_num_mat[b_i, :L]
+                wd_row = w_den_mat[b_i, :L]
+                w_den_sum = float(wd_row.sum().item())
+                idf_val = float((wn_row * lp_row).sum().item() / max(w_den_sum, 1e-8))
                 nll_val = float(lp_row.mean().item())
                 per_ref_idf_lp.append(idf_val)
                 per_ref_nll_lp.append(nll_val)
@@ -490,7 +624,7 @@ class UIDFReferenceScorer:
 
         per_ref_idf_lp: list[float] = []
         per_ref_nll_lp: list[float] = []
-        for tids, ws in prepared:
+        for tids, w_num, w_den in prepared:
             L = len(tids)
             t_tensor = torch.tensor([tids], dtype=torch.long, device=dev)
             ref_embs = emb_layer(t_tensor)
@@ -499,8 +633,9 @@ class UIDFReferenceScorer:
             out = self.llama_model(inputs_embeds=full_embs, attention_mask=attn, use_cache=False, return_dict=True)
             shift_logits = out.logits[0, prompt_len - 1 : prompt_len + L - 1, :].float()
             lp = F.log_softmax(shift_logits, dim=-1).gather(-1, t_tensor[0].unsqueeze(-1)).squeeze(-1)
-            w_t = torch.tensor(ws, dtype=torch.float32, device=dev)
-            per_ref_idf_lp.append(float((w_t * lp).sum().item() / max(float(w_t.sum().item()), 1e-8)))
+            wn_t = torch.tensor(w_num, dtype=torch.float32, device=dev)
+            wd_t = torch.tensor(w_den, dtype=torch.float32, device=dev)
+            per_ref_idf_lp.append(float((wn_t * lp).sum().item() / max(float(wd_t.sum().item()), 1e-8)))
             per_ref_nll_lp.append(float(lp.mean().item()))
 
         return {
@@ -524,10 +659,10 @@ class UIDFReferenceScorer:
         key = self._cache_key(video_id, evidence_captions, references)
         if self.cache_dir is not None:
             cp = self.cache_dir / f"{key[:2]}" / f"{key}.json"
-            if cp.exists():
-                out = read_json(cp)
-                out["cache_hit"] = True
-                return out
+            cached = self._read_validated_cache(cp)
+            if cached is not None:
+                cached["cache_hit"] = True
+                return cached
 
         # 1. Empty-retrieval vision-only baseline (cached per video_id)
         empty_key = self._cache_key(video_id, [], references)
@@ -553,6 +688,9 @@ class UIDFReferenceScorer:
             float(c - b) for c, b in zip(cur["per_ref_nll_logp"], base["per_ref_nll_logp"])
         ]
         result = {
+            "cache_schema_version": self.CACHE_SCHEMA_VERSION,
+            "protocol_revision": V5_VALIDITY_REVISION,
+            "cache_compat_salt": V5_CACHE_COMPAT_SALT,
             "video_id": str(video_id),
             "u_idf": float(np.mean(per_ref_u_idf)),
             "u_nll": float(np.mean(per_ref_u_nll)),
@@ -562,6 +700,8 @@ class UIDFReferenceScorer:
             "empty_nll_logp": base["raw_nll_logp"],
             "prompt_len": cur["prompt_len"],
             "n_references": cur["n_references"],
+            "end_sym": self.end_sym,
+            "word_chain_rule_norm": True,
             "cache_key": key,
             "cache_hit": False,
         }

@@ -1,10 +1,30 @@
 {
-  "schema_version": "uarcap_next_gen_protocol_lock_v1",
+  "schema_version": "uarcap_next_gen_protocol_lock_v2_validity_fixed",
+  "v5_validity_revision": "v5_validity_fixed_v2_20261218",
+  "cache_compat_salt": "v5_validity_fixed_v2_single_p_after_word_chain_eos_ret_end",
   "locked_at_date": "2026-12-18",
   "base_research_commit": "df6abf9a9144b8d35cc7eb1b9f6c64d3bf7b5ccf",
+  "server_compat_base_commit": "280a951029e0cb40ce2f3f45cd2efb49af9a601f",
+  "audit_source_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
   "server_preflight_provenance_commit": "992a6f9095faa5c92e622be70067b5580590f43b",
   "v42_isolation_contract": "DO_NOT_MODIFY_V42_FROZEN_PROTOCOL_OR_INTERRUPT_SERVER_GPU",
-  "authoritative_note": "Single Source of Truth for ALL gate thresholds, splits, frozen prompt/decode settings, and ablation pass/kill criteria. Supersedes any minor numeric discrepancies in earlier open-research drafts (RECOMMENDED_METHOD_SPEC.md vs SERVER_MINIMAL_EXPERIMENT_PLAN.md).",
+  "validity_fixes_applied": {
+    "V5-S1": "Single-string p_after tokenization matching production EVCap.prompt_wrap bit-for-bit + contiguous retrieved_token_mask [ret_start, ret_end)",
+    "V5-S2": "VV-ABG attention gating starts at q_abs >= ret_end (eliminates 2-hop prompt-suffix relay leakage) + exact zero-init hook short-circuit",
+    "V5-S3": "Appends EVCap stop token end_sym='\\n' in U-IDF and Gate 3 CE + exact word-level chain-rule IDF denominator + production search.py beam_search compat test",
+    "V5-M1": "Retracted invalid monotone-submodular (1-1/e) claim for SC-VRSS greedy max-similarity heuristic",
+    "server_linux_280a9510": "Merged transformers 4.46 DynamicCache conversion and X-CLIP clip-preload circular import fix",
+    "new_algorithm_changes_included": false,
+    "pre_fix_cache_reuse_forbidden": true
+  },
+  "reward_and_gate_semantics": {
+    "target_end_sym": "\n",
+    "eos_token_weight": 1.0,
+    "subword_aggregation": "word_chain_rule",
+    "vv_abg_gate_boundary": "ret_end",
+    "single_string_p_after_tokenization": true
+  },
+  "authoritative_note": "Single Source of Truth for validity-fixed V5 gate thresholds, splits, frozen prompt/decode settings, and cache/protocol identity. Pre-fix caches from be12c083/280a9510 are strictly incompatible and MUST NOT be reused.",
   "frozen_generator_contract": {
     "prompt_file_path": "/home/bn/uarcap_original_baseline_deploy/prompts/prompt_evcap_msrvtt_detail_smallcap.txt",
     "prompt_file_sha256": "119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc",
