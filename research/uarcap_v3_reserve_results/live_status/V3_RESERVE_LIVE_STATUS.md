@@ -1,11 +1,11 @@
 # UARCap V3 Reserve Selective Recovery Live Status
 
-- Updated (UTC): `2026-12-18T13:58:56Z`
+- Updated (UTC): `2026-12-18T14:14:03Z`
 - Authorized: `48` | States: `{"COMPLETE_VERIFIED": 48}`
 - Authorized GPU h: `72.0469h` | Total GPU h: `233.0866h` | Remaining est: `0h`
 - Current Task(s): `[]` | Worker PID: `2414430` alive=`False`
 - Heartbeat: task=`None` samples=`None/None` activity=`RESEARCH_HOLD`
-- Watchdog: `ACTIVE_GPU_INFERENCE` / `HEALTHY_NO_INTERVENTION`
+- Watchdog: `AUTHORIZED_RESEARCH_HOLD` / `RESEARCH_HOLD_NO_RESTART`
 - Hold: `RESEARCH_HOLD` | Safe-pause markers: `{"DRAIN_AFTER_CURRENT_TASK.json": false, "DRAIN_BOUNDARY_REACHED.json": false, "MAINTENANCE_WINDOW.json": false, "ROLLBACK_HOLD_ACTIVE.json": false, "RESEARCH_HOLD.json": true}`
 - Asset blocked: `['p7__msvd_orig__f5_qfes_joint__k3', 'p7__msvd_orig__f5_qfes_joint__k5', 'p7__videoufo_full__f5_qfes_joint__k3', 'p7__videoufo_full__f5_qfes_joint__k5', 'gate__p9_vidhalluc_assets_and_manifest']` | Scientific failed: `[]`
 
