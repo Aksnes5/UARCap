@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_v42_unattended_exec_live_status_v1",
-  "generated_at_utc": "2026-12-18T13:40:29Z",
+  "generated_at_utc": "2026-12-18T13:42:50Z",
   "host": "bn",
   "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
   "pipeline": {
@@ -101,14 +101,14 @@
   },
   "live_progress": {
     "schema_version": "uarcap_v42_exec_live_progress_v1",
-    "generated_at_utc": "2026-12-18T13:40:24Z",
+    "generated_at_utc": "2026-12-18T13:42:27Z",
     "current_stage": "S3a",
     "overall_status": "RUNNING_S3A",
     "pipeline_pid": 2104916,
     "pipeline_alive": true,
     "active_stage_pid": 2104917,
     "active_stage_alive": true,
-    "active_stage_elapsed_seconds": 0.0,
+    "active_stage_elapsed_seconds": 154.3,
     "stage_started_at_utc": "2026-12-18T13:39:53Z",
     "stage_attempt": 1,
     "stages": {
@@ -121,7 +121,7 @@
       }
     },
     "extract_progress": {},
-    "validation_files_count": 1,
+    "validation_files_count": 2,
     "closure_ledger": {
       "phase": null,
       "authorized_wall_seconds": null,
@@ -139,42 +139,42 @@
       "npz_bytes": 2011576
     },
     "system": {
-      "iowait_pct": 0.016,
-      "cpu_busy_pct": 7.767,
-      "mem_available_gib": 79.34,
+      "iowait_pct": 0.017,
+      "cpu_busy_pct": 7.149,
+      "mem_available_gib": 79.08,
       "loadavg": [
-        "2.76",
-        "2.37",
-        "2.30"
+        "3.31",
+        "2.70",
+        "2.43"
       ],
       "disk_free_gib": 1574.05,
       "disk_rates_mb_s": {
         "nvme0n1": {
-          "read_mb_s": 0.0,
-          "write_mb_s": 0.227
+          "read_mb_s": 0.008,
+          "write_mb_s": 0.23
         },
         "sda": {
-          "read_mb_s": 0.0,
+          "read_mb_s": 0.018,
           "write_mb_s": 0.0
         }
       },
       "disk_cumulative_since_monitor_start_gib": {
         "nvme0n1": {
-          "read": 1300.837,
-          "write": 1205.535
+          "read": 0.006,
+          "write": 0.009
         },
         "sda": {
-          "read": 1545.463,
-          "write": 121.769
+          "read": 0.028,
+          "write": 0.0
         }
       }
     },
     "old_v3_readonly": {
       "heartbeat": {
-        "utc": "2026-12-18T13:40:15.903870+00:00",
+        "utc": "2026-12-18T13:42:00.232892+00:00",
         "pid": 2414430,
         "task_id": "p4b__chain_e_videoufo_500k__original__k7",
-        "samples_done": 2565,
+        "samples_done": 2610,
         "total_samples": 2990,
         "worker_activity": "GPU_INFERENCE_ACTIVE"
       },
@@ -202,7 +202,7 @@
     ]
   },
   "pipeline_alive": true,
-  "pusher_pid": 2105881,
+  "pusher_pid": 2108279,
   "uploaded_files": [
     {
       "rel": "receipts/receipt_benchmark_fingerprints.json",
@@ -261,14 +261,32 @@
     {
       "rel": "LIVE_PROGRESS.json",
       "skipped": false,
-      "bytes": 3112,
-      "sha256": "366daf7029c6fbf66c6d3be32be2d3d7ca7f3559f54ac739b2832a4b2d4dea27"
+      "bytes": 3104,
+      "sha256": "e52cedc449057ce0db60d397bdecbf29276996a2b855e044aa6fbc104e0b00bf"
     },
     {
       "rel": "V42_EXEC_EVENTS.jsonl",
       "skipped": false,
       "bytes": 516,
       "sha256": "a3af9279b2b1e1bbb3330eca4bb1a4e6f90047cabf580fa8b16286ffbae2d4ba"
+    },
+    {
+      "rel": "V42_EXEC_PUSH_HISTORY.jsonl",
+      "skipped": false,
+      "bytes": 330,
+      "sha256": "584948b053e73efc1c1e7451d65daad896834bb5abfb50def80d29b9a04a0a55"
+    },
+    {
+      "rel": "GPU_PREREQ_ASSET_RESOLUTION.json",
+      "skipped": false,
+      "bytes": 1892,
+      "sha256": "8c15db240279c851bc5a1b472f2632ce44de6aeb68e409dc40c052cd9eb9f8f7"
+    },
+    {
+      "rel": "msvd_authoritative_manifest.json",
+      "skipped": false,
+      "bytes": 276488,
+      "sha256": "f7bcf4dfb9463197c31b27fa72eb86f52fb71440d585ff04fd8cac0299c70b82"
     }
   ]
 }

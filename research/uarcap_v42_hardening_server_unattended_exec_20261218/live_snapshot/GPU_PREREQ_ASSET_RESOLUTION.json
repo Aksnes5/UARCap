@@ -1,0 +1,47 @@
+{
+  "schema_version": "uarcap_v42_gpu_prereq_asset_resolution_v1",
+  "generated_at_utc": "2026-12-18T13:42:40Z",
+  "pycocoevalcap_ptb": {
+    "scorer_dir": "/home/bn/uarcap_original_baseline_deploy/evaluation",
+    "pycocoevalcap_file": "/home/bn/uarcap_original_baseline_deploy/evaluation/pycocoevalcap/__init__.py",
+    "ptb_tokenizer_class": "<class 'pycocoevalcap.tokenizer.ptbtokenizer.PTBTokenizer'>",
+    "jar": "/home/bn/uarcap_original_baseline_deploy/evaluation/pycocoevalcap/tokenizer/stanford-corenlp-3.4.1.jar",
+    "jar_exists": true,
+    "jar_sha256": "2fcb91bb7a111f93d71e264f4ee0e3afd19ba0dde6d21b38605088df9e940399",
+    "java_bin": "/usr/bin/java",
+    "official_ptb_smoke_ok": true,
+    "official_ptb_sample_output": {
+      "probe": [
+        "a dog runs quickly"
+      ]
+    },
+    "error": null,
+    "note": "No venv/system modification needed: RealServerPTBCIDErScorer/load_official_ptb_tokenizer inserts scorer_dir into sys.path; pycocoevalcap package and Stanford CoreNLP 3.4.1 PTB jar verified present and runnable with Java 21."
+  },
+  "msvd_manifest": {
+    "path": "/home/bn/videoufo_research/v42_hardening_runs/inputs/msvd_authoritative_manifest.json",
+    "sha256": "f7bcf4dfb9463197c31b27fa72eb86f52fb71440d585ff04fd8cac0299c70b82",
+    "n_ids": 670,
+    "n_plan": 670,
+    "n_clips_built": 670,
+    "missing_plan": 0,
+    "extra_plan": 0,
+    "missing_files": 0,
+    "bad_status": [],
+    "normalized_records": 670,
+    "protected_anchor_true_count": 670,
+    "roles_sample": [
+      [
+        "msvd_eval"
+      ],
+      [
+        "msvd_eval"
+      ],
+      [
+        "msvd_eval"
+      ]
+    ],
+    "all_files_exist": true,
+    "note": "Authoritative MSVD test670 manifest built from real local AVI media + verified frame plan; separate manifest check only (main closure manifest remains frozen at 1,101,712 clips; no isolation requirements lowered)."
+  }
+}
