@@ -38,15 +38,52 @@ _POPCOUNT_LUT16 = (
     + _POPCOUNT_LUT[(np.arange(65536, dtype=np.uint32) >> 8) & 0xFF]
 ).astype(np.uint8)
 
-# Wide path: 6x26-bit + 4x25-bit = 256 bits (big-endian bit order)
+# Wide path (v1 & v2): 6x26-bit + 4x25-bit = 256 bits (big-endian bit order), r=2, d<=29
 WIDE_SEGMENT_BITS: tuple[int, ...] = (26, 26, 26, 26, 26, 26, 25, 25, 25, 25)
 WIDE_SEGMENT_RADIUS: int = 2
 WIDE_MAX_HAMMING: int = 29
 
-# Narrow path: 8x32-bit = 256 bits (big-endian bit order)
+# Narrow path v1 (`v1_pdq256`): 8x32-bit = 256 bits (big-endian bit order), r=1, d<=15
 NARROW_SEGMENT_BITS: tuple[int, ...] = (32, 32, 32, 32, 32, 32, 32, 32)
 NARROW_SEGMENT_RADIUS: int = 1
 NARROW_MAX_HAMMING: int = 15
+
+# Narrow path v2 (`v2_pdqx`): 4x22-bit + 8x21-bit = 256 bits, r=1, d<=23 (12*(1+1)=24 > 23 -> 100% exact recall!)
+NARROW_V2_SEGMENT_BITS: tuple[int, ...] = (22, 22, 22, 22, 21, 21, 21, 21, 21, 21, 21, 21)
+NARROW_V2_SEGMENT_RADIUS: int = 1
+NARROW_V2_MAX_HAMMING: int = 23
+
+
+def get_mih_geometry_for_protocol(isolation_protocol: str = "v1_pdq256") -> dict[str, dict[str, Any]]:
+    """Return exact Wide & Narrow MIH geometries for `v1_pdq256` or `v2_pdqx`."""
+    p = str(isolation_protocol).strip()
+    if p == "v1_pdq256":
+        return {
+            "wide": {
+                "segment_bits": WIDE_SEGMENT_BITS,
+                "radius": WIDE_SEGMENT_RADIUS,
+                "max_hamming": WIDE_MAX_HAMMING,
+            },
+            "narrow": {
+                "segment_bits": NARROW_SEGMENT_BITS,
+                "radius": NARROW_SEGMENT_RADIUS,
+                "max_hamming": NARROW_MAX_HAMMING,
+            },
+        }
+    if p == "v2_pdqx":
+        return {
+            "wide": {
+                "segment_bits": WIDE_SEGMENT_BITS,
+                "radius": WIDE_SEGMENT_RADIUS,
+                "max_hamming": WIDE_MAX_HAMMING,
+            },
+            "narrow": {
+                "segment_bits": NARROW_V2_SEGMENT_BITS,
+                "radius": NARROW_V2_SEGMENT_RADIUS,
+                "max_hamming": NARROW_V2_MAX_HAMMING,
+            },
+        }
+    raise ValueError(f"Unsupported isolation_protocol={isolation_protocol!r}")
 
 # Temporal alignment constants (FROZEN per Codex addendum)
 TEMPORAL_SLOPE_MIN = 0.75
@@ -181,6 +218,123 @@ def _radius_xor_masks(width: int, radius: int) -> np.ndarray:
 # 2. Compact CSR Multi-Index Hash Table (Zero Hot-Bucket Truncation, Zero Top-K)
 # ---------------------------------------------------------------------------
 
+def _query_csr_batch_exact(
+    query_hashes_bytes32: np.ndarray,
+    *,
+    db_hashes: np.ndarray,
+    unique_keys: Sequence[np.ndarray],
+    offsets_list: Sequence[np.ndarray],
+    frame_ids_list: Sequence[np.ndarray],
+    segment_bits: Sequence[int],
+    xor_masks: Sequence[np.ndarray],
+    max_hamming: int,
+    q_batch_size: int | None = None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Vectorized C-level batch MIH exact lookup returning `(q_indices, db_frame_ids, exact_dists)`.
+
+    100.000% bit-identical to per-frame `query_frame_matches`, with ZERO hot-bucket truncation,
+    ZERO Top-K pruning, and bounded peak RAM via chunking over queries and verification blocks.
+    """
+    q_all = np.ascontiguousarray(query_hashes_bytes32, dtype=np.uint8).reshape(-1, 32)
+    n_q = int(q_all.shape[0])
+    n_db = int(db_hashes.shape[0])
+    if n_q == 0 or n_db == 0:
+        return (
+            np.zeros((0,), dtype=np.int32),
+            np.zeros((0,), dtype=np.int32),
+            np.zeros((0,), dtype=np.int32),
+        )
+
+    max_masks = max((int(m.size) for m in xor_masks), default=1)
+    bs = int(q_batch_size) if q_batch_size is not None else (256 if max_masks > 64 else 1024)
+    bs = max(1, bs)
+
+    db16 = np.ascontiguousarray(db_hashes, dtype=np.uint8).reshape(-1, 32).view(np.uint16)
+    q_all16 = q_all.view(np.uint16)
+
+    out_q_parts: list[np.ndarray] = []
+    out_f_parts: list[np.ndarray] = []
+    out_d_parts: list[np.ndarray] = []
+
+    for q0 in range(0, n_q, bs):
+        q1 = min(n_q, q0 + bs)
+        q_blk = q_all[q0:q1]
+        q_blk16 = q_all16[q0:q1]
+        q_segs = extract_big_endian_segments(q_blk, segment_bits)
+
+        cand_q_parts: list[np.ndarray] = []
+        cand_f_parts: list[np.ndarray] = []
+
+        for s_idx, q_seg_arr in enumerate(q_segs):
+            ukeys = unique_keys[s_idx]
+            if ukeys.size == 0:
+                continue
+            offs = offsets_list[s_idx]
+            fids = frame_ids_list[s_idx]
+            masks = xor_masks[s_idx]
+            m_s = int(masks.size)
+            neighbors = np.bitwise_xor(q_seg_arr[:, None], masks[None, :])
+            flat_nb = neighbors.ravel()
+            pos = np.searchsorted(ukeys, flat_nb)
+            valid_idx = np.flatnonzero(pos < ukeys.size)
+            if valid_idx.size == 0:
+                continue
+            valid_pos = pos[valid_idx]
+            hit_mask = ukeys[valid_pos] == flat_nb[valid_idx]
+            if not np.any(hit_mask):
+                continue
+            hit_flat = valid_idx[hit_mask]
+            hit_pos = valid_pos[hit_mask]
+            local_q = (hit_flat // m_s).astype(np.int32)
+            starts = offs[hit_pos]
+            lens = offs[hit_pos + 1] - starts
+            tot = int(lens.sum())
+            if tot <= 0:
+                continue
+            cum_before = np.cumsum(lens, dtype=np.int64) - lens
+            gather_idx = np.arange(tot, dtype=np.int64) + np.repeat(starts - cum_before, lens)
+            cand_q_parts.append(np.repeat(local_q, lens))
+            cand_f_parts.append(fids[gather_idx])
+
+        if not cand_q_parts:
+            continue
+
+        all_cq = np.concatenate(cand_q_parts)
+        all_cf = np.concatenate(cand_f_parts)
+        # Exact deduplication of (local_q, db_fid) pairs via 64-bit packed keys
+        keys64 = (all_cq.astype(np.int64) << np.int64(32)) | (all_cf.astype(np.int64) & np.int64(0xFFFFFFFF))
+        uniq_keys = np.unique(keys64)
+        u_lq = (uniq_keys >> np.int64(32)).astype(np.int32)
+        u_f = (uniq_keys & np.int64(0xFFFFFFFF)).astype(np.int32)
+
+        # Bounded-RAM exact 256-bit Hamming verification
+        n_cand = int(u_lq.size)
+        ver_blk = 65_536
+        for v0 in range(0, n_cand, ver_blk):
+            v1 = min(n_cand, v0 + ver_blk)
+            sub_lq = u_lq[v0:v1]
+            sub_f = u_f[v0:v1]
+            xor16 = np.bitwise_xor(q_blk16[sub_lq], db16[sub_f])
+            dists = _POPCOUNT_LUT16[xor16].sum(axis=1, dtype=np.int32)
+            keep = dists <= int(max_hamming)
+            if np.any(keep):
+                out_q_parts.append(sub_lq[keep] + np.int32(q0))
+                out_f_parts.append(sub_f[keep])
+                out_d_parts.append(dists[keep])
+
+    if not out_q_parts:
+        return (
+            np.zeros((0,), dtype=np.int32),
+            np.zeros((0,), dtype=np.int32),
+            np.zeros((0,), dtype=np.int32),
+        )
+    return (
+        np.concatenate(out_q_parts),
+        np.concatenate(out_f_parts),
+        np.concatenate(out_d_parts),
+    )
+
+
 class CompactMIHIndex:
     """Exact bounded-memory CSR Multi-Index Hash table over 256-bit PDQ hashes.
 
@@ -270,6 +424,28 @@ class CompactMIHIndex:
         keep = dists <= self.max_hamming
         return cand_fids[keep], dists[keep]
 
+    def query_frames_batch(
+        self,
+        query_hashes_bytes32: np.ndarray,
+        *,
+        q_batch_size: int | None = None,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Vectorized batch MIH query returning `(q_indices, matched_db_frame_ids, exact_dists)`.
+
+        100.000% bit-identical to looping `query_frame_matches` per row (zero truncation, zero Top-K).
+        """
+        return _query_csr_batch_exact(
+            query_hashes_bytes32,
+            db_hashes=self.db_hashes,
+            unique_keys=self._unique_keys,
+            offsets_list=self._offsets,
+            frame_ids_list=self._frame_ids,
+            segment_bits=self.segment_bits,
+            xor_masks=self._xor_masks,
+            max_hamming=self.max_hamming,
+            q_batch_size=q_batch_size,
+        )
+
     def query_clip_candidates(
         self,
         query_orig_hashes: np.ndarray,
@@ -279,10 +455,12 @@ class CompactMIHIndex:
     ) -> set[int]:
         """Return all unique DB clip indices having >= 1 frame within `max_hamming` (orig OR mirror).
 
-        Deduplicates identical query frame hashes before querying MIH (100% exact, major speedup
-        on static/repetitive and 8Hz-resampled clips).
+        Deduplicates identical query frame hashes and executes a single vectorized batch MIH lookup
+        (100% exact vs per-frame lookup, major speedup on both Wide and Narrow indices).
         """
-        hits: set[int] = set()
+        if self.n_frames == 0:
+            return set()
+        uniq_rows: list[np.ndarray] = []
         seen_q: set[bytes] = set()
         for arr in (query_orig_hashes, query_mirror_hashes):
             if arr is None or arr.shape[0] == 0:
@@ -290,17 +468,20 @@ class CompactMIHIndex:
             a2 = np.ascontiguousarray(arr, dtype=np.uint8).reshape(-1, 32)
             for r in range(a2.shape[0]):
                 raw_b = a2[r].tobytes()
-                if raw_b in seen_q:
-                    continue
-                seen_q.add(raw_b)
-                fids, _ = self.query_frame_matches(a2[r])
-                if fids.size > 0:
-                    cids = np.unique(self.frame_to_clip[fids])
-                    for c in cids:
-                        ci = int(c)
-                        if exclude_clip_idx is None or ci != exclude_clip_idx:
-                            hits.add(ci)
-        return hits
+                if raw_b not in seen_q:
+                    seen_q.add(raw_b)
+                    uniq_rows.append(a2[r])
+        if not uniq_rows:
+            return set()
+        q_mat = np.stack(uniq_rows, axis=0)
+        _q_idx, fids, _dists = self.query_frames_batch(q_mat)
+        if fids.size == 0:
+            return set()
+        cids = np.unique(self.frame_to_clip[fids])
+        if exclude_clip_idx is None:
+            return {int(c) for c in cids}
+        ex = int(exclude_clip_idx)
+        return {int(c) for c in cids if int(c) != ex}
 
     def memory_footprint_bytes(self) -> int:
         total = int(self.db_hashes.nbytes + self.frame_to_clip.nbytes)
@@ -321,13 +502,45 @@ def build_wide_mih_index(db_orig_hashes: np.ndarray, frame_to_clip: np.ndarray) 
 
 
 def build_narrow_mih_index(db_orig_hashes: np.ndarray, frame_to_clip: np.ndarray) -> CompactMIHIndex:
-    """Narrow path: 8x32-bit, radius=1 per segment, exact 256-bit Hamming <= 15."""
+    """Narrow path v1: 8x32-bit, radius=1 per segment, exact 256-bit Hamming <= 15."""
     return CompactMIHIndex(
         db_hashes_bytes32=db_orig_hashes,
         frame_to_clip=frame_to_clip,
         segment_bits=NARROW_SEGMENT_BITS,
         radius=NARROW_SEGMENT_RADIUS,
         max_hamming=NARROW_MAX_HAMMING,
+    )
+
+
+def build_wide_mih_index_for_protocol(
+    db_orig_hashes: np.ndarray,
+    frame_to_clip: np.ndarray,
+    *,
+    isolation_protocol: str = "v1_pdq256",
+) -> CompactMIHIndex:
+    g = get_mih_geometry_for_protocol(isolation_protocol)["wide"]
+    return CompactMIHIndex(
+        db_hashes_bytes32=db_orig_hashes,
+        frame_to_clip=frame_to_clip,
+        segment_bits=g["segment_bits"],
+        radius=g["radius"],
+        max_hamming=g["max_hamming"],
+    )
+
+
+def build_narrow_mih_index_for_protocol(
+    db_orig_hashes: np.ndarray,
+    frame_to_clip: np.ndarray,
+    *,
+    isolation_protocol: str = "v1_pdq256",
+) -> CompactMIHIndex:
+    g = get_mih_geometry_for_protocol(isolation_protocol)["narrow"]
+    return CompactMIHIndex(
+        db_hashes_bytes32=db_orig_hashes,
+        frame_to_clip=frame_to_clip,
+        segment_bits=g["segment_bits"],
+        radius=g["radius"],
+        max_hamming=g["max_hamming"],
     )
 
 
@@ -1277,6 +1490,7 @@ def run_pdq_isolation_closure(
     clip_offsets: np.ndarray,
     include_narrow_donor_index: bool = True,
     msvd_manifest_verified: bool = False,
+    isolation_protocol: str = "v1_pdq256",
 ) -> dict[str, Any]:
     """Execute complete Codex exact + wide MIH + narrow MIH + temporal verification + transitive closure.
 
@@ -1353,7 +1567,7 @@ def run_pdq_isolation_closure(
             wide_f2c_chunks.append(np.full(e - s, i, dtype=np.int32))
     wide_db = np.concatenate(wide_frame_chunks, axis=0) if wide_frame_chunks else np.zeros((0, 32), dtype=np.uint8)
     wide_f2c = np.concatenate(wide_f2c_chunks, axis=0) if wide_f2c_chunks else np.zeros((0,), dtype=np.int32)
-    wide_index = build_wide_mih_index(wide_db, wide_f2c)
+    wide_index = build_wide_mih_index_for_protocol(wide_db, wide_f2c, isolation_protocol=isolation_protocol)
 
     # Helper to verify a candidate pair once
     def _verify_and_record(u: int, v: int, source_path: str) -> str:
@@ -1389,7 +1603,7 @@ def run_pdq_isolation_closure(
                 nar_f2c_chunks.append(np.full(e - s, i, dtype=np.int32))
         nar_db = np.concatenate(nar_frame_chunks, axis=0) if nar_frame_chunks else np.zeros((0, 32), dtype=np.uint8)
         nar_f2c = np.concatenate(nar_f2c_chunks, axis=0) if nar_f2c_chunks else np.zeros((0,), dtype=np.int32)
-        narrow_index = build_narrow_mih_index(nar_db, nar_f2c)
+        narrow_index = build_narrow_mih_index_for_protocol(nar_db, nar_f2c, isolation_protocol=isolation_protocol)
 
         for i in donor_ok_indices:
             s, e = int(clip_offsets[i]), int(clip_offsets[i + 1])

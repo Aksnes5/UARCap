@@ -43,6 +43,7 @@ from .media_near_dup_index import (
     WIDE_SEGMENT_RADIUS,
     CompactMIHIndex,
     _UnionFind,
+    get_mih_geometry_for_protocol,
     verify_candidate_pair_temporal,
 )
 
@@ -336,6 +337,7 @@ def run_sharded_streaming_pdq_isolation(
     workers: int = 1,
     parallel_mih_query: bool = True,
     verify_batch_size: int = 2048,
+    isolation_protocol: str = "v1_pdq256",
 ) -> dict[str, Any]:
     """Bounded-memory sharded/externalized exact PDQ isolation & transitive closure (D05 + V4.2 MP).
 
@@ -631,6 +633,10 @@ def run_sharded_streaming_pdq_isolation(
             store.record_telemetry(index_path, time.perf_counter() - t_q0, tel)
             return tel
 
+        mih_geom = get_mih_geometry_for_protocol(isolation_protocol)
+        wide_geom = mih_geom["wide"]
+        narrow_geom = mih_geom["narrow"]
+
         # 2. Narrow Donor MIH Phase (runs separately before Wide so NEVER both full indexes in RAM!)
         narrow_candidates_checked = 0
         if include_narrow_donor_index:
@@ -642,9 +648,9 @@ def run_sharded_streaming_pdq_isolation(
                 ntel = _query_chunks_and_drain(
                     query_clip_indices=donor_todo,
                     db_chunks=nar_chunks,
-                    segment_bits=NARROW_SEGMENT_BITS,
-                    radius=NARROW_SEGMENT_RADIUS,
-                    max_hamming=NARROW_MAX_HAMMING,
+                    segment_bits=narrow_geom["segment_bits"],
+                    radius=int(narrow_geom["radius"]),
+                    max_hamming=int(narrow_geom["max_hamming"]),
                     index_path="narrow_donor_mih",
                 )
                 narrow_candidates_checked += int(ntel["verified_now"])
@@ -690,9 +696,9 @@ def run_sharded_streaming_pdq_isolation(
             wtel = _query_chunks_and_drain(
                 query_clip_indices=frontier,
                 db_chunks=wide_chunks,
-                segment_bits=WIDE_SEGMENT_BITS,
-                radius=WIDE_SEGMENT_RADIUS,
-                max_hamming=WIDE_MAX_HAMMING,
+                segment_bits=wide_geom["segment_bits"],
+                radius=int(wide_geom["radius"]),
+                max_hamming=int(wide_geom["max_hamming"]),
                 index_path=f"wide_closure_round_{closure_rounds}",
             )
             wide_candidates_checked += int(wtel["verified_now"])
@@ -867,6 +873,8 @@ def run_sharded_streaming_pdq_isolation(
 
         return {
             "schema_version": "uarcap_v42_pdq_isolation_closure_v2_streaming",
+            "isolation_protocol": str(isolation_protocol),
+            "mih_geometry": mih_geom,
             "generated_at_utc": utc_now_iso(),
             "workers": n_workers,
             "closure_exhausted": bool(closure_exhausted),

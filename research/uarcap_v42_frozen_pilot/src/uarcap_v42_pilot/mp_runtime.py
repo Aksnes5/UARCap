@@ -249,8 +249,9 @@ def _fingerprint_worker_loop(
     backend_mode: str,
     precomputed_tc_digest: str,
     decode_fn: Any = None,
+    isolation_protocol: str = "v1_pdq256",
 ) -> None:
-    """Spawned worker loop: strict single-threaded decoding + compact binary PDQ return.
+    """Spawned worker loop: strict single-threaded decoding + compact binary PDQ/PDQ-X return.
 
     NEVER reads the full media manifest; receives only tiny per-clip tuples over IPC.
     """
@@ -277,6 +278,7 @@ def _fingerprint_worker_loop(
                 source_key=source_key,
                 roles=roles,
                 backend_mode=backend_mode,
+                isolation_protocol=isolation_protocol,
                 per_clip_timeout_sec=per_clip_timeout_sec,
                 decode_fn=decode_fn,
                 precomputed_toolchain_digest=precomputed_tc_digest,
@@ -324,11 +326,13 @@ class ManagedFingerprintPool:
         backend_mode: str,
         precomputed_tc_digest: str,
         decode_fn: Any = None,
+        isolation_protocol: str = "v1_pdq256",
     ) -> None:
         self.workers = validate_workers(workers)
         self.backend_mode = str(backend_mode)
         self.precomputed_tc_digest = str(precomputed_tc_digest)
         self.decode_fn = decode_fn
+        self.isolation_protocol = str(isolation_protocol)
         self.ctx = multiprocessing.get_context("spawn")
         self.out_q = self.ctx.Queue(maxsize=max(64, self.workers * 4))
         self.in_qs: dict[int, Any] = {}
@@ -343,7 +347,15 @@ class ManagedFingerprintPool:
         q_in = self.ctx.Queue(maxsize=4)
         p = self.ctx.Process(
             target=_fingerprint_worker_loop,
-            args=(wid, q_in, self.out_q, self.backend_mode, self.precomputed_tc_digest, self.decode_fn),
+            args=(
+                wid,
+                q_in,
+                self.out_q,
+                self.backend_mode,
+                self.precomputed_tc_digest,
+                self.decode_fn,
+                self.isolation_protocol,
+            ),
             daemon=True,
         )
         p.start()
@@ -482,13 +494,13 @@ def verify_candidate_batch_worker(payload: tuple[list[tuple[int, int, str]], dic
 def query_mih_shared_chunk_worker(
     payload: tuple[dict[str, Any], list[tuple[int, Any, Any]]],
 ) -> tuple[list[tuple[int, int]], list[int]]:
-    """Attach read-only shared-memory CSR MIH arrays and execute exact recall queries on a query clip slice."""
+    """Attach read-only shared-memory CSR MIH arrays and execute vectorized exact recall queries on a query clip slice."""
     enforce_single_thread_worker_env()
     from multiprocessing import shared_memory
 
     import numpy as np
 
-    from .media_near_dup_index import _radius_xor_masks, extract_big_endian_segments, hamming_256_one_to_many
+    from .media_near_dup_index import _query_csr_batch_exact, _radius_xor_masks
 
     spec, query_items = payload
     segment_bits = tuple(int(b) for b in spec["segment_bits"])
@@ -515,54 +527,72 @@ def query_mih_shared_chunk_worker(
         offsets_list = [_attach(d) for d in spec["offsets"]]
         frame_ids_list = [_attach(d) for d in spec["frame_ids"]]
 
-        pairs_out: list[tuple[int, int]] = []
-        fanouts_out: list[int] = []
+        if n_frames == 0 or not query_items:
+            return [], [0] * len(query_items)
+
+        # Deduplicate query hashes across the ENTIRE worker slice so identical frames hit MIH once!
+        uniq_rows: list[np.ndarray] = []
+        hash_to_uid: dict[bytes, int] = {}
+        clip_q_uids: list[tuple[int, list[int]]] = []
 
         for qi, q_orig, q_mir in query_items:
-            if n_frames == 0:
-                fanouts_out.append(0)
-                continue
-            hits: set[int] = set()
+            uids: list[int] = []
+            seen_local: set[int] = set()
             for arr in (q_orig, q_mir):
                 if arr is None or arr.shape[0] == 0:
                     continue
-                for r in range(arr.shape[0]):
-                    q_row = np.asarray(arr[r], dtype=np.uint8).reshape(1, 32)
-                    q_segs = extract_big_endian_segments(q_row, segment_bits)
-                    cand_chunks: list[np.ndarray] = []
-                    for s_idx, q_seg_arr in enumerate(q_segs):
-                        ukeys = unique_keys[s_idx]
-                        if ukeys.size == 0:
-                            continue
-                        offs = offsets_list[s_idx]
-                        fids = frame_ids_list[s_idx]
-                        neighbors = np.bitwise_xor(q_seg_arr[0], xor_masks[s_idx])
-                        pos = np.searchsorted(ukeys, neighbors)
-                        in_bounds = pos < ukeys.size
-                        pos_valid = pos[in_bounds]
-                        if pos_valid.size == 0:
-                            continue
-                        hit_mask = ukeys[pos_valid] == neighbors[in_bounds]
-                        hit_pos = pos_valid[hit_mask]
-                        if hit_pos.size == 0:
-                            continue
-                        for p in hit_pos:
-                            cand_chunks.append(fids[offs[p] : offs[p + 1]])
-                    if not cand_chunks:
-                        continue
-                    cand_fids = np.unique(np.concatenate(cand_chunks))
-                    dists = hamming_256_one_to_many(q_row[0], db_hashes[cand_fids])
-                    keep = dists <= max_hamming
-                    matched_fids = cand_fids[keep]
-                    if matched_fids.size > 0:
-                        cids = np.unique(frame_to_clip[matched_fids])
-                        for c in cids:
-                            ci = int(c)
-                            if ci != qi:
-                                hits.add(ci)
+                a2 = np.ascontiguousarray(arr, dtype=np.uint8).reshape(-1, 32)
+                for r in range(a2.shape[0]):
+                    rb = a2[r].tobytes()
+                    uid = hash_to_uid.get(rb)
+                    if uid is None:
+                        uid = len(uniq_rows)
+                        hash_to_uid[rb] = uid
+                        uniq_rows.append(a2[r])
+                    if uid not in seen_local:
+                        seen_local.add(uid)
+                        uids.append(uid)
+            clip_q_uids.append((int(qi), uids))
+
+        if not uniq_rows:
+            return [], [0] * len(query_items)
+
+        q_mat = np.stack(uniq_rows, axis=0)
+        q_idx_arr, fids_arr, _dists_arr = _query_csr_batch_exact(
+            q_mat,
+            db_hashes=db_hashes,
+            unique_keys=unique_keys,
+            offsets_list=offsets_list,
+            frame_ids_list=frame_ids_list,
+            segment_bits=segment_bits,
+            xor_masks=xor_masks,
+            max_hamming=max_hamming,
+        )
+
+        # Group matched DB clip IDs by unique query hash id
+        uid_to_cids: dict[int, np.ndarray] = {}
+        if q_idx_arr.size > 0:
+            order = np.argsort(q_idx_arr, kind="mergesort")
+            sq = q_idx_arr[order]
+            sc = frame_to_clip[fids_arr[order]]
+            u_qs, firsts, counts = np.unique(sq, return_index=True, return_counts=True)
+            for uq, st, cnt in zip(u_qs.tolist(), firsts.tolist(), counts.tolist()):
+                uid_to_cids[int(uq)] = np.unique(sc[st : st + cnt])
+
+        pairs_out: list[tuple[int, int]] = []
+        fanouts_out: list[int] = []
+        for qi, uids in clip_q_uids:
+            hits: set[int] = set()
+            for uid in uids:
+                c_arr = uid_to_cids.get(uid)
+                if c_arr is not None:
+                    for c in c_arr.tolist():
+                        ci = int(c)
+                        if ci != qi:
+                            hits.add(ci)
             fanouts_out.append(len(hits))
             for hj in sorted(hits):
-                pairs_out.append((int(qi), int(hj)))
+                pairs_out.append((qi, hj))
         return pairs_out, fanouts_out
     finally:
         for shm in opened:

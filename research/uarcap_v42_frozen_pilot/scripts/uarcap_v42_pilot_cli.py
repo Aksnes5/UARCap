@@ -23,6 +23,7 @@ if str(_PKG_SRC) not in sys.path:
     sys.path.insert(0, str(_PKG_SRC))
 
 from uarcap_v42_pilot.data_isolation import STATUS_ISOLATION_VERIFIED
+from uarcap_v42_pilot.media_pdq_fingerprint import ALLOWED_ISOLATION_PROTOCOLS, ISOLATION_PROTOCOL_V1
 from uarcap_v42_pilot.media_validation_suite import ALLOWED_S3A_WORKER_COUNTS
 from uarcap_v42_pilot.mp_runtime import ALLOWED_WORKER_COUNTS, DEFAULT_WORKER_SWEEP_COUNTS
 from uarcap_v42_pilot.server_backends import DEFAULT_SHARED_GPU_LOCK_PATH
@@ -119,6 +120,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_bfp.add_argument("--max-wall-seconds", type=float, default=None)
     p_bfp.add_argument("--per-clip-timeout-sec", type=float, default=120.0)
     p_bfp.add_argument("--pdq-backend-mode", default="numpy_locked")
+    p_bfp.add_argument("--isolation-protocol", default=ISOLATION_PROTOCOL_V1, choices=list(ALLOWED_ISOLATION_PROTOCOLS))
     p_bfp.add_argument("--server-paths-json", default=None)
     p_bfp.add_argument("--old-v3-heartbeat-path", default=None)
     p_bfp.add_argument("--v3-whitelist-json", default=None)
@@ -147,6 +149,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_bw.add_argument("--efficiency-margin-pct", type=float, default=3.0)
     p_bw.add_argument("--keep-sweep-shards", action="store_true")
     p_bw.add_argument("--pdq-backend-mode", default="numpy_locked")
+    p_bw.add_argument("--isolation-protocol", default=ISOLATION_PROTOCOL_V1, choices=list(ALLOWED_ISOLATION_PROTOCOLS))
     p_bw.add_argument("--server-paths-json", default=None)
     p_bw.add_argument("--old-v3-heartbeat-path", default=None)
     p_bw.add_argument("--v3-whitelist-json", default=None)
@@ -175,6 +178,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_efp.add_argument("--per-clip-timeout-sec", type=float, default=120.0)
     p_efp.add_argument("--max-clips", type=int, default=None)
     p_efp.add_argument("--pdq-backend-mode", default="numpy_locked")
+    p_efp.add_argument("--isolation-protocol", default=ISOLATION_PROTOCOL_V1, choices=list(ALLOWED_ISOLATION_PROTOCOLS))
     p_efp.add_argument("--server-paths-json", default=None)
     p_efp.add_argument("--old-v3-heartbeat-path", default=None)
     p_efp.add_argument("--v3-whitelist-json", default=None)
@@ -205,6 +209,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_vfp.add_argument("--long-tail-warn-sec", type=float, default=30.0)
     p_vfp.add_argument("--per-clip-timeout-sec", type=float, default=180.0)
     p_vfp.add_argument("--keep-temp-videos", action="store_true")
+    p_vfp.add_argument("--isolation-protocol", default=ISOLATION_PROTOCOL_V1, choices=list(ALLOWED_ISOLATION_PROTOCOLS))
+    p_vfp.add_argument("--cohort-seed-prefix", default=None, help="Optional cohort hash prefix override (default: iso42-validation| for v1, iso42-validation-v2| for v2_pdqx)")
 
     p_rpdq = sub.add_parser(
         "run-pdq-isolation",
@@ -224,6 +230,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_rpdq.add_argument("--disable-parallel-mih-query", action="store_true", help="Keep parallel temporal pair verification while running MIH chunk lookup sequentially")
     p_rpdq.add_argument("--max-wall-seconds", type=float, default=None)
     p_rpdq.add_argument("--brute-force-sample-size", type=int, default=64)
+    p_rpdq.add_argument("--isolation-protocol", default=ISOLATION_PROTOCOL_V1, choices=list(ALLOWED_ISOLATION_PROTOCOLS))
 
     p_bfp_pdq = sub.add_parser(
         "build-formal-from-pdq",
@@ -336,6 +343,7 @@ def main(argv: list[str] | None = None) -> int:
                 max_wall_seconds=args.max_wall_seconds,
                 per_clip_timeout_sec=float(args.per_clip_timeout_sec),
                 pdq_backend_mode=args.pdq_backend_mode,
+                isolation_protocol=args.isolation_protocol,
                 server_paths_json=args.server_paths_json,
                 old_v3_heartbeat_path=args.old_v3_heartbeat_path,
                 v3_whitelist_path=args.v3_whitelist_json,
@@ -365,6 +373,7 @@ def main(argv: list[str] | None = None) -> int:
                 efficiency_margin_pct=float(args.efficiency_margin_pct),
                 keep_sweep_shards=bool(args.keep_sweep_shards),
                 pdq_backend_mode=args.pdq_backend_mode,
+                isolation_protocol=args.isolation_protocol,
                 server_paths_json=args.server_paths_json,
                 old_v3_heartbeat_path=args.old_v3_heartbeat_path,
                 v3_whitelist_path=args.v3_whitelist_json,
@@ -394,6 +403,7 @@ def main(argv: list[str] | None = None) -> int:
                 per_clip_timeout_sec=float(args.per_clip_timeout_sec),
                 max_clips=args.max_clips,
                 pdq_backend_mode=args.pdq_backend_mode,
+                isolation_protocol=args.isolation_protocol,
                 server_paths_json=args.server_paths_json,
                 old_v3_heartbeat_path=args.old_v3_heartbeat_path,
                 v3_whitelist_path=args.v3_whitelist_json,
@@ -425,6 +435,8 @@ def main(argv: list[str] | None = None) -> int:
                 long_tail_warn_sec=float(args.long_tail_warn_sec),
                 per_clip_timeout_sec=float(args.per_clip_timeout_sec),
                 keep_temp_videos=bool(args.keep_temp_videos),
+                isolation_protocol=args.isolation_protocol,
+                cohort_seed_prefix=args.cohort_seed_prefix,
             )
             _print_json(res)
             return 0 if res.get("all_gates_passed") else 2
@@ -445,6 +457,7 @@ def main(argv: list[str] | None = None) -> int:
                 parallel_mih_query=not bool(args.disable_parallel_mih_query),
                 max_wall_seconds=args.max_wall_seconds,
                 brute_force_sample_size=int(args.brute_force_sample_size),
+                isolation_protocol=args.isolation_protocol,
             )
             _print_json(res)
             return 0 if res.get("status") == STATUS_ISOLATION_VERIFIED else 2

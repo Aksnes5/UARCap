@@ -57,17 +57,25 @@ from .media_near_dup_index import (
     NARROW_MAX_HAMMING,
     WIDE_MAX_HAMMING,
     build_narrow_mih_index,
+    build_narrow_mih_index_for_protocol,
     build_wide_mih_index,
+    build_wide_mih_index_for_protocol,
     verify_candidate_pair_temporal,
 )
 from .media_pdq_fingerprint import (
+    ISOLATION_PROTOCOL_V1,
+    ISOLATION_PROTOCOL_V2,
     PDQ_ALGORITHM_VERSION,
     PDQ_MIN_QUALITY,
+    compute_frame_hash_for_protocol,
     compute_pdq256_orig_and_mirror,
     extract_clip_pdq_fingerprint,
+    get_algorithm_version_for_protocol,
     get_media_toolchain_versions,
+    get_toolchain_digest_for_protocol,
     load_fingerprint_shards,
     pdq_bytes32_to_hex,
+    validate_isolation_protocol,
 )
 from .mp_runtime import enforce_single_thread_worker_env
 
@@ -176,7 +184,9 @@ def _save_orig_checkpoint(
     file_size_bytes: int,
     toolchain_digest: str,
     source_origin: str,
+    isolation_protocol: str = ISOLATION_PROTOCOL_V1,
 ) -> None:
+    proto = validate_isolation_protocol(isolation_protocol)
     stem = _safe_ckpt_stem(cid)
     npz_path = ckpt_dir / f"{stem}.npz"
     json_path = ckpt_dir / f"{stem}.json"
@@ -194,6 +204,7 @@ def _save_orig_checkpoint(
         {
             "schema_version": "uarcap_v42_s3a_orig_ckpt_v1",
             "contract_version": S3A_CHECKPOINT_CONTRACT_VERSION,
+            "isolation_protocol": proto,
             "generated_at_utc": utc_now_iso(),
             "clip_id": cid,
             "canonical_source_key": view.get("canonical_source_key"),
@@ -203,7 +214,7 @@ def _save_orig_checkpoint(
             "fingerprint_status": str(view.get("fingerprint_status", "UNCHECKED")),
             "n_frames": int(orig.shape[0]),
             "toolchain_digest": toolchain_digest,
-            "pdq_algorithm_version": PDQ_ALGORITHM_VERSION,
+            "pdq_algorithm_version": get_algorithm_version_for_protocol(proto),
             "source_origin": source_origin,
             "npz_sha256": sha256_file(npz_path),
             "clip_view_digest": _clip_view_digest(view),
@@ -217,7 +228,9 @@ def _try_load_orig_checkpoint(
     rec: Mapping[str, Any],
     *,
     toolchain_digest: str,
+    isolation_protocol: str = ISOLATION_PROTOCOL_V1,
 ) -> tuple[dict[str, Any] | None, str | None]:
+    proto = validate_isolation_protocol(isolation_protocol)
     cid = str(rec["clip_id"])
     stem = _safe_ckpt_stem(cid)
     json_path = ckpt_dir / f"{stem}.json"
@@ -227,9 +240,11 @@ def _try_load_orig_checkpoint(
         return None, err
     if meta.get("clip_id") != cid:
         return None, "clip_id_mismatch"
+    if str(meta.get("isolation_protocol", ISOLATION_PROTOCOL_V1)) != proto:
+        return None, "isolation_protocol_mismatch"
     if meta.get("toolchain_digest") != toolchain_digest:
         return None, "toolchain_mismatch"
-    if meta.get("pdq_algorithm_version") != PDQ_ALGORITHM_VERSION:
+    if meta.get("pdq_algorithm_version") != get_algorithm_version_for_protocol(proto):
         return None, "pdq_version_mismatch"
     src_p = Path(str(rec["file_path"]))
     if not src_p.exists():
@@ -380,8 +395,8 @@ def wilson_ci_95(successes: int, total: int) -> dict[str, float]:
 # 2. Deterministic Stratified Validation Cohort Selection
 # ---------------------------------------------------------------------------
 
-def _val_hash(clip_id: str) -> str:
-    return hashlib.sha256(f"iso42-validation|{clip_id}".encode("utf-8")).hexdigest()
+def _val_hash(clip_id: str, seed_prefix: str = "iso42-validation|") -> str:
+    return hashlib.sha256(f"{seed_prefix}{clip_id}".encode("utf-8")).hexdigest()
 
 
 def select_validation_cohorts(
@@ -390,6 +405,7 @@ def select_validation_cohorts(
     per_quartile: int = 50,
     subclip_count: int = 200,
     min_subclip_duration_sec: float = 10.0,
+    cohort_seed_prefix: str = "iso42-validation|",
 ) -> dict[str, Any]:
     """Select frozen 200 main stratified clips (50/quartile, distinct sources) and 200 D>=10s subclip clips.
 
@@ -405,7 +421,7 @@ def select_validation_cohorts(
         and not r.get("is_protected_anchor", False)
     ]
     if not valid:
-        return {"main_200": [], "subclip_200": [], "quartile_boundaries": []}
+        return {"main_200": [], "subclip_200": [], "quartile_boundaries": [], "cohort_seed_prefix": cohort_seed_prefix}
 
     durs = np.asarray([float(r["duration_sec"]) for r in valid], dtype=np.float64)
     q25, q50, q75 = np.quantile(durs, [0.25, 0.50, 0.75])
@@ -422,7 +438,7 @@ def select_validation_cohorts(
             q = 3
         item = dict(r)
         item["duration_quartile"] = q
-        item["val_hash"] = _val_hash(str(r["clip_id"]))
+        item["val_hash"] = _val_hash(str(r["clip_id"]), seed_prefix=cohort_seed_prefix)
         buckets[q].append(item)
 
     main_selected: list[dict[str, Any]] = []
@@ -442,7 +458,7 @@ def select_validation_cohorts(
 
     # Separate 200 clips with D >= 10s, distinct canonical sources
     long_cands = [
-        dict(r, val_hash=_val_hash(str(r["clip_id"])))
+        dict(r, val_hash=_val_hash(str(r["clip_id"]), seed_prefix=cohort_seed_prefix))
         for r in valid
         if float(r["duration_sec"]) >= float(min_subclip_duration_sec)
     ]
@@ -459,6 +475,7 @@ def select_validation_cohorts(
             break
 
     return {
+        "cohort_seed_prefix": cohort_seed_prefix,
         "quartile_boundaries": [float(q25), float(q50), float(q75)],
         "main_200": main_selected,
         "subclip_200": subclip_selected,
@@ -593,22 +610,31 @@ def _s3a_generic_worker_init() -> None:
     enforce_single_thread_worker_env()
 
 
-def _s3a_tf_worker_init(db_orig: np.ndarray, db_f2c: np.ndarray) -> None:
+def _s3a_tf_worker_init(
+    db_orig: np.ndarray,
+    db_f2c: np.ndarray,
+    isolation_protocol: str = ISOLATION_PROTOCOL_V1,
+) -> None:
     """Initialize read-only Wide & Narrow MIH indices once per spawned worker process."""
     global _WORKER_WIDE_IDX, _WORKER_NARROW_IDX
     enforce_single_thread_worker_env()
-    _WORKER_WIDE_IDX = build_wide_mih_index(db_orig, db_f2c)
-    _WORKER_NARROW_IDX = build_narrow_mih_index(db_orig, db_f2c)
+    _WORKER_WIDE_IDX = build_wide_mih_index_for_protocol(db_orig, db_f2c, isolation_protocol=isolation_protocol)
+    _WORKER_NARROW_IDX = build_narrow_mih_index_for_protocol(db_orig, db_f2c, isolation_protocol=isolation_protocol)
 
 
-def _s3a_orig_worker_task(args: tuple[str, str, str | None, str, float]) -> dict[str, Any]:
-    cid, file_path, source_key, tc_digest, per_clip_timeout = args
+def _s3a_orig_worker_task(args: tuple[Any, ...]) -> dict[str, Any]:
+    if len(args) == 6:
+        cid, file_path, source_key, tc_digest, per_clip_timeout, isolation_protocol = args
+    else:
+        cid, file_path, source_key, tc_digest, per_clip_timeout = args
+        isolation_protocol = ISOLATION_PROTOCOL_V1
     t0 = time.perf_counter()
     c0 = time.process_time()
     fp = extract_clip_pdq_fingerprint(
         clip_id=cid,
         video_path=file_path,
         source_key=source_key,
+        isolation_protocol=isolation_protocol,
         per_clip_timeout_sec=per_clip_timeout,
         precomputed_toolchain_digest=tc_digest,
     )
@@ -638,6 +664,7 @@ def _execute_single_transform_unit(
     narrow_idx: Any,
     tc_digest: str,
     step_timeout_sec: float,
+    isolation_protocol: str = ISOLATION_PROTOCOL_V1,
 ) -> dict[str, Any]:
     t_total0 = time.perf_counter()
     c_total0 = time.process_time()
@@ -693,6 +720,7 @@ def _execute_single_transform_unit(
         clip_id=f"{cid}__{tf_name}",
         video_path=dst_path,
         source_key=f"val_ns_{tf_name}_{cid}",
+        isolation_protocol=isolation_protocol,
         per_clip_timeout_sec=min(180.0, max(10.0, float(step_timeout_sec))),
         precomputed_toolchain_digest=tc_digest,
     )
@@ -773,18 +801,34 @@ def _execute_single_transform_unit(
 
 
 def _s3a_tf_worker_task(payload: tuple[Any, ...]) -> dict[str, Any]:
-    (
-        tf_name,
-        cid,
-        src_path,
-        duration_sec,
-        orig_view,
-        target_idx,
-        dst_path_str,
-        keep_temp_videos,
-        tc_digest,
-        step_timeout_sec,
-    ) = payload
+    if len(payload) == 11:
+        (
+            tf_name,
+            cid,
+            src_path,
+            duration_sec,
+            orig_view,
+            target_idx,
+            dst_path_str,
+            keep_temp_videos,
+            tc_digest,
+            step_timeout_sec,
+            isolation_protocol,
+        ) = payload
+    else:
+        (
+            tf_name,
+            cid,
+            src_path,
+            duration_sec,
+            orig_view,
+            target_idx,
+            dst_path_str,
+            keep_temp_videos,
+            tc_digest,
+            step_timeout_sec,
+        ) = payload
+        isolation_protocol = ISOLATION_PROTOCOL_V1
     return _execute_single_transform_unit(
         tf_name=tf_name,
         cid=cid,
@@ -798,12 +842,19 @@ def _s3a_tf_worker_task(payload: tuple[Any, ...]) -> dict[str, Any]:
         narrow_idx=_WORKER_NARROW_IDX,
         tc_digest=tc_digest,
         step_timeout_sec=step_timeout_sec,
+        isolation_protocol=isolation_protocol,
     )
 
 
-def _s3a_proc_seq_worker_task(args: tuple[int, int, int]) -> tuple[int, dict[str, Any]]:
-    seq_id, seed, n_frames = args
-    return seq_id, generate_procedural_dynamic_clip_fingerprint(seq_id, seed=seed, n_frames=n_frames)
+def _s3a_proc_seq_worker_task(args: tuple[Any, ...]) -> tuple[int, dict[str, Any]]:
+    if len(args) == 4:
+        seq_id, seed, n_frames, isolation_protocol = args
+    else:
+        seq_id, seed, n_frames = args
+        isolation_protocol = ISOLATION_PROTOCOL_V1
+    return seq_id, generate_procedural_dynamic_clip_fingerprint(
+        seq_id, seed=seed, n_frames=n_frames, isolation_protocol=isolation_protocol
+    )
 
 
 def _s3a_temporal_pair_worker_task(args: tuple[Any, dict[str, Any], dict[str, Any]]) -> tuple[Any, str, float]:
@@ -825,8 +876,10 @@ def generate_procedural_dynamic_clip_fingerprint(
     duration_sec: float = 6.0,
     width: int = 128,
     height: int = 128,
+    isolation_protocol: str = ISOLATION_PROTOCOL_V1,
 ) -> dict[str, Any]:
-    """Generate a traceable, disjoint dynamic graphic sequence and compute real Meta PDQ256."""
+    """Generate a traceable, disjoint dynamic graphic sequence and compute real perceptual fingerprint."""
+    proto = validate_isolation_protocol(isolation_protocol)
     digest = hashlib.sha256(f"{seed}|proc_seq|{seq_id}".encode("utf-8")).digest()
     rng = np.random.default_rng(int.from_bytes(digest[:8], "big"))
 
@@ -881,7 +934,7 @@ def generate_procedural_dynamic_clip_fingerprint(
             img[y0:y1, x0:x1, :] = col
 
         rgb = np.clip(img, 0, 255).astype(np.uint8)
-        h_o, h_m, qual = compute_pdq256_orig_and_mirror(rgb)
+        h_o, h_m, qual = compute_frame_hash_for_protocol(rgb, isolation_protocol=proto)
         if qual >= PDQ_MIN_QUALITY:
             orig_list.append(h_o)
             mir_list.append(h_m)
@@ -908,17 +961,21 @@ def evaluate_procedural_true_negatives(
     seed: int = VALIDATION_SEED,
     n_frames_per_seq: int = 10,
     workers: int = 1,
+    isolation_protocol: str = ISOLATION_PROTOCOL_V1,
 ) -> dict[str, Any]:
     """Construct `n_pairs` disjoint procedural dynamic graphic pairs and test BOTH Wide & Narrow paths.
 
     100% bit-identical across `workers in {1, 2, 4, 8, 16}`.
     """
+    proto = validate_isolation_protocol(isolation_protocol)
     n_workers = validate_s3a_workers(workers)
     m = max(2, int(math.ceil((1.0 + math.sqrt(1.0 + 8.0 * float(n_pairs))) / 2.0)))
 
     if n_workers == 1 or m < 8:
         seqs = [
-            generate_procedural_dynamic_clip_fingerprint(i, seed=seed, n_frames=n_frames_per_seq)
+            generate_procedural_dynamic_clip_fingerprint(
+                i, seed=seed, n_frames=n_frames_per_seq, isolation_protocol=proto
+            )
             for i in range(m)
         ]
     else:
@@ -927,7 +984,7 @@ def evaluate_procedural_true_negatives(
         with ProcessPoolExecutor(max_workers=n_workers, mp_context=ctx, initializer=_s3a_generic_worker_init) as ex:
             for seq_id, seq_rec in ex.map(
                 _s3a_proc_seq_worker_task,
-                [(i, seed, n_frames_per_seq) for i in range(m)],
+                [(i, seed, n_frames_per_seq, proto) for i in range(m)],
                 chunksize=max(1, m // (n_workers * 4)),
             ):
                 seqs_map[seq_id] = seq_rec
@@ -941,8 +998,8 @@ def evaluate_procedural_true_negatives(
             f2c_chunks.append(np.full(s["orig_hashes"].shape[0], idx, dtype=np.int32))
     all_orig = np.concatenate(frame_chunks, axis=0) if frame_chunks else np.zeros((0, 32), dtype=np.uint8)
     all_f2c = np.concatenate(f2c_chunks, axis=0) if f2c_chunks else np.zeros((0,), dtype=np.int32)
-    wide_idx = build_wide_mih_index(all_orig, all_f2c)
-    narrow_idx = build_narrow_mih_index(all_orig, all_f2c)
+    wide_idx = build_wide_mih_index_for_protocol(all_orig, all_f2c, isolation_protocol=proto)
+    narrow_idx = build_narrow_mih_index_for_protocol(all_orig, all_f2c, isolation_protocol=proto)
 
     wide_hit_pairs: set[tuple[int, int]] = set()
     narrow_hit_pairs: set[tuple[int, int]] = set()
@@ -1043,12 +1100,14 @@ def evaluate_cross_source_alarm_proxy(
     n_pairs: int = 10_000,
     seed: int = VALIDATION_SEED,
     workers: int = 1,
+    isolation_protocol: str = ISOLATION_PROTOCOL_V1,
 ) -> dict[str, Any]:
     """Measure cross-source real-video alarm rate proxy (explicitly NOT claimed true negative!).
 
     Precomputes Wide & Narrow MIH candidates ONCE per unique query clip `a` (eliminating ~25x
     redundant MIH queries across 10,000 pairs) with 100% bit-identical semantics.
     """
+    proto = validate_isolation_protocol(isolation_protocol)
     n_workers = validate_s3a_workers(workers)
     ok_clips = [c for c in fingerprinted_clips if c.get("fingerprint_status") == "OK" and c.get("canonical_source_key")]
     if len(ok_clips) < 2:
@@ -1074,8 +1133,8 @@ def evaluate_cross_source_alarm_proxy(
             f2c_chunks.append(np.full(oh.shape[0], idx, dtype=np.int32))
     all_orig = np.concatenate(frame_chunks, axis=0)
     all_f2c = np.concatenate(f2c_chunks, axis=0)
-    wide_idx = build_wide_mih_index(all_orig, all_f2c)
-    narrow_idx = build_narrow_mih_index(all_orig, all_f2c)
+    wide_idx = build_wide_mih_index_for_protocol(all_orig, all_f2c, isolation_protocol=proto)
+    narrow_idx = build_narrow_mih_index_for_protocol(all_orig, all_f2c, isolation_protocol=proto)
 
     rng = np.random.default_rng(seed + 1)
     pairs: set[tuple[int, int]] = set()
@@ -1251,15 +1310,17 @@ def audit_and_recover_legacy_s3a_artifacts(
     toolchain_digest: str,
     reuse_shard_dir: Path | None = None,
     keep_temp_videos: bool = False,
+    isolation_protocol: str = ISOLATION_PROTOCOL_V1,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
     """Audit existing disk artifacts and recover ONLY cryptographically verified original fingerprints.
 
-    - Reuses sealed v1 `orig` atomic checkpoints matching exact file size, live file SHA256, and toolchain digest.
-    - Reuses verified `pdq_campaign/shards/` records ONLY when shard integrity, file size, live file SHA256,
-      PDQ algorithm version, and toolchain digest match 100%.
+    - Reuses sealed `orig` atomic checkpoints matching exact file size, live file SHA256, protocol, and toolchain digest.
+    - Reuses verified campaign shards ONLY when shard protocol (`expected_isolation_protocol`), integrity,
+      file size, live file SHA256, and toolchain digest match 100%. NEVER mixes v1_pdq256 and v2_pdqx shards!
     - Honestly catalogs any unsealed legacy `.mp4` files under `isolated_validation_namespace/` as
       `UNVERIFIABLE_LEGACY_TEMP_MEDIA_NOT_REUSED` and NEVER forges completion records from them!
     """
+    proto = validate_isolation_protocol(isolation_protocol)
     ckpt_orig_dir = output_dir / "checkpoints" / "orig"
     recovered: dict[str, dict[str, Any]] = {}
     reused_from_ckpt: list[str] = []
@@ -1271,21 +1332,27 @@ def audit_and_recover_legacy_s3a_artifacts(
 
     # 1. Recover verified sealed orig checkpoints
     for cid, rec in rec_by_id.items():
-        view, err = _try_load_orig_checkpoint(ckpt_orig_dir, rec, toolchain_digest=toolchain_digest)
+        view, err = _try_load_orig_checkpoint(
+            ckpt_orig_dir, rec, toolchain_digest=toolchain_digest, isolation_protocol=proto
+        )
         if view is not None:
             recovered[cid] = view
             reused_from_ckpt.append(cid)
         elif err and err != "missing":
             rejected_ckpt.append({"clip_id": cid, "reason": err})
 
-    # 2. Recover verified overlapping clips from existing benchmark/campaign shards
+    # 2. Recover verified overlapping clips from existing benchmark/campaign shards (strict protocol match!)
     shard_dir_checked: str | None = None
     shard_clips_available = 0
-    expected_shard_tc_digest = sha256_json({**get_media_toolchain_versions(), "pdq_backend_mode": "numpy_locked"})
+    expected_shard_tc_digest = get_toolchain_digest_for_protocol(
+        get_media_toolchain_versions(isolation_protocol=proto),
+        isolation_protocol=proto,
+        backend_mode="numpy_locked",
+    )
     if reuse_shard_dir is not None and reuse_shard_dir.exists() and reuse_shard_dir.is_dir():
         shard_dir_checked = str(reuse_shard_dir.resolve())
         try:
-            loaded = load_fingerprint_shards(reuse_shard_dir)
+            loaded = load_fingerprint_shards(reuse_shard_dir, expected_isolation_protocol=proto)
             shard_clips_available = len(loaded.get("clips", []))
             shard_map: dict[str, tuple[int, dict[str, Any]]] = {
                 str(cm["clip_id"]): (idx, cm) for idx, cm in enumerate(loaded.get("clips", []))
@@ -1340,9 +1407,10 @@ def audit_and_recover_legacy_s3a_artifacts(
                     file_size_bytes=cur_size,
                     toolchain_digest=toolchain_digest,
                     source_origin="reused_verified_campaign_shard",
+                    isolation_protocol=proto,
                 )
         except Exception as exc:
-            rejected_shards.append({"clip_id": "*", "reason": f"shard_load_failed:{type(exc).__name__}"})
+            rejected_shards.append({"clip_id": "*", "reason": f"shard_load_failed:{type(exc).__name__}:{exc}"})
 
     # 3. Inspect legacy unsealed temp media in isolated_validation_namespace (NEVER forge completion!)
     tmp_ns = output_dir / "isolated_validation_namespace"
@@ -1451,6 +1519,8 @@ def run_automatic_scientific_validation(
     long_tail_warn_sec: float = 30.0,
     per_clip_timeout_sec: float = 180.0,
     progress_flush_interval_sec: float = 0.5,
+    isolation_protocol: str = ISOLATION_PROTOCOL_V1,
+    cohort_seed_prefix: str | None = None,
 ) -> dict[str, Any]:
     """Execute complete automatic scientific validation with frozen gates, Wilson 95% CIs,
     `1/2/4/8/16`-worker parallelism, atomic checkpoints, persistent CPU budget inheritance,
@@ -1461,6 +1531,12 @@ def run_automatic_scientific_validation(
     If `max_wall_seconds` is reached mid-run, saves all completed atomic checkpoints & live
     progress and returns `status = "PAUSED_BUDGET_CAP"` without losing completed work.
     """
+    proto = validate_isolation_protocol(isolation_protocol)
+    eff_seed_prefix = (
+        str(cohort_seed_prefix)
+        if cohort_seed_prefix is not None
+        else ("iso42-validation-v2|" if proto == ISOLATION_PROTOCOL_V2 else "iso42-validation|")
+    )
     n_workers = validate_s3a_workers(workers)
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1485,14 +1561,15 @@ def run_automatic_scientific_validation(
         inherited_wall_source=inherit_audit.get("parsed_method") if eff_inherited > 0.0 else None,
     )
 
-    tc = get_media_toolchain_versions()
-    tc_digest = sha256_json(tc)
+    tc = get_media_toolchain_versions(isolation_protocol=proto)
+    tc_digest = get_toolchain_digest_for_protocol(tc, isolation_protocol=proto)
     session_t0 = time.perf_counter()
 
     cohorts = select_validation_cohorts(
         non_protected_donor_records,
         per_quartile=per_quartile,
         subclip_count=subclip_count,
+        cohort_seed_prefix=eff_seed_prefix,
     )
     main_cohort = cohorts["main_200"]
     sub_cohort = cohorts["subclip_200"]
@@ -1500,6 +1577,8 @@ def run_automatic_scientific_validation(
     sub_ids_digest = sha256_json([c["clip_id"] for c in sub_cohort])
     cohort_digest = sha256_json(
         {
+            "isolation_protocol": proto,
+            "cohort_seed_prefix": eff_seed_prefix,
             "main_ids_digest": main_ids_digest,
             "sub_ids_digest": sub_ids_digest,
             "per_quartile": int(per_quartile),
@@ -1516,7 +1595,7 @@ def run_automatic_scientific_validation(
             seen_orig_cids.add(cid)
             unique_orig_records.append(rec)
 
-    # Audit & recover cryptographically verified legacy shards / sealed checkpoints
+    # Audit & recover cryptographically verified legacy shards / sealed checkpoints (strict protocol match!)
     shard_dir_path = Path(reuse_shard_dir) if reuse_shard_dir is not None else None
     orig_cache, recovery_audit = audit_and_recover_legacy_s3a_artifacts(
         output_dir=out_dir,
@@ -1524,6 +1603,7 @@ def run_automatic_scientific_validation(
         toolchain_digest=tc_digest,
         reuse_shard_dir=shard_dir_path,
         keep_temp_videos=keep_temp_videos,
+        isolation_protocol=proto,
     )
 
     # Live progress tracking state
@@ -1623,6 +1703,8 @@ def run_automatic_scientific_validation(
 
         prog = {
             "schema_version": "uarcap_v42_s3a_live_progress_v1",
+            "isolation_protocol": proto,
+            "cohort_seed_prefix": eff_seed_prefix,
             "updated_at_utc": utc_now_iso(),
             "status": status,
             "current_phase": current_phase,
@@ -1675,6 +1757,8 @@ def run_automatic_scientific_validation(
         _flush_live_progress(phase, status="PAUSED_BUDGET_CAP", force=True)
         return {
             "schema_version": "uarcap_v42_pdq_scientific_validation_v2",
+            "isolation_protocol": proto,
+            "cohort_seed_prefix": eff_seed_prefix,
             "generated_at_utc": utc_now_iso(),
             "status": "PAUSED_BUDGET_CAP",
             "all_gates_passed": False,
@@ -1711,6 +1795,7 @@ def run_automatic_scientific_validation(
                             rec.get("raw_source_key") or rec.get("canonical_source_key"),
                             tc_digest,
                             step_to,
+                            proto,
                         )
                     )
                     inflight_tasks.pop(t_key, None)
@@ -1728,6 +1813,7 @@ def run_automatic_scientific_validation(
                         file_size_bytes=int(res["file_size_bytes"]),
                         toolchain_digest=tc_digest,
                         source_origin="computed_s3a",
+                        isolation_protocol=proto,
                     )
                     _flush_live_progress("orig_fingerprints")
             else:
@@ -1758,6 +1844,7 @@ def run_automatic_scientific_validation(
                                 rec.get("raw_source_key") or rec.get("canonical_source_key"),
                                 tc_digest,
                                 step_to,
+                                proto,
                             ),
                         )
                         futs[fut] = cid
@@ -1787,6 +1874,7 @@ def run_automatic_scientific_validation(
                             file_size_bytes=int(res["file_size_bytes"]),
                             toolchain_digest=tc_digest,
                             source_origin="computed_s3a",
+                            isolation_protocol=proto,
                         )
                         _flush_live_progress("orig_fingerprints")
                         if s3a_budget.remaining_wall_seconds() is None or s3a_budget.remaining_wall_seconds() > 0.0:
@@ -1841,6 +1929,7 @@ def run_automatic_scientific_validation(
                 data is not None
                 and data.get("transform_name") == tf_name
                 and data.get("clip_id") == cid
+                and str(data.get("isolation_protocol", ISOLATION_PROTOCOL_V1)) == proto
                 and data.get("cohort_digest") == cohort_digest
                 and data.get("toolchain_digest") == tc_digest
                 and data.get("orig_view_digest") == orig_view_digests[cid]
@@ -1861,6 +1950,7 @@ def run_automatic_scientific_validation(
             {
                 "schema_version": "uarcap_v42_s3a_transform_ckpt_v1",
                 "contract_version": S3A_CHECKPOINT_CONTRACT_VERSION,
+                "isolation_protocol": proto,
                 "generated_at_utc": utc_now_iso(),
                 "transform_name": tf_name,
                 "clip_id": cid,
@@ -1896,8 +1986,8 @@ def run_automatic_scientific_validation(
         if pending_tf_jobs:
             s3a_budget.check_budget(stage="positive_transforms_start")
             if n_workers == 1 or len(pending_tf_jobs) == 1:
-                wide_idx = build_wide_mih_index(db_orig, db_f2c)
-                narrow_idx = build_narrow_mih_index(db_orig, db_f2c)
+                wide_idx = build_wide_mih_index_for_protocol(db_orig, db_f2c, isolation_protocol=proto)
+                narrow_idx = build_narrow_mih_index_for_protocol(db_orig, db_f2c, isolation_protocol=proto)
                 for tf_name, rec in pending_tf_jobs:
                     s3a_budget.check_budget(stage=f"transform:{tf_name}")
                     cid = str(rec["clip_id"])
@@ -1918,6 +2008,7 @@ def run_automatic_scientific_validation(
                         narrow_idx=narrow_idx,
                         tc_digest=tc_digest,
                         step_timeout_sec=step_to,
+                        isolation_protocol=proto,
                     )
                     inflight_tasks.pop(t_key, None)
                     _seal_and_store_tf_result(tf_name, cid, res)
@@ -1928,7 +2019,7 @@ def run_automatic_scientific_validation(
                     max_workers=n_workers,
                     mp_context=ctx,
                     initializer=_s3a_tf_worker_init,
-                    initargs=(db_orig, db_f2c),
+                    initargs=(db_orig, db_f2c, proto),
                 ) as ex:
                     pending_iter = iter(pending_tf_jobs)
                     futs_tf: dict[Any, tuple[str, str]] = {}
@@ -1956,6 +2047,7 @@ def run_automatic_scientific_validation(
                                 bool(keep_temp_videos),
                                 tc_digest,
                                 step_to,
+                                proto,
                             ),
                         )
                         futs_tf[fut] = (tf_name, cid)
@@ -2083,6 +2175,7 @@ def run_automatic_scientific_validation(
         synth_ck, _ = _verify_checkpoint_seal(synth_ckpt_p)
         if (
             synth_ck is not None
+            and str(synth_ck.get("isolation_protocol", ISOLATION_PROTOCOL_V1)) == proto
             and synth_ck.get("toolchain_digest") == tc_digest
             and int(synth_ck.get("n_pairs", -1)) == int(n_synth_neg_pairs)
             and int(synth_ck.get("seed", -1)) == VALIDATION_SEED
@@ -2095,6 +2188,7 @@ def run_automatic_scientific_validation(
                 n_pairs=n_synth_neg_pairs,
                 seed=VALIDATION_SEED,
                 workers=n_workers,
+                isolation_protocol=proto,
             )
             atomic_write_json(
                 synth_ckpt_p,
@@ -2102,6 +2196,7 @@ def run_automatic_scientific_validation(
                     {
                         "schema_version": "uarcap_v42_s3a_phase_ckpt_v1",
                         "contract_version": S3A_CHECKPOINT_CONTRACT_VERSION,
+                        "isolation_protocol": proto,
                         "phase": "synth_true_neg",
                         "toolchain_digest": tc_digest,
                         "n_pairs": int(n_synth_neg_pairs),
@@ -2123,6 +2218,7 @@ def run_automatic_scientific_validation(
         alarm_ck, _ = _verify_checkpoint_seal(alarm_ckpt_p)
         if (
             alarm_ck is not None
+            and str(alarm_ck.get("isolation_protocol", ISOLATION_PROTOCOL_V1)) == proto
             and alarm_ck.get("toolchain_digest") == tc_digest
             and alarm_ck.get("all_orig_views_digest") == all_orig_views_digest
             and int(alarm_ck.get("n_pairs", -1)) == int(n_real_alarm_pairs)
@@ -2137,6 +2233,7 @@ def run_automatic_scientific_validation(
                 n_pairs=n_real_alarm_pairs,
                 seed=VALIDATION_SEED,
                 workers=n_workers,
+                isolation_protocol=proto,
             )
             atomic_write_json(
                 alarm_ckpt_p,
@@ -2144,6 +2241,7 @@ def run_automatic_scientific_validation(
                     {
                         "schema_version": "uarcap_v42_s3a_phase_ckpt_v1",
                         "contract_version": S3A_CHECKPOINT_CONTRACT_VERSION,
+                        "isolation_protocol": proto,
                         "phase": "real_alarm_proxy",
                         "toolchain_digest": tc_digest,
                         "all_orig_views_digest": all_orig_views_digest,
@@ -2162,6 +2260,7 @@ def run_automatic_scientific_validation(
         shuf_ck, _ = _verify_checkpoint_seal(shuf_ckpt_p)
         if (
             shuf_ck is not None
+            and str(shuf_ck.get("isolation_protocol", ISOLATION_PROTOCOL_V1)) == proto
             and shuf_ck.get("toolchain_digest") == tc_digest
             and shuf_ck.get("all_orig_views_digest") == all_orig_views_digest
             and int(shuf_ck.get("seed", -1)) == VALIDATION_SEED
@@ -2181,6 +2280,7 @@ def run_automatic_scientific_validation(
                     {
                         "schema_version": "uarcap_v42_s3a_phase_ckpt_v1",
                         "contract_version": S3A_CHECKPOINT_CONTRACT_VERSION,
+                        "isolation_protocol": proto,
                         "phase": "shuffled_order_stress",
                         "toolchain_digest": tc_digest,
                         "all_orig_views_digest": all_orig_views_digest,
@@ -2195,19 +2295,22 @@ def run_automatic_scientific_validation(
 
     all_passed = len(failed_gates) == 0
     final_status = "VALIDATION_PASS" if all_passed else "VALIDATION_FAILED_HOLD"
-    s3a_budget.record_stage_event("s3a_validation_complete", {"status": final_status, "workers": n_workers})
+    s3a_budget.record_stage_event("s3a_validation_complete", {"status": final_status, "workers": n_workers, "isolation_protocol": proto})
     _flush_live_progress("complete", status=final_status, force=True)
 
     report = {
         "schema_version": "uarcap_v42_pdq_scientific_validation_v2",
+        "isolation_protocol": proto,
+        "cohort_seed_prefix": eff_seed_prefix,
         "generated_at_utc": utc_now_iso(),
         "status": final_status,
         "all_gates_passed": all_passed,
         "failed_gates": failed_gates,
-        "threshold_note": "All validation thresholds are pre-specified admission gates from Codex addendum 9d583c91, NOT a corpus-wide false-negative guarantee. No threshold auto-tuning or sample filtering is permitted.",
+        "threshold_note": "All validation thresholds are pre-specified admission gates from Codex addendum 9d583c91 (unchanged in Protocol Addendum v2), NOT a corpus-wide false-negative guarantee. No threshold auto-tuning or sample filtering is permitted.",
         "toolchain": tc,
         "toolchain_digest": tc_digest,
         "cohorts": {
+            "cohort_seed_prefix": eff_seed_prefix,
             "main_count": len(main_cohort),
             "subclip_count": len(sub_cohort),
             "quartile_boundaries": cohorts["quartile_boundaries"],
@@ -2245,18 +2348,26 @@ def verify_validation_report_strict(
     *,
     require_full_protocol_scale: bool = True,
     expected_toolchain_digest: str | None = None,
+    expected_isolation_protocol: str | None = None,
 ) -> dict[str, Any]:
-    """D04 strict independent re-verification of a PDQ scientific validation report.
+    """D04 strict independent re-verification of a PDQ/PDQ-X scientific validation report.
 
     Re-checks every single Codex gate & denominator (200/200, >=190/200 wide, >=180/200 narrow,
     <=1/10000 strong neg, <=10/10000 isolated neg, 10000 alarm proxy, shuffled stress >0,
-    toolchain digest). Refuses any shrunk/partial validation when `require_full_protocol_scale=True`!
+    isolation_protocol, toolchain digest). Refuses any shrunk/partial validation when
+    `require_full_protocol_scale=True`!
     """
     violations: list[str] = []
     if report.get("status") != "VALIDATION_PASS" or not bool(report.get("all_gates_passed")):
         violations.append(f"REPORT_STATUS_NOT_PASS:{report.get('status')}")
     if report.get("failed_gates"):
         violations.append(f"REPORT_HAS_FAILED_GATES:{report.get('failed_gates')}")
+
+    if expected_isolation_protocol is not None:
+        exp_p = validate_isolation_protocol(expected_isolation_protocol)
+        rep_p = str(report.get("isolation_protocol", ISOLATION_PROTOCOL_V1))
+        if rep_p != exp_p:
+            violations.append(f"ISOLATION_PROTOCOL_MISMATCH:{rep_p}!={exp_p}")
 
     if expected_toolchain_digest is not None:
         rep_tc = report.get("toolchain_digest") or sha256_json(report.get("toolchain", {}))

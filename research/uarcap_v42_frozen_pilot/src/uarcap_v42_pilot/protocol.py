@@ -15,6 +15,8 @@ FROZEN_LOCK_COMMIT = "1c42fe44fc86b7182aff144f4a84c0080066e52a"
 FROZEN_DECISION_SHA256 = "0b76d93474c496a8263a8b3c9d88267d81bf8464eafff45ee60a64d9ec3d3363"
 ISOLATION_ADDENDUM_COMMIT = "9d583c91f669c0e80c4b7883c630a4bcbd4dbc35"
 ISOLATION_ADDENDUM_SHA256 = "8986a607492c679c2502494be9691d11ace627786f77acd6b808aca08ca44539"
+ISOLATION_ADDENDUM_V2_SHA256 = "692abb3f6d4cf22ad3fe59c7a030bc75b70a5d8565814610ec6360262f6f4fae"
+V1_S3A_FAILURE_EVIDENCE_COMMIT = "5459118f7f00e172747bff07bc81d3b9919e7e35"
 DEVELOPMENT_PLAN_COMMIT = "e16437fd0b5e13973f3bf56c18e94ae85bcd0038"
 BASE_V42_COMMIT = "8824a066e0a41d27fa6ae301a2e6f57988d6a761"
 SERVER_CPU_PREP_COMMIT = "db8c33ceca63a92b70da3f96d2db1eeb07320d01"
@@ -144,6 +146,10 @@ def default_isolation_addendum_path() -> Path:
     return Path(__file__).resolve().parents[2] / "configs" / "source_isolation_protocol_addendum_readonly.json"
 
 
+def default_isolation_addendum_v2_path() -> Path:
+    return Path(__file__).resolve().parents[2] / "configs" / "source_isolation_protocol_addendum_v2_pdqx.json"
+
+
 def load_isolation_addendum(path: str | Path | None = None) -> dict[str, Any]:
     p = Path(path) if path is not None else default_isolation_addendum_path()
     if not p.exists():
@@ -153,6 +159,20 @@ def load_isolation_addendum(path: str | Path | None = None) -> dict[str, Any]:
         raise RuntimeError(
             f"INTEGRITY_HOLD: SOURCE_ISOLATION_PROTOCOL_ADDENDUM.json SHA256 mismatch: "
             f"expected {ISOLATION_ADDENDUM_SHA256}, got {actual_sha}"
+        )
+    return read_json(p)
+
+
+def load_isolation_addendum_v2(path: str | Path | None = None) -> dict[str, Any]:
+    """Load and raw-byte verify the pre-frozen Protocol Addendum v2 (`v2_pdqx`)."""
+    p = Path(path) if path is not None else default_isolation_addendum_v2_path()
+    if not p.exists():
+        raise FileNotFoundError(f"Frozen isolation addendum v2 (PDQ-X v2) not found: {p}")
+    actual_sha = sha256_file(p)
+    if actual_sha != ISOLATION_ADDENDUM_V2_SHA256:
+        raise RuntimeError(
+            f"INTEGRITY_HOLD: source_isolation_protocol_addendum_v2_pdqx.json SHA256 mismatch: "
+            f"expected {ISOLATION_ADDENDUM_V2_SHA256}, got {actual_sha}"
         )
     return read_json(p)
 
@@ -207,8 +227,10 @@ def verify_frozen_protocols_raw_bytes(
     *,
     decision_path: str | Path | None = None,
     addendum_path: str | Path | None = None,
+    addendum_v2_path: str | Path | None = None,
+    require_v2: bool = False,
 ) -> dict[str, Any]:
-    """Verify exact raw-byte SHA256 of BOTH readonly frozen protocol files (D01)."""
+    """Verify exact raw-byte SHA256 of readonly frozen protocol files (v1 + optional/required v2_pdqx)."""
     binding = load_frozen_protocol(decision_path)
     addendum = load_isolation_addendum(addendum_path)
     ap = Path(addendum_path) if addendum_path is not None else default_isolation_addendum_path()
@@ -216,11 +238,26 @@ def verify_frozen_protocols_raw_bytes(
         raise RuntimeError("INTEGRITY_HOLD: addendum cpu_campaign_authorized must remain false")
     if bool(addendum.get("execution_authorized", True)) is not False:
         raise RuntimeError("INTEGRITY_HOLD: addendum execution_authorized must remain false")
+
+    v2_sha: str | None = None
+    v2_path_str: str | None = None
+    ap_v2 = Path(addendum_v2_path) if addendum_v2_path is not None else default_isolation_addendum_v2_path()
+    if require_v2 or addendum_v2_path is not None or ap_v2.exists():
+        addendum_v2 = load_isolation_addendum_v2(ap_v2)
+        if bool(addendum_v2.get("cpu_campaign_authorized", True)) is not False:
+            raise RuntimeError("INTEGRITY_HOLD: addendum v2 cpu_campaign_authorized must remain false")
+        if bool(addendum_v2.get("execution_authorized", True)) is not False:
+            raise RuntimeError("INTEGRITY_HOLD: addendum v2 execution_authorized must remain false")
+        v2_sha = sha256_file(ap_v2)
+        v2_path_str = str(ap_v2)
+
     return {
         "decision_path": str(binding.decision_path),
         "decision_sha256": binding.decision_sha256,
         "addendum_path": str(ap),
         "addendum_sha256": sha256_file(ap),
+        "addendum_v2_path": v2_path_str,
+        "addendum_v2_sha256": v2_sha,
         "cpu_campaign_authorized": False,
         "execution_authorized": False,
         "current_status": str(addendum.get("current_status", "DATA_ISOLATION_BLOCKED")),
@@ -234,9 +271,12 @@ def verify_release_manifest(package_root: str | Path | None = None) -> dict[str,
     import sys
 
     root = Path(package_root) if package_root is not None else Path(__file__).resolve().parents[2]
+    v2_candidate = root / "configs" / "source_isolation_protocol_addendum_v2_pdqx.json"
     proto_ok = verify_frozen_protocols_raw_bytes(
         decision_path=root / "configs" / "frozen_pilot_decision_copy_readonly.json",
         addendum_path=root / "configs" / "source_isolation_protocol_addendum_readonly.json",
+        addendum_v2_path=v2_candidate if v2_candidate.exists() else None,
+        require_v2=v2_candidate.exists(),
     )
     sums_path = root / "SHA256SUMS.txt"
     if not sums_path.exists():

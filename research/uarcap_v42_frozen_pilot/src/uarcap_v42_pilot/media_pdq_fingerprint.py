@@ -34,6 +34,11 @@ import numpy as np
 from .atomic_io import atomic_write_json, read_json, sha256_file, sha256_json, sha256_text, utc_now_iso
 
 PDQ_ALGORITHM_VERSION = "meta_threatexchange_pdq256_v1"
+PDQX_ALGORITHM_VERSION = "pdqx256_gw_mcdct_v2"
+ISOLATION_PROTOCOL_V1 = "v1_pdq256"
+ISOLATION_PROTOCOL_V2 = "v2_pdqx"
+ALLOWED_ISOLATION_PROTOCOLS: tuple[str, ...] = (ISOLATION_PROTOCOL_V1, ISOLATION_PROTOCOL_V2)
+
 MIN_HASHABLE_DIM = 5
 PDQ_MIN_QUALITY = 50
 PDQ_MIN_VALID_FRAMES = 6
@@ -42,12 +47,35 @@ PDQ_BASE_FPS = 2.0
 PDQ_MIN_SAMPLES = 8
 PDQ_RESAMPLE_HZ = 8.0
 
+# Protocol Addendum v2 (`v2_pdqx`) pre-frozen temporal sampling & thinning constants
+PDQX_BASE_FPS = 4.0
+PDQX_MIN_SAMPLES = 12
+PDQX_THIN_MAX_GAP_SEC = 0.50
+PDQX_THIN_MIN_MOTION_BITS = 16
+PDQX_THIN_MIN_FRAMES_GUARD = 8
+
+
+def validate_isolation_protocol(isolation_protocol: str) -> str:
+    p = str(isolation_protocol).strip()
+    if p not in ALLOWED_ISOLATION_PROTOCOLS:
+        raise ValueError(
+            f"Unsupported isolation_protocol={isolation_protocol!r}; allowed: {ALLOWED_ISOLATION_PROTOCOLS}"
+        )
+    return p
+
+
+def get_algorithm_version_for_protocol(isolation_protocol: str) -> str:
+    p = validate_isolation_protocol(isolation_protocol)
+    return PDQX_ALGORITHM_VERSION if p == ISOLATION_PROTOCOL_V2 else PDQ_ALGORITHM_VERSION
+
+
+_POPCOUNT_LUT8 = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
+
 _YT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 _VIDEOUFO_CLIP_RE = re.compile(r"^([A-Za-z0-9_-]{11})\.(\d+)$")
 
 # Precompute exact Meta ThreatExchange 16x64 DCT matrix (pdqhashing.cpp lines 38-52)
-def _build_meta_dct_matrix_64() -> np.ndarray:
-    num_rows, num_cols = 16, 64
+def _build_meta_dct_matrix_64(num_rows: int = 16, num_cols: int = 64) -> np.ndarray:
     scale = math.sqrt(2.0 / float(num_cols))
     i = np.arange(num_rows, dtype=np.float64)[:, None]
     j = np.arange(num_cols, dtype=np.float64)[None, :]
@@ -55,8 +83,29 @@ def _build_meta_dct_matrix_64() -> np.ndarray:
     return mat.astype(np.float32)
 
 
-_META_DCT_64_TO_16 = _build_meta_dct_matrix_64()
+_META_DCT_64_TO_16 = _build_meta_dct_matrix_64(16, 64)
 _FLIP_Y_SIGNS = np.where((np.arange(16) & 1) == 1, 1.0, -1.0).astype(np.float32)[None, :]
+
+# Precomputed Protocol Addendum v2 (`pdqx256_gw_mcdct_v2`) DCT matrices, mirror signs & Gaussian windows
+_PDQX_DCT6 = _build_meta_dct_matrix_64(6, 64)
+_PDQX_DCT5 = _build_meta_dct_matrix_64(5, 64)
+_PDQX_DCT4 = _build_meta_dct_matrix_64(4, 64)
+_PDQX_FLIP6 = np.where((np.arange(6) & 1) == 1, 1.0, -1.0).astype(np.float32)[None, :]
+_PDQX_FLIP5 = np.where((np.arange(5) & 1) == 1, 1.0, -1.0).astype(np.float32)[None, :]
+
+_PDQX_GRID_C = (np.arange(64, dtype=np.float32) + 0.5) / 64.0 - 0.5
+_PDQX_GY, _PDQX_GX = np.meshgrid(_PDQX_GRID_C, _PDQX_GRID_C, indexing="ij")
+_PDQX_GR2 = _PDQX_GX * _PDQX_GX + _PDQX_GY * _PDQX_GY
+
+
+def _make_pdqx_gaussian_window(sigma: float) -> np.ndarray:
+    w = np.exp(-_PDQX_GR2 / (2.0 * float(sigma) * float(sigma))).astype(np.float32)
+    return w / float(w.mean())
+
+
+_PDQX_W18 = _make_pdqx_gaussian_window(0.18)
+_PDQX_W22 = _make_pdqx_gaussian_window(0.22)
+_PDQX_W28 = _make_pdqx_gaussian_window(0.28)
 
 
 # ---------------------------------------------------------------------------
@@ -231,6 +280,7 @@ def pdq_hex_to_bytes32(hex_str: str) -> np.ndarray:
 
 
 LOCKED_PDQ_BACKEND_NUMPY = f"{PDQ_ALGORITHM_VERSION}:numpy_exact_meta_cpp_port"
+LOCKED_PDQX_BACKEND_NUMPY = f"{PDQX_ALGORITHM_VERSION}:numpy_exact_v2"
 LOCKED_PDQ_BACKEND_NATIVE = "native_pdqhash"
 
 
@@ -249,6 +299,111 @@ _NATIVE_PDQ, _NATIVE_PDQ_TAG = _detect_native_pdqhash()
 # Default is locked to the bit-identical cross-platform Meta C++ port; native pdqhash may ONLY
 # be selected explicitly AND must pass bit-for-bit golden equivalence first.
 PDQ_BACKEND_TAG = LOCKED_PDQ_BACKEND_NUMPY
+
+
+def _pdqx_blur3(img: np.ndarray) -> np.ndarray:
+    """Separable 3-tap binomial smoothing `[0.25, 0.5, 0.25]` preserving exact mirror symmetry."""
+    out = img.copy()
+    out[:, 1:-1] = 0.25 * img[:, :-2] + 0.5 * img[:, 1:-1] + 0.25 * img[:, 2:]
+    out[1:-1, :] = 0.25 * out[:-2, :] + 0.5 * out[1:-1, :] + 0.25 * out[2:, :]
+    return out
+
+
+def _pdqx_gaussian_windowed(img64: np.ndarray, win: np.ndarray) -> np.ndarray:
+    wm = float(np.sum(img64 * win) / np.sum(win))
+    return (img64 - wm) * win
+
+
+def _pdqx_pack_blocks_be(blocks: Sequence[np.ndarray]) -> np.ndarray:
+    bits: list[np.ndarray] = []
+    for blk in blocks:
+        flat = np.asarray(blk, dtype=np.float32).reshape(-1)
+        n = int(flat.size)
+        med = float(np.partition(flat, (n - 1) // 2)[(n - 1) // 2])
+        bits.append((flat > med).astype(np.uint8))
+    all_b = np.concatenate(bits)
+    if int(all_b.size) != 256:
+        raise RuntimeError(f"PDQ-X v2 bit length mismatch: expected 256, got {all_b.size}")
+    return np.packbits(all_b, bitorder="big")
+
+
+def compute_pdqx256_orig_and_mirror(rgb24: np.ndarray) -> tuple[np.ndarray, np.ndarray, int]:
+    """Compute Protocol Addendum v2 (`pdqx256_gw_mcdct_v2`) `(orig_bytes32, mirror_bytes32, quality_int)`.
+
+    Gaussian-Windowed Multi-Channel Low-Order DCT (256 bits, 32 bytes):
+    - Rec.601 Y, Cb, Cr downsampled via exact Meta 2-pass Jarosz tent filter to 64x64.
+    - Quality uses exact Meta `_pdq_image_domain_quality_metric(y64)` (threshold >= 50 unchanged).
+    - 10 low-order DCT blocks across `(Y, Cb, Cr, |Gx|, |Gy|, Gmag, Tex)` under radially symmetric
+      Gaussian windows (`sigma in {0.18, 0.22, 0.28}`), giving crop/scale robustness AND 0-bit exact
+      horizontal mirror equivariance via column sign flip `(-1)^v`.
+    """
+    img = np.asarray(rgb24)
+    if img.ndim != 3 or img.shape[2] != 3:
+        raise ValueError(f"Expected RGB24 [H, W, 3] frame, got shape {img.shape}")
+    h, w = int(img.shape[0]), int(img.shape[1])
+    if h < MIN_HASHABLE_DIM or w < MIN_HASHABLE_DIM:
+        z = np.zeros(32, dtype=np.uint8)
+        return z, z.copy(), 0
+
+    f = img.astype(np.float32)
+    r, g, b = f[:, :, 0], f[:, :, 1], f[:, :, 2]
+    y = 0.299 * r + 0.587 * g + 0.114 * b
+    cb = -0.168736 * r - 0.331264 * g + 0.5 * b
+    cr = 0.5 * r - 0.418688 * g - 0.081312 * b
+
+    y64 = _jarosz_downsample_64x64(y)
+    qual = _pdq_image_domain_quality_metric(y64)
+    cb64 = _jarosz_downsample_64x64(cb)
+    cr64 = _jarosz_downsample_64x64(cr)
+
+    ys = _pdqx_blur3(y64)
+    tex = np.abs(y64 - ys)
+    gx = np.zeros_like(ys)
+    gy = np.zeros_like(ys)
+    gx[:, 1:-1] = ys[:, 2:] - ys[:, :-2]
+    gy[1:-1, :] = ys[2:, :] - ys[:-2, :]
+    agx = np.abs(gx)
+    agy = np.abs(gy)
+    gmag = np.sqrt(gx * gx + gy * gy + 1e-6)
+
+    yw18 = _pdqx_gaussian_windowed(y64, _PDQX_W18)
+    yw22 = _pdqx_gaussian_windowed(y64, _PDQX_W22)
+    yw28 = _pdqx_gaussian_windowed(y64, _PDQX_W28)
+    cbw18 = _pdqx_gaussian_windowed(cb64, _PDQX_W18)
+    crw18 = _pdqx_gaussian_windowed(cr64, _PDQX_W18)
+    gxw18 = _pdqx_gaussian_windowed(agx, _PDQX_W18)
+    gyw18 = _pdqx_gaussian_windowed(agy, _PDQX_W18)
+    gmw18 = _pdqx_gaussian_windowed(gmag, _PDQX_W18)
+    texw18 = _pdqx_gaussian_windowed(tex, _PDQX_W18)
+    gmw28 = _pdqx_gaussian_windowed(gmag, _PDQX_W28)
+
+    b1 = (_PDQX_DCT5 @ yw18) @ _PDQX_DCT5.T
+    b2 = (_PDQX_DCT5 @ yw22) @ _PDQX_DCT5.T
+    b3 = (_PDQX_DCT5 @ cbw18) @ _PDQX_DCT5.T
+    b4 = (_PDQX_DCT5 @ crw18) @ _PDQX_DCT5.T
+    b5 = (_PDQX_DCT5 @ gxw18) @ _PDQX_DCT5.T
+    b6 = (_PDQX_DCT5 @ gyw18) @ _PDQX_DCT5.T
+    b7 = (_PDQX_DCT5 @ gmw18) @ _PDQX_DCT5.T
+    b8 = (_PDQX_DCT5 @ texw18) @ _PDQX_DCT5.T
+    b9 = (_PDQX_DCT6 @ yw28) @ _PDQX_DCT6.T
+    b10 = (_PDQX_DCT4 @ gmw28) @ _PDQX_DCT5.T
+
+    h_orig = _pdqx_pack_blocks_be([b1, b2, b3, b4, b5, b6, b7, b8, b9, b10])
+    h_mir = _pdqx_pack_blocks_be(
+        [
+            b1 * _PDQX_FLIP5,
+            b2 * _PDQX_FLIP5,
+            b3 * _PDQX_FLIP5,
+            b4 * _PDQX_FLIP5,
+            b5 * _PDQX_FLIP5,
+            b6 * _PDQX_FLIP5,
+            b7 * _PDQX_FLIP5,
+            b8 * _PDQX_FLIP5,
+            b9 * _PDQX_FLIP6,
+            b10 * _PDQX_FLIP5,
+        ]
+    )
+    return h_orig, h_mir, int(qual)
 
 
 def compute_pdq256_orig_and_mirror(
@@ -292,6 +447,65 @@ def compute_pdq256_orig_and_mirror(
     dct16_orig = (_META_DCT_64_TO_16 @ buf64) @ _META_DCT_64_TO_16.T
     dct16_flipy = dct16_orig * _FLIP_Y_SIGNS  # Exact horizontal mirror (`dct16OriginalToFlipY`)
     return _dct16_to_pdq_bytes32_be(dct16_orig), _dct16_to_pdq_bytes32_be(dct16_flipy), int(quality)
+
+
+def compute_frame_hash_for_protocol(
+    rgb24: np.ndarray,
+    *,
+    isolation_protocol: str = ISOLATION_PROTOCOL_V1,
+    backend_mode: str = "numpy_locked",
+) -> tuple[np.ndarray, np.ndarray, int]:
+    """Dispatch frame hash computation by isolation protocol (`v1_pdq256` or `v2_pdqx`)."""
+    proto = validate_isolation_protocol(isolation_protocol)
+    if proto == ISOLATION_PROTOCOL_V2:
+        return compute_pdqx256_orig_and_mirror(rgb24)
+    return compute_pdq256_orig_and_mirror(rgb24, backend_mode=backend_mode)
+
+
+def motion_adaptive_thin_frames(
+    valid_frames_sorted: Sequence[dict[str, Any]],
+    *,
+    min_time_gap_sec: float = PDQX_THIN_MAX_GAP_SEC,
+    min_motion_bits: int = PDQX_THIN_MIN_MOTION_BITS,
+    min_frames_guard: int = PDQX_THIN_MIN_FRAMES_GUARD,
+) -> list[dict[str, Any]]:
+    """Deterministic motion-adaptive thinning for `v2_pdqx` 4 Hz candidate frames (2 Hz floor).
+
+    Preserves exact semantics of calibrated & blind-validated `v2_pdqx`:
+    - If `len(valid_frames_sorted) <= min_frames_guard` (8), keeps all valid frames unchanged.
+    - Always keeps index 0 and the final valid frame.
+    - Keeps frame `i` iff `(pts[i] - last_kept_pts >= min_time_gap_sec - 1e-6)` OR
+      `hamming_256(orig[i], last_kept_orig) >= min_motion_bits`.
+    """
+    n = len(valid_frames_sorted)
+    if n <= int(min_frames_guard) or int(min_motion_bits) <= 0:
+        return list(valid_frames_sorted)
+
+    kept: list[dict[str, Any]] = [valid_frames_sorted[0]]
+    last_h = np.asarray(valid_frames_sorted[0]["orig_bytes"], dtype=np.uint8).reshape(32)
+    last_t = float(valid_frames_sorted[0]["pts"])
+    gap_thr = float(min_time_gap_sec) - 1e-6
+    bits_thr = int(min_motion_bits)
+
+    last_kept_i = 0
+    for i in range(1, n):
+        fr = valid_frames_sorted[i]
+        cur_t = float(fr["pts"])
+        cur_h = np.asarray(fr["orig_bytes"], dtype=np.uint8).reshape(32)
+        if (cur_t - last_t) >= gap_thr:
+            keep_now = True
+        else:
+            dist = int(_POPCOUNT_LUT8[np.bitwise_xor(cur_h, last_h)].sum())
+            keep_now = dist >= bits_thr
+        if keep_now:
+            kept.append(fr)
+            last_h = cur_h
+            last_t = cur_t
+            last_kept_i = i
+
+    if last_kept_i != n - 1:
+        kept.append(valid_frames_sorted[-1])
+    return kept
 
 
 def build_pdq_golden_rgb_fixtures() -> dict[str, np.ndarray]:
@@ -384,11 +598,61 @@ def verify_pdq_backend_against_goldens(
     }
 
 
+def verify_pdqx_backend_against_goldens(
+    *,
+    expected_goldens: Mapping[str, Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Compute Protocol Addendum v2 (`pdqx256_gw_mcdct_v2`) on deterministic golden fixtures and fail closed on mismatch."""
+    fixtures = build_pdq_golden_rgb_fixtures()
+    computed: dict[str, dict[str, Any]] = {}
+    mismatches: list[str] = []
+
+    for name, rgb in fixtures.items():
+        ho, hm, qual = compute_pdqx256_orig_and_mirror(rgb)
+        rec = {
+            "orig_hex": pdq_bytes32_to_hex(ho),
+            "mirror_hex": pdq_bytes32_to_hex(hm),
+            "quality": int(qual),
+        }
+        computed[name] = rec
+        if expected_goldens is not None and name in expected_goldens:
+            exp = expected_goldens[name]
+            if (
+                rec["orig_hex"] != exp["orig_hex"]
+                or rec["mirror_hex"] != exp["mirror_hex"]
+                or rec["quality"] != int(exp["quality"])
+            ):
+                mismatches.append(f"pdqx_golden_mismatch:{name}")
+
+    # Mandatory 0-bit exact mirror invariant across ALL 10 DCT blocks
+    if computed["asym_240x320"]["mirror_hex"] != computed["asym_240x320_hflip"]["orig_hex"]:
+        mismatches.append("pdqx_mirror_invariant_failed:asym_240x320")
+    if computed["flat_128"]["quality"] != 0:
+        mismatches.append(f"pdqx_flat_quality_nonzero:{computed['flat_128']['quality']}")
+
+    if mismatches:
+        raise RuntimeError(f"PDQX_BACKEND_MISMATCH_HOLD: {mismatches}")
+
+    return {
+        "schema_version": "uarcap_v42_pdqx_goldens_v2",
+        "isolation_protocol": ISOLATION_PROTOCOL_V2,
+        "pdq_algorithm_version": PDQX_ALGORITHM_VERSION,
+        "pdq_backend": LOCKED_PDQX_BACKEND_NUMPY,
+        "all_passed": True,
+        "goldens": computed,
+        "goldens_sha256": sha256_json(computed),
+    }
+
+
 # ---------------------------------------------------------------------------
 # 3. Exact PTS-Aligned Video Decoding & Low-Quality 8 Hz Resampling
 # ---------------------------------------------------------------------------
 
-def get_media_toolchain_versions() -> dict[str, Any]:
+def get_media_toolchain_versions(
+    *,
+    isolation_protocol: str = ISOLATION_PROTOCOL_V1,
+) -> dict[str, Any]:
+    proto = validate_isolation_protocol(isolation_protocol)
     ffmpeg_bin = shutil.which("ffmpeg")
     ffmpeg_ver = "missing"
     if ffmpeg_bin:
@@ -404,6 +668,17 @@ def get_media_toolchain_versions() -> dict[str, Any]:
         av_ver = getattr(av, "__version__", "installed")
     except ImportError:
         pass
+    if proto == ISOLATION_PROTOCOL_V2:
+        return {
+            "isolation_protocol": ISOLATION_PROTOCOL_V2,
+            "pdq_backend": LOCKED_PDQX_BACKEND_NUMPY,
+            "pdq_algorithm_version": PDQX_ALGORITHM_VERSION,
+            "ffmpeg_bin": ffmpeg_bin,
+            "ffmpeg_version": ffmpeg_ver,
+            "pyav_version": av_ver,
+            "decode_threads": 1,
+            "hwaccel": "disabled_cpu_only",
+        }
     return {
         "pdq_backend": PDQ_BACKEND_TAG,
         "pdq_algorithm_version": PDQ_ALGORITHM_VERSION,
@@ -413,6 +688,39 @@ def get_media_toolchain_versions() -> dict[str, Any]:
         "decode_threads": 1,
         "hwaccel": "disabled_cpu_only",
     }
+
+
+def get_toolchain_digest_for_protocol(
+    toolchain: Mapping[str, Any],
+    *,
+    isolation_protocol: str = ISOLATION_PROTOCOL_V1,
+    backend_mode: str | None = None,
+) -> str:
+    """Compute canonical toolchain digest.
+
+    - `v1_pdq256`: preserves legacy `sha256_json(toolchain)` verbatim for 100% backward compatibility.
+    - `v2_pdqx`: hashes ONLY scientifically relevant decode/fingerprint fields (`isolation_protocol`,
+      `pdq_algorithm_version`, `pdq_backend`, `pdq_backend_mode`, `pyav_version`, `decode_threads`,
+      `hwaccel`), preventing false `TOOLCHAIN_DIGEST_MISMATCH` caused by ephemeral `ffmpeg_bin` PATH
+      differences between S3a workers, supervisor verification, S3b, and S4 (while still logging
+      `ffmpeg_bin` and `ffmpeg_version` in metadata!).
+    """
+    proto = validate_isolation_protocol(isolation_protocol)
+    tc = dict(toolchain)
+    if backend_mode is not None:
+        tc["pdq_backend_mode"] = str(backend_mode)
+    if proto == ISOLATION_PROTOCOL_V1:
+        return sha256_json(tc)
+    canonical = {
+        "isolation_protocol": ISOLATION_PROTOCOL_V2,
+        "pdq_algorithm_version": str(tc.get("pdq_algorithm_version", PDQX_ALGORITHM_VERSION)),
+        "pdq_backend": str(tc.get("pdq_backend", LOCKED_PDQX_BACKEND_NUMPY)),
+        "pdq_backend_mode": str(tc.get("pdq_backend_mode", "numpy_locked")),
+        "pyav_version": str(tc.get("pyav_version", "missing")),
+        "decode_threads": int(tc.get("decode_threads", 1)),
+        "hwaccel": str(tc.get("hwaccel", "disabled_cpu_only")),
+    }
+    return sha256_json(canonical)
 
 
 def select_pts_aligned_frame_indices(
@@ -513,15 +821,20 @@ def _extract_sampled_pdq_streaming_pyav(
     video_path: Path,
     *,
     backend_mode: str = "numpy_locked",
+    isolation_protocol: str = ISOLATION_PROTOCOL_V1,
     deadline_monotonic: float | None = None,
 ) -> tuple[dict[int, dict[str, Any]], float, bool]:
     """Bounded-memory two-pass streaming PyAV decode (`O(1)` RGB frame RAM even on long 1080p clips!).
 
-    Pass 1: Scan PTS & durations only (zero RGB frames buffered in RAM!) -> exact `duration_sec` and target indices.
-    Pass 2: Re-open and decode RGB24 ONLY on selected 2 Hz frame indices -> compute PDQ256 immediately & drop frame.
-    Pass 3 (conditional): If `< 6` valid frames or `< 3` distinct orig hashes, decode ONLY extra 8 Hz indices and merge.
+    - `v1_pdq256`: 2 Hz (`min_samples=8`), Meta PDQ256, conditional 8 Hz fallback.
+    - `v2_pdqx`: 4 Hz (`min_samples=12`), PDQ-X v2 (`pdqx256_gw_mcdct_v2`), motion-adaptive thinning
+      (2 Hz floor / 16-bit motion trigger), conditional unthinned 8 Hz fallback.
     """
     import av  # type: ignore
+
+    proto = validate_isolation_protocol(isolation_protocol)
+    base_fps = PDQX_BASE_FPS if proto == ISOLATION_PROTOCOL_V2 else PDQ_BASE_FPS
+    base_min_samples = PDQX_MIN_SAMPLES if proto == ISOLATION_PROTOCOL_V2 else PDQ_MIN_SAMPLES
 
     def _check_deadline() -> None:
         if deadline_monotonic is not None and time.monotonic() > deadline_monotonic:
@@ -568,8 +881,10 @@ def _extract_sampled_pdq_streaming_pyav(
 
     sorted_pts = [x[0] for x in pts_records]
     pos_to_fidx = [x[1] for x in pts_records]
-    sel_2hz_pos = select_pts_aligned_frame_indices(sorted_pts, duration_sec, fps=PDQ_BASE_FPS, min_samples=PDQ_MIN_SAMPLES)
-    target_2hz_fidx = {pos_to_fidx[p] for p in sel_2hz_pos}
+    sel_base_pos = select_pts_aligned_frame_indices(
+        sorted_pts, duration_sec, fps=base_fps, min_samples=base_min_samples
+    )
+    target_base_fidx = {pos_to_fidx[p] for p in sel_base_pos}
     fidx_to_pts = {f_idx: pts_s for pts_s, f_idx in pts_records}
 
     computed_by_fidx: dict[int, dict[str, Any]] = {}
@@ -587,7 +902,9 @@ def _extract_sampled_pdq_streaming_pyav(
                     _check_deadline()
                 if f_idx in target_fids and f_idx not in computed_by_fidx:
                     rgb = _transform_frame_rgb24(frame.to_ndarray(format="rgb24"), sar=sar, rot_deg=rot_deg)
-                    h_orig, h_mir, qual = compute_pdq256_orig_and_mirror(rgb, backend_mode=backend_mode)
+                    h_orig, h_mir, qual = compute_frame_hash_for_protocol(
+                        rgb, isolation_protocol=proto, backend_mode=backend_mode
+                    )
                     computed_by_fidx[f_idx] = {
                         "pts": float(fidx_to_pts[f_idx]),
                         "frame_idx": int(f_idx),
@@ -599,13 +916,18 @@ def _extract_sampled_pdq_streaming_pyav(
                 if f_idx >= max_needed:
                     break
 
-    _decode_target_set(target_2hz_fidx)
+    _decode_target_set(target_base_fidx)
     valid = [v for v in computed_by_fidx.values() if v["quality"] >= PDQ_MIN_QUALITY]
+    if proto == ISOLATION_PROTOCOL_V2:
+        valid.sort(key=lambda r: (r["pts"], r["frame_idx"]))
+        valid = motion_adaptive_thin_frames(valid)
     distinct_orig = {v["orig_hex"] for v in valid}
     resampled_8hz = False
     if len(valid) < PDQ_MIN_VALID_FRAMES or len(distinct_orig) < PDQ_MIN_DISTINCT_ORIG_HASHES:
         resampled_8hz = True
-        sel_8hz_pos = select_pts_aligned_frame_indices(sorted_pts, duration_sec, fps=PDQ_RESAMPLE_HZ, min_samples=PDQ_MIN_SAMPLES)
+        sel_8hz_pos = select_pts_aligned_frame_indices(
+            sorted_pts, duration_sec, fps=PDQ_RESAMPLE_HZ, min_samples=base_min_samples
+        )
         extra_fids = {pos_to_fidx[p] for p in sel_8hz_pos} - set(computed_by_fidx.keys())
         _decode_target_set(extra_fids)
 
@@ -657,26 +979,28 @@ def extract_clip_pdq_fingerprint(
     source_key: str | None = None,
     roles: Sequence[str] = ("donor",),
     backend_mode: str = "numpy_locked",
+    isolation_protocol: str = ISOLATION_PROTOCOL_V1,
     per_clip_timeout_sec: float | None = None,
     decode_fn: Callable[[str | Path], tuple[list[tuple[float, int, np.ndarray]], float]] | None = None,
     precomputed_toolchain_digest: str | None = None,
 ) -> dict[str, Any]:
-    """Extract full-file SHA256 + bounded-memory PTS-aligned PDQ256 (orig + mirror + quality) with 8 Hz resample."""
+    """Extract full-file SHA256 + bounded-memory PTS-aligned perceptual fingerprint (`v1_pdq256` or `v2_pdqx`)."""
+    proto = validate_isolation_protocol(isolation_protocol)
     vp = Path(video_path)
     src_info = canonicalize_media_source_identity(source_key if source_key is not None else clip_id)
     roles_sorted = sorted({str(r) for r in roles})
     if precomputed_toolchain_digest is not None:
         tc_digest = str(precomputed_toolchain_digest)
     else:
-        tc = get_media_toolchain_versions()
-        tc["pdq_backend_mode"] = backend_mode
-        tc_digest = sha256_json(tc)
+        tc = get_media_toolchain_versions(isolation_protocol=proto)
+        tc_digest = get_toolchain_digest_for_protocol(tc, isolation_protocol=proto, backend_mode=backend_mode)
     if not vp.exists() or not vp.is_file():
         return {
             "clip_id": str(clip_id),
             "canonical_source_key": src_info["canonical_source_key"],
             "raw_source_key": src_info["raw_key"],
             "roles": roles_sorted,
+            "isolation_protocol": proto,
             "pdq_backend_mode": backend_mode,
             "toolchain_digest": tc_digest,
             "file_path": str(vp),
@@ -700,14 +1024,19 @@ def extract_clip_pdq_fingerprint(
     try:
         if decode_fn is None:
             computed_by_idx, duration_sec, resampled_8hz = _extract_sampled_pdq_streaming_pyav(
-                vp, backend_mode=backend_mode, deadline_monotonic=deadline
+                vp,
+                backend_mode=backend_mode,
+                isolation_protocol=proto,
+                deadline_monotonic=deadline,
             )
         else:
             all_frames, duration_sec = decode_fn(vp)
             if deadline is not None and time.monotonic() > deadline:
                 raise TimeoutError(f"SINGLE_CLIP_DECODE_TIMEOUT:{vp.name}")
             pts_list = [f[0] for f in all_frames]
-            sel_2hz = select_pts_aligned_frame_indices(pts_list, duration_sec, fps=PDQ_BASE_FPS, min_samples=PDQ_MIN_SAMPLES)
+            base_fps = PDQX_BASE_FPS if proto == ISOLATION_PROTOCOL_V2 else PDQ_BASE_FPS
+            base_min = PDQX_MIN_SAMPLES if proto == ISOLATION_PROTOCOL_V2 else PDQ_MIN_SAMPLES
+            sel_base = select_pts_aligned_frame_indices(pts_list, duration_sec, fps=base_fps, min_samples=base_min)
             computed_by_idx = {}
 
             def _compute_indices(indices: Sequence[int]) -> None:
@@ -715,7 +1044,9 @@ def extract_clip_pdq_fingerprint(
                     if idx in computed_by_idx:
                         continue
                     pts_val, frame_num, rgb = all_frames[idx]
-                    h_orig, h_mir, qual = compute_pdq256_orig_and_mirror(rgb, backend_mode=backend_mode)
+                    h_orig, h_mir, qual = compute_frame_hash_for_protocol(
+                        rgb, isolation_protocol=proto, backend_mode=backend_mode
+                    )
                     computed_by_idx[idx] = {
                         "pts": float(pts_val),
                         "frame_idx": int(frame_num),
@@ -725,13 +1056,18 @@ def extract_clip_pdq_fingerprint(
                         "quality": int(qual),
                     }
 
-            _compute_indices(sel_2hz)
+            _compute_indices(sel_base)
             valid0 = [v for v in computed_by_idx.values() if v["quality"] >= PDQ_MIN_QUALITY]
+            if proto == ISOLATION_PROTOCOL_V2:
+                valid0.sort(key=lambda r: (r["pts"], r["frame_idx"]))
+                valid0 = motion_adaptive_thin_frames(valid0)
             dist0 = {v["orig_hex"] for v in valid0}
             resampled_8hz = False
             if len(valid0) < PDQ_MIN_VALID_FRAMES or len(dist0) < PDQ_MIN_DISTINCT_ORIG_HASHES:
                 resampled_8hz = True
-                sel_8hz = select_pts_aligned_frame_indices(pts_list, duration_sec, fps=PDQ_RESAMPLE_HZ, min_samples=PDQ_MIN_SAMPLES)
+                sel_8hz = select_pts_aligned_frame_indices(
+                    pts_list, duration_sec, fps=PDQ_RESAMPLE_HZ, min_samples=base_min
+                )
                 _compute_indices(sel_8hz)
     except TimeoutError:
         raise
@@ -741,6 +1077,7 @@ def extract_clip_pdq_fingerprint(
             "canonical_source_key": src_info["canonical_source_key"],
             "raw_source_key": src_info["raw_key"],
             "roles": roles_sorted,
+            "isolation_protocol": proto,
             "pdq_backend_mode": backend_mode,
             "toolchain_digest": tc_digest,
             "file_path": str(vp),
@@ -759,8 +1096,10 @@ def extract_clip_pdq_fingerprint(
         }
 
     valid = [v for v in computed_by_idx.values() if v["quality"] >= PDQ_MIN_QUALITY]
-    distinct_orig = {v["orig_hex"] for v in valid}
     valid.sort(key=lambda r: (r["pts"], r["frame_idx"]))
+    if proto == ISOLATION_PROTOCOL_V2 and (not resampled_8hz):
+        valid = motion_adaptive_thin_frames(valid)
+    distinct_orig = {v["orig_hex"] for v in valid}
     passed = (len(valid) >= PDQ_MIN_VALID_FRAMES) and (len(distinct_orig) >= PDQ_MIN_DISTINCT_ORIG_HASHES)
     fp_status = "OK" if passed else "UNCHECKED"
 
@@ -769,6 +1108,7 @@ def extract_clip_pdq_fingerprint(
         "canonical_source_key": src_info["canonical_source_key"],
         "raw_source_key": src_info["raw_key"],
         "roles": roles_sorted,
+        "isolation_protocol": proto,
         "pdq_backend_mode": backend_mode,
         "toolchain_digest": tc_digest,
         "file_path": str(vp),
@@ -792,17 +1132,38 @@ def extract_clip_pdq_fingerprint(
 # 4. Compact Sharded Storage with Resume & File-Change Invalidation
 # ---------------------------------------------------------------------------
 
+def _infer_shard_protocol(meta: Mapping[str, Any]) -> str:
+    if meta.get("isolation_protocol"):
+        return validate_isolation_protocol(str(meta["isolation_protocol"]))
+    tc = meta.get("toolchain") or {}
+    if isinstance(tc, Mapping):
+        if tc.get("isolation_protocol"):
+            return validate_isolation_protocol(str(tc["isolation_protocol"]))
+        if str(tc.get("pdq_algorithm_version", "")) == PDQX_ALGORITHM_VERSION:
+            return ISOLATION_PROTOCOL_V2
+    return ISOLATION_PROTOCOL_V1
+
+
 def write_fingerprint_shard(
     shard_dir: str | Path,
     shard_name: str,
     clip_records: Sequence[Mapping[str, Any]],
     *,
     toolchain: Mapping[str, Any] | None = None,
+    isolation_protocol: str | None = None,
 ) -> dict[str, Any]:
-    """Write compact binary `.npz` + `.meta.json` atomically (~65 bytes/frame)."""
+    """Write compact binary `.npz` + `.meta.json` atomically (~73 bytes/frame) with strict protocol stamp."""
     sd = Path(shard_dir)
     sd.mkdir(parents=True, exist_ok=True)
-    tc = dict(toolchain or get_media_toolchain_versions())
+    if isolation_protocol is not None:
+        proto = validate_isolation_protocol(isolation_protocol)
+    elif toolchain is not None and toolchain.get("isolation_protocol"):
+        proto = validate_isolation_protocol(str(toolchain["isolation_protocol"]))
+    elif toolchain is not None and str(toolchain.get("pdq_algorithm_version", "")) == PDQX_ALGORITHM_VERSION:
+        proto = ISOLATION_PROTOCOL_V2
+    else:
+        proto = ISOLATION_PROTOCOL_V1
+    tc = dict(toolchain or get_media_toolchain_versions(isolation_protocol=proto))
 
     orig_blocks: list[np.ndarray] = []
     mir_blocks: list[np.ndarray] = []
@@ -814,6 +1175,11 @@ def write_fingerprint_shard(
     meta_clips: list[dict[str, Any]] = []
 
     for rec in clip_records:
+        rec_proto = rec.get("isolation_protocol")
+        if rec_proto is not None and validate_isolation_protocol(str(rec_proto)) != proto:
+            raise RuntimeError(
+                f"INTEGRITY_HOLD: MIXED_PROTOCOL_IN_SHARD_WRITE: shard={proto}, clip={rec['clip_id']} has {rec_proto}"
+            )
         packed = rec.get("_packed_frames")
         if packed is not None:
             oh, mh, pt, fi, qu = packed
@@ -846,6 +1212,7 @@ def write_fingerprint_shard(
                 "canonical_source_key": rec["canonical_source_key"],
                 "raw_source_key": rec["raw_source_key"],
                 "roles": list(rec.get("roles", ["donor"])),
+                "isolation_protocol": proto,
                 "pdq_backend_mode": rec.get("pdq_backend_mode", "numpy_locked"),
                 "toolchain_digest": rec.get("toolchain_digest"),
                 "file_path": rec["file_path"],
@@ -879,7 +1246,8 @@ def write_fingerprint_shard(
     npz_sha = sha256_file(npz_path)
 
     meta_payload = {
-        "schema_version": "uarcap_v42_pdq_shard_v1",
+        "schema_version": "uarcap_v42_pdq_shard_v2" if proto == ISOLATION_PROTOCOL_V2 else "uarcap_v42_pdq_shard_v1",
+        "isolation_protocol": proto,
         "generated_at_utc": utc_now_iso(),
         "shard_name": shard_name,
         "toolchain": tc,
@@ -898,16 +1266,36 @@ def load_fingerprint_shards(
     shard_dir: str | Path,
     *,
     deduplicate_latest_by_clip_id: bool = True,
+    expected_isolation_protocol: str | None = None,
 ) -> dict[str, Any]:
-    """Load and concatenate compact `.npz` + `.meta.json` shards with SHA256 integrity & duplicate-ID handling (D02)."""
+    """Load and concatenate compact `.npz` + `.meta.json` shards with SHA256 integrity, duplicate-ID handling,
+    and fail-closed `isolation_protocol` verification (NEVER allows mixing `v1_pdq256` and `v2_pdqx` shards!).
+    """
+    exp_proto = (
+        validate_isolation_protocol(expected_isolation_protocol)
+        if expected_isolation_protocol is not None
+        else None
+    )
     sd = Path(shard_dir)
     meta_files = sorted(sd.glob("*.meta.json"))
     raw_entries: list[tuple[dict[str, Any], np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = []
     duplicate_clip_ids: list[str] = []
     seen_ids: dict[str, int] = {}
+    observed_protocols: set[str] = set()
 
     for mf in meta_files:
         meta = read_json(mf)
+        shard_proto = _infer_shard_protocol(meta)
+        observed_protocols.add(shard_proto)
+        if exp_proto is not None and shard_proto != exp_proto:
+            raise RuntimeError(
+                f"INTEGRITY_HOLD: SHARD_ISOLATION_PROTOCOL_MISMATCH in {mf.name}: "
+                f"expected {exp_proto!r}, got {shard_proto!r}. Never mix v1_pdq256 and v2_pdqx shards!"
+            )
+        if len(observed_protocols) > 1:
+            raise RuntimeError(
+                f"INTEGRITY_HOLD: MIXED_ISOLATION_PROTOCOLS_IN_SHARD_DIR:{sorted(observed_protocols)} in {sd}"
+            )
         npz_path = sd / meta["npz_file"]
         if not npz_path.exists():
             raise RuntimeError(f"INTEGRITY_HOLD: shard npz missing for {mf}: {npz_path}")
@@ -951,7 +1339,9 @@ def load_fingerprint_shards(
         cur_off += int(oh.shape[0])
         offsets.append(cur_off)
 
+    resolved_proto = exp_proto or (next(iter(observed_protocols)) if observed_protocols else ISOLATION_PROTOCOL_V1)
     return {
+        "isolation_protocol": resolved_proto,
         "clips": all_clips,
         "orig_hashes": np.concatenate(orig_parts, axis=0) if orig_parts else np.zeros((0, 32), dtype=np.uint8),
         "mirror_hashes": np.concatenate(mir_parts, axis=0) if mir_parts else np.zeros((0, 32), dtype=np.uint8),
@@ -971,16 +1361,22 @@ def is_cached_clip_still_valid(
     expected_roles: Sequence[str] | None = None,
     expected_toolchain_digest: str | None = None,
     expected_backend_mode: str | None = None,
+    expected_isolation_protocol: str | None = None,
     verify_content_sha256: bool = True,
 ) -> tuple[bool, str | None]:
-    """D02 strict cache validation: binds current path, raw file bytes SHA256, source, roles & toolchain!
+    """D02 strict cache validation: binds current path, raw file bytes SHA256, source, roles, protocol & toolchain!
 
-    Catches same-size + same-mtime file replacement, path move, role change, and backend/tool drift.
+    Catches same-size + same-mtime file replacement, path move, role change, protocol drift, and backend/tool drift.
     Returns `(is_valid, invalidation_reason_or_None)`.
     """
     p = Path(current_video_path)
     if not p.exists() or not p.is_file():
         return False, "FILE_MISSING"
+    if expected_isolation_protocol is not None:
+        exp_p = validate_isolation_protocol(expected_isolation_protocol)
+        cached_p = validate_isolation_protocol(str(cached_meta.get("isolation_protocol", ISOLATION_PROTOCOL_V1)))
+        if cached_p != exp_p:
+            return False, f"ISOLATION_PROTOCOL_CHANGED:{cached_p}!={exp_p}"
     try:
         if str(Path(cached_meta.get("file_path", "")).resolve()) != str(p.resolve()):
             return False, "FILE_PATH_CHANGED"
@@ -1140,6 +1536,7 @@ def _build_coordinator_error_record(
     backend_mode: str,
     tc_digest: str,
     decode_status: str,
+    isolation_protocol: str = ISOLATION_PROTOCOL_V1,
 ) -> dict[str, Any]:
     vp = Path(file_path)
     src_info = canonicalize_media_source_identity(source_key if source_key is not None else clip_id)
@@ -1151,6 +1548,7 @@ def _build_coordinator_error_record(
         "canonical_source_key": src_info["canonical_source_key"],
         "raw_source_key": src_info["raw_key"],
         "roles": sorted({str(r) for r in roles}),
+        "isolation_protocol": validate_isolation_protocol(isolation_protocol),
         "pdq_backend_mode": backend_mode,
         "toolchain_digest": tc_digest,
         "file_path": str(vp),
@@ -1179,6 +1577,7 @@ def run_sharded_fingerprint_campaign(
     per_clip_timeout_sec: float = 120.0,
     max_clips: int | None = None,
     backend_mode: str = "numpy_locked",
+    isolation_protocol: str = ISOLATION_PROTOCOL_V1,
     watcher: OldV3HealthWatcher | None = None,
     cpu_budget: Any | None = None,
     ledger_filename: str = "cpu_budget_ledger.json",
@@ -1192,9 +1591,10 @@ def run_sharded_fingerprint_campaign(
 ) -> dict[str, Any]:
     """Resumable, bounded-memory sharded fingerprint campaign with configurable multiprocessing (1..24 workers).
 
-    - Coordinator loads/deduplicates manifest ONCE, verifies existing shards ONCE, dispatches tiny per-clip
-      tuples over `spawn` IPC (zero full-manifest loading in workers!), writes all shards atomically in
-      deterministic manifest order, and manages Old-V3 health, CPU budget, timeouts, and worker crash recovery.
+    - Coordinator loads/deduplicates manifest ONCE, verifies existing shards ONCE (fail-closed on
+      `isolation_protocol` mismatch!), dispatches tiny per-clip tuples over `spawn` IPC (zero full-manifest
+      loading in workers!), writes all shards atomically in deterministic manifest order, and manages
+      Old-V3 health, CPU budget, timeouts, and worker crash recovery.
     - Every worker strictly enforces single-threaded decoding (`thread_type="NONE"`, `thread_count=1`) and
       single-threaded BLAS/OpenMP, guaranteeing bit-identical fingerprints vs `workers=1`.
     """
@@ -1208,13 +1608,14 @@ def run_sharded_fingerprint_campaign(
         validate_workers,
     )
 
+    proto = validate_isolation_protocol(isolation_protocol)
     n_workers = validate_workers(workers)
     out = Path(output_dir)
     shards_dir = out / "shards"
     shards_dir.mkdir(parents=True, exist_ok=True)
-    tc = get_media_toolchain_versions()
+    tc = get_media_toolchain_versions(isolation_protocol=proto)
     tc["pdq_backend_mode"] = backend_mode
-    tc_digest = sha256_json(tc)
+    tc_digest = get_toolchain_digest_for_protocol(tc, isolation_protocol=proto, backend_mode=backend_mode)
 
     # Persistent phase-scoped cumulative CPU budget (never resets across restarts within the same phase;
     # links & preserves untouched prior phase ledgers such as standalone benchmark when transitioning!)
@@ -1241,13 +1642,19 @@ def run_sharded_fingerprint_campaign(
         item_by_id[cid] = it
         dedup_items.append(it)
 
-    # Load existing shards, verify `.npz` integrity, and validate every cached clip against current bytes/source/roles/toolchain!
+    # Load existing shards, verify `.npz` integrity & protocol match, and validate every cached clip!
     cached_by_id: dict[str, dict[str, Any]] = {}
     invalidation_records: list[dict[str, Any]] = []
     existing_shard_count = 0
     for mf in sorted(shards_dir.glob("*.meta.json")):
         existing_shard_count += 1
         meta = read_json(mf)
+        shard_proto = _infer_shard_protocol(meta)
+        if shard_proto != proto:
+            raise RuntimeError(
+                f"INTEGRITY_HOLD: SHARD_ISOLATION_PROTOCOL_MISMATCH during resume in {mf.name}: "
+                f"expected {proto!r}, found {shard_proto!r}. Never mix v1_pdq256 and v2_pdqx shards!"
+            )
         npz_path = shards_dir / meta["npz_file"]
         if not npz_path.exists() or sha256_file(npz_path) != meta["npz_sha256"]:
             raise RuntimeError(f"INTEGRITY_HOLD: corrupted or missing shard npz during resume: {npz_path}")
@@ -1263,6 +1670,7 @@ def run_sharded_fingerprint_campaign(
                 expected_roles=cur_it.get("roles", ["donor"]),
                 expected_toolchain_digest=tc_digest,
                 expected_backend_mode=backend_mode,
+                expected_isolation_protocol=proto,
                 verify_content_sha256=True,
             )
             if ok:
@@ -1325,7 +1733,9 @@ def run_sharded_fingerprint_campaign(
         last_cursor_idx = idx_pos
 
         if len(pending_batch) >= int(shard_size):
-            write_fingerprint_shard(shards_dir, f"shard_{shard_idx:05d}", pending_batch, toolchain=tc)
+            write_fingerprint_shard(
+                shards_dir, f"shard_{shard_idx:05d}", pending_batch, toolchain=tc, isolation_protocol=proto
+            )
             shard_idx += 1
             pending_batch = []
             budget.update_cursor({"last_completed_idx": last_cursor_idx, "shards_written": shard_idx})
@@ -1374,6 +1784,7 @@ def run_sharded_fingerprint_campaign(
                     source_key=item.get("source_key") or item.get("raw_source_key") or item.get("canonical_source_key"),
                     roles=item.get("roles", ["donor"]),
                     backend_mode=backend_mode,
+                    isolation_protocol=proto,
                     per_clip_timeout_sec=step_timeout,
                     decode_fn=decode_fn,
                     precomputed_toolchain_digest=tc_digest,
@@ -1422,6 +1833,7 @@ def run_sharded_fingerprint_campaign(
                 workers=n_workers,
                 backend_mode=backend_mode,
                 precomputed_tc_digest=tc_digest,
+                isolation_protocol=proto,
                 decode_fn=decode_fn,
             )
             completed_by_todo_i: dict[int, dict[str, Any]] = {}
@@ -1544,6 +1956,7 @@ def run_sharded_fingerprint_campaign(
                                 backend_mode=backend_mode,
                                 tc_digest=tc_digest,
                                 decode_status=f"WORKER_ERROR:{err_txt}",
+                                isolation_protocol=proto,
                             )
                             _drain_contiguous()
                         msg = pool.poll_result(timeout=0.0)
@@ -1594,6 +2007,7 @@ def run_sharded_fingerprint_campaign(
                                 backend_mode=backend_mode,
                                 tc_digest=tc_digest,
                                 decode_status=f"WORKER_CRASH_EXIT_{exit_code}",
+                                isolation_protocol=proto,
                             )
                             _drain_contiguous()
                             if not stop_dispatching:
@@ -1624,7 +2038,9 @@ def run_sharded_fingerprint_campaign(
                 )
 
     if pending_batch:
-        write_fingerprint_shard(shards_dir, f"shard_{shard_idx:05d}", pending_batch, toolchain=tc)
+        write_fingerprint_shard(
+            shards_dir, f"shard_{shard_idx:05d}", pending_batch, toolchain=tc, isolation_protocol=proto
+        )
         shard_idx += 1
         budget.update_cursor({"last_completed_idx": last_cursor_idx, "shards_written": shard_idx})
 
@@ -1665,6 +2081,7 @@ def run_sharded_fingerprint_campaign(
 
     summary = {
         "schema_version": "uarcap_v42_pdq_campaign_summary_v3",
+        "isolation_protocol": proto,
         "generated_at_utc": utc_now_iso(),
         "workers": n_workers,
         "per_worker_decode_threads": 1,

@@ -1,0 +1,159 @@
+{
+  "schema": "uarcap.v42.source_isolation.addendum.2.pdqx",
+  "protocol_id": "v2_pdqx",
+  "date": "2026-12-19",
+  "parent_decision_commit": "1c42fe44fc86b7182aff144f4a84c0080066e52a",
+  "parent_addendum_v1_commit": "9d583c91f669c0e80c4b7883c630a4bcbd4dbc35",
+  "parent_addendum_v1_sha256": "8986a607492c679c2502494be9691d11ace627786f77acd6b808aca08ca44539",
+  "v1_server_failure_evidence_commit": "5459118f7f00e172747bff07bc81d3b9919e7e35",
+  "v1_server_failure_summary": {
+    "status": "VALIDATION_FAILED_HOLD",
+    "verified_root_cause": "FUNDAMENTAL_PDQ256_AND_2HZ_SAMPLING_LIMITATION_ZERO_ENGINEERING_BUGS",
+    "old_vs_new_vs_oracle_mismatches": 0,
+    "failed_gates_preserved_unmodified": [
+      "wide_center_crop_90_resize:6/200",
+      "narrow_center_crop_90_resize:5/200",
+      "wide_speed_0_9x:188/200",
+      "wide_subclip_5s_at_25pct:174/200",
+      "narrow_subclip_5s_at_25pct:164/200"
+    ],
+    "root_causes_proven": {
+      "center_crop_90_resize": "Global unweighted 16x16 Type-II DCT PDQ256 has only a +/-2% spatial scale basin; at exact dt=0 real-video alignment, 90% crop+resize yields median Hamming 80/256 (0.0% <=29) with high-frequency modes 13-16 flipping at 42.1% (random).",
+      "subclip_5s_at_25pct": "Fixed 2 Hz (0.50s) grid induces uniform random phase offset phi in [-0.25s, +0.25s] across all 10 subclip frames; at dt=0.25s real-video frame Hamming <=29 drops from 90.3% to 34.0%.",
+      "speed_0_9x": "2 Hz sampling against 0.9x speed creates a 5.0s beat period leaving only 1-2 in-phase frames on 4-8s clips; narrow MIH d<=15 further clips mildly perturbed matches."
+    }
+  },
+  "decision": "PRE_FROZEN_PDQX_V2_MEDIA_ISOLATION_PROTOCOL_FOR_INDEPENDENT_SERVER_ACCEPTANCE",
+  "current_status": "DATA_ISOLATION_BLOCKED",
+  "cpu_campaign_authorized": false,
+  "execution_authorized": false,
+  "human_labels": 0,
+  "human_arbitration": 0,
+  "independent_calibration_and_blind_validation": {
+    "dataset": "UCF101_subset (public, 405 videos, 250 distinct source groups, 10 action classes; ZERO VideoUFO or MSR-VTT media touched)",
+    "calibration_groups": 131,
+    "blind_heldout_validation_groups": 119,
+    "blind_heldout_subclip_groups": 13,
+    "negative_tail_audit_calibration_pairs": 306540,
+    "negative_tail_same_class_min_hamming": 40,
+    "negative_tail_diff_class_min_hamming": 44,
+    "negative_tail_hits_le_29": 0,
+    "negative_tail_hits_le_23": 0,
+    "blind_heldout_one_shot_results": {
+      "byte_copy_wide_narrow_pct": [100.0, 100.0],
+      "h264_crf28_aac_wide_narrow_pct": [100.0, 100.0],
+      "scale_240p_15fps_wide_narrow_pct": [100.0, 100.0],
+      "hflip_wide_narrow_pct": [100.0, 100.0],
+      "center_crop_90_resize_wide_narrow_pct": [99.16, 97.48],
+      "speed_0_9x_wide_narrow_pct": [100.0, 100.0],
+      "speed_1_1x_wide_narrow_pct": [100.0, 100.0],
+      "subclip_5s_at_25pct_wide_narrow_pct": [100.0, 100.0],
+      "unseen_stress_crop_95_wide_narrow_pct": [100.0, 100.0],
+      "unseen_stress_crop_85_wide_narrow_pct": [74.79, 63.87],
+      "unseen_stress_asym_90_wide_narrow_pct": [56.30, 42.02],
+      "unseen_stress_grayscale_wide_narrow_pct": [94.96, 83.19],
+      "procedural_true_neg_10k_wide_narrow_isolated": [0, 0],
+      "heldout_cross_source_real_7021_pairs_strong_suspect": [0, 1],
+      "mih_vs_brute_force_recall_wide_narrow": [1.0, 1.0]
+    },
+    "note": "Local UCF101 blind validation justifies pre-freezing PDQ-X v2; formal server acceptance STILL requires passing all frozen gates on the real server VideoUFO S3a cohort using fresh seed iso42-validation-v2|."
+  },
+  "fingerprint": {
+    "algorithm_version": "pdqx256_gw_mcdct_v2",
+    "hash_bits": 256,
+    "hash_bytes": 32,
+    "preprocessing": "RGB24 -> Rec.601 Y, Cb, Cr -> exact Meta 2-pass Jarosz tent filter + center decimation to 64x64. Quality score uses exact Meta pdqImageDomainQualityMetric on Y64 (threshold >= 50 unchanged).",
+    "channels_64x64": [
+      "Y64 (Rec.601 luma)",
+      "Cb64 (Rec.601 chroma-blue)",
+      "Cr64 (Rec.601 chroma-red)",
+      "|Gx| = |blur3(Y64)[:,2:] - blur3(Y64)[:,:-2]| (zero-padded borders)",
+      "|Gy| = |blur3(Y64)[2:,:] - blur3(Y64)[:-2,:]| (zero-padded borders)",
+      "Gmag = sqrt(Gx^2 + Gy^2 + 1e-6)",
+      "Tex = |Y64 - blur3(Y64)|"
+    ],
+    "gaussian_windows": {
+      "coords": "(arange(64) + 0.5) / 64.0 - 0.5",
+      "sigmas": [0.18, 0.22, 0.28],
+      "normalization": "zero weighted mean prior to windowing; window normalized to unit mean; radially symmetric so exact horizontal flip yields (-1)^v sign flip on Type-II DCT column v (0-bit exact mirror equivariance)."
+    },
+    "dct_blocks_total_256_bits": [
+      {"channel": "Y", "sigma": 0.18, "rows": 5, "cols": 5, "bits": 25},
+      {"channel": "Y", "sigma": 0.22, "rows": 5, "cols": 5, "bits": 25},
+      {"channel": "Cb", "sigma": 0.18, "rows": 5, "cols": 5, "bits": 25},
+      {"channel": "Cr", "sigma": 0.18, "rows": 5, "cols": 5, "bits": 25},
+      {"channel": "abs_Gx", "sigma": 0.18, "rows": 5, "cols": 5, "bits": 25},
+      {"channel": "abs_Gy", "sigma": 0.18, "rows": 5, "cols": 5, "bits": 25},
+      {"channel": "Gmag", "sigma": 0.18, "rows": 5, "cols": 5, "bits": 25},
+      {"channel": "Tex", "sigma": 0.18, "rows": 5, "cols": 5, "bits": 25},
+      {"channel": "Y", "sigma": 0.28, "rows": 6, "cols": 6, "bits": 36},
+      {"channel": "Gmag", "sigma": 0.28, "rows": 4, "cols": 5, "bits": 20}
+    ],
+    "binarization": "Each block independently binarized by strict inequality `flat > lower_median` where `lower_median = partition(flat, (n-1)//2)`, concatenated in exact block order and packed big-endian to 32 bytes.",
+    "temporal_sampling": {
+      "candidate_fps": 4.0,
+      "min_samples": 12,
+      "quality_threshold": 50,
+      "motion_adaptive_thinning": {
+        "enabled": true,
+        "min_time_gap_sec": 0.50,
+        "min_motion_hamming_bits": 16,
+        "always_keep_first_and_last_valid_frame": true
+      },
+      "fallback_resample_hz": 8.0,
+      "fallback_trigger": "kept_frames < 6 or distinct_orig_hashes < 3 (unthinned on fallback)"
+    },
+    "toolchain_digest_policy": "Hashes decode/algorithm identity (isolation_protocol, pdq_algorithm_version, pdq_backend, pdq_backend_mode, pyav_version, decode_threads, hwaccel) without ephemeral ffmpeg_bin PATH string; ffmpeg_bin and ffmpeg_version remain logged in toolchain metadata."
+  },
+  "index": {
+    "exact": "Unchanged from v1: canonical source key and valid file SHA256 equijoins.",
+    "wide": {
+      "segment_bits": [26, 26, 26, 26, 26, 26, 25, 25, 25, 25],
+      "segment_radius": 2,
+      "max_hamming": 29,
+      "exact_pigeonhole_proof": "10 segments * (2 + 1) = 30 > 29 -> 100.0% exact recall."
+    },
+    "narrow": {
+      "segment_bits": [22, 22, 22, 22, 21, 21, 21, 21, 21, 21, 21, 21],
+      "segment_radius": 1,
+      "max_hamming": 23,
+      "exact_pigeonhole_proof": "12 segments * (1 + 1) = 24 > 23 -> 100.0% exact recall."
+    },
+    "completeness": "Unchanged from v1: zero hot-bucket truncation, zero Top-K, zero topic filtering, 100.0% brute-force recall self-audit required."
+  },
+  "verification_and_closure": {
+    "temporal_alignment": "100% UNCHANGED from v1 (slopes +/-0.75..1.35 step 0.01, residual <=0.55s, frame Hamming <=29, exact 1-to-1 monotonic DP).",
+    "strong_and_suspect_rules": "100% UNCHANGED from v1.",
+    "transitive_closure_and_42a_chain": "100% UNCHANGED from v1."
+  },
+  "validation": {
+    "cohort_seed_prefix": "iso42-validation-v2|",
+    "cohort_disjointness_policy": "Fresh deterministic seed iso42-validation-v2| selects a fresh independent 200+200 server validation cohort distinct from failed v1 iso42-validation|; v1 failed validation directory pdq_validation/ is preserved untouched.",
+    "gates": "100% UNCHANGED from v1: byte_copy == 100%, wide >= 95% (190/200) per transform, narrow >= 90% (180/200) per transform, procedural true-neg strong <= 1/10000 and isolated <= 10/10000 (both paths). Zero threshold relaxation or sample dropping."
+  },
+  "cache_compatibility": {
+    "v1_shards_reusable_for_v2_pdqx": false,
+    "reason": "v1 Meta PDQ256 and v2 PDQ-X v2 produce mathematically distinct 256-bit hash spaces and sampling grids; mixing them would corrupt MIH recall and alignment.",
+    "v1_existing_server_cache_impact": "Server v1 cache holds only 1,024 benchmark clips (~43s at 8 workers; S3b never started). Zero S3b work lost.",
+    "isolation_storage_dirs": {
+      "v1_validation_dir_preserved": "pdq_validation/",
+      "v2_validation_dir": "pdq_validation_v2_pdqx/",
+      "v1_shards_dir_preserved": "pdq_campaign/shards/",
+      "v2_shards_dir": "pdq_campaign_v2_pdqx/shards/",
+      "v2_closure_store": "pdq_isolation_store_v2_pdqx.sqlite"
+    },
+    "fail_closed_enforcement": "load_fingerprint_shards, is_cached_clip_still_valid, op_extract_fingerprints, and op_run_pdq_isolation strictly verify isolation_protocol match and fail closed on any v1/v2 mixing."
+  },
+  "unchanged": {
+    "pilot_sources": 128,
+    "calibration_sources": 8,
+    "scales": [100000, 500000],
+    "max_logical_generations": 1792,
+    "max_physical_generation_attempts": 1792,
+    "max_elapsed_seconds": 14400,
+    "max_allocated_gib": 42,
+    "full_corpus_exact_gradient": true,
+    "s3a_frozen_gates": "100% / >=95% / >=90% / <=1e-4 / <=1e-3 unchanged",
+    "old_v3": "no intervention"
+  }
+}
