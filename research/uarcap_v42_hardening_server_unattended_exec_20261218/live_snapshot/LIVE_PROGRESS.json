@@ -1,13 +1,13 @@
 {
   "schema_version": "uarcap_v42_exec_live_progress_v1",
-  "generated_at_utc": "2026-12-18T13:42:27Z",
+  "generated_at_utc": "2026-12-18T18:33:13Z",
   "current_stage": "S3a",
   "overall_status": "RUNNING_S3A",
   "pipeline_pid": 2104916,
-  "pipeline_alive": true,
+  "pipeline_alive": false,
   "active_stage_pid": 2104917,
-  "active_stage_alive": true,
-  "active_stage_elapsed_seconds": 154.3,
+  "active_stage_alive": false,
+  "active_stage_elapsed_seconds": null,
   "stage_started_at_utc": "2026-12-18T13:39:53Z",
   "stage_attempt": 1,
   "stages": {
@@ -20,7 +20,7 @@
     }
   },
   "extract_progress": {},
-  "validation_files_count": 2,
+  "validation_files_count": 4,
   "closure_ledger": {
     "phase": null,
     "authorized_wall_seconds": null,
@@ -38,65 +38,64 @@
     "npz_bytes": 2011576
   },
   "system": {
-    "iowait_pct": 0.017,
-    "cpu_busy_pct": 7.149,
-    "mem_available_gib": 79.08,
+    "iowait_pct": 0.02,
+    "cpu_busy_pct": 0.42,
+    "mem_available_gib": 89.6,
     "loadavg": [
-      "3.31",
-      "2.70",
-      "2.43"
+      "2.69",
+      "2.71",
+      "2.41"
     ],
-    "disk_free_gib": 1574.05,
+    "disk_free_gib": 1574.1,
     "disk_rates_mb_s": {
       "nvme0n1": {
-        "read_mb_s": 0.008,
-        "write_mb_s": 0.23
+        "read_mb_s": 0.0,
+        "write_mb_s": 0.184
       },
       "sda": {
-        "read_mb_s": 0.018,
+        "read_mb_s": 0.0,
         "write_mb_s": 0.0
       }
     },
     "disk_cumulative_since_monitor_start_gib": {
       "nvme0n1": {
-        "read": 0.006,
-        "write": 0.009
+        "read": 0.545,
+        "write": 9.16
       },
       "sda": {
-        "read": 0.028,
+        "read": 0.396,
         "write": 0.0
       }
     }
   },
   "old_v3_readonly": {
     "heartbeat": {
-      "utc": "2026-12-18T13:42:00.232892+00:00",
+      "utc": "2026-12-18T13:56:36.501983+00:00",
       "pid": 2414430,
-      "task_id": "p4b__chain_e_videoufo_500k__original__k7",
-      "samples_done": 2610,
-      "total_samples": 2990,
-      "worker_activity": "GPU_INFERENCE_ACTIVE"
+      "task_id": null,
+      "samples_done": null,
+      "total_samples": null,
+      "worker_activity": "RESEARCH_HOLD"
     },
     "watchdog": {
-      "utc": "2026-12-18T13:39:55.004422+00:00",
-      "worker_alive": true,
+      "utc": "2026-12-18T18:31:27.525306+00:00",
+      "worker_alive": false,
       "worker_pid": 2414430,
-      "health_status": "ACTIVE_GPU_INFERENCE",
-      "recommended_action": "HEALTHY_NO_INTERVENTION",
-      "actions_taken": [],
-      "heartbeat_age_sec": 9.8,
-      "actual_completed_gpu_hours": 231.235,
-      "remaining_runnable_tasks": 44,
-      "remaining_runnable_est_gpu_hours": 55.0,
+      "health_status": "AUTHORIZED_RESEARCH_HOLD",
+      "recommended_action": "RESEARCH_HOLD_NO_RESTART",
+      "actions_taken": [
+        "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
+      ],
+      "heartbeat_age_sec": 16491.0,
+      "actual_completed_gpu_hours": 233.087,
+      "remaining_runnable_tasks": 43,
+      "remaining_runnable_est_gpu_hours": 53.62,
       "gpu": {
         "available": true,
-        "gpu_util_pct": 100.0,
+        "gpu_util_pct": 0.0,
         "mem_total_mb": 49140.0,
-        "mem_used_mb": 20360.0
+        "mem_used_mb": 33.0
       }
     }
-  },
-  "active_stage_log_tail": [
-    "CMD [\"nice\", \"-n\", \"19\", \"ionice\", \"-c\", \"3\", \"/home/bn/uarcap_v3_runtime/venv_preflight/bin/python\", \"/home/bn/videoufo_research/v42_hardening_workspace/repo/research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py\", \"validate-fingerprints\", \"--work-dir\", \"/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01\", \"--media-manifest-json\", \"/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json\", \"--per-quartile\", \"50\", \"--subclip-count\", \"200\", \"--n-synth-neg-pairs\", \"10000\", \"--n-real-alarm-pairs\", \"10000\"]"
-  ]
+  }
 }
