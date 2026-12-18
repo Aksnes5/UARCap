@@ -1,0 +1,88 @@
+{
+  "schema_version": "uarcap_v42_hardening_old_v3_status_v1",
+  "snapshot_utc": "2026-12-18T10:33:00Z",
+  "snapshot_type": "READ_ONLY_ONLY",
+  "v3_touched": false,
+  "actions_taken": [],
+  "processes_signaled": false,
+  "gpu_lock_acquired_by_this_round": false,
+  "initial_snapshot_utc": "2026-12-18T10:20:26Z",
+  "worker": {
+    "pid": 2414430,
+    "alive": true,
+    "command": "/home/bn/uarcap_v3_runtime/venv_preflight/bin/python -m uarcap_qfes.server_runner --runtime-root /home/bn/uarcap_v3_runtime --repo-root /home/bn/UARCap_v3_repo --mode server --push-to-git"
+  },
+  "heartbeat": {
+    "path": "/home/bn/uarcap_v3_runtime/HEARTBEAT.json",
+    "utc": "2026-12-18T10:32:47.432208+00:00",
+    "pid": 2414430,
+    "task_id": "p4b__chain_e_videoufo_10k__original__k7",
+    "samples_done": 2880,
+    "total_samples": 2990,
+    "worker_activity": "GPU_INFERENCE_ACTIVE",
+    "last_image_id": "datasets/MSRVTT-v2/videos/video9889.mp4"
+  },
+  "watchdog": {
+    "path": "/home/bn/uarcap_v3_runtime/WATCHDOG_LATEST.json",
+    "utc": "2026-12-18T10:27:10.076573+00:00",
+    "worker_alive": true,
+    "worker_pid": 2414430,
+    "own_worker_verified": true,
+    "health_status": "ACTIVE_GPU_INFERENCE",
+    "recommended_action": "HEALTHY_NO_INTERVENTION",
+    "actions_taken": [],
+    "heartbeat_age_sec": 19.4,
+    "heartbeat_samples_done": 2715,
+    "active_task_id": "p4b__chain_e_videoufo_10k__original__k7",
+    "dag_verdict": "IN_PROGRESS",
+    "actual_completed_gpu_hours": 228.03,
+    "remaining_runnable_tasks": 46,
+    "remaining_runnable_est_gpu_hours": 57.75,
+    "gpu": {
+      "available": true,
+      "gpu_util_pct": 100.0,
+      "mem_total_mb": 49140.0,
+      "mem_used_mb": 19908.0
+    },
+    "research_hold_active": false,
+    "maintenance_hold_active": false
+  },
+  "dag": {
+    "path": "/home/bn/uarcap_v3_runtime/TASK_DAG_LIVE.json",
+    "dag_status": "AUTHORIZED_WORK_COMPLETE",
+    "updated_utc": "2026-12-18T08:51:57.348737+00:00",
+    "states": {
+      "COMPLETE_VERIFIED": 185,
+      "BLOCKED_BY_DEPENDENCY": 9,
+      "BLOCKED_BY_ASSET": 5,
+      "FAILED": 4,
+      "READY": 43,
+      "PENDING": 2,
+      "RUNNING": 1
+    }
+  },
+  "reserve_whitelist": {
+    "whitelist_count": 48,
+    "state_counts": {
+      "COMPLETE_VERIFIED": 45,
+      "RUNNING": 1,
+      "READY": 2
+    },
+    "tracker_last_attempt_utc": "2026-12-18T10:27:18Z",
+    "live_pushed": true,
+    "live_snapshot_sha256": "12d9b7233bd2ae2f5fa71150bf43fd9ab78f7984a8d114a0107a87dc2a7c6c9c"
+  },
+  "gpu_lock": {
+    "path": "/home/bn/videoufo_research/gpu.lock",
+    "inode": 152602608,
+    "flock_holder_pid": 2414430,
+    "proc_locks_line": "11: FLOCK  ADVISORY  WRITE 2414430 103:02:152602608 0 EOF",
+    "held_by_old_v3": true,
+    "modified_by_this_round": false
+  },
+  "progress_during_benchmark": {
+    "before": "2775/2990 at 10:29:07Z",
+    "after": "2880/2990 at 10:32:47Z",
+    "note": "V3 kept progressing during S2; no interference observed."
+  }
+}

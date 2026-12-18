@@ -1,0 +1,49 @@
+{
+  "schema_version": "uarcap_v42_hardening_linux_env_acceptance_v1",
+  "generated_at_utc": "2026-12-18T10:33:27Z",
+  "host": {
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "python": "3.10.8",
+    "cpu_count": 32,
+    "ram_total_gib": 93,
+    "root_free_gib_at_benchmark_end": 1574.1
+  },
+  "installed_toolchain": {
+    "numpy": "1.26.4",
+    "scipy": "1.15.2",
+    "PIL": "10.4.0",
+    "av": "11.0.0",
+    "torch": "2.2.0+cu121",
+    "transformers": "4.46.0",
+    "pdqhash": null,
+    "pycocoevalcap": null
+  },
+  "extra_checks": {
+    "java_bin": "/usr/bin/java",
+    "java_version": "openjdk 21.0.13.1 2026-11-17",
+    "ffmpeg_on_PATH": false,
+    "ffprobe_on_PATH": false,
+    "existing_pyav_decoder_used": "PyAV 11.0.0 (bundled libav; no external ffmpeg CLI needed for S2 Meta PDQ decode)",
+    "python_import_pycocoevalcap": false
+  },
+  "release_verification": {
+    "status": "RELEASE_VERIFIED",
+    "production_eligible": true,
+    "files_verified": 75,
+    "pdq_goldens_all_passed": true
+  },
+  "local_tests_after_pyav_patch": {
+    "command": "CUDA_VISIBLE_DEVICES=\"\" nice -n 19 ionice -c 3 /home/bn/uarcap_v3_runtime/venv_preflight/bin/python -m pytest -q tests",
+    "passed": 68,
+    "failed": 2,
+    "wall_sec": 22.69,
+    "failed_tests": [
+      "tests/test_v42_pdq_isolation_and_compat.py::test_real_8_ffmpeg_transforms_temporal_alignment_and_suspect",
+      "tests/test_v42_pdq_isolation_and_compat.py::test_cli_4_new_pdq_subcommands_end_to_end"
+    ],
+    "failure_cause": "ffprobe/ffmpeg CLI not on PATH (FileNotFoundError: ffprobe); validation transforms need ffmpeg/ffprobe. Not caused by PyAV compatibility patch."
+  },
+  "s3a_environment_action_required": "Before S3a validate-fingerprints, provide working ffmpeg+ffprobe on PATH (existing imageio ffmpeg binary at /home/bn/anaconda3/envs/videollama2/lib/python3.10/site-packages/imageio_ffmpeg/binaries/ffmpeg-linux64-v4.2.2 has no ffprobe; install/provide matched ffprobe or approved static build).",
+  "gpu_used": false,
+  "v3_touched": false
+}

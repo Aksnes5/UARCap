@@ -1,0 +1,26 @@
+diff --git a/research/uarcap_v42_frozen_pilot/src/uarcap_v42_pilot/media_pdq_fingerprint.py b/research/uarcap_v42_frozen_pilot/src/uarcap_v42_pilot/media_pdq_fingerprint.py
+index 53393c7..9b0ba91 100644
+--- a/research/uarcap_v42_frozen_pilot/src/uarcap_v42_pilot/media_pdq_fingerprint.py
++++ b/research/uarcap_v42_frozen_pilot/src/uarcap_v42_pilot/media_pdq_fingerprint.py
+@@ -551,7 +551,9 @@ def _extract_sampled_pdq_streaming_pyav(
+             if frame.pts is None:
+                 raise RuntimeError(f"Missing PTS on frame {f_idx}")
+             pts_sec = float(frame.pts) * tb
+-            fdur = (float(frame.duration) * tb) if (frame.duration is not None and frame.duration > 0) else default_dur
++            # Compatibility fix: PyAV 11.0.0 VideoFrame has no `.duration` attribute.
++            _frame_dur = getattr(frame, "duration", None)
++            fdur = (float(_frame_dur) * tb) if (_frame_dur is not None and _frame_dur > 0) else default_dur
+             last_end_pts = max(last_end_pts, pts_sec + fdur)
+             pts_records.append((pts_sec, f_idx))
+ 
+@@ -632,7 +634,9 @@ def decode_video_frames_with_pts_pyav(video_path: str | Path) -> tuple[list[tupl
+             if frame.pts is None:
+                 raise RuntimeError(f"Missing PTS on frame {f_idx}")
+             pts_sec = float(frame.pts) * tb
+-            fdur = (float(frame.duration) * tb) if (frame.duration is not None and frame.duration > 0) else default_dur
++            # Compatibility fix: PyAV 11.0.0 VideoFrame has no `.duration` attribute.
++            _frame_dur = getattr(frame, "duration", None)
++            fdur = (float(_frame_dur) * tb) if (_frame_dur is not None and _frame_dur > 0) else default_dur
+             last_end_pts = max(last_end_pts, pts_sec + fdur)
+             rgb = _transform_frame_rgb24(frame.to_ndarray(format="rgb24"), sar=sar, rot_deg=rot)
+             frames_out.append((pts_sec, f_idx, rgb))

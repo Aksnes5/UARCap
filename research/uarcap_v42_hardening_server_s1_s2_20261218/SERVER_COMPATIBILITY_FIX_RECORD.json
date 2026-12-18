@@ -1,0 +1,47 @@
+{
+  "schema_version": "uarcap_v42_hardening_server_compat_fix_record_v1",
+  "generated_at_utc": "2026-12-18T10:33:27Z",
+  "frozen_commit": "e4a9d8cb71f86d6caecaac05f928c68412a0e289",
+  "workspace": "/home/bn/videoufo_research/v42_hardening_workspace/repo/research/uarcap_v42_frozen_pilot",
+  "production_code_touched": false,
+  "frozen_protocol_changed": false,
+  "core_algorithm_changed": false,
+  "fixes": [
+    {
+      "id": "FIX1_PYAV11_VIDEOFRAME_DURATION_COMPAT",
+      "file": "src/uarcap_v42_pilot/media_pdq_fingerprint.py",
+      "before_sha256": "00144132461f02b8606ecca3fbafd6c8f9a470171cd37e0172642ca510182767",
+      "after_sha256": "76d90aa5de39e303b1095120841334ecdda31fe7a0b655dc714b6fb6bc2260ae",
+      "diff_file": "PYAV11_COMPAT_FIX.diff",
+      "diff_sha256": "45e9e7c2791425518dcc68b747f0a33835e4842d1b3d7c11c79d52b37626c2b5",
+      "change": "Replaced direct frame.duration access with getattr(frame,\"duration\",None) fallback to stream average-rate default duration at two occurrences; preserves behavior when newer PyAV provides frame.duration.",
+      "reason": "PyAV 11.0.0 (venv_preflight) VideoFrame lacks .duration; first S2 attempt recorded 1024/1024 DECODE_ERROR UNCHECKED.",
+      "verification": [
+        "py_compile pass",
+        "smoke one real clip: decode_status OK, n_valid_frames=8, wall 0.079s",
+        "S2 retry: 1014 OK frames=27416, status COMPLETE production_eligible true",
+        "pytest 68 passed, 2 failed due pre-existing missing ffmpeg/ffprobe CLI (not patch)"
+      ],
+      "backup_local_path": "/home/bn/videoufo_research/v42_hardening_runs/compat_fix_backup/media_pdq_fingerprint.py.orig",
+      "line_hints": "two frame.duration occurrences in _extract_sampled_pdq_streaming_pyav / decode_video_frames_with_pts_pyav"
+    }
+  ],
+  "data_only_manifest_compatibility": {
+    "issue": "Prompt manifest path run_01/media_manifest_local_all.json is list[str]; new _normalize_media_manifest_records expects list[dict] or {\"clips\":[...]} and crashed with AttributeError. No code patch made; old manifest untouched.",
+    "resolution": "Built new records manifest /home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json (302,340,861 bytes, SHA256 69b7bc50a6a11da4edaca00421f36f7edbd0e7eb87a6d91aedd1119526339f1a) from all 1,101,712 real paths + real VideoUFO parquet durations + MSR-VTT metadata; 1,101,712 records, 0 missing paths.",
+    "production_files_modified": false
+  },
+  "defects_reported_not_fixed": [
+    {
+      "id": "BENCHMARK_REPORTS_COMPLETE_WITH_ZERO_OK",
+      "description": "First attempt returned status COMPLETE, production_eligible=true, exit 0 while n_ok=0 and n_unchecked=1024 (all decode errors). Benchmark gate does not require positive n_ok; operator must inspect n_ok/n_unchecked.",
+      "action": "Not changed (core CLI/receipt behavior); reported for laptop owner review."
+    },
+    {
+      "id": "MISSING_FFMPEG_FFPROBE_ON_LINUX_PATH",
+      "description": "Validation transform tests fail with FileNotFoundError ffprobe; ffmpeg_bin=null in benchmark toolchain. S2 uses PyAV only and succeeded; S3a needs ffmpeg+ffprobe.",
+      "action": "Resolve environment before S3a; no production code change."
+    }
+  ],
+  "s1_original_release_check": "75/75 SHA256SUMS passed before this patch; original frozen protocol/addendum unchanged."
+}

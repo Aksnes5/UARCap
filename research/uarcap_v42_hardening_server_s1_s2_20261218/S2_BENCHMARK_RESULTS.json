@@ -1,0 +1,247 @@
+{
+  "schema_version": "uarcap_v42_hardening_s2_benchmark_results_v1",
+  "generated_at_utc": "2026-12-18T10:33:27Z",
+  "status": "COMPLETE",
+  "production_eligible": true,
+  "outside_4h_pilot_clock": true,
+  "gpu_used": false,
+  "v3_touched": false,
+  "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+  "receipt_file_sha256": "2cd68edacc4fc222ea6b84baaf091872fdd82b943954f2c59710a36057d545b2",
+  "receipt_sha256_field": "1b239518b21990beaa2dc7ccb83084859dbbea3316b6d66e53245c8501cac565",
+  "campaign_summary_file_sha256": "5da89b51a6c1c4952e54d54e7cf3263278725c2be1beb82c0578a6921b7cb906",
+  "ledger_sha256": "8bdbe9a3118d01d695c3056e3ea67a1af994fae054304fb35381b743290f0eaa",
+  "pdq_backend_mode": "numpy_locked",
+  "pdq_goldens_sha256": "a641dd73094a6f08294a6342eed8cd3a8e8fab36cf8ae3056568133c6cb435d8",
+  "frozen_protocol_sha256": "0b76d93474c496a8263a8b3c9d88267d81bf8464eafff45ee60a64d9ec3d3363",
+  "isolation_addendum_sha256": "8986a607492c679c2502494be9691d11ace627786f77acd6b808aca08ca44539",
+  "media_manifest": {
+    "input_records_manifest_path": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json",
+    "input_records_manifest_sha256": "69b7bc50a6a11da4edaca00421f36f7edbd0e7eb87a6d91aedd1119526339f1a",
+    "input_records_manifest_bytes": 302340861,
+    "source_path_manifest_used": "/home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/media_manifest_local_all.json (original untouched)",
+    "n_clips": 1101712,
+    "n_donor_clips": 1091712,
+    "n_protected_msrvtt_anchors": 10000,
+    "schema_note": "Original run_01 manifest is list[str]; new code expects list[dict]/{\"clips\":[...]}. Data-only records manifest constructed from original paths + real VideoUFO parquet ID/Start/End (93 files) and MSR-VTT metadata; 1 VideoUFO clip has non-positive metadata duration and is excluded by positive-duration selection filter; all 1,101,712 paths exist.",
+    "benchmark_selected": 1024,
+    "per_quartile": 256,
+    "quartile_counts": [
+      256,
+      256,
+      256,
+      256
+    ],
+    "selected_duration_min_sec": 2.0,
+    "selected_duration_max_sec": 230.23,
+    "selection_rule": "4 duration quartiles x first 256 sorted by SHA256('iso42|'+clip_id)"
+  },
+  "benchmark_measurement": {
+    "n_requested": 1024,
+    "n_processed_new": 1024,
+    "n_resumed_cached": 0,
+    "n_ok": 1014,
+    "n_unchecked": 10,
+    "unchecked_rate": 0.009766,
+    "n_valid_frames_total": 27416,
+    "n_shards_total": 4,
+    "wall_seconds": 166.1873,
+    "cpu_seconds": 166.1048,
+    "command_total_wall_seconds": 173.05,
+    "measured_clips_per_sec": 6.161722345811022,
+    "per_clip_wall_timing": {
+      "p50_sec": 0.0722,
+      "p95_sec": 0.5817,
+      "max_sec": 3.0646
+    },
+    "bytes_read": 834430552,
+    "disk_mb_per_sec": 4.788,
+    "process_peak_rss_kb": 2459912,
+    "process_peak_rss_gib": 2.35,
+    "decode_threads": 1,
+    "hwaccel": "disabled_cpu_only",
+    "nice": 19,
+    "ionice": "c3",
+    "OMP_NUM_THREADS": 1,
+    "observed_process_threads": 1
+  },
+  "per_quartile": [
+    {
+      "quartile": 0,
+      "n_clips": 256,
+      "n_ok": 252,
+      "n_unchecked": 4,
+      "n_valid_frames_total": 2082,
+      "n_resampled_8hz": 6,
+      "npz_bytes": 154538,
+      "meta_json_bytes": 223300
+    },
+    {
+      "quartile": 1,
+      "n_clips": 256,
+      "n_ok": 252,
+      "n_unchecked": 4,
+      "n_valid_frames_total": 2595,
+      "n_resampled_8hz": 8,
+      "npz_bytes": 191987,
+      "meta_json_bytes": 223048
+    },
+    {
+      "quartile": 2,
+      "n_clips": 256,
+      "n_ok": 254,
+      "n_unchecked": 2,
+      "n_valid_frames_total": 3977,
+      "n_resampled_8hz": 3,
+      "npz_bytes": 292873,
+      "meta_json_bytes": 223719
+    },
+    {
+      "quartile": 3,
+      "n_clips": 256,
+      "n_ok": 256,
+      "n_unchecked": 0,
+      "n_valid_frames_total": 18762,
+      "n_resampled_8hz": 0,
+      "npz_bytes": 1372178,
+      "meta_json_bytes": 224164
+    }
+  ],
+  "unchecked_clips": [
+    {
+      "clip_id": "ZWKCOjO7zJs.33",
+      "file_path": "/home/bn/datasets/VideoUFO/videos/VideoUFO/ZWKCOjO7zJs.33.mp4",
+      "duration_sec": 2.1802325581395348,
+      "decode_status": "OK",
+      "n_valid_frames": 24,
+      "n_distinct_orig_hashes": 1,
+      "resampled_8hz": true
+    },
+    {
+      "clip_id": "sXKftJeUiv8.32",
+      "file_path": "/home/bn/datasets/VideoUFO/videos/VideoUFO/sXKftJeUiv8.32.mp4",
+      "duration_sec": 3.1333333333333333,
+      "decode_status": "OK",
+      "n_valid_frames": 3,
+      "n_distinct_orig_hashes": 3,
+      "resampled_8hz": true
+    },
+    {
+      "clip_id": "HqBhOS31ud4.1",
+      "file_path": "/home/bn/datasets/VideoUFO/videos/VideoUFO/HqBhOS31ud4.1.mp4",
+      "duration_sec": 2.833333333333333,
+      "decode_status": "OK",
+      "n_valid_frames": 3,
+      "n_distinct_orig_hashes": 3,
+      "resampled_8hz": true
+    },
+    {
+      "clip_id": "A9YXl16r7nI.2",
+      "file_path": "/home/bn/datasets/VideoUFO/videos/VideoUFO/A9YXl16r7nI.2.mp4",
+      "duration_sec": 2.0,
+      "decode_status": "OK",
+      "n_valid_frames": 24,
+      "n_distinct_orig_hashes": 1,
+      "resampled_8hz": true
+    },
+    {
+      "clip_id": "WSrc3crTz7o.9",
+      "file_path": "/home/bn/datasets/VideoUFO/videos/VideoUFO/WSrc3crTz7o.9.mp4",
+      "duration_sec": 4.5,
+      "decode_status": "OK",
+      "n_valid_frames": 45,
+      "n_distinct_orig_hashes": 1,
+      "resampled_8hz": true
+    },
+    {
+      "clip_id": "kfPjDACrVyU.4",
+      "file_path": "/home/bn/datasets/VideoUFO/videos/VideoUFO/kfPjDACrVyU.4.mp4",
+      "duration_sec": 4.004,
+      "decode_status": "OK",
+      "n_valid_frames": 39,
+      "n_distinct_orig_hashes": 1,
+      "resampled_8hz": true
+    },
+    {
+      "clip_id": "et-YvXKBR7w.7",
+      "file_path": "/home/bn/datasets/VideoUFO/videos/VideoUFO/et-YvXKBR7w.7.mp4",
+      "duration_sec": 4.838166666666667,
+      "decode_status": "OK",
+      "n_valid_frames": 47,
+      "n_distinct_orig_hashes": 2,
+      "resampled_8hz": true
+    },
+    {
+      "clip_id": "qIU8oWt6E5M.7",
+      "file_path": "/home/bn/datasets/VideoUFO/videos/VideoUFO/qIU8oWt6E5M.7.mp4",
+      "duration_sec": 5.0,
+      "decode_status": "OK",
+      "n_valid_frames": 50,
+      "n_distinct_orig_hashes": 1,
+      "resampled_8hz": true
+    },
+    {
+      "clip_id": "EqBtIR_-4z0.8",
+      "file_path": "/home/bn/datasets/VideoUFO/videos/VideoUFO/EqBtIR_-4z0.8.mp4",
+      "duration_sec": 7.0,
+      "decode_status": "OK",
+      "n_valid_frames": 42,
+      "n_distinct_orig_hashes": 1,
+      "resampled_8hz": true
+    },
+    {
+      "clip_id": "pzY96xevh-o.19",
+      "file_path": "/home/bn/datasets/VideoUFO/videos/VideoUFO/pzY96xevh-o.19.mp4",
+      "duration_sec": 6.24,
+      "decode_status": "OK",
+      "n_valid_frames": 44,
+      "n_distinct_orig_hashes": 1,
+      "resampled_8hz": true
+    }
+  ],
+  "unchecked_reason_summary": "All 10 UNCHECKED clips decoded OK but failed fingerprint sufficiency gates: static/low-distinct visual content (n_distinct_orig_hashes < 3 or n_valid_frames < 6 after resample); honestly marked UNCHECKED, not counted as OK.",
+  "storage_and_projection": {
+    "measured_shard_bytes_1024": 2905807,
+    "measured_npz_bytes_1024": 2011576,
+    "measured_meta_json_bytes_1024": 894231,
+    "measured_bytes_per_clip": 2837.7,
+    "projected_full_corpus_frames": 29496617,
+    "projected_full_corpus_raw_array_gib_73B_per_frame": 2.005,
+    "projected_full_corpus_npz_gib": 2.016,
+    "projected_full_corpus_meta_json_gib": 0.896,
+    "projected_full_corpus_total_shard_gib": 2.912,
+    "projected_full_corpus_total_shard_gb": 3.126,
+    "projected_1101712_clips_wall_hours_single_process": 49.66648835112847,
+    "note": "Projection uses stratified 1024 benchmark average frames/clip and bytes/clip; actual full extraction may vary; closure SQLite DB storage excluded and must be monitored under 20GiB free disk guard."
+  },
+  "shard_sha256sums_file": "SHARD_SHA256SUMS.txt",
+  "reusable_shards_note": "4 benchmark shards (2.9MB) remain local under work_dir for S3b reuse; only SHA256SUMS uploaded, not raw shard bytes.",
+  "failed_first_attempt_before_pyav11_fix": {
+    "archived_local_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/failed_attempt_pyav11_20261218T1027Z",
+    "receipt_sha256_field": "19f0b00c92225a4ef5ae2c8a0822bb18633359e204776014d301fdcf6d6bab03",
+    "n_ok": 0,
+    "n_unchecked": 1024,
+    "root_cause": "PyAV 11.0.0 VideoFrame has no .duration attribute -> all clips DECODE_ERROR and UNCHECKED; program still emitted status COMPLETE/exit 0",
+    "wall_seconds": 2.0976,
+    "fix": "minimal getattr(frame,\"duration\",None) fallback at two occurrences in independent workspace media_pdq_fingerprint.py; diff PYAV11_COMPAT_FIX.diff; original backed up; production untouched"
+  },
+  "v3_watch_during_benchmark": {
+    "heartbeat_samples_before_after": "2775/2990 -> 2880/2990 during retry window",
+    "watchdog": "ACTIVE_GPU_INFERENCE / HEALTHY_NO_INTERVENTION / actions_taken=[]",
+    "gpu_lock_holder_pid": 2414430,
+    "gpu_util_pct": 100.0,
+    "gpu_mem_used_mb": 19908,
+    "gpu_mem_total_mb": 49140,
+    "interference_observed": false,
+    "allow_active_v3_overlap": true,
+    "v3_args": "--old-v3-heartbeat-path /home/bn/uarcap_v3_runtime/HEARTBEAT.json --v3-whitelist-json /home/bn/uarcap_v3_runtime/RESERVE_RECOVERY_AUTHORIZATION_20261215.json --v3-status-json /home/bn/uarcap_v3_reserve_delivery_repo/research/uarcap_v3_reserve_results/live_status/V3_RESERVE_LIVE_STATUS.json --v3-watchdog-json /home/bn/uarcap_v3_runtime/WATCHDOG_LATEST.json --allow-active-v3-overlap"
+  },
+  "stopped_before_subsequent_stages": {
+    "s3a_validate_fingerprints_called": false,
+    "s3b_extract_fingerprints_called": false,
+    "s4_run_pdq_isolation_called": false,
+    "s5_formal_gpu_clock_started": false,
+    "gpu_acceptance_called": false,
+    "run_frozen_pilot_called": false
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "schema_version": "uarcap_v42_hardening_s1_release_verification_status_v1",
+  "generated_at_utc": "2026-12-18T10:33:27Z",
+  "status": "RELEASE_VERIFIED",
+  "production_eligible": true,
+  "code_commit": "e4a9d8cb71f86d6caecaac05f928c68412a0e289",
+  "branch": "antigravity/uarcap-v42-hardening-20261218",
+  "workspace": "/home/bn/videoufo_research/v42_hardening_workspace/repo/research/uarcap_v42_frozen_pilot",
+  "sha256sums_files_verified": 75,
+  "sha256sums_failed": 0,
+  "sha256sums_sha256": "5d22b8253759cfffc5fb14c9692a43c91c0d3b3a4698bb178eb3b5b8c623c2d6",
+  "receipt_local_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_verify_release.json",
+  "receipt_file_sha256": "ec41be08822dd7e5c826653078cee2f387751330e973828752d0a24d04c7573d",
+  "receipt_sha256_field": "a2cd4dbbbb0a79b0a68b99b6e7df3fc23c232dc01656e67746ac85f753ecfea4",
+  "pdq_goldens_verification": {
+    "backend_mode": "numpy_locked",
+    "native_pdqhash_installed": false,
+    "cross_checked_native": false,
+    "all_passed": true,
+    "goldens_sha256": "a641dd73094a6f08294a6342eed8cd3a8e8fab36cf8ae3056568133c6cb435d8"
+  },
+  "n_pdq_goldens": 5,
+  "release_manifest": {
+    "platform": "linux",
+    "platform_detail": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "python_version": "3.10.8",
+    "dependencies": {
+      "numpy": "1.26.4",
+      "scipy": "1.15.2",
+      "PIL": "10.4.0",
+      "av": "11.0.0",
+      "torch": "2.2.0+cu121",
+      "transformers": "4.46.0",
+      "pdqhash": null,
+      "pycocoevalcap": null
+    },
+    "base_commit": "8824a066e0a41d27fa6ae301a2e6f57988d6a761",
+    "development_plan_commit": "e16437fd0b5e13973f3bf56c18e94ae85bcd0038",
+    "frozen_lock_commit": "1c42fe44fc86b7182aff144f4a84c0080066e52a",
+    "isolation_addendum_commit": "9d583c91f669c0e80c4b7883c630a4bcbd4dbc35",
+    "files_verified": 75,
+    "release_verified": true,
+    "sha256sums_sha256": "5d22b8253759cfffc5fb14c9692a43c91c0d3b3a4698bb178eb3b5b8c623c2d6"
+  },
+  "note": "S1 verify-release passed on original frozen checkout bytes before the minimal PyAV 11 compatibility patch recorded in SERVER_COMPATIBILITY_FIX_RECORD.json. Protocol/addendum bytes remain unchanged."
+}

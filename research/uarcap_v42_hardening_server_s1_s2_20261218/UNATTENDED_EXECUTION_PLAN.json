@@ -1,0 +1,159 @@
+{
+  "schema_version": "uarcap_v42_hardening_unattended_120_168h_plan_v1",
+  "generated_at_utc": "2026-12-18T10:33:42Z",
+  "status": "PLAN_ONLY_PENDING_APPROVAL_NOT_STARTED",
+  "authorization_status": "cpu_campaign_authorized=false; execution_authorized=false; s3_s4_s5_s6_not_started",
+  "measured_basis": {
+    "benchmark_clips_per_sec": 6.161722345811022,
+    "projection_1101712_clips_wall_hours_single_process": 49.66648835112847,
+    "projection_frames": 29496617,
+    "measured_peak_rss_gib": 2.35,
+    "projected_shard_disk_gib": 2.912,
+    "projected_shard_disk_breakdown_gib": {
+      "npz": 2.016,
+      "meta_json": 0.896
+    },
+    "unchecked_rate": 0.009765625,
+    "near_dup_expected_frames": 29496617,
+    "old_v3_remaining_gpu_hours_est": 57.75,
+    "old_v3_remaining_tasks": 46
+  },
+  "resource_strategy": {
+    "cpu": {
+      "policy": "single-process, single-thread decode, nice 19, ionice -c3, CUDA_VISIBLE_DEVICES=\"\" (frozen prompt constraint)",
+      "expected_core_utilization": "1 logical core continuously (~3% of 32 cores); 31 cores intentionally left for OS/old V3; do not spawn parallel decoders without protocol approval",
+      "peak_rss_gib_budget": 3.0,
+      "disk_free_guard_gib": 20.0,
+      "estimated_full_work": {
+        "s3a_validation_h": [
+          1,
+          4
+        ],
+        "s3b_extraction_h": 49.67,
+        "s4_closure_h": [
+          24,
+          72
+        ],
+        "gpu_formal_window_h": 4,
+        "buffer_h": [
+          20,
+          68
+        ]
+      }
+    },
+    "gpu": {
+      "current_owner": "old V3 PID 2414430 (gpu_util 100%, est remaining 57.75 GPU h / 46 tasks)",
+      "policy_during_v3": "never preempt/interfere; V3 keeps GPU until DAG complete; CPU campaign may overlap low-priority only under explicit approval + read-only watcher",
+      "after_v3": "4h continuous V4.2 formal window (S5 build-formal-from-pdq -> validate-assets -> gpu-acceptance -> run-frozen-pilot) ONLY if isolation verified, V3 sealed/idle, and separate explicit GPU authorization granted; pause CPU campaign during 4h window to avoid contention",
+      "unauthorized_gpu_usage": "none; this round GPU hours=0"
+    }
+  },
+  "phases": [
+    {
+      "phase": "P0_ENV_AND_APPROVAL",
+      "hours_offset": [
+        0,
+        4
+      ],
+      "actions": [
+        "obtain explicit CPU quota/campaign approval",
+        "fix ffmpeg+ffprobe on PATH for S3a transforms (currently missing; 2/70 tests fail)",
+        "reconfirm 75-file/protocol hashes and S0 V3 guard state"
+      ],
+      "gate": "ENV_READY_AND_APPROVED"
+    },
+    {
+      "phase": "S3a_VALIDATE_FINGERPRINTS",
+      "hours_offset": [
+        0,
+        4
+      ],
+      "cap_hours": 4,
+      "command": "validate-fingerprints --work-dir /home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01 --media-manifest-json <records_manifest> --per-quartile 50 --subclip-count 200 --n-synth-neg-pairs 10000 --n-real-alarm-pairs 10000",
+      "expected_clips": "200 stratified + 200 subclip + ~1600 transformed fingerprints; 8 transforms",
+      "gate": "status==VALIDATION_PASS and full_protocol_scale true; else VALIDATION_FAILED_HOLD stop",
+      "push_artifacts": [
+        "receipts/receipt_validate_fingerprints.json",
+        "pdq_validation/PDQ_VALIDATION_REPORT.json"
+      ]
+    },
+    {
+      "phase": "S3b_EXTRACT_FINGERPRINTS",
+      "hours_offset": [
+        4,
+        56
+      ],
+      "cap_hours": 72,
+      "cap_seconds": 259200,
+      "command": "extract-fingerprints --work-dir /home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01 --media-manifest-json <records_manifest> --authorize-cpu-campaign --max-wall-seconds 259200 --per-clip-timeout-sec 120 --pdq-backend-mode numpy_locked --min-free-disk-gib 20.0 --v3-whitelist-json ... --v3-status-json ... --v3-watchdog-json ... --old-v3-heartbeat-path ... [--allow-active-v3-overlap only if approved for full campaign]",
+      "expected_new_clips": 1100688,
+      "reuses_benchmark_shards": true,
+      "ledger": "pdq_campaign/cpu_budget_extract_ledger.json (benchmark ledger preserved untouched)",
+      "checkpoint": "every 256-clip shard atomic npz+meta, content SHA/mtime invalidation, persistent cumulative budget never resets on restart",
+      "watcher": "60s read-only V3 heartbeat/watchdog + disk>=20GiB; pause cleanly on alert; never touches V3",
+      "gate": "COMPLETE and n_ok reported; expected ~1% UNCHECKED static/low-distinct flagged honestly",
+      "push_every_hours": 6
+    },
+    {
+      "phase": "S4_RUN_PDQ_ISOLATION",
+      "hours_offset": [
+        56,
+        120
+      ],
+      "cap_hours": 72,
+      "cap_seconds": 259200,
+      "command": "run-pdq-isolation --work-dir /home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01 --media-manifest-json <records_manifest> --target-small 100000 --target-large 500000 --db-chunk-frames 2000000 --max-wall-seconds 259200",
+      "algorithm": "exact narrow donor MIH (8x32 r=1 <=15) + wide frontier MIH (6x26+4x25 r=2 <=29) on ~29.5M frames; exact temporal DP alignment; SQLite ExternalClosureStore WAL with resumable wide_queried/narrow_queried/verified_pairs; bounded RAM by 2M-frame chunks",
+      "complexity_note": "S2 does not measure closure runtime; dominant cost is narrow/wide bucket queries across ~15 DB chunks and temporal verification of candidate pairs; hot buckets not truncated; telemetry records max bucket/fanout/RSS/disk per stage; 72h cap with checkpoints",
+      "expected_outcome": "ISOLATION_VERIFIED or DATA_ISOLATION_BLOCKED based on actual 42-A 100K->500K feasibility; never self-relax",
+      "push_every_hours": 6,
+      "push_on_round_completion": true
+    },
+    {
+      "phase": "S5_S6_FORMAL_GPU_WINDOW",
+      "hours_offset": [
+        120,
+        124
+      ],
+      "hours": 4,
+      "preconditions": [
+        "isolation verified + sealed closure receipt",
+        "old V3 DAG sealed/GPU idle",
+        "separate explicit GPU acceptance+pilot human authorization"
+      ],
+      "commands": [
+        "build-formal-from-pdq (starts 4h continuous clock)",
+        "validate-assets",
+        "gpu-acceptance --authorize-gpu-acceptance",
+        "run-frozen-pilot --authorize-frozen-pilot"
+      ],
+      "if_not_authorized": "skip; keep CPU-only finalization and report; no CUDA/gpu.lock acquire"
+    },
+    {
+      "phase": "BUFFER_AND_FINAL_DELIVERY",
+      "hours_offset": [
+        124,
+        168
+      ],
+      "actions": [
+        "resume paused stages using same persistent ledgers/caps",
+        "retry network pushes with queue/retry",
+        "collect final small receipts and SHA256SUMS to independent GitHub branch",
+        "verify remote commit SHA"
+      ],
+      "gate": "FINAL_REPORT_PUSHED"
+    }
+  ],
+  "resumability": {
+    "extraction": "existing .npz+.meta shards validated for content SHA256/mtime/source/toolchain; invalid shards rebuilt; cumulative wall ledger persisted; same phase cap min(prev,new) on restart; cursor saved every shard",
+    "closure": "SQLite WAL external store persists candidates/verified pairs/edges and wide/narrow queried sets; resume skips completed work; telemetry per stage",
+    "validation": "frozen cohorts on raw manifest; no replacement/drop; rerun only if harness resumes; failure halts",
+    "watch_pause": "on V3 alert/stale heartbeat/disk<20GiB writes pause event + cursor and exits cleanly; auto-restart wrapper retries only after V3 healthy/sealed and same approved cap",
+    "auto_push": "helper script collects only small receipts/summaries/diffs under size cap, writes SHA256SUMS, commits to independent branch, pushes with retry, verifies remote SHA; queue local if network down; never uploads raw media/weights/large shards"
+  },
+  "scientific_value": {
+    "what_answers": "Full real-media Meta PDQ256 + SHA256 corpus coverage (~1.101M clips) and exact streaming near-duplicate closure determine actual 100K/500K compliant donor feasibility for source isolation; validation reports recall across 8 transforms and real alarm proxies with Wilson CIs; honest unchecked reporting exposes static/short clips (~1%)",
+    "not_claimed": "No GPU acceptance/pilot pass; no 500K feasibility claim before S4; no validation pass before S3a"
+  },
+  "auto_push_helper": "auto_push_stage_results.py (included; dry-run tested; no raw media/weights/large artifacts)"
+}

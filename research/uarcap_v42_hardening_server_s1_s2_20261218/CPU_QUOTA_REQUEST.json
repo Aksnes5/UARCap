@@ -1,0 +1,49 @@
+{
+  "schema_version": "uarcap_v42_hardening_cpu_quota_request_v1",
+  "generated_at_utc": "2026-12-18T10:33:27Z",
+  "request_status": "PENDING_USER_APPROVAL_DO_NOT_AUTO_START",
+  "basis_measured_benchmark": {
+    "clips_per_sec": 6.161722345811022,
+    "projected_full_extraction_wall_hours_single_process": 49.66648835112847,
+    "projected_full_frames": 29496617,
+    "projected_shard_disk_gib": 2.912,
+    "peak_rss_gib": 2.35
+  },
+  "requested_quota": {
+    "s3a_validate_fingerprints": {
+      "max_wall_hours": 4,
+      "max_wall_seconds": 14400,
+      "note": "400 real clips + 8 transforms; needs ffmpeg/ffprobe fixed on PATH first"
+    },
+    "s3b_extract_fingerprints": {
+      "authorize_cpu_campaign": true,
+      "max_wall_seconds": 259200,
+      "max_wall_hours": 72,
+      "expected_wall_hours": 49.67,
+      "buffer_hours": 22.33,
+      "workers": 1,
+      "decode_threads": 1,
+      "nice": 19,
+      "ionice": "c3",
+      "min_free_disk_gib": 20.0,
+      "allow_active_v3_overlap_requested": true,
+      "v3_overlap_condition": "only while old V3 watchdog healthy heartbeat fresh; auto-pause otherwise; never touch V3"
+    },
+    "s4_run_pdq_isolation": {
+      "max_wall_seconds": 259200,
+      "max_wall_hours": 72,
+      "db_chunk_frames": 2000000,
+      "target_small": 100000,
+      "target_large": 500000,
+      "note": "streaming SQLite MIH closure; may stop earlier; never self-relax if 500K infeasible"
+    },
+    "overall_unattended_window": {
+      "target_hours": 120,
+      "max_hours": 168,
+      "formal_gpu_window_hours": 4,
+      "gpu_requires_separate_explicit_approval_after_v3_idle": true
+    }
+  },
+  "authorization_granted": false,
+  "note": "This request does not authorize or start S3a/S3b/S4/S5/S6. Separate explicit human approval is required before any full extraction/validation/closure/GPU action."
+}
