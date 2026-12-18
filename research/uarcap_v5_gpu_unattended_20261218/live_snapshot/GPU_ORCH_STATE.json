@@ -1,6 +1,6 @@
 {
-  "schema_version": "uarcap_v42_v5_gpu_orchestrator_state_v1",
-  "pid": 2214368,
+  "schema_version": "uarcap_v42_unified_gpu_orchestrator_state_v2",
+  "pid": 2215291,
   "created_at_utc": "2026-12-18T14:33:38Z",
   "stages": {
     "V5_COHORT": {
@@ -290,9 +290,48 @@
         "current_stage": "S3a",
         "updated_at_utc": "2026-12-18T13:39:53Z"
       }
+    },
+    {
+      "utc": "2026-12-18T15:54:02Z",
+      "stage": "pipeline",
+      "event": "orchestrator_start",
+      "detail": {
+        "window_start_utc": "2026-12-18T13:39:52Z",
+        "deadline_epoch": 1798205992.0,
+        "fixed_v5_sha": "118c483f2f9ceeb2f93e56a798e12ace97f64bd1",
+        "sc_vrr_sha": "bb34febf96d3b8b871ae2ea84951b3afa3518401",
+        "old_v5_archived_blocked": true,
+        "phase1_cap_seconds": 2700.0,
+        "phase2_conditional_cap_seconds": 25200.0,
+        "global_window_hours": 168
+      }
+    },
+    {
+      "utc": "2026-12-18T15:54:02Z",
+      "stage": "WAIT_CPU_ISOLATION",
+      "event": "wait_start",
+      "detail": {
+        "deadline_utc": "2026-12-25T13:39:52Z",
+        "requires": "S4 final receipt_pdq_isolation.json ISOLATION_VERIFIED + sealed full closure; S3a/S3b completion alone NOT sufficient",
+        "old_v5_block_status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
+        "v42_formal_authorization_preserved": true,
+        "new_unified_after_v42_priority": true,
+        "phase1_cap_seconds": 2700.0,
+        "phase2_conditional_cap_seconds": 25200.0
+      }
+    },
+    {
+      "utc": "2026-12-18T15:54:02Z",
+      "stage": "WAIT_CPU_ISOLATION",
+      "event": "cpu_status_change",
+      "detail": {
+        "overall_status": "RUNNING_S3A",
+        "current_stage": "S3a",
+        "updated_at_utc": "2026-12-18T13:39:53Z"
+      }
     }
   ],
-  "revision": 11,
+  "revision": 14,
   "terminal": false,
   "window_start_utc": "2026-12-18T13:39:52Z",
   "deadline_epoch": 1798205992.0,
@@ -315,7 +354,7 @@
     "no_extension": true,
     "old_v3_only_seal": true
   },
-  "updated_at_utc": "2026-12-18T15:53:02Z",
+  "updated_at_utc": "2026-12-18T15:54:02Z",
   "current_stage": "WAIT_CPU_ISOLATION",
   "overall_status": "WAIT_S4_FINAL_ISOLATION_FOR_V42_PRIORITY",
   "cpu_pipeline_status_snapshot": {
@@ -461,7 +500,7 @@
     "mechanism_actual_wall_seconds": 0.0,
     "mechanism_breakdown": {},
     "total_accounted_seconds": 20.0,
-    "last_updated_utc": "2026-12-18T15:53:02Z"
+    "last_updated_utc": "2026-12-18T15:54:02Z"
   },
   "phase2_gpu_wall_accounting": {
     "cap_seconds": 25200.0,
@@ -501,5 +540,6 @@
     "global_deadline_utc": "2026-12-25T13:39:52Z",
     "no_extension": true,
     "auto_push_every_6h_and_stage_events": true
-  }
+  },
+  "unified_plan_execution_status": "WAIT_S4_FINAL_ISOLATION_AND_V42_PRIORITY"
 }

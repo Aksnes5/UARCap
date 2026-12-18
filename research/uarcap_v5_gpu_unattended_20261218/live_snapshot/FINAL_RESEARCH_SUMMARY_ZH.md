@@ -1,11 +1,11 @@
 # UARCap V4.2 + 修复版 V5 + 统一纯检索器 SC-VRR/EC-MULD 无人值守科研总结（中文）
 
-- 生成时间（UTC）：`2026-12-18T15:52:48Z`
-- 总编排状态：`WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE`；阶段=`WAIT_CPU_ISOLATION`；terminal=`False`；revision=`7`
-- 168小时窗口截止（未延长）：`None`
+- 生成时间（UTC）：`2026-12-18T15:54:05Z`
+- 总编排状态：`WAIT_S4_FINAL_ISOLATION_FOR_V42_PRIORITY`；阶段=`WAIT_CPU_ISOLATION`；terminal=`False`；revision=`14`
+- 168小时窗口截止（未延长）：`2026-12-25T13:39:52Z`
 - V4.2 正式先导 verdict：`NOT_AVAILABLE`（优先执行）
-- 修复版 V5：`118c483f...`；统一 SC-VRR：`bb34febf...`；旧 V5：`None`（归档、禁止自动启动）
-- Phase1 GPU墙钟：已记账 `None` / 上限 `None` 秒；Gate1b=`None`，Gate0R=`None`；Phase2=`None`
+- 修复版 V5：`118c483f...`；统一 SC-VRR：`bb34febf...`；旧 V5：`BLOCKED_OLD_V5_ARCHIVED_NEVER_USE`（归档、禁止自动启动）
+- Phase1 GPU墙钟：已记账 `20.0` / 上限 `2700.0` 秒；Gate1b=`None`，Gate0R=`None`；Phase2=`PENDING_PHASE1_CONDITIONAL_APPROVAL_BLOCKED_BY_PREFLIGHT_BASELINE_GAP`
 
 ## 部署、协议与资产验收
 
@@ -13,7 +13,7 @@
 
 ## 修复版 VV-ABG 独立安全接口复验
 
-修复版 VV-ABG 在GPU空闲时已完成唯一一次独立安全接口复验（新目录 /home/bn/videoufo_research/next_gen_runs_v2_validity_fixed/vv_abg_compat_v2，非旧V5回执），status=None，official_passed=True。验证要点：真实生产 evcap_external/search.py:beam_search 已使用=True；零初始化偏差 bias=0.0, forward=0.0, KV=0.0，short-circuit=True，两套beam零初始化完全一致 prod_beam=True, hf_beam=True；激活门控下相对于原始模型的FP16 logits最大偏差 active_changed_logits_max_abs=1.3125（有限且已实测）；激活门控 TF-vs-KV 最大偏差=0.0234375，原始未挂钩模型FP16基线偏差=0.0234375，两者相等（比值1.0），说明激活并行度不差于原始FP16数值底噪；代码门限=0.0903125仅作为官方门限，独立校验要求 active<=baseline+0.001 亦通过，并非仅凭放宽容差签发。实际耗时：外部20秒、ledger 18.6471秒，峰值显存 15.637816905975342 GiB；即使该门控失败也不阻断纯检索器路线（nonblocking=True）。
+修复版 VV-ABG 在GPU空闲时已完成唯一一次独立安全接口复验（新目录 /home/bn/videoufo_research/next_gen_runs_v2_validity_fixed/vv_abg_compat_v2，非旧V5回执），status=PASS_INDEPENDENT_VERIFIED，official_passed=True。验证要点：真实生产 evcap_external/search.py:beam_search 已使用=True；零初始化偏差 bias=0.0, forward=0.0, KV=0.0，short-circuit=True，两套beam零初始化完全一致 prod_beam=True, hf_beam=True；激活门控下相对于原始模型的FP16 logits最大偏差 active_changed_logits_max_abs=1.3125（有限且已实测）；激活门控 TF-vs-KV 最大偏差=0.0234375，原始未挂钩模型FP16基线偏差=0.0234375，两者相等（比值1.0），说明激活并行度不差于原始FP16数值底噪；代码门限=0.0903125仅作为官方门限，独立校验要求 active<=baseline+0.001 亦通过，并非仅凭放宽容差签发。实际耗时：外部20秒、ledger 18.6471秒，峰值显存 15.637816905975342 GiB；即使该门控失败也不阻断纯检索器路线（nonblocking=True）。
 
 ## 旧版 V5 阻塞与归档
 
@@ -21,11 +21,11 @@
 
 ## 第一阶段机制判别（Gate1b + Gate0R）
 
-第一阶段机制判别状态：Gate1b verdict=None（lift=None，阈值 None）；Gate0R verdict=None（mean_within_video_spearman=None，阈值 None，recommended=None）。当前阶段状态=None；GPU墙钟记账：累计上限 2700.0秒（0.75h，保守含早期VV复验20秒），已记账总计 20.0 秒，机制子任务实际 0.0 秒，breakdown={}；子任务外部/授权上限均按剩余预算收紧，确保累计实际不超限。真实成本记录：Gate1b 无LLM生成，外部耗时 None 秒（候选检索/前向在GPU外测墙钟内）；cohort64 ledger elapsed=None秒 counts=None；Gate0R 真实生产5-beam生成/字幕前向/候选检索 ledger elapsed=None秒 counts=None timings=None，峰值显存=None GiB。若Gate1b或Gate0R门禁未达到，已配置立即停止相应训练/不运行下游、不自动切换RLOO-Lite或其他备用方案；Gate0R代理指标只用于机制判别，绝不当作真实字幕性能提升。
+第一阶段机制判别状态：Gate1b verdict=None（lift=None，阈值 None）；Gate0R verdict=None（mean_within_video_spearman=None，阈值 None，recommended=None）。当前阶段状态=PENDING_S4_FINAL_ISOLATION_AND_V42_PRIORITY；GPU墙钟记账：累计上限 2700.0秒（0.75h，保守含早期VV复验20秒），已记账总计 20.0 秒，机制子任务实际 0.0 秒，breakdown={}；子任务外部/授权上限均按剩余预算收紧，确保累计实际不超限。真实成本记录：Gate1b 无LLM生成，外部耗时 None 秒（候选检索/前向在GPU外测墙钟内）；cohort64 ledger elapsed=None秒 counts=None；Gate0R 真实生产5-beam生成/字幕前向/候选检索 ledger elapsed=None秒 counts=None timings=None，峰值显存=None GiB。若Gate1b或Gate0R门禁未达到，已配置立即停止相应训练/不运行下游、不自动切换RLOO-Lite或其他备用方案；Gate0R代理指标只用于机制判别，绝不当作真实字幕性能提升。
 
 ## 第二阶段统一纯检索器 dev 对决
 
-第二阶段尚未产出真实dev字幕对决回执。交付代码预检发现关键缺口：统一协议锁与用户要求均包含修复版V5基线 v5_sc_vrss_fixed，但SC-VRR代码 SCVRR_ARM_SPECS 只支持 None，缺少 None；CLI默认--arms也遗漏 None，显式传入会在训练时被跳过并在评估时触发KeyError。因此现有授权SHA bb34febf无法在“相同数据/候选池/生成器/评估口径”下完成包含修复版V5、SC-VRR及全部预定强基线的正式比较；按用户要求不自行在服务器修改科研算法、不擅自用7臂结果替代、不自动切换其他备用方案，编排器已在第二阶段前设置预检阻塞并报告，等待轻薄本修复分支与科研决策。
+第二阶段尚未产出真实dev字幕对决回执。交付代码预检发现关键缺口：统一协议锁与用户要求均包含修复版V5基线 v5_sc_vrss_fixed，但SC-VRR代码 SCVRR_ARM_SPECS 只支持 ['equal_param_global_adapter_wres0', 'sc_vrr_u_idf', 'sc_vrr_u_smi', 'text_only_setr_wres0']，缺少 ['v5_sc_vrss_fixed']；CLI默认--arms也遗漏 ['v5_sc_vrss_fixed']，显式传入会在训练时被跳过并在评估时触发KeyError。因此现有授权SHA bb34febf无法在“相同数据/候选池/生成器/评估口径”下完成包含修复版V5、SC-VRR及全部预定强基线的正式比较；按用户要求不自行在服务器修改科研算法、不擅自用7臂结果替代、不自动切换其他备用方案，编排器已在第二阶段前设置预检阻塞并报告，等待轻薄本修复分支与科研决策。
 
 ## 真实字幕提升、大库优势、扩库收益差分、小库保持率与配对置信区间
 
