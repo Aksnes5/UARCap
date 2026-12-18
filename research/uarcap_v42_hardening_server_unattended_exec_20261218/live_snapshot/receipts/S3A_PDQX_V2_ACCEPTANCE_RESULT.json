@@ -1,0 +1,162 @@
+{
+  "schema_version": "uarcap_v42_pdqx_v2_s3a_acceptance_result_v1",
+  "generated_at_utc": "2026-12-18T21:21:29Z",
+  "branch": "antigravity/uarcap-v42-pdqx-isolation-20261219",
+  "sha": "d710a85d42d97960d7f50aedca0b8435a6f08f18",
+  "release_verification": {
+    "status": "RELEASE_VERIFIED",
+    "files_verified": 83,
+    "sha256sums_rc": 0,
+    "pdq_goldens_passed": true,
+    "pdqx_v2_goldens_passed": true,
+    "frozen_protocols_verified": true
+  },
+  "linux_tests": {
+    "passed": 94,
+    "seconds": 39.14
+  },
+  "s3a_v2_run": {
+    "status": "VALIDATION_FAILED_HOLD",
+    "all_gates_passed": false,
+    "production_eligible": false,
+    "full_protocol_scale": true,
+    "isolation_protocol": "v2_pdqx",
+    "cohort_seed_prefix": "iso42-validation-v2|",
+    "workers": 16,
+    "session_wall_seconds": 1094.8917,
+    "failed_gates": [
+      "wide_center_crop_90_resize:185/200"
+    ],
+    "positive_transforms": {
+      "byte_copy": {
+        "wide_total": 196,
+        "wide_denom": 200,
+        "wide_gate": true,
+        "narrow_total": 196,
+        "narrow_gate": true,
+        "byte_exact": 200
+      },
+      "h264_crf28_aac": {
+        "wide_total": 195,
+        "wide_denom": 200,
+        "wide_gate": true,
+        "narrow_total": 195,
+        "narrow_gate": true,
+        "byte_exact": null
+      },
+      "scale_240p_15fps": {
+        "wide_total": 194,
+        "wide_denom": 200,
+        "wide_gate": true,
+        "narrow_total": 193,
+        "narrow_gate": true,
+        "byte_exact": null
+      },
+      "hflip": {
+        "wide_total": 196,
+        "wide_denom": 200,
+        "wide_gate": true,
+        "narrow_total": 196,
+        "narrow_gate": true,
+        "byte_exact": null
+      },
+      "center_crop_90_resize": {
+        "wide_total": 185,
+        "wide_denom": 200,
+        "wide_gate": false,
+        "narrow_total": 181,
+        "narrow_gate": true,
+        "byte_exact": null
+      },
+      "speed_0_9x": {
+        "wide_total": 195,
+        "wide_denom": 200,
+        "wide_gate": true,
+        "narrow_total": 195,
+        "narrow_gate": true,
+        "byte_exact": null
+      },
+      "speed_1_1x": {
+        "wide_total": 195,
+        "wide_denom": 200,
+        "wide_gate": true,
+        "narrow_total": 195,
+        "narrow_gate": true,
+        "byte_exact": null
+      },
+      "subclip_5s_at_25pct": {
+        "wide_total": 196,
+        "wide_denom": 200,
+        "wide_gate": true,
+        "narrow_total": 196,
+        "narrow_gate": true,
+        "byte_exact": null
+      }
+    },
+    "synthetic_true_negatives_gate": true,
+    "real_alarm_proxy": {
+      "n_pairs_evaluated": 10000,
+      "wide_strong": 0,
+      "wide_suspect": 0,
+      "narrow_strong": 0,
+      "narrow_suspect": 0
+    },
+    "shuffled_order_stress": {
+      "counted_as_true_negative": false,
+      "note": "Shuffled-frame order stress test reported separately per Codex protocol; NOT counted as true negative.",
+      "seed": 421218,
+      "n_clips_tested": 334,
+      "strong": 89,
+      "suspect": 245,
+      "no_match": 0,
+      "strong_rate_wilson_95": {
+        "rate": 0.26646706586826346,
+        "low_95": 0.2219041002941594,
+        "high_95": 0.3163408488469246
+      }
+    },
+    "receipt_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_validate_fingerprints_v2_pdqx.json",
+    "receipt_sha256": "c62aec5961b0a2cceb4e51ba03bf9fb689bfbdf13498508bb1d6eb2bca39930d",
+    "report_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/PDQ_VALIDATION_REPORT.json",
+    "report_sha256": "e7a402592b376f596086229c64f456a26f3fb4db87d43a2038b567dfc3218435",
+    "live_progress_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/S3A_LIVE_PROGRESS.json"
+  },
+  "budget": {
+    "cap_seconds": 28800.0,
+    "inherited_prior_seconds": 17595.1709,
+    "inherited_source": "direct_field:cumulative_wall_seconds",
+    "cumulative_wall_seconds": 18690.114,
+    "remaining_seconds": 10109.886,
+    "budget_not_reset": true,
+    "renewal_needed": false
+  },
+  "v1_failure_preservation": {
+    "v1_report_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation/PDQ_VALIDATION_REPORT.json",
+    "v1_report_sha256": "86b4b2125cf226c16dae63c364301e86104256393508ed50a90709fcda448cad",
+    "v1_report_unchanged_expected": "86b4b2125cf226c16dae63c364301e86104256393508ed50a90709fcda448cad",
+    "v1_archived_receipt_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_validate_fingerprints_v1_failed_archive.json",
+    "v1_archived_receipt_sha256": "7e4f4fdaa7158ecacb9f2b8ce76ac442fdae7987625db6d851080a5351c921bf",
+    "v1_archived_receipt_unchanged_expected": "7e4f4fdaa7158ecacb9f2b8ce76ac442fdae7987625db6d851080a5351c921bf",
+    "v1_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation/cpu_budget_s3a_ledger.json",
+    "v1_ledger_sha256": "42ec143b167b9ede54a0dcd8e6e7ae5cd4cbe50613f36a7155a00757d54117e0",
+    "v1_cache_dirs_preserved": [
+      "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation",
+      "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_campaign"
+    ],
+    "v1_v2_not_mixed": true
+  },
+  "scientific_stop": {
+    "stop_rule": "S3a failed one frozen gate: wide_center_crop_90_resize 185/200 = 92.5% < 95% (narrow 181/200=90.5% passes >=90%; all other transforms PASS).",
+    "action": "Stopped all subsequent stages; no threshold/sample change; no benchmark-workers/S3b/S4/V4.2/Phase1/Phase2/VBF GPU started.",
+    "not_started": [
+      "S3a_WORKER_BENCHMARK",
+      "S3b",
+      "S4",
+      "V4.2_GPU_4H",
+      "SC-VRR_PHASE1",
+      "SC-VRR_PHASE2",
+      "VBF_GPU_GATE_VBF0"
+    ]
+  },
+  "note": "PDQ-X v2 eliminated v1 failures on h264/scale/hflip/speed/subclip and all synthetic/alarm gates; wide center_crop gate remains 5 clips below frozen 95% threshold on real server cohort. No auto-retry/threshold change; handoff to lightweight research decision."
+}

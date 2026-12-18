@@ -1,10 +1,10 @@
 {
   "schema_version": "uarcap_v42_unattended_exec_live_status_v1",
-  "generated_at_utc": "2026-12-18T18:41:35Z",
+  "generated_at_utc": "2026-12-18T21:21:31Z",
   "host": "bn",
   "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
   "pipeline": {
-    "schema_version": "uarcap_v42_exec_pipeline_state_v1",
+    "schema_version": "uarcap_v42_exec_pipeline_state_v2_pdqx",
     "pid": 2347404,
     "started_at_utc": "2026-12-18T13:39:52Z",
     "approved_caps_seconds": {
@@ -16,7 +16,7 @@
     },
     "stages": {
       "S3a": {
-        "status": "FAILED_SCIENTIFIC_GATE",
+        "status": "FAILED_SCIENTIFIC_GATE_PDQX_V2",
         "attempt": 2,
         "started_at_utc": "2026-12-18T18:33:17Z",
         "wall_cap_seconds": 11465,
@@ -87,10 +87,18 @@
             "narrow_subclip_5s_at_25pct:164/200"
           ],
           "toolchain_digest": "fed19701f260019ba55cb0b5c64bbc6cfec735bbce4e44b576605bed81259475"
-        }
+        },
+        "protocol": "v2_pdqx",
+        "receipt_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_validate_fingerprints_v2_pdqx.json",
+        "report_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/PDQ_VALIDATION_REPORT.json",
+        "failed_gates": [
+          "wide_center_crop_90_resize:185/200"
+        ],
+        "session_wall_seconds": 1094.8917,
+        "workers": 16
       }
     },
-    "revision": 12,
+    "revision": 13,
     "events": [
       {
         "utc": "2026-12-18T13:39:52Z",
@@ -219,9 +227,29 @@
         "detail": {
           "overall_status": "STOPPED_S3A_SCIENTIFIC_GATE_FAILED"
         }
+      },
+      {
+        "utc": "2026-12-18T21:21:29Z",
+        "stage": "S3a",
+        "event": "pdqx_v2_scientific_gate_failed",
+        "detail": {
+          "protocol": "v2_pdqx",
+          "branch": "antigravity/uarcap-v42-pdqx-isolation-20261219",
+          "sha": "d710a85d42d97960d7f50aedca0b8435a6f08f18",
+          "failed_gates": [
+            "wide_center_crop_90_resize:185/200"
+          ],
+          "session_wall_seconds": 1094.8917,
+          "budget_inherited": 17595.1709,
+          "budget_cumulative": 18690.114,
+          "remaining": 10109.886,
+          "stopped_subsequent_stages": true,
+          "no_threshold_change": true,
+          "v1_failure_archive_preserved": true
+        }
       }
     ],
-    "overall_status": "STOPPED_S3A_SCIENTIFIC_GATE_FAILED",
+    "overall_status": "STOPPED_S3A_PDQX_V2_SCIENTIFIC_GATE_FAILED",
     "approved_by_user": true,
     "approval_summary": {
       "approval_text": "formal V4.2 CPU fingerprint/isolation unattended task approved based on fb966ce/9139e8f8",
@@ -239,7 +267,7 @@
       "old_v3_only_original_48_seal": true,
       "no_cap_reset_no_cap_increase": true
     },
-    "updated_at_utc": "2026-12-18T18:37:44Z",
+    "updated_at_utc": "2026-12-18T21:21:29Z",
     "current_stage": "S3a",
     "s3a_prior_consumed_wall_seconds": 17334.582,
     "s3a_selected_workers": 16,
@@ -265,11 +293,28 @@
       "benchmark": "worker_sweep/S3A_ACCEL_BENCHMARK.json",
       "utilizes_idle_CPU": true,
       "not_default_single_thread": true
+    },
+    "isolation_protocol": "v2_pdqx",
+    "pdqx_v2_branch": "antigravity/uarcap-v42-pdqx-isolation-20261219",
+    "pdqx_v2_sha": "d710a85d42d97960d7f50aedca0b8435a6f08f18",
+    "pdqx_v2_s3a_result": {
+      "status": "VALIDATION_FAILED_HOLD",
+      "failed_gates": [
+        "wide_center_crop_90_resize:185/200"
+      ],
+      "workers": 16,
+      "session_wall_seconds": 1094.8917,
+      "budget_cumulative_wall_seconds": 18690.114,
+      "remaining_wall_seconds": 10109.886,
+      "receipt_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_validate_fingerprints_v2_pdqx.json",
+      "report_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/PDQ_VALIDATION_REPORT.json",
+      "archive_v1_receipt_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_validate_fingerprints_v1_failed_archive.json",
+      "v1_failure_preserved": true
     }
   },
   "live_progress": {
     "schema_version": "uarcap_v42_exec_live_progress_v2",
-    "generated_at_utc": "2026-12-18T18:41:18Z",
+    "generated_at_utc": "2026-12-18T21:21:00Z",
     "current_stage": "S3a",
     "overall_status": "STOPPED_S3A_SCIENTIFIC_GATE_FAILED",
     "pipeline_pid": 2347404,
@@ -750,19 +795,19 @@
       "npz_bytes": 2011576
     },
     "system": {
-      "iowait_pct": 0.014,
-      "cpu_busy_pct": 0.387,
-      "mem_available_gib": 89.61,
+      "iowait_pct": 0.012,
+      "cpu_busy_pct": 0.405,
+      "mem_available_gib": 89.58,
       "loadavg": [
-        "1.53",
-        "3.90",
-        "3.75"
+        "1.48",
+        "2.95",
+        "4.39"
       ],
-      "disk_free_gib": 1574.08,
+      "disk_free_gib": 1573.86,
       "disk_rates_mb_s": {
         "nvme0n1": {
           "read_mb_s": 0.0,
-          "write_mb_s": 0.097
+          "write_mb_s": 0.075
         },
         "sda": {
           "read_mb_s": 0.0,
@@ -771,8 +816,8 @@
       },
       "disk_cumulative_since_monitor_start_gib": {
         "nvme0n1": {
-          "read": 0.549,
-          "write": 9.533
+          "read": 0.948,
+          "write": 14.306
         },
         "sda": {
           "read": 0.396,
@@ -790,7 +835,7 @@
         "worker_activity": "RESEARCH_HOLD"
       },
       "watchdog": {
-        "utc": "2026-12-18T18:37:09.942789+00:00",
+        "utc": "2026-12-18T21:17:19.940395+00:00",
         "worker_alive": false,
         "worker_pid": 2414430,
         "health_status": "AUTHORIZED_RESEARCH_HOLD",
@@ -798,7 +843,7 @@
         "actions_taken": [
           "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
         ],
-        "heartbeat_age_sec": 16833.4,
+        "heartbeat_age_sec": 26443.4,
         "actual_completed_gpu_hours": 233.087,
         "remaining_runnable_tasks": 43,
         "remaining_runnable_est_gpu_hours": 53.62,
@@ -812,13 +857,19 @@
     }
   },
   "pipeline_alive": false,
-  "pusher_pid": 2358239,
+  "pusher_pid": 2498582,
   "uploaded_files": [
     {
       "rel": "receipts/S3A_ACCELERATED_RUN_FAILURE_AUDIT.json",
       "skipped": false,
       "bytes": 16121,
       "sha256": "c229d3d35c182e0f6c7b9d85cba4ef080bf4189b3dd9d69977d9ac1e0f2b9a32"
+    },
+    {
+      "rel": "receipts/S3A_PDQX_V2_ACCEPTANCE_RESULT.json",
+      "skipped": false,
+      "bytes": 6038,
+      "sha256": "d67185bcc70e7e2d0dd095ee8be8023f5eded42c55c85edd9d3527521b0a69af"
     },
     {
       "rel": "receipts/receipt_benchmark_fingerprints.json",
@@ -853,8 +904,20 @@
     {
       "rel": "receipts/receipt_validate_fingerprints.json",
       "skipped": false,
+      "bytes": 7169,
+      "sha256": "c62aec5961b0a2cceb4e51ba03bf9fb689bfbdf13498508bb1d6eb2bca39930d"
+    },
+    {
+      "rel": "receipts/receipt_validate_fingerprints_v1_failed_archive.json",
+      "skipped": false,
       "bytes": 7625,
       "sha256": "7e4f4fdaa7158ecacb9f2b8ce76ac442fdae7987625db6d851080a5351c921bf"
+    },
+    {
+      "rel": "receipts/receipt_validate_fingerprints_v2_pdqx.json",
+      "skipped": false,
+      "bytes": 7169,
+      "sha256": "c62aec5961b0a2cceb4e51ba03bf9fb689bfbdf13498508bb1d6eb2bca39930d"
     },
     {
       "rel": "receipts/receipt_verify_release.json",
@@ -881,49 +944,103 @@
       "sha256": "8bdbe9a3118d01d695c3056e3ea67a1af994fae054304fb35381b743290f0eaa"
     },
     {
-      "rel": "pdq_validation/PDQ_VALIDATION_REPORT.json",
+      "rel": "pdq_validation_v2_pdqx/PDQ_VALIDATION_REPORT.json",
+      "skipped": false,
+      "bytes": 15900,
+      "sha256": "e7a402592b376f596086229c64f456a26f3fb4db87d43a2038b567dfc3218435"
+    },
+    {
+      "rel": "pdq_validation_v2_pdqx/S3A_LIVE_PROGRESS.json",
+      "skipped": false,
+      "bytes": 12082,
+      "sha256": "df0bb98a3efef1327084d2398f7154142f97dad2c38f2f4d2cb15d422130e18f"
+    },
+    {
+      "rel": "pdq_validation_v2_pdqx/S3A_LEGACY_RECOVERY_AUDIT.json",
+      "skipped": false,
+      "bytes": 733,
+      "sha256": "5accff2797869f4ee3e994e0a3673c80d311821c5f0aaded8a75baa0165379d9"
+    },
+    {
+      "rel": "pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+      "skipped": false,
+      "bytes": 1547,
+      "sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66"
+    },
+    {
+      "rel": "pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+      "skipped": false,
+      "bytes": 1547,
+      "sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66"
+    },
+    {
+      "rel": "pdq_validation_v2_pdqx/checkpoints/phases/real_alarm_proxy.json",
+      "skipped": false,
+      "bytes": 1068,
+      "sha256": "62cdbe08aec9a23add961edaf0b08871f543f7063536d879bb9f674a47329903"
+    },
+    {
+      "rel": "pdq_validation_v2_pdqx/checkpoints/phases/shuffled_order_stress.json",
+      "skipped": false,
+      "bytes": 901,
+      "sha256": "c3a612b9c092f491dc0d71333b5e94e99eb9b00c59ba50a15448c3f61a5bb284"
+    },
+    {
+      "rel": "pdq_validation_v2_pdqx/checkpoints/phases/synth_true_neg.json",
+      "skipped": false,
+      "bytes": 1544,
+      "sha256": "848d93a8257a94fcfd8a293b118e3108a9fbe98c158686e9d82ef07de53214ac"
+    },
+    {
+      "rel": "pdq_validation_v1_archive/PDQ_VALIDATION_REPORT.json",
       "skipped": false,
       "bytes": 16544,
       "sha256": "86b4b2125cf226c16dae63c364301e86104256393508ed50a90709fcda448cad"
     },
     {
-      "rel": "pdq_validation/S3A_LIVE_PROGRESS.json",
+      "rel": "pdq_validation_v1_archive/S3A_LIVE_PROGRESS.json",
       "skipped": false,
       "bytes": 7784,
       "sha256": "a0378d5f02f74aa07d002a8b88247e7b689e4fd5d862c288d45eed8563c50523"
     },
     {
-      "rel": "pdq_validation/S3A_LEGACY_RECOVERY_AUDIT.json",
+      "rel": "pdq_validation_v1_archive/S3A_LEGACY_RECOVERY_AUDIT.json",
       "skipped": false,
       "bytes": 813,
       "sha256": "0e8273cf6ca61dc015cb50ad6ed4f127d54378179f86da5a376110fcdd0e3341"
     },
     {
-      "rel": "pdq_validation/cpu_budget_s3a_ledger.json",
+      "rel": "pdq_validation_v1_archive/cpu_budget_s3a_ledger.json",
       "skipped": false,
       "bytes": 1503,
       "sha256": "42ec143b167b9ede54a0dcd8e6e7ae5cd4cbe50613f36a7155a00757d54117e0"
     },
     {
-      "rel": "pdq_validation/checkpoints/phases/real_alarm_proxy.json",
+      "rel": "pdq_validation_v1_archive/cpu_budget_s3a_ledger.json",
+      "skipped": false,
+      "bytes": 1503,
+      "sha256": "42ec143b167b9ede54a0dcd8e6e7ae5cd4cbe50613f36a7155a00757d54117e0"
+    },
+    {
+      "rel": "pdq_validation_v1_archive/checkpoints/phases/real_alarm_proxy.json",
       "skipped": false,
       "bytes": 1073,
       "sha256": "35c431f88e6dd1cabf08b4ab2ac3371ce2da764fef66a3f2f24270aa21c71c47"
     },
     {
-      "rel": "pdq_validation/checkpoints/phases/shuffled_order_stress.json",
+      "rel": "pdq_validation_v1_archive/checkpoints/phases/shuffled_order_stress.json",
       "skipped": false,
       "bytes": 865,
       "sha256": "384fdabf956acfe6a26d2eac78db5a0a0ba7c3b03d23b53808d1a2a47f459c83"
     },
     {
-      "rel": "pdq_validation/checkpoints/phases/synth_true_neg.json",
+      "rel": "pdq_validation_v1_archive/checkpoints/phases/synth_true_neg.json",
       "skipped": false,
       "bytes": 1509,
       "sha256": "ec5ed0a55cf973b6e0674bd6ae74100ca194f5a5c0463ba4d5803f3e50362410"
     },
     {
-      "rel": "worker_sweep/S3A_ACCEL_BENCHMARK.json",
+      "rel": "s3a_accel/S3A_ACCEL_BENCHMARK.json",
       "skipped": false,
       "bytes": 3170,
       "sha256": "3f25c24776a7883e16c8a50741f12acfbae1a1e1f978854b7f52a11144d0c39f"
@@ -931,8 +1048,8 @@
     {
       "rel": "LIVE_PROGRESS.json",
       "skipped": false,
-      "bytes": 15202,
-      "sha256": "b57bcfa600b1b9f0febc59682587efdb643dd265dc52838bf678d0e4b8f67b21"
+      "bytes": 15203,
+      "sha256": "ef24873b40dbad337a8f0859915433dfb8accce4cb4a4cd9ffb47e5b0c390ab0"
     },
     {
       "rel": "V42_EXEC_EVENTS.jsonl",
@@ -943,8 +1060,8 @@
     {
       "rel": "V42_EXEC_PUSH_HISTORY.jsonl",
       "skipped": false,
-      "bytes": 1644,
-      "sha256": "43473c7dfbe04d5f36f47de60b2a47fe7609d9ac842b961f29912e2fc3ff73f3"
+      "bytes": 1998,
+      "sha256": "7f4effb0e69834117145ea824d4ee695da55026fc5b79e7cff7b1ade38bc1908"
     },
     {
       "rel": "GPU_PREREQ_ASSET_RESOLUTION.json",

@@ -1,0 +1,100 @@
+{
+  "schema_version": "uarcap_v42_s3a_accel_worker_benchmark_v1",
+  "generated_at_utc": "2026-12-18T18:32:44Z",
+  "branch": "antigravity/uarcap-v42-s3a-accel-20261219",
+  "authorized_sha": "ba9a1425a252cb23c6d38f947a32562e324086c5",
+  "benchmark_scope": "real server media frozen-cohort subset: per_quartile=4, subclip_count=8, n_synth_neg_pairs=100, n_real_alarm_pairs=100, all 8 transforms; fixture_test_only timing benchmark (not scientific receipt)",
+  "results": {
+    "1": {
+      "workers": 1,
+      "session_wall_seconds": 74.236,
+      "throughput_new_tasks_per_sec": 1.8724,
+      "orig_total": 19,
+      "transforms_total": 120,
+      "transforms_max_sec": 3.0856,
+      "slowest_top1": {
+        "phase": "center_crop_90_resize",
+        "clip_id": "kuCviD3jjm0.0",
+        "total_sec": 3.0856,
+        "timings_sec": {
+          "ffmpeg_sec": 2.0921,
+          "pdq_sec": 0.965,
+          "mih_sec": 0.028,
+          "temporal_sec": 0.0,
+          "total_sec": 3.0856
+        }
+      },
+      "fixture_gate_status": "VALIDATION_FAILED_HOLD"
+    },
+    "4": {
+      "workers": 4,
+      "session_wall_seconds": 24.925,
+      "throughput_new_tasks_per_sec": 5.5767,
+      "orig_total": 19,
+      "transforms_total": 120,
+      "transforms_max_sec": 3.4458,
+      "slowest_top1": {
+        "phase": "center_crop_90_resize",
+        "clip_id": "kuCviD3jjm0.0",
+        "total_sec": 3.4458,
+        "timings_sec": {
+          "ffmpeg_sec": 2.2328,
+          "pdq_sec": 1.184,
+          "mih_sec": 0.0286,
+          "temporal_sec": 0.0,
+          "total_sec": 3.4458
+        }
+      },
+      "fixture_gate_status": "VALIDATION_FAILED_HOLD"
+    },
+    "8": {
+      "workers": 8,
+      "session_wall_seconds": 16.957,
+      "throughput_new_tasks_per_sec": 8.1974,
+      "orig_total": 19,
+      "transforms_total": 120,
+      "transforms_max_sec": 3.8436,
+      "slowest_top1": {
+        "phase": "center_crop_90_resize",
+        "clip_id": "kuCviD3jjm0.0",
+        "total_sec": 3.8436,
+        "timings_sec": {
+          "ffmpeg_sec": 2.4436,
+          "pdq_sec": 1.3696,
+          "mih_sec": 0.0298,
+          "temporal_sec": 0.0,
+          "total_sec": 3.8436
+        }
+      },
+      "fixture_gate_status": "VALIDATION_FAILED_HOLD"
+    },
+    "16": {
+      "workers": 16,
+      "session_wall_seconds": 14.585,
+      "throughput_new_tasks_per_sec": 9.5302,
+      "orig_total": 19,
+      "transforms_total": 120,
+      "transforms_max_sec": 5.3188,
+      "slowest_top1": {
+        "phase": "center_crop_90_resize",
+        "clip_id": "vbg-sKfISAE.0",
+        "total_sec": 5.3188,
+        "timings_sec": {
+          "ffmpeg_sec": 4.157,
+          "pdq_sec": 1.1281,
+          "mih_sec": 0.0334,
+          "temporal_sec": 0.0,
+          "total_sec": 5.3188
+        }
+      },
+      "fixture_gate_status": "VALIDATION_FAILED_HOLD"
+    }
+  },
+  "selected_workers": 16,
+  "selection_basis": "highest measured throughput_new_tasks_per_sec and lowest wall among 1/4/8/16",
+  "scaling": {
+    "w16_vs_w1_speedup": 5.09,
+    "throughput_w16_per_w1": 5.09
+  },
+  "old_s3a_stop_snapshot": "/home/bn/videoufo_research/v42_s3a_accel_workspace/logs/OLD_S3A_STOP_SNAPSHOT.json"
+}

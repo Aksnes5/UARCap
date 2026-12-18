@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_v42_exec_live_progress_v2",
-  "generated_at_utc": "2026-12-18T18:41:18Z",
+  "generated_at_utc": "2026-12-18T21:21:00Z",
   "current_stage": "S3a",
   "overall_status": "STOPPED_S3A_SCIENTIFIC_GATE_FAILED",
   "pipeline_pid": 2347404,
@@ -481,19 +481,19 @@
     "npz_bytes": 2011576
   },
   "system": {
-    "iowait_pct": 0.014,
-    "cpu_busy_pct": 0.387,
-    "mem_available_gib": 89.61,
+    "iowait_pct": 0.012,
+    "cpu_busy_pct": 0.405,
+    "mem_available_gib": 89.58,
     "loadavg": [
-      "1.53",
-      "3.90",
-      "3.75"
+      "1.48",
+      "2.95",
+      "4.39"
     ],
-    "disk_free_gib": 1574.08,
+    "disk_free_gib": 1573.86,
     "disk_rates_mb_s": {
       "nvme0n1": {
         "read_mb_s": 0.0,
-        "write_mb_s": 0.097
+        "write_mb_s": 0.075
       },
       "sda": {
         "read_mb_s": 0.0,
@@ -502,8 +502,8 @@
     },
     "disk_cumulative_since_monitor_start_gib": {
       "nvme0n1": {
-        "read": 0.549,
-        "write": 9.533
+        "read": 0.948,
+        "write": 14.306
       },
       "sda": {
         "read": 0.396,
@@ -521,7 +521,7 @@
       "worker_activity": "RESEARCH_HOLD"
     },
     "watchdog": {
-      "utc": "2026-12-18T18:37:09.942789+00:00",
+      "utc": "2026-12-18T21:17:19.940395+00:00",
       "worker_alive": false,
       "worker_pid": 2414430,
       "health_status": "AUTHORIZED_RESEARCH_HOLD",
@@ -529,7 +529,7 @@
       "actions_taken": [
         "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
       ],
-      "heartbeat_age_sec": 16833.4,
+      "heartbeat_age_sec": 26443.4,
       "actual_completed_gpu_hours": 233.087,
       "remaining_runnable_tasks": 43,
       "remaining_runnable_est_gpu_hours": 53.62,
