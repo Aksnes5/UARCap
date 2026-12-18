@@ -871,8 +871,26 @@ def assemble_production_pilot_runtime(
     rep_e_rows = [int(u["rep_e_row"]) for u in large_unique]
     small_mask = np.asarray(chain_data["small_membership_mask"], dtype=bool)
 
-    refs_all = read_json(ft["references_json_path"])
+    # D07: Strict upstream training-only reference asset (NEVER reads mixed train+val+test and filters!)
+    from .frozen_ptb_scorer import load_training_only_references_strict, validate_query_feature_rows_strict
+
+    allowed_train_vids = sorted(
+        {
+            str(v)
+            for grp in ("pilot_sources", "calibration_sources", "remaining_train_sources")
+            for e in cohort_data.get(grp, [])
+            for v in e.get("all_video_ids", [e["representative_video_id"]])
+        }
+    )
+    prohibited_eval_vids = [str(v) for v in cohort_data.get("prohibited_eval_video_ids", [])]
+    train_refs_path = ft.get("training_only_references_json_path", ft["references_json_path"])
+    refs_all = load_training_only_references_strict(
+        train_refs_path,
+        allowed_train_video_ids=allowed_train_vids,
+        prohibited_eval_video_ids=prohibited_eval_vids,
+    )
     q_all = np.load(ft["q_train_split1683_path"], mmap_mode="r")
+    I_all = np.load(ft["I_train_split1683_path"], mmap_mode="r") if Path(ft["I_train_split1683_path"]).exists() else None
     ids_lines = [ln.strip() for ln in Path(ft["ids_train_split1683_path"]).read_text(encoding="utf-8").splitlines() if ln.strip()]
     vid_to_row = {vid: idx for idx, vid in enumerate(ids_lines)}
 
@@ -926,19 +944,25 @@ def assemble_production_pilot_runtime(
     pilot_sources = _hydrate_sources(cohort_data["pilot_sources"])
     calib_sources = _hydrate_sources(cohort_data["calibration_sources"])
 
-    # Compute q_center_mean_unit strictly from remaining verified training sources (NEVER pilot references!)
-    rem_vids = [
-        str(e["representative_video_id"])
-        for e in cohort_data.get("remaining_train_sources", [])
-        if str(e["representative_video_id"]) in vid_to_row
-    ]
-    rem_qs = []
-    for v in rem_vids:
-        qv = np.asarray(q_all[vid_to_row[v]], dtype=np.float64)
-        nrm = float(np.linalg.norm(qv))
-        if nrm > 1e-12:
-            rem_qs.append(qv / nrm)
-    q_center_mean_unit = np.mean(rem_qs, axis=0) if rem_qs else np.zeros(512, dtype=np.float64)
+    # D07: Explicit missing-row & non-zero validation for pilot, calibration & remaining train q/I rows
+    # (NEVER silently fall back to np.zeros(512)!)
+    pilot_and_calib_vids = [str(e["representative_video_id"]) for e in list(cohort_data["pilot_sources"]) + list(cohort_data["calibration_sources"])]
+    validate_query_feature_rows_strict(
+        required_video_ids=pilot_and_calib_vids,
+        vid_to_row=vid_to_row,
+        q_matrix=q_all,
+        I_matrix=I_all,
+        label="pilot_and_calibration_sources",
+    )
+    rem_vids = [str(e["representative_video_id"]) for e in cohort_data.get("remaining_train_sources", [])]
+    rem_val = validate_query_feature_rows_strict(
+        required_video_ids=rem_vids,
+        vid_to_row=vid_to_row,
+        q_matrix=q_all,
+        I_matrix=I_all,
+        label="remaining_train_sources",
+    )
+    q_center_mean_unit = np.asarray(rem_val["q_center_mean_unit"], dtype=np.float64)
 
     # Frozen training IDF strictly from remaining training sources (excluding pilot & eval)
     idf_vids = [str(v) for e in cohort_data.get("remaining_train_sources", []) for v in e.get("all_video_ids", [e["representative_video_id"]])]
@@ -1288,6 +1312,50 @@ def _normalize_media_manifest_records(manifest_raw: Any) -> list[dict[str, Any]]
 
 
 # ---------------------------------------------------------------------------
+# Entry 0 (D01): verify-release (Raw-Byte Protocol + SHA256SUMS + PDQ Goldens)
+# ---------------------------------------------------------------------------
+
+def op_verify_release(
+    *,
+    package_root: str | Path | None = None,
+    work_dir: str | Path | None = None,
+    verify_pdq_goldens: bool = True,
+    pdq_backend_mode: str = "numpy_locked",
+    cross_check_native_pdq: bool = False,
+) -> dict[str, Any]:
+    """Verify release manifest raw bytes, frozen protocols, and locked PDQ goldens (D01/D02)."""
+    from .media_pdq_fingerprint import verify_pdq_backend_against_goldens
+    from .protocol import verify_release_manifest
+
+    manifest = verify_release_manifest(package_root)
+    pdq_check = (
+        verify_pdq_backend_against_goldens(
+            backend_mode=pdq_backend_mode,
+            cross_check_native_if_available=cross_check_native_pdq,
+        )
+        if verify_pdq_goldens
+        else None
+    )
+    receipt = _seal_receipt(
+        {
+            "schema_version": "uarcap_v42_release_verification_receipt_v1",
+            "generated_at_utc": utc_now_iso(),
+            "status": "RELEASE_VERIFIED",
+            "execution_scope": "production",
+            "production_eligible": True,
+            "code_version": CODE_VERSION_TAG,
+            "release_manifest": manifest,
+            "pdq_goldens_verification": pdq_check,
+        }
+    )
+    if work_dir is not None:
+        wd = Path(work_dir)
+        wd.mkdir(parents=True, exist_ok=True)
+        atomic_write_json(_receipt_path(wd, "receipt_verify_release.json"), receipt)
+    return receipt
+
+
+# ---------------------------------------------------------------------------
 # Entry 8: benchmark-fingerprints (1024-Clip Duration-Quartile Benchmark, Reusable Shards)
 # ---------------------------------------------------------------------------
 
@@ -1297,44 +1365,66 @@ def op_benchmark_fingerprints(
     media_manifest_json: str | Path,
     per_quartile: int = 256,
     shard_size: int = 256,
+    max_wall_seconds: float | None = None,
+    per_clip_timeout_sec: float = 120.0,
+    pdq_backend_mode: str = "numpy_locked",
     server_paths_json: str | Path | None = None,
     old_v3_heartbeat_path: str | Path | None = None,
+    v3_whitelist_path: str | Path | None = None,
+    v3_status_path: str | Path | None = None,
+    v3_terminal_receipt_path: str | Path | None = None,
+    v3_watchdog_path: str | Path | None = None,
+    allow_active_v3_overlap: bool = False,
+    disable_v3_guard_for_local_test: bool = False,
     min_free_disk_gib: float = 20.0,
 ) -> dict[str, Any]:
     """Execute Codex 1024-clip duration-quartile benchmark (`SHA256('iso42|'+clip_id)`), reusable shards.
 
-    Outside the 4-hour pilot GPU clock; CPU-only, single-threaded decoding, read-only V3 watcher.
+    Outside the 4-hour pilot GPU clock; CPU-only, single-threaded decoding, locked PDQ goldens + S0 V3 guard.
     """
     from .media_pdq_fingerprint import (
         OldV3HealthWatcher,
         run_sharded_fingerprint_campaign,
         select_1024_benchmark_clips,
+        verify_pdq_backend_against_goldens,
     )
+    from .protocol import verify_frozen_protocols_raw_bytes
 
     wd = Path(work_dir)
     wd.mkdir(parents=True, exist_ok=True)
-    binding = load_frozen_protocol()
+    proto_ok = verify_frozen_protocols_raw_bytes()
+    goldens_ok = verify_pdq_backend_against_goldens(backend_mode=pdq_backend_mode)
+
     records = _normalize_media_manifest_records(read_json(media_manifest_json))
     donor_records = [r for r in records if "donor" in r.get("roles", ["donor"]) and not r.get("is_protected_anchor", False)]
 
     selected = select_1024_benchmark_clips(donor_records, per_quartile=per_quartile)
     hb_path = old_v3_heartbeat_path
-    if hb_path is None:
+    if hb_path is None and not disable_v3_guard_for_local_test:
         cfg_path = Path(server_paths_json) if server_paths_json else default_server_paths_config()
         if cfg_path.exists():
             hb_path = read_json(cfg_path).get("features", {}).get("old_v3_heartbeat_path")
 
     watcher = OldV3HealthWatcher(
         heartbeat_path=hb_path,
+        whitelist_path=v3_whitelist_path,
+        status_path=v3_status_path,
+        terminal_receipt_path=v3_terminal_receipt_path,
+        watchdog_path=v3_watchdog_path,
         disk_check_path=wd,
         min_free_disk_gib=min_free_disk_gib,
         check_interval_sec=60.0,
+        allow_active_v3_overlap=allow_active_v3_overlap,
+        v3_guard_enabled=not bool(disable_v3_guard_for_local_test),
     )
     campaign_dir = wd / "pdq_campaign"
     res = run_sharded_fingerprint_campaign(
         items=selected,
         output_dir=campaign_dir,
         shard_size=shard_size,
+        max_wall_seconds=max_wall_seconds,
+        per_clip_timeout_sec=per_clip_timeout_sec,
+        backend_mode=pdq_backend_mode,
         watcher=watcher,
         total_corpus_size_for_projection=1_101_712,
     )
@@ -1344,18 +1434,24 @@ def op_benchmark_fingerprints(
     clips_per_sec = float(n_new) / wall_s if n_new > 0 else 0.0
     total_target_clips = 1_101_712
     projected_wall_hours = (float(total_target_clips) / clips_per_sec / 3600.0) if clips_per_sec > 0 else None
-    status_str = "COMPLETE" if res["complete"] else ("PAUSED_BY_WATCHER" if res.get("stopped_reason") else "INCOMPLETE")
+    status_str = "COMPLETE" if res["complete"] else ("PAUSED_BY_WATCHER_OR_BUDGET" if res.get("stopped_reason") else "INCOMPLETE")
+    is_prod_scope = (not disable_v3_guard_for_local_test) and (per_quartile == 256)
 
     receipt = _seal_receipt(
         {
-            "schema_version": "uarcap_v42_benchmark_fingerprints_receipt_v1",
+            "schema_version": "uarcap_v42_benchmark_fingerprints_receipt_v2",
             "generated_at_utc": utc_now_iso(),
             "status": status_str,
+            "execution_scope": "production" if is_prod_scope else "fixture_test_only",
+            "production_eligible": bool(is_prod_scope and status_str == "COMPLETE"),
             "outside_4h_pilot_clock": True,
             "gpu_used": False,
             "v3_touched": False,
             "code_version": CODE_VERSION_TAG,
-            "frozen_protocol_sha256": binding.decision_sha256,
+            "frozen_protocol_sha256": proto_ok["decision_sha256"],
+            "isolation_addendum_sha256": proto_ok["addendum_sha256"],
+            "pdq_backend_mode": pdq_backend_mode,
+            "pdq_goldens_sha256": goldens_ok["goldens_sha256"],
             "media_manifest_sha256": sha256_file(media_manifest_json),
             "per_quartile_requested": int(per_quartile),
             "n_selected": len(selected),
@@ -1364,7 +1460,7 @@ def op_benchmark_fingerprints(
             "campaign_summary": res,
             "measured_clips_per_sec": clips_per_sec,
             "projected_1101712_clips_wall_hours_single_proc": projected_wall_hours,
-            "authorization_note": "Benchmark measurement only; 24.4825h historical estimate is NOT authorization. Full CPU campaign requires explicit `--authorize-cpu-campaign`.",
+            "authorization_note": "Benchmark measurement only; 24.4825h historical estimate is NOT authorization. Full CPU campaign requires explicit `--authorize-cpu-campaign` and `--max-wall-seconds`.",
         }
     )
     atomic_write_json(_receipt_path(wd, "receipt_benchmark_fingerprints.json"), receipt)
@@ -1382,61 +1478,92 @@ def op_extract_fingerprints(
     authorized: bool = False,
     allow_local_smoke_unauth: bool = False,
     shard_size: int = 2000,
+    max_wall_seconds: float | None = None,
+    per_clip_timeout_sec: float = 120.0,
     max_clips: int | None = None,
+    pdq_backend_mode: str = "numpy_locked",
     server_paths_json: str | Path | None = None,
     old_v3_heartbeat_path: str | Path | None = None,
+    v3_whitelist_path: str | Path | None = None,
+    v3_status_path: str | Path | None = None,
+    v3_terminal_receipt_path: str | Path | None = None,
+    v3_watchdog_path: str | Path | None = None,
+    allow_active_v3_overlap: bool = False,
+    disable_v3_guard_for_local_test: bool = False,
     min_free_disk_gib: float = 20.0,
 ) -> dict[str, Any]:
-    """Execute resumable sharded CPU PDQ256 + SHA256 fingerprinting campaign.
+    """Execute resumable sharded CPU PDQ256 + SHA256 fingerprinting campaign (D02/D03).
 
-    Production campaign requires explicit `--authorize-cpu-campaign` (`cpu_campaign_authorized=false` by default).
+    Production campaign requires explicit `--authorize-cpu-campaign` AND explicit `--max-wall-seconds`
+    (`cpu_campaign_authorized=false` by default).
     """
-    from .media_pdq_fingerprint import OldV3HealthWatcher, run_sharded_fingerprint_campaign
+    from .media_pdq_fingerprint import (
+        OldV3HealthWatcher,
+        run_sharded_fingerprint_campaign,
+        verify_pdq_backend_against_goldens,
+    )
+    from .protocol import verify_frozen_protocols_raw_bytes
 
     if not authorized and not allow_local_smoke_unauth:
         raise GateBlockedError(
             "CPU_CAMPAIGN_NOT_AUTHORIZED: `cpu_campaign_authorized=false` in frozen Codex addendum "
-            "(9d583c91). Run `benchmark-fingerprints` first and pass `--authorize-cpu-campaign` after explicit approval."
+            "(9d583c91). Run `benchmark-fingerprints` first and pass `--authorize-cpu-campaign --max-wall-seconds <cap>` after explicit approval."
         )
 
     wd = Path(work_dir)
     wd.mkdir(parents=True, exist_ok=True)
-    binding = load_frozen_protocol()
+    proto_ok = verify_frozen_protocols_raw_bytes()
+    goldens_ok = verify_pdq_backend_against_goldens(backend_mode=pdq_backend_mode)
     records = _normalize_media_manifest_records(read_json(media_manifest_json))
 
     hb_path = old_v3_heartbeat_path
-    if hb_path is None:
+    if hb_path is None and not disable_v3_guard_for_local_test:
         cfg_path = Path(server_paths_json) if server_paths_json else default_server_paths_config()
         if cfg_path.exists():
             hb_path = read_json(cfg_path).get("features", {}).get("old_v3_heartbeat_path")
 
     watcher = OldV3HealthWatcher(
         heartbeat_path=hb_path,
+        whitelist_path=v3_whitelist_path,
+        status_path=v3_status_path,
+        terminal_receipt_path=v3_terminal_receipt_path,
+        watchdog_path=v3_watchdog_path,
         disk_check_path=wd,
         min_free_disk_gib=min_free_disk_gib,
         check_interval_sec=60.0,
+        allow_active_v3_overlap=allow_active_v3_overlap,
+        v3_guard_enabled=not bool(disable_v3_guard_for_local_test),
     )
     campaign_dir = wd / "pdq_campaign"
     res = run_sharded_fingerprint_campaign(
         items=records,
         output_dir=campaign_dir,
         shard_size=shard_size,
-        watcher=watcher,
+        max_wall_seconds=max_wall_seconds,
+        per_clip_timeout_sec=per_clip_timeout_sec,
         max_clips=max_clips,
+        backend_mode=pdq_backend_mode,
+        watcher=watcher,
     )
-    status_str = "COMPLETE" if res["complete"] else ("PAUSED_BY_WATCHER" if res.get("stopped_reason") else "INCOMPLETE")
+    status_str = "COMPLETE" if res["complete"] else ("PAUSED_BY_WATCHER_OR_BUDGET" if res.get("stopped_reason") else "INCOMPLETE")
+    is_prod_scope = bool(authorized) and (not allow_local_smoke_unauth) and (not disable_v3_guard_for_local_test)
 
     receipt = _seal_receipt(
         {
-            "schema_version": "uarcap_v42_extract_fingerprints_receipt_v1",
+            "schema_version": "uarcap_v42_extract_fingerprints_receipt_v2",
             "generated_at_utc": utc_now_iso(),
             "status": status_str,
+            "execution_scope": "production" if is_prod_scope else "fixture_test_only",
+            "production_eligible": bool(is_prod_scope and status_str == "COMPLETE"),
             "production_authorized": bool(authorized),
             "outside_4h_pilot_clock": True,
             "gpu_used": False,
             "v3_touched": False,
             "code_version": CODE_VERSION_TAG,
-            "frozen_protocol_sha256": binding.decision_sha256,
+            "frozen_protocol_sha256": proto_ok["decision_sha256"],
+            "isolation_addendum_sha256": proto_ok["addendum_sha256"],
+            "pdq_backend_mode": pdq_backend_mode,
+            "pdq_goldens_sha256": goldens_ok["goldens_sha256"],
             "media_manifest_sha256": sha256_file(media_manifest_json),
             "shard_dir": str((campaign_dir / "shards").resolve()),
             "campaign_summary": res,

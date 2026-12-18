@@ -571,12 +571,20 @@ def test_cli_4_new_pdq_subcommands_end_to_end(tmp_path: Path) -> None:
     manifest.write_text(json.dumps({"clips": vids}, indent=2), encoding="utf-8")
     wd = tmp_path / "wd"
 
-    # 1. benchmark-fingerprints
+    # 1. benchmark-fingerprints (with explicit S0 V3 terminal-sealed fixture)
+    wl_p = tmp_path / "v3_wl.json"
+    st_p = tmp_path / "v3_st.json"
+    tr_p = tmp_path / "v3_tr.json"
+    wl_p.write_text(json.dumps(["task_1", "task_2"]), encoding="utf-8")
+    st_p.write_text(json.dumps({"task_states": {"task_1": "COMPLETE_VERIFIED", "task_2": "COMPLETE_VERIFIED"}, "worker_state": "EXITED"}), encoding="utf-8")
+    tr_p.write_text(json.dumps({"sealed": True, "status": "TERMINAL_SEALED", "worker_state": "EXITED"}), encoding="utf-8")
+
     p_bench = subprocess.run(
         [
             sys.executable, str(CLI_SCRIPT), "benchmark-fingerprints",
             "--work-dir", str(wd), "--media-manifest-json", str(manifest),
             "--per-quartile", "1", "--shard-size", "2", "--min-free-disk-gib", "0.01",
+            "--v3-whitelist-json", str(wl_p), "--v3-status-json", str(st_p), "--v3-terminal-receipt-json", str(tr_p),
         ],
         capture_output=True, text=True, check=False,
     )
@@ -601,6 +609,7 @@ def test_cli_4_new_pdq_subcommands_end_to_end(tmp_path: Path) -> None:
             sys.executable, str(CLI_SCRIPT), "extract-fingerprints",
             "--work-dir", str(wd), "--media-manifest-json", str(manifest),
             "--authorize-cpu-campaign", "--shard-size", "2", "--min-free-disk-gib", "0.01",
+            "--v3-whitelist-json", str(wl_p), "--v3-status-json", str(st_p), "--v3-terminal-receipt-json", str(tr_p),
         ],
         capture_output=True, text=True, check=False,
     )

@@ -1,61 +1,55 @@
-# UARCap V4.2 Server CPU Fingerprinting & PDQ Isolation Execution Prompt
-# Strictly CPU-Only, Single-Process Low Priority, Outside 4-Hour GPU Clock
+# UARCap V4.2 Server Phased CPU Execution Instructions (Group 1: D01-D03 Ready)
+# STRICT RULE: Execute ONLY one stage at a time and STOP at every gate! NEVER chain commands!
+# CPU-only, single-process low priority, outside 4-hour GPU clock.
 # DO NOT touch old V3 worker, DO NOT acquire gpu.lock, DO NOT download media, DO NOT read eval captions/labels.
 
-## 0. Checkout Exact Frozen Branch & Verify SHA256SUMS
+## Stage S1 — Read-Only Release & PDQ Golden Verification (No Media Decoded)
+# Dependencies: clean git checkout of exact Commit Group SHA, Linux Python venv.
+# Outputs: receipt_verify_release.json (verifies raw frozen JSONs, SHA256SUMS.txt, PDQ goldens).
+# STOP IMMEDIATELY if exit code != 0 or PDQ goldens mismatch!
+
 cd /home/bn/videoufo_research/v42_frozen_pilot_repo
-git fetch origin antigravity/uarcap-v42-frozen-pilot-development-20261215
-git checkout origin/antigravity/uarcap-v42-frozen-pilot-development-20261215
+git fetch origin antigravity/uarcap-v42-hardening-20261218
+git checkout <EXACT_COMMIT_SHA>
 cd research/uarcap_v42_frozen_pilot
 sha256sum -c SHA256SUMS.txt
 
 PY=/home/bn/uarcap_v3_runtime/venv_preflight/bin/python
 CLI=scripts/uarcap_v42_pilot_cli.py
 WORK_DIR=/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01
-MANIFEST=/home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/media_manifest_local_all.json
 
-## 1. Phase A — 1024-Clip Duration-Quartile Benchmark (NO full campaign authorization needed; shards reusable!)
+$PY $CLI verify-release \
+  --package-root "$(pwd)" \
+  --work-dir "$WORK_DIR" \
+  --pdq-backend-mode numpy_locked
+
+## Stage S2 — Standalone 1024-Clip Duration-Quartile Benchmark (NO Full-Campaign Authorization Required)
+# Dependencies:
+#   - Stage S1 PASSED;
+#   - S0 V3 status files verified (whitelist + status + terminal receipt when V3 is sealed, OR fresh heartbeat + --allow-active-v3-overlap if explicitly permitted);
+#   - Authoritative local media manifest: /home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/media_manifest_local_all.json
+# Required explicit flags: --max-wall-seconds <CAP_SEC> (persistent across restarts), --per-clip-timeout-sec 120,
+#   --pdq-backend-mode numpy_locked, --min-free-disk-gib 20.0, and S0 V3 paths.
+# Outputs:
+#   - $WORK_DIR/receipts/receipt_benchmark_fingerprints.json
+#   - $WORK_DIR/pdq_campaign/shards/ (reusable by later stages if content+toolchain unchanged)
+#   - $WORK_DIR/pdq_campaign/cpu_budget_ledger.json
+# HARD STOP AFTER S2: Inspect measured clips/sec, quartile p50/p95/max, projected 1,101,712 wall hours
+#   and 73*F raw bytes/frame shard footprint. DO NOT run validate/extract/isolation until separate approval!
+
 nice -n 19 ionice -c 3 $PY $CLI benchmark-fingerprints \
   --work-dir "$WORK_DIR" \
-  --media-manifest-json "$MANIFEST" \
+  --media-manifest-json /home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/media_manifest_local_all.json \
   --per-quartile 256 \
   --shard-size 256 \
-  --min-free-disk-gib 20.0
+  --max-wall-seconds 7200 \
+  --per-clip-timeout-sec 120 \
+  --pdq-backend-mode numpy_locked \
+  --min-free-disk-gib 20.0 \
+  --v3-whitelist-json <SERVER_V3_WHITELIST_JSON> \
+  --v3-status-json <SERVER_V3_LIVE_STATUS_JSON> \
+  --v3-terminal-receipt-json <SERVER_V3_TERMINAL_RECEIPT_JSON> \
+  --v3-watchdog-json <SERVER_V3_WATCHDOG_JSON>
 
-# STOP HERE and inspect "$WORK_DIR/receipts/receipt_benchmark_fingerprints.json"!
-# Report measured clips/sec, projected wall hours for 1,101,712 clips, and compact shard GiB to user
-# for explicit CPU wall-hour cap authorization (`--authorize-cpu-campaign`).
-# Historical 24.4825h estimate is NOT authorization!
-
-## 2. Phase B — Automatic Scientific Validation (200 stratified + 200 D>=10s subclip + 8 transforms + 10k neg + shuffle)
-nice -n 19 ionice -c 3 $PY $CLI validate-fingerprints \
-  --work-dir "$WORK_DIR" \
-  --media-manifest-json "$MANIFEST" \
-  --per-quartile 50 \
-  --subclip-count 200 \
-  --n-synth-neg-pairs 10000 \
-  --n-real-alarm-pairs 10000
-
-# STOP IMMEDIATELY if status == VALIDATION_FAILED_HOLD!
-# NEVER tune thresholds, NEVER drop failing samples, NEVER manually override.
-
-## 3. Phase C — Full Sharded Meta PDQ256 + Byte SHA256 Campaign (ONLY AFTER explicit user authorization!)
-# Reuses benchmark shards in "$WORK_DIR/pdq_campaign/shards"; auto-pauses if old V3 alerts or disk < 20 GiB.
-nice -n 19 ionice -c 3 $PY $CLI extract-fingerprints \
-  --work-dir "$WORK_DIR" \
-  --media-manifest-json "$MANIFEST" \
-  --authorize-cpu-campaign \
-  --shard-size 2000 \
-  --min-free-disk-gib 20.0
-
-## 4. Phase D — Full Exact + Wide/Narrow MIH + Temporal Alignment + Transitive Closure + 42-A Feasibility
-nice -n 19 ionice -c 3 $PY $CLI run-pdq-isolation \
-  --work-dir "$WORK_DIR" \
-  --media-manifest-json "$MANIFEST" \
-  --target-small 100000 \
-  --target-large 500000
-
-## 5. Collect Sealed Receipts (still outside 4h GPU clock; does NOT authorize GPU pilot!)
-$PY $CLI collect-results \
-  --work-dir "$WORK_DIR" \
-  --out-dir "$WORK_DIR/delivery_pdq_isolation"
+# STOP HERE! Full validation (S3), extraction (S3b, requires --authorize-cpu-campaign + explicit cap),
+# and closure (S4) require Group 2 (D04-D06) and separate explicit authorization.

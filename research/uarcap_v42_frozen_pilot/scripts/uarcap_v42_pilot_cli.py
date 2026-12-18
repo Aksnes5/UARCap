@@ -37,6 +37,7 @@ from uarcap_v42_pilot.server_ops import (
     op_run_pdq_isolation,
     op_validate_assets,
     op_validate_fingerprints,
+    op_verify_release,
 )
 
 
@@ -96,6 +97,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_col.add_argument("--work-dir", required=True)
     p_col.add_argument("--out-dir", required=True)
 
+    p_rel = sub.add_parser("verify-release", help="Verify raw frozen protocol bytes, SHA256SUMS.txt, and PDQ goldens (D01/D02)")
+    p_rel.add_argument("--package-root", default=None)
+    p_rel.add_argument("--work-dir", default=None)
+    p_rel.add_argument("--pdq-backend-mode", default="numpy_locked")
+    p_rel.add_argument("--cross-check-native-pdq", action="store_true")
+
     p_bfp = sub.add_parser(
         "benchmark-fingerprints",
         help="Run Codex 1024-clip duration-quartile Meta PDQ256 benchmark with reusable shards (outside 4h GPU clock)",
@@ -104,8 +111,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_bfp.add_argument("--media-manifest-json", required=True)
     p_bfp.add_argument("--per-quartile", type=int, default=256)
     p_bfp.add_argument("--shard-size", type=int, default=256)
+    p_bfp.add_argument("--max-wall-seconds", type=float, default=None)
+    p_bfp.add_argument("--per-clip-timeout-sec", type=float, default=120.0)
+    p_bfp.add_argument("--pdq-backend-mode", default="numpy_locked")
     p_bfp.add_argument("--server-paths-json", default=None)
     p_bfp.add_argument("--old-v3-heartbeat-path", default=None)
+    p_bfp.add_argument("--v3-whitelist-json", default=None)
+    p_bfp.add_argument("--v3-status-json", default=None)
+    p_bfp.add_argument("--v3-terminal-receipt-json", default=None)
+    p_bfp.add_argument("--v3-watchdog-json", default=None)
+    p_bfp.add_argument("--allow-active-v3-overlap", action="store_true")
+    p_bfp.add_argument("--disable-v3-guard-for-local-test", action="store_true")
     p_bfp.add_argument("--min-free-disk-gib", type=float, default=20.0)
 
     p_efp = sub.add_parser(
@@ -117,9 +133,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_efp.add_argument("--authorize-cpu-campaign", action="store_true")
     p_efp.add_argument("--allow-local-smoke-unauth", action="store_true", help="Test-only flag; never emits production pass")
     p_efp.add_argument("--shard-size", type=int, default=2000)
+    p_efp.add_argument("--max-wall-seconds", type=float, default=None)
+    p_efp.add_argument("--per-clip-timeout-sec", type=float, default=120.0)
     p_efp.add_argument("--max-clips", type=int, default=None)
+    p_efp.add_argument("--pdq-backend-mode", default="numpy_locked")
     p_efp.add_argument("--server-paths-json", default=None)
     p_efp.add_argument("--old-v3-heartbeat-path", default=None)
+    p_efp.add_argument("--v3-whitelist-json", default=None)
+    p_efp.add_argument("--v3-status-json", default=None)
+    p_efp.add_argument("--v3-terminal-receipt-json", default=None)
+    p_efp.add_argument("--v3-watchdog-json", default=None)
+    p_efp.add_argument("--allow-active-v3-overlap", action="store_true")
+    p_efp.add_argument("--disable-v3-guard-for-local-test", action="store_true")
     p_efp.add_argument("--min-free-disk-gib", type=float, default=20.0)
 
     p_vfp = sub.add_parser(
@@ -227,18 +252,38 @@ def main(argv: list[str] | None = None) -> int:
             _print_json(res)
             return 0
 
+        if args.command == "verify-release":
+            res = op_verify_release(
+                package_root=args.package_root,
+                work_dir=args.work_dir,
+                verify_pdq_goldens=True,
+                pdq_backend_mode=args.pdq_backend_mode,
+                cross_check_native_pdq=bool(args.cross_check_native_pdq),
+            )
+            _print_json(res)
+            return 0
+
         if args.command == "benchmark-fingerprints":
             res = op_benchmark_fingerprints(
                 work_dir=args.work_dir,
                 media_manifest_json=args.media_manifest_json,
                 per_quartile=int(args.per_quartile),
                 shard_size=int(args.shard_size),
+                max_wall_seconds=args.max_wall_seconds,
+                per_clip_timeout_sec=float(args.per_clip_timeout_sec),
+                pdq_backend_mode=args.pdq_backend_mode,
                 server_paths_json=args.server_paths_json,
                 old_v3_heartbeat_path=args.old_v3_heartbeat_path,
+                v3_whitelist_path=args.v3_whitelist_json,
+                v3_status_path=args.v3_status_json,
+                v3_terminal_receipt_path=args.v3_terminal_receipt_json,
+                v3_watchdog_path=args.v3_watchdog_json,
+                allow_active_v3_overlap=bool(args.allow_active_v3_overlap),
+                disable_v3_guard_for_local_test=bool(args.disable_v3_guard_for_local_test),
                 min_free_disk_gib=float(args.min_free_disk_gib),
             )
             _print_json(res)
-            return 0
+            return 0 if res.get("status") == "COMPLETE" else 2
 
         if args.command == "extract-fingerprints":
             res = op_extract_fingerprints(
@@ -247,9 +292,18 @@ def main(argv: list[str] | None = None) -> int:
                 authorized=bool(args.authorize_cpu_campaign),
                 allow_local_smoke_unauth=bool(args.allow_local_smoke_unauth),
                 shard_size=int(args.shard_size),
+                max_wall_seconds=args.max_wall_seconds,
+                per_clip_timeout_sec=float(args.per_clip_timeout_sec),
                 max_clips=args.max_clips,
+                pdq_backend_mode=args.pdq_backend_mode,
                 server_paths_json=args.server_paths_json,
                 old_v3_heartbeat_path=args.old_v3_heartbeat_path,
+                v3_whitelist_path=args.v3_whitelist_json,
+                v3_status_path=args.v3_status_json,
+                v3_terminal_receipt_path=args.v3_terminal_receipt_json,
+                v3_watchdog_path=args.v3_watchdog_json,
+                allow_active_v3_overlap=bool(args.allow_active_v3_overlap),
+                disable_v3_guard_for_local_test=bool(args.disable_v3_guard_for_local_test),
                 min_free_disk_gib=float(args.min_free_disk_gib),
             )
             _print_json(res)

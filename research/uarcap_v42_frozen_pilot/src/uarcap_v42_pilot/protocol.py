@@ -15,6 +15,8 @@ FROZEN_LOCK_COMMIT = "1c42fe44fc86b7182aff144f4a84c0080066e52a"
 FROZEN_DECISION_SHA256 = "0b76d93474c496a8263a8b3c9d88267d81bf8464eafff45ee60a64d9ec3d3363"
 ISOLATION_ADDENDUM_COMMIT = "9d583c91f669c0e80c4b7883c630a4bcbd4dbc35"
 ISOLATION_ADDENDUM_SHA256 = "8986a607492c679c2502494be9691d11ace627786f77acd6b808aca08ca44539"
+DEVELOPMENT_PLAN_COMMIT = "e16437fd0b5e13973f3bf56c18e94ae85bcd0038"
+BASE_V42_COMMIT = "8824a066e0a41d27fa6ae301a2e6f57988d6a761"
 SERVER_CPU_PREP_COMMIT = "db8c33ceca63a92b70da3f96d2db1eeb07320d01"
 SERVER_VERIFIED_GEN_FREEZE_SHA256 = "9faaf6c8e089e193a592ab1f4627e72b6746537bb9a7146f25b5771922144524"
 SERVER_PREFLIGHT_COMMIT = "992a6f9095faa5c92e622be70067b5580590f43b"
@@ -199,3 +201,94 @@ def load_frozen_protocol(decision_path: str | Path | None = None) -> FrozenProto
     )
     binding.assert_valid()
     return binding
+
+
+def verify_frozen_protocols_raw_bytes(
+    *,
+    decision_path: str | Path | None = None,
+    addendum_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Verify exact raw-byte SHA256 of BOTH readonly frozen protocol files (D01)."""
+    binding = load_frozen_protocol(decision_path)
+    addendum = load_isolation_addendum(addendum_path)
+    ap = Path(addendum_path) if addendum_path is not None else default_isolation_addendum_path()
+    if bool(addendum.get("cpu_campaign_authorized", True)) is not False:
+        raise RuntimeError("INTEGRITY_HOLD: addendum cpu_campaign_authorized must remain false")
+    if bool(addendum.get("execution_authorized", True)) is not False:
+        raise RuntimeError("INTEGRITY_HOLD: addendum execution_authorized must remain false")
+    return {
+        "decision_path": str(binding.decision_path),
+        "decision_sha256": binding.decision_sha256,
+        "addendum_path": str(ap),
+        "addendum_sha256": sha256_file(ap),
+        "cpu_campaign_authorized": False,
+        "execution_authorized": False,
+        "current_status": str(addendum.get("current_status", "DATA_ISOLATION_BLOCKED")),
+        "verified": True,
+    }
+
+
+def verify_release_manifest(package_root: str | Path | None = None) -> dict[str, Any]:
+    """Verify raw bytes of every file listed in `SHA256SUMS.txt` plus environment & frozen locks (D01)."""
+    import platform
+    import sys
+
+    root = Path(package_root) if package_root is not None else Path(__file__).resolve().parents[2]
+    proto_ok = verify_frozen_protocols_raw_bytes(
+        decision_path=root / "configs" / "frozen_pilot_decision_copy_readonly.json",
+        addendum_path=root / "configs" / "source_isolation_protocol_addendum_readonly.json",
+    )
+    sums_path = root / "SHA256SUMS.txt"
+    if not sums_path.exists():
+        raise FileNotFoundError(f"INTEGRITY_HOLD: SHA256SUMS.txt missing in {root}")
+
+    mismatches: list[str] = []
+    missing_files: list[str] = []
+    checked = 0
+    for raw_ln in sums_path.read_text(encoding="utf-8").splitlines():
+        ln = raw_ln.strip()
+        if not ln:
+            continue
+        parts = ln.split("  ", 1)
+        if len(parts) != 2:
+            mismatches.append(f"MALFORMED_LINE:{ln}")
+            continue
+        exp_sha, rel = parts[0].strip(), parts[1].strip()
+        fp = root / rel
+        if not fp.exists():
+            missing_files.append(rel)
+            continue
+        act_sha = sha256_file(fp)
+        if act_sha != exp_sha:
+            mismatches.append(f"{rel}:expected={exp_sha}:actual={act_sha}")
+        checked += 1
+
+    if missing_files or mismatches:
+        raise RuntimeError(
+            f"INTEGRITY_HOLD: RELEASE_MANIFEST_MISMATCH: missing={missing_files[:5]}, mismatches={mismatches[:5]}"
+        )
+
+    deps: dict[str, str | None] = {}
+    for mod_name in ("numpy", "scipy", "PIL", "av", "torch", "transformers", "pdqhash", "pycocoevalcap"):
+        try:
+            m = __import__(mod_name)
+            deps[mod_name] = str(getattr(m, "__version__", "installed"))
+        except Exception:
+            deps[mod_name] = None
+
+    return {
+        "schema_version": "uarcap_v42_release_manifest_v1",
+        "base_commit": BASE_V42_COMMIT,
+        "development_plan_commit": DEVELOPMENT_PLAN_COMMIT,
+        "frozen_lock_commit": FROZEN_LOCK_COMMIT,
+        "isolation_addendum_commit": ISOLATION_ADDENDUM_COMMIT,
+        "platform": sys.platform,
+        "platform_detail": platform.platform(),
+        "python_version": sys.version.split()[0],
+        "dependencies": deps,
+        "frozen_protocols": proto_ok,
+        "sha256sums_path": str(sums_path.resolve()),
+        "sha256sums_sha256": sha256_file(sums_path),
+        "files_verified": checked,
+        "release_verified": True,
+    }

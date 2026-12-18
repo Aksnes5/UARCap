@@ -230,25 +230,41 @@ def pdq_hex_to_bytes32(hex_str: str) -> np.ndarray:
     return np.frombuffer(b, dtype=np.uint8).copy()
 
 
+LOCKED_PDQ_BACKEND_NUMPY = f"{PDQ_ALGORITHM_VERSION}:numpy_exact_meta_cpp_port"
+LOCKED_PDQ_BACKEND_NATIVE = "native_pdqhash"
+
+
 def _detect_native_pdqhash() -> tuple[Any | None, str]:
     try:
         import pdqhash  # type: ignore
 
         ver = getattr(pdqhash, "__version__", "installed")
-        return pdqhash, f"native_pdqhash:{ver}"
+        return pdqhash, f"{LOCKED_PDQ_BACKEND_NATIVE}:{ver}"
     except ImportError:
-        return None, f"{PDQ_ALGORITHM_VERSION}:numpy_exact_meta_cpp_port"
+        return None, LOCKED_PDQ_BACKEND_NUMPY
 
 
-_NATIVE_PDQ, PDQ_BACKEND_TAG = _detect_native_pdqhash()
+_NATIVE_PDQ, _NATIVE_PDQ_TAG = _detect_native_pdqhash()
+# D02: NEVER silently auto-switch between NumPy and native pdqhash across platforms!
+# Default is locked to the bit-identical cross-platform Meta C++ port; native pdqhash may ONLY
+# be selected explicitly AND must pass bit-for-bit golden equivalence first.
+PDQ_BACKEND_TAG = LOCKED_PDQ_BACKEND_NUMPY
 
 
 def compute_pdq256_orig_and_mirror(
     rgb24: np.ndarray,
     *,
     force_numpy_impl: bool = False,
+    backend_mode: str = "numpy_locked",
 ) -> tuple[np.ndarray, np.ndarray, int]:
-    """Compute exact Meta PDQ256 `(orig_bytes32, mirror_bytes32, quality_int)` from an `[H, W, 3]` RGB24 uint8 frame."""
+    """Compute exact Meta PDQ256 `(orig_bytes32, mirror_bytes32, quality_int)` from an `[H, W, 3]` RGB24 uint8 frame.
+
+    D02 lock:
+    - `backend_mode="numpy_locked"` (default): always uses the exact Meta C++ port (`pdqhashing.cpp`
+      + `downscaling.cpp`) for bit-identical Windows/Linux hashes.
+    - `backend_mode="native_pdqhash"`: explicitly requires native `pdqhash` installed (raises if absent;
+      never silently falls back!).
+    """
     img = np.asarray(rgb24)
     if img.ndim != 3 or img.shape[2] != 3:
         raise ValueError(f"Expected RGB24 [H, W, 3] frame, got shape {img.shape}")
@@ -257,12 +273,17 @@ def compute_pdq256_orig_and_mirror(
         z = np.zeros(32, dtype=np.uint8)
         return z, z.copy(), 0
 
-    if _NATIVE_PDQ is not None and not force_numpy_impl:
+    use_native = (backend_mode == "native_pdqhash") and (not force_numpy_impl)
+    if use_native:
+        if _NATIVE_PDQ is None:
+            raise RuntimeError("PDQ_BACKEND_UNAVAILABLE: native_pdqhash explicitly requested but not installed.")
         hashes, quality = _NATIVE_PDQ.compute_dihedral(np.ascontiguousarray(img, dtype=np.uint8))
         # pdqhash.compute_dihedral returns (orig, rot90, rot180, rot270, flipx, flipy, flip+1, flip-1)
         orig_bits = np.asarray(hashes[0], dtype=np.uint8).reshape(256)
         flipy_bits = np.asarray(hashes[5], dtype=np.uint8).reshape(256)
         return np.packbits(orig_bits, bitorder="big"), np.packbits(flipy_bits, bitorder="big"), int(quality)
+    if backend_mode not in {"numpy_locked", "native_pdqhash"}:
+        raise ValueError(f"Unsupported pdq backend_mode: {backend_mode!r}")
 
     img_f = img.astype(np.float32)
     luma = 0.299 * img_f[:, :, 0] + 0.587 * img_f[:, :, 1] + 0.114 * img_f[:, :, 2]
@@ -271,6 +292,96 @@ def compute_pdq256_orig_and_mirror(
     dct16_orig = (_META_DCT_64_TO_16 @ buf64) @ _META_DCT_64_TO_16.T
     dct16_flipy = dct16_orig * _FLIP_Y_SIGNS  # Exact horizontal mirror (`dct16OriginalToFlipY`)
     return _dct16_to_pdq_bytes32_be(dct16_orig), _dct16_to_pdq_bytes32_be(dct16_flipy), int(quality)
+
+
+def build_pdq_golden_rgb_fixtures() -> dict[str, np.ndarray]:
+    """Deterministic label-free RGB24 golden fixtures for bit-exact Windows/Linux cross-verification (D02)."""
+    fixtures: dict[str, np.ndarray] = {}
+
+    # 1. Flat constant frame -> quality == 0
+    fixtures["flat_128"] = np.full((128, 128, 3), 120, dtype=np.uint8)
+
+    # 2. Asymmetric 240x320 rich pattern (verifies bit-exact orig + mirror + high quality)
+    yy, xx = np.mgrid[0:240, 0:320].astype(np.float32)
+    img = np.zeros((240, 320, 3), dtype=np.uint8)
+    img[:, :, 0] = np.clip(127.0 + 115.0 * np.sin(xx * 0.045 + yy * 0.032), 0, 255).astype(np.uint8)
+    img[:, :, 1] = np.clip(127.0 + 115.0 * np.cos(xx * 0.028 - yy * 0.051), 0, 255).astype(np.uint8)
+    img[:, :, 2] = np.clip(255.0 * (xx / 320.0), 0, 255).astype(np.uint8)
+    img[20:90, 24:110, :] = [245, 25, 30]
+    img[140:215, 190:290, :] = [20, 235, 220]
+    fixtures["asym_240x320"] = img
+
+    # 3. Exact horizontal flip of asym_240x320
+    fixtures["asym_240x320_hflip"] = np.ascontiguousarray(img[:, ::-1, :])
+
+    # 4. 90-degree clockwise rotated fixture (320x240)
+    fixtures["asym_rot90"] = np.ascontiguousarray(np.rot90(img, k=3))
+
+    # 5. Checkerboard-gradient 64x64 exact DCT boundary fixture
+    y64, x64 = np.mgrid[0:64, 0:64].astype(np.float32)
+    c64 = np.zeros((64, 64, 3), dtype=np.uint8)
+    c64[:, :, 0] = np.clip(255.0 * (0.5 + 0.5 * np.sin(x64 * 0.25) * np.cos(y64 * 0.19)), 0, 255).astype(np.uint8)
+    c64[:, :, 1] = np.clip(255.0 * (x64 / 63.0), 0, 255).astype(np.uint8)
+    c64[:, :, 2] = np.clip(255.0 * ((63.0 - y64) / 63.0), 0, 255).astype(np.uint8)
+    fixtures["exact_64x64"] = c64
+    return fixtures
+
+
+def verify_pdq_backend_against_goldens(
+    *,
+    backend_mode: str = "numpy_locked",
+    expected_goldens: Mapping[str, Mapping[str, Any]] | None = None,
+    cross_check_native_if_available: bool = False,
+) -> dict[str, Any]:
+    """Compute PDQ256 on deterministic golden fixtures and fail closed on any bit/quality mismatch (D02)."""
+    fixtures = build_pdq_golden_rgb_fixtures()
+    computed: dict[str, dict[str, Any]] = {}
+    mismatches: list[str] = []
+
+    for name, rgb in fixtures.items():
+        ho, hm, qual = compute_pdq256_orig_and_mirror(rgb, backend_mode=backend_mode)
+        rec = {
+            "orig_hex": pdq_bytes32_to_hex(ho),
+            "mirror_hex": pdq_bytes32_to_hex(hm),
+            "quality": int(qual),
+        }
+        computed[name] = rec
+        if expected_goldens is not None and name in expected_goldens:
+            exp = expected_goldens[name]
+            if (
+                rec["orig_hex"] != exp["orig_hex"]
+                or rec["mirror_hex"] != exp["mirror_hex"]
+                or rec["quality"] != int(exp["quality"])
+            ):
+                mismatches.append(f"golden_mismatch:{name}")
+
+        if cross_check_native_if_available and _NATIVE_PDQ is not None:
+            no, nm, nq = compute_pdq256_orig_and_mirror(rgb, backend_mode="native_pdqhash")
+            if (
+                pdq_bytes32_to_hex(no) != rec["orig_hex"]
+                or pdq_bytes32_to_hex(nm) != rec["mirror_hex"]
+                or int(nq) != rec["quality"]
+            ):
+                mismatches.append(f"cross_backend_mismatch:{name}")
+
+    # Mandatory mirror invariant: asym_240x320.mirror_hex == asym_240x320_hflip.orig_hex (0-bit difference!)
+    if computed["asym_240x320"]["mirror_hex"] != computed["asym_240x320_hflip"]["orig_hex"]:
+        mismatches.append("mirror_invariant_failed:asym_240x320")
+    if computed["flat_128"]["quality"] != 0:
+        mismatches.append(f"flat_quality_nonzero:{computed['flat_128']['quality']}")
+
+    if mismatches:
+        raise RuntimeError(f"PDQ_BACKEND_MISMATCH_HOLD: {mismatches}")
+
+    return {
+        "schema_version": "uarcap_v42_pdq_goldens_v1",
+        "backend_mode": backend_mode,
+        "native_pdqhash_installed": _NATIVE_PDQ is not None,
+        "cross_checked_native": bool(cross_check_native_if_available and _NATIVE_PDQ is not None),
+        "all_passed": True,
+        "goldens": computed,
+        "goldens_sha256": sha256_json(computed),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -356,8 +467,151 @@ def select_pts_aligned_frame_indices(
     return selected
 
 
+def _detect_stream_rotation_degrees(stream: Any) -> int:
+    """Detect display rotation degrees (0/90/180/270) from metadata OR FFmpeg DISPLAYMATRIX side_data."""
+    try:
+        rot_meta = stream.metadata.get("rotate")
+        if rot_meta is not None:
+            return int(round(float(rot_meta))) % 360
+    except Exception:
+        pass
+    # Check PyAV side_data display matrix (used by modern MP4/MOV without legacy `rotate` tag)
+    try:
+        for sd in getattr(stream, "side_data", ()) or ():
+            if "DISPLAYMATRIX" in str(getattr(sd, "type", "")).upper():
+                raw = bytes(sd)
+                if len(raw) >= 36:
+                    mat = np.frombuffer(raw[:36], dtype="<i4").reshape(3, 3)
+                    # Standard FFmpeg displaymatrix rotation angle in degrees
+                    angle = -math.degrees(math.atan2(float(mat[0, 1]) / 65536.0, float(mat[0, 0]) / 65536.0))
+                    return int(round(angle / 90.0) * 90) % 360
+    except Exception:
+        pass
+    return 0
+
+
+def _transform_frame_rgb24(rgb: np.ndarray, *, sar: Any, rot_deg: int) -> np.ndarray:
+    """Apply exact SAR scaling and display rotation to a single RGB24 frame."""
+    out = rgb
+    if sar is not None and getattr(sar, "numerator", None) and getattr(sar, "denominator", None):
+        if int(sar.numerator) != int(sar.denominator) and int(sar.numerator) > 0 and int(sar.denominator) > 0:
+            from PIL import Image
+
+            new_w = max(MIN_HASHABLE_DIM, int(round(out.shape[1] * (float(sar.numerator) / float(sar.denominator)))))
+            out = np.asarray(Image.fromarray(out).resize((new_w, out.shape[0]), Image.BILINEAR), dtype=np.uint8)
+    r = int(rot_deg) % 360
+    if r == 90:
+        out = np.rot90(out, k=3)
+    elif r == 180:
+        out = np.rot90(out, k=2)
+    elif r == 270:
+        out = np.rot90(out, k=1)
+    return np.ascontiguousarray(out, dtype=np.uint8)
+
+
+def _extract_sampled_pdq_streaming_pyav(
+    video_path: Path,
+    *,
+    backend_mode: str = "numpy_locked",
+    deadline_monotonic: float | None = None,
+) -> tuple[dict[int, dict[str, Any]], float, bool]:
+    """Bounded-memory two-pass streaming PyAV decode (`O(1)` RGB frame RAM even on long 1080p clips!).
+
+    Pass 1: Scan PTS & durations only (zero RGB frames buffered in RAM!) -> exact `duration_sec` and target indices.
+    Pass 2: Re-open and decode RGB24 ONLY on selected 2 Hz frame indices -> compute PDQ256 immediately & drop frame.
+    Pass 3 (conditional): If `< 6` valid frames or `< 3` distinct orig hashes, decode ONLY extra 8 Hz indices and merge.
+    """
+    import av  # type: ignore
+
+    def _check_deadline() -> None:
+        if deadline_monotonic is not None and time.monotonic() > deadline_monotonic:
+            raise TimeoutError(f"SINGLE_CLIP_DECODE_TIMEOUT:{video_path.name}")
+
+    # Pass 1: PTS-only scan (tiny ~24 bytes/frame!)
+    pts_records: list[tuple[float, int]] = []
+    last_end_pts = 0.0
+    rot_deg = 0
+    sar = None
+    with av.open(str(video_path)) as container:
+        vstreams = [s for s in container.streams if s.type == "video"]
+        if not vstreams:
+            raise RuntimeError("No video stream found")
+        stream = vstreams[0]
+        stream.thread_type = "NONE"
+        stream.thread_count = 1
+        tb = float(stream.time_base) if stream.time_base else (1.0 / 30.0)
+        avg_fps = float(stream.average_rate) if stream.average_rate else 30.0
+        default_dur = 1.0 / max(1.0, avg_fps)
+        rot_deg = _detect_stream_rotation_degrees(stream)
+        sar = stream.sample_aspect_ratio
+
+        for f_idx, frame in enumerate(container.decode(stream)):
+            if (f_idx & 63) == 0:
+                _check_deadline()
+            if frame.pts is None:
+                raise RuntimeError(f"Missing PTS on frame {f_idx}")
+            pts_sec = float(frame.pts) * tb
+            fdur = (float(frame.duration) * tb) if (frame.duration is not None and frame.duration > 0) else default_dur
+            last_end_pts = max(last_end_pts, pts_sec + fdur)
+            pts_records.append((pts_sec, f_idx))
+
+    if not pts_records:
+        raise RuntimeError("Decoded 0 video frames")
+
+    # Sort by presentation PTS ascending (tie-break decode index)
+    pts_records.sort(key=lambda x: (x[0], x[1]))
+    duration_sec = max(0.0, last_end_pts - pts_records[0][0])
+    if duration_sec <= 0.0:
+        raise RuntimeError(f"Invalid non-positive duration {duration_sec}")
+
+    sorted_pts = [x[0] for x in pts_records]
+    pos_to_fidx = [x[1] for x in pts_records]
+    sel_2hz_pos = select_pts_aligned_frame_indices(sorted_pts, duration_sec, fps=PDQ_BASE_FPS, min_samples=PDQ_MIN_SAMPLES)
+    target_2hz_fidx = {pos_to_fidx[p] for p in sel_2hz_pos}
+    fidx_to_pts = {f_idx: pts_s for pts_s, f_idx in pts_records}
+
+    computed_by_fidx: dict[int, dict[str, Any]] = {}
+
+    def _decode_target_set(target_fids: set[int]) -> None:
+        if not target_fids:
+            return
+        max_needed = max(target_fids)
+        with av.open(str(video_path)) as container:
+            stream = [s for s in container.streams if s.type == "video"][0]
+            stream.thread_type = "NONE"
+            stream.thread_count = 1
+            for f_idx, frame in enumerate(container.decode(stream)):
+                if (f_idx & 63) == 0:
+                    _check_deadline()
+                if f_idx in target_fids and f_idx not in computed_by_fidx:
+                    rgb = _transform_frame_rgb24(frame.to_ndarray(format="rgb24"), sar=sar, rot_deg=rot_deg)
+                    h_orig, h_mir, qual = compute_pdq256_orig_and_mirror(rgb, backend_mode=backend_mode)
+                    computed_by_fidx[f_idx] = {
+                        "pts": float(fidx_to_pts[f_idx]),
+                        "frame_idx": int(f_idx),
+                        "orig_bytes": h_orig,
+                        "mirror_bytes": h_mir,
+                        "orig_hex": pdq_bytes32_to_hex(h_orig),
+                        "quality": int(qual),
+                    }
+                if f_idx >= max_needed:
+                    break
+
+    _decode_target_set(target_2hz_fidx)
+    valid = [v for v in computed_by_fidx.values() if v["quality"] >= PDQ_MIN_QUALITY]
+    distinct_orig = {v["orig_hex"] for v in valid}
+    resampled_8hz = False
+    if len(valid) < PDQ_MIN_VALID_FRAMES or len(distinct_orig) < PDQ_MIN_DISTINCT_ORIG_HASHES:
+        resampled_8hz = True
+        sel_8hz_pos = select_pts_aligned_frame_indices(sorted_pts, duration_sec, fps=PDQ_RESAMPLE_HZ, min_samples=PDQ_MIN_SAMPLES)
+        extra_fids = {pos_to_fidx[p] for p in sel_8hz_pos} - set(computed_by_fidx.keys())
+        _decode_target_set(extra_fids)
+
+    return computed_by_fidx, float(duration_sec), resampled_8hz
+
+
 def decode_video_frames_with_pts_pyav(video_path: str | Path) -> tuple[list[tuple[float, int, np.ndarray]], float]:
-    """Single-threaded CPU decode via PyAV, applying display rotation, SAR, and RGB24 conversion."""
+    """Single-threaded CPU decode via PyAV (legacy helper for small unit tests; production uses streaming pass)."""
     import av  # type: ignore
 
     frames_out: list[tuple[float, int, np.ndarray]] = []
@@ -371,16 +625,7 @@ def decode_video_frames_with_pts_pyav(video_path: str | Path) -> tuple[list[tupl
         tb = float(stream.time_base) if stream.time_base else (1.0 / 30.0)
         avg_fps = float(stream.average_rate) if stream.average_rate else 30.0
         default_dur = 1.0 / max(1.0, avg_fps)
-
-        # Check rotation metadata if present
-        rot = 0
-        try:
-            rot_meta = stream.metadata.get("rotate")
-            if rot_meta is not None:
-                rot = int(rot_meta) % 360
-        except Exception:
-            rot = 0
-
+        rot = _detect_stream_rotation_degrees(stream)
         sar = stream.sample_aspect_ratio
         last_end_pts = 0.0
         for f_idx, frame in enumerate(container.decode(stream)):
@@ -389,20 +634,8 @@ def decode_video_frames_with_pts_pyav(video_path: str | Path) -> tuple[list[tupl
             pts_sec = float(frame.pts) * tb
             fdur = (float(frame.duration) * tb) if (frame.duration is not None and frame.duration > 0) else default_dur
             last_end_pts = max(last_end_pts, pts_sec + fdur)
-            rgb = frame.to_ndarray(format="rgb24")
-            # Apply SAR if non-square pixel aspect ratio
-            if sar is not None and sar.numerator and sar.denominator and sar.numerator != sar.denominator:
-                from PIL import Image
-
-                new_w = max(MIN_HASHABLE_DIM, int(round(rgb.shape[1] * (sar.numerator / sar.denominator))))
-                rgb = np.asarray(Image.fromarray(rgb).resize((new_w, rgb.shape[0]), Image.BILINEAR), dtype=np.uint8)
-            if rot == 90:
-                rgb = np.rot90(rgb, k=3)
-            elif rot == 180:
-                rgb = np.rot90(rgb, k=2)
-            elif rot == 270:
-                rgb = np.rot90(rgb, k=1)
-            frames_out.append((pts_sec, f_idx, np.ascontiguousarray(rgb, dtype=np.uint8)))
+            rgb = _transform_frame_rgb24(frame.to_ndarray(format="rgb24"), sar=sar, rot_deg=rot)
+            frames_out.append((pts_sec, f_idx, rgb))
 
     if not frames_out:
         raise RuntimeError("Decoded 0 video frames")
@@ -418,16 +651,26 @@ def extract_clip_pdq_fingerprint(
     clip_id: str,
     video_path: str | Path,
     source_key: str | None = None,
+    roles: Sequence[str] = ("donor",),
+    backend_mode: str = "numpy_locked",
+    per_clip_timeout_sec: float | None = None,
     decode_fn: Callable[[str | Path], tuple[list[tuple[float, int, np.ndarray]], float]] | None = None,
 ) -> dict[str, Any]:
-    """Extract full-file SHA256 + PTS-aligned PDQ256 (orig + mirror + quality) with 8 Hz low-quality resample rule."""
+    """Extract full-file SHA256 + bounded-memory PTS-aligned PDQ256 (orig + mirror + quality) with 8 Hz resample."""
     vp = Path(video_path)
     src_info = canonicalize_media_source_identity(source_key if source_key is not None else clip_id)
+    roles_sorted = sorted({str(r) for r in roles})
+    tc = get_media_toolchain_versions()
+    tc["pdq_backend_mode"] = backend_mode
+    tc_digest = sha256_json(tc)
     if not vp.exists() or not vp.is_file():
         return {
             "clip_id": str(clip_id),
             "canonical_source_key": src_info["canonical_source_key"],
             "raw_source_key": src_info["raw_key"],
+            "roles": roles_sorted,
+            "pdq_backend_mode": backend_mode,
+            "toolchain_digest": tc_digest,
             "file_path": str(vp),
             "exists": False,
             "file_size_bytes": 0,
@@ -445,14 +688,53 @@ def extract_clip_pdq_fingerprint(
 
     st = vp.stat()
     file_sha = sha256_file(vp)
-    dec = decode_fn or decode_video_frames_with_pts_pyav
+    deadline = (time.monotonic() + float(per_clip_timeout_sec)) if per_clip_timeout_sec is not None else None
     try:
-        all_frames, duration_sec = dec(vp)
+        if decode_fn is None:
+            computed_by_idx, duration_sec, resampled_8hz = _extract_sampled_pdq_streaming_pyav(
+                vp, backend_mode=backend_mode, deadline_monotonic=deadline
+            )
+        else:
+            all_frames, duration_sec = decode_fn(vp)
+            if deadline is not None and time.monotonic() > deadline:
+                raise TimeoutError(f"SINGLE_CLIP_DECODE_TIMEOUT:{vp.name}")
+            pts_list = [f[0] for f in all_frames]
+            sel_2hz = select_pts_aligned_frame_indices(pts_list, duration_sec, fps=PDQ_BASE_FPS, min_samples=PDQ_MIN_SAMPLES)
+            computed_by_idx = {}
+
+            def _compute_indices(indices: Sequence[int]) -> None:
+                for idx in indices:
+                    if idx in computed_by_idx:
+                        continue
+                    pts_val, frame_num, rgb = all_frames[idx]
+                    h_orig, h_mir, qual = compute_pdq256_orig_and_mirror(rgb, backend_mode=backend_mode)
+                    computed_by_idx[idx] = {
+                        "pts": float(pts_val),
+                        "frame_idx": int(frame_num),
+                        "orig_bytes": h_orig,
+                        "mirror_bytes": h_mir,
+                        "orig_hex": pdq_bytes32_to_hex(h_orig),
+                        "quality": int(qual),
+                    }
+
+            _compute_indices(sel_2hz)
+            valid0 = [v for v in computed_by_idx.values() if v["quality"] >= PDQ_MIN_QUALITY]
+            dist0 = {v["orig_hex"] for v in valid0}
+            resampled_8hz = False
+            if len(valid0) < PDQ_MIN_VALID_FRAMES or len(dist0) < PDQ_MIN_DISTINCT_ORIG_HASHES:
+                resampled_8hz = True
+                sel_8hz = select_pts_aligned_frame_indices(pts_list, duration_sec, fps=PDQ_RESAMPLE_HZ, min_samples=PDQ_MIN_SAMPLES)
+                _compute_indices(sel_8hz)
+    except TimeoutError:
+        raise
     except Exception as exc:
         return {
             "clip_id": str(clip_id),
             "canonical_source_key": src_info["canonical_source_key"],
             "raw_source_key": src_info["raw_key"],
+            "roles": roles_sorted,
+            "pdq_backend_mode": backend_mode,
+            "toolchain_digest": tc_digest,
             "file_path": str(vp),
             "exists": True,
             "file_size_bytes": int(st.st_size),
@@ -468,38 +750,8 @@ def extract_clip_pdq_fingerprint(
             "frames": [],
         }
 
-    pts_list = [f[0] for f in all_frames]
-    sel_2hz = select_pts_aligned_frame_indices(pts_list, duration_sec, fps=PDQ_BASE_FPS, min_samples=PDQ_MIN_SAMPLES)
-
-    computed_by_idx: dict[int, dict[str, Any]] = {}
-
-    def _compute_indices(indices: Sequence[int]) -> None:
-        for idx in indices:
-            if idx in computed_by_idx:
-                continue
-            pts_val, frame_num, rgb = all_frames[idx]
-            h_orig, h_mir, qual = compute_pdq256_orig_and_mirror(rgb)
-            computed_by_idx[idx] = {
-                "pts": float(pts_val),
-                "frame_idx": int(frame_num),
-                "orig_bytes": h_orig,
-                "mirror_bytes": h_mir,
-                "orig_hex": pdq_bytes32_to_hex(h_orig),
-                "quality": int(qual),
-            }
-
-    _compute_indices(sel_2hz)
     valid = [v for v in computed_by_idx.values() if v["quality"] >= PDQ_MIN_QUALITY]
     distinct_orig = {v["orig_hex"] for v in valid}
-
-    resampled_8hz = False
-    if len(valid) < PDQ_MIN_VALID_FRAMES or len(distinct_orig) < PDQ_MIN_DISTINCT_ORIG_HASHES:
-        resampled_8hz = True
-        sel_8hz = select_pts_aligned_frame_indices(pts_list, duration_sec, fps=PDQ_RESAMPLE_HZ, min_samples=PDQ_MIN_SAMPLES)
-        _compute_indices(sel_8hz)
-        valid = [v for v in computed_by_idx.values() if v["quality"] >= PDQ_MIN_QUALITY]
-        distinct_orig = {v["orig_hex"] for v in valid}
-
     valid.sort(key=lambda r: (r["pts"], r["frame_idx"]))
     passed = (len(valid) >= PDQ_MIN_VALID_FRAMES) and (len(distinct_orig) >= PDQ_MIN_DISTINCT_ORIG_HASHES)
     fp_status = "OK" if passed else "UNCHECKED"
@@ -508,6 +760,9 @@ def extract_clip_pdq_fingerprint(
         "clip_id": str(clip_id),
         "canonical_source_key": src_info["canonical_source_key"],
         "raw_source_key": src_info["raw_key"],
+        "roles": roles_sorted,
+        "pdq_backend_mode": backend_mode,
+        "toolchain_digest": tc_digest,
         "file_path": str(vp),
         "exists": True,
         "file_size_bytes": int(st.st_size),
@@ -563,6 +818,9 @@ def write_fingerprint_shard(
                 "clip_id": rec["clip_id"],
                 "canonical_source_key": rec["canonical_source_key"],
                 "raw_source_key": rec["raw_source_key"],
+                "roles": list(rec.get("roles", ["donor"])),
+                "pdq_backend_mode": rec.get("pdq_backend_mode", "numpy_locked"),
+                "toolchain_digest": rec.get("toolchain_digest"),
                 "file_path": rec["file_path"],
                 "file_size_bytes": rec["file_size_bytes"],
                 "file_mtime": rec["file_mtime"],
@@ -609,10 +867,45 @@ def write_fingerprint_shard(
     return meta_payload
 
 
-def load_fingerprint_shards(shard_dir: str | Path) -> dict[str, Any]:
-    """Load and concatenate compact `.npz` + `.meta.json` shards with file-change verification."""
+def load_fingerprint_shards(
+    shard_dir: str | Path,
+    *,
+    deduplicate_latest_by_clip_id: bool = True,
+) -> dict[str, Any]:
+    """Load and concatenate compact `.npz` + `.meta.json` shards with SHA256 integrity & duplicate-ID handling (D02)."""
     sd = Path(shard_dir)
     meta_files = sorted(sd.glob("*.meta.json"))
+    raw_entries: list[tuple[dict[str, Any], np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = []
+    duplicate_clip_ids: list[str] = []
+    seen_ids: dict[str, int] = {}
+
+    for mf in meta_files:
+        meta = read_json(mf)
+        npz_path = sd / meta["npz_file"]
+        if not npz_path.exists():
+            raise RuntimeError(f"INTEGRITY_HOLD: shard npz missing for {mf}: {npz_path}")
+        if sha256_file(npz_path) != meta["npz_sha256"]:
+            raise RuntimeError(f"INTEGRITY_HOLD: shard npz SHA256 mismatch for {npz_path}")
+        with np.load(npz_path) as z:
+            o_all = np.array(z["orig_hashes"], copy=True)
+            m_all = np.array(z["mirror_hashes"], copy=True)
+            p_all = np.array(z["pts"], copy=True)
+            fi_all = np.array(z["frame_idx"], copy=True)
+            q_all = np.array(z["quality"], copy=True)
+            co = np.array(z["clip_offsets"], copy=True)
+        if len(co) != len(meta["clips"]) + 1:
+            raise RuntimeError(f"INTEGRITY_HOLD: shard clip_offsets length mismatch in {npz_path}")
+        for i, cmeta in enumerate(meta["clips"]):
+            s, e = int(co[i]), int(co[i + 1])
+            cid = str(cmeta["clip_id"])
+            entry = (cmeta, o_all[s:e], m_all[s:e], p_all[s:e], fi_all[s:e], q_all[s:e])
+            if deduplicate_latest_by_clip_id and cid in seen_ids:
+                duplicate_clip_ids.append(cid)
+                raw_entries[seen_ids[cid]] = entry
+            else:
+                seen_ids[cid] = len(raw_entries)
+                raw_entries.append(entry)
+
     all_clips: list[dict[str, Any]] = []
     orig_parts: list[np.ndarray] = []
     mir_parts: list[np.ndarray] = []
@@ -621,24 +914,15 @@ def load_fingerprint_shards(shard_dir: str | Path) -> dict[str, Any]:
     qual_parts: list[np.ndarray] = []
     offsets: list[int] = [0]
     cur_off = 0
-
-    for mf in meta_files:
-        meta = read_json(mf)
-        npz_path = sd / meta["npz_file"]
-        if sha256_file(npz_path) != meta["npz_sha256"]:
-            raise RuntimeError(f"INTEGRITY_HOLD: shard npz SHA256 mismatch for {npz_path}")
-        with np.load(npz_path) as z:
-            orig_parts.append(np.array(z["orig_hashes"], copy=True))
-            mir_parts.append(np.array(z["mirror_hashes"], copy=True))
-            pts_parts.append(np.array(z["pts"], copy=True))
-            fidx_parts.append(np.array(z["frame_idx"], copy=True))
-            qual_parts.append(np.array(z["quality"], copy=True))
-            co = np.array(z["clip_offsets"], copy=True)
-        for i, cmeta in enumerate(meta["clips"]):
-            n_f = int(co[i + 1] - co[i])
-            cur_off += n_f
-            offsets.append(cur_off)
-            all_clips.append(cmeta)
+    for cmeta, oh, mh, pt, fi, qu in raw_entries:
+        all_clips.append(cmeta)
+        orig_parts.append(oh)
+        mir_parts.append(mh)
+        pts_parts.append(pt)
+        fidx_parts.append(fi)
+        qual_parts.append(qu)
+        cur_off += int(oh.shape[0])
+        offsets.append(cur_off)
 
     return {
         "clips": all_clips,
@@ -648,77 +932,136 @@ def load_fingerprint_shards(shard_dir: str | Path) -> dict[str, Any]:
         "frame_idx": np.concatenate(fidx_parts, axis=0) if fidx_parts else np.zeros((0,), dtype=np.int32),
         "quality": np.concatenate(qual_parts, axis=0) if qual_parts else np.zeros((0,), dtype=np.uint8),
         "clip_offsets": np.asarray(offsets, dtype=np.int64),
+        "duplicate_clip_ids_resolved": sorted(set(duplicate_clip_ids)),
     }
 
 
-def is_cached_clip_still_valid(cached_meta: Mapping[str, Any], current_video_path: str | Path) -> bool:
-    """Codex `fingerprint.record`: invalidate & rebuild if file size or mtime changed."""
+def is_cached_clip_still_valid(
+    cached_meta: Mapping[str, Any],
+    current_video_path: str | Path,
+    *,
+    expected_source_key: str | None = None,
+    expected_roles: Sequence[str] | None = None,
+    expected_toolchain_digest: str | None = None,
+    expected_backend_mode: str | None = None,
+    verify_content_sha256: bool = True,
+) -> tuple[bool, str | None]:
+    """D02 strict cache validation: binds current path, raw file bytes SHA256, source, roles & toolchain!
+
+    Catches same-size + same-mtime file replacement, path move, role change, and backend/tool drift.
+    Returns `(is_valid, invalidation_reason_or_None)`.
+    """
     p = Path(current_video_path)
     if not p.exists() or not p.is_file():
-        return False
+        return False, "FILE_MISSING"
+    try:
+        if str(Path(cached_meta.get("file_path", "")).resolve()) != str(p.resolve()):
+            return False, "FILE_PATH_CHANGED"
+    except Exception:
+        return False, "FILE_PATH_UNRESOLVABLE"
     st = p.stat()
-    return (
-        int(st.st_size) == int(cached_meta.get("file_size_bytes", -1))
-        and abs(float(st.st_mtime) - float(cached_meta.get("file_mtime", -1.0))) < 1e-3
-    )
+    if int(st.st_size) != int(cached_meta.get("file_size_bytes", -1)):
+        return False, "FILE_SIZE_CHANGED"
+    if abs(float(st.st_mtime) - float(cached_meta.get("file_mtime", -1.0))) >= 1e-3:
+        return False, "FILE_MTIME_CHANGED"
+    if verify_content_sha256:
+        cached_sha = cached_meta.get("file_sha256")
+        if not cached_sha or sha256_file(p) != str(cached_sha):
+            return False, "FILE_BYTES_SHA256_CHANGED"
+    if expected_source_key is not None:
+        exp_canon = canonicalize_media_source_identity(expected_source_key)["canonical_source_key"]
+        if cached_meta.get("canonical_source_key") != exp_canon:
+            return False, "CANONICAL_SOURCE_CHANGED"
+    if expected_roles is not None:
+        exp_r = sorted({str(r) for r in expected_roles})
+        cur_r = sorted({str(r) for r in cached_meta.get("roles", ["donor"])})
+        if cur_r != exp_r:
+            return False, "ROLES_CHANGED"
+    if expected_backend_mode is not None:
+        if str(cached_meta.get("pdq_backend_mode", "")) != str(expected_backend_mode):
+            return False, "PDQ_BACKEND_CHANGED"
+    if expected_toolchain_digest is not None:
+        if str(cached_meta.get("toolchain_digest", "")) != str(expected_toolchain_digest):
+            return False, "TOOLCHAIN_DIGEST_CHANGED"
+    return True, None
 
 
 # ---------------------------------------------------------------------------
-# 5. 60-Second Read-Only Old-V3 Heartbeat & Resource Watcher
+# 5. 60-Second Read-Only Old-V3 S0 State Machine & Resource Watcher (D03)
 # ---------------------------------------------------------------------------
 
 class OldV3HealthWatcher:
-    """Read-only watcher checking old V3 heartbeat & disk headroom every 60s.
+    """Read-only watcher delegating to `cpu_budget.inspect_old_v3_state` every `check_interval_sec`.
 
-    Backs off/pauses THIS CPU fingerprint campaign on conflict; NEVER pauses or touches old V3.
+    - Strictly read-only (NEVER modifies V3 heartbeat, whitelist, status, or gpu.lock).
+    - Distinguishes S0 `V3_TERMINAL_SEALED`, `V3_ACTIVE_HEALTHY`, and `V3_PAUSED_OR_UNKNOWN`.
+    - When `v3_guard_enabled=True`, missing V3 files NEVER default to safe!
+    - When all whitelisted V3 tasks are `COMPLETE_VERIFIED` and terminal receipt is sealed,
+      stale historical `ACTIVE` heartbeat does NOT pause infinitely.
     """
 
     def __init__(
         self,
         *,
         heartbeat_path: str | Path | None = None,
+        whitelist_path: str | Path | None = None,
+        status_path: str | Path | None = None,
+        terminal_receipt_path: str | Path | None = None,
+        watchdog_path: str | Path | None = None,
         disk_check_path: str | Path = ".",
         check_interval_sec: float = 60.0,
-        min_free_disk_gib: float = 10.0,
+        min_free_disk_gib: float = 20.0,
         max_heartbeat_stale_sec: float = 600.0,
+        allow_active_v3_overlap: bool = False,
+        v3_guard_enabled: bool | None = None,
+        clock_fn: Callable[[], float] | None = None,
+        now_epoch_fn: Callable[[], float] | None = None,
+        disk_free_gib_fn: Callable[[str | Path], float] | None = None,
     ) -> None:
         self.heartbeat_path = Path(heartbeat_path) if heartbeat_path else None
+        self.whitelist_path = Path(whitelist_path) if whitelist_path else None
+        self.status_path = Path(status_path) if status_path else None
+        self.terminal_receipt_path = Path(terminal_receipt_path) if terminal_receipt_path else None
+        self.watchdog_path = Path(watchdog_path) if watchdog_path else None
         self.disk_check_path = Path(disk_check_path)
         self.check_interval_sec = float(check_interval_sec)
         self.min_free_disk_gib = float(min_free_disk_gib)
         self.max_heartbeat_stale_sec = float(max_heartbeat_stale_sec)
-        self._last_check = 0.0
+        self.allow_active_v3_overlap = bool(allow_active_v3_overlap)
+        # If any V3 path was configured, guard is enabled; if caller explicitly passed bool, honor it.
+        if v3_guard_enabled is None:
+            self.v3_guard_enabled = any(
+                x is not None for x in (heartbeat_path, whitelist_path, status_path, terminal_receipt_path, watchdog_path)
+            )
+        else:
+            self.v3_guard_enabled = bool(v3_guard_enabled)
+        self._clock = clock_fn or time.monotonic
+        self._now_epoch = now_epoch_fn
+        self._disk_free_fn = disk_free_gib_fn
+        self._last_check = -1e18
 
     def check_now(self, *, force: bool = False) -> dict[str, Any]:
-        now = time.monotonic()
+        from .cpu_budget import inspect_old_v3_state
+
+        now = float(self._clock())
         if not force and (now - self._last_check) < self.check_interval_sec:
             return {"checked": False, "should_pause": False, "reason": None}
         self._last_check = now
-
-        # 1. Disk headroom check
-        free_gib = shutil.disk_usage(str(self.disk_check_path)).free / (1024.0**3)
-        if free_gib < self.min_free_disk_gib:
-            return {
-                "checked": True,
-                "should_pause": True,
-                "reason": f"LOW_DISK_HEADROOM:{free_gib:.2f}GiB<{self.min_free_disk_gib:.2f}GiB",
-            }
-
-        # 2. Read-only old V3 heartbeat inspection (if file exists)
-        if self.heartbeat_path is not None and self.heartbeat_path.exists():
-            try:
-                hb = read_json(self.heartbeat_path)
-                status = str(hb.get("health_status") or hb.get("status") or hb.get("worker_activity") or "")
-                if any(tok in status.upper() for tok in ("ALERT", "STALL", "ERROR", "IO_CONTENTION")):
-                    return {"checked": True, "should_pause": True, "reason": f"OLD_V3_ALERT:{status}"}
-                age = time.time() - self.heartbeat_path.stat().st_mtime
-                if age > self.max_heartbeat_stale_sec and str(hb.get("worker_activity", "")).upper() == "GPU_INFERENCE_ACTIVE":
-                    return {"checked": True, "should_pause": True, "reason": f"OLD_V3_HEARTBEAT_STALE:{age:.1f}s"}
-            except Exception:
-                # Never crash if V3 is atomically replacing heartbeat; pause conservatively
-                return {"checked": True, "should_pause": True, "reason": "OLD_V3_HEARTBEAT_READ_RETRY"}
-
-        return {"checked": True, "should_pause": False, "reason": None, "free_disk_gib": round(free_gib, 3)}
+        res = inspect_old_v3_state(
+            disk_check_path=self.disk_check_path,
+            min_free_disk_gib=self.min_free_disk_gib,
+            whitelist_path=self.whitelist_path,
+            status_path=self.status_path,
+            terminal_receipt_path=self.terminal_receipt_path,
+            heartbeat_path=self.heartbeat_path,
+            watchdog_path=self.watchdog_path,
+            allow_active_v3_overlap=self.allow_active_v3_overlap,
+            max_heartbeat_stale_sec=self.max_heartbeat_stale_sec,
+            now_epoch_fn=self._now_epoch,
+            disk_free_gib_fn=self._disk_free_fn,
+            v3_guard_enabled=self.v3_guard_enabled,
+        )
+        return {"checked": True, **res}
 
 
 # ---------------------------------------------------------------------------
@@ -767,26 +1110,69 @@ def run_sharded_fingerprint_campaign(
     output_dir: str | Path,
     shard_size: int = 1024,
     max_wall_seconds: float | None = None,
+    per_clip_timeout_sec: float = 120.0,
     max_clips: int | None = None,
+    backend_mode: str = "numpy_locked",
     watcher: OldV3HealthWatcher | None = None,
+    cpu_budget: Any | None = None,
     decode_fn: Callable[[str | Path], tuple[list[tuple[float, int, np.ndarray]], float]] | None = None,
     total_corpus_size_for_projection: int | None = None,
 ) -> dict[str, Any]:
-    """Resumable, single-process, low-memory sharded fingerprint campaign with 60s old-V3 guard."""
+    """Resumable, single-process, bounded-memory sharded fingerprint campaign with D02 cache binding & D03 CPU guard."""
+    from .cpu_budget import CPUBudgetExceededError, PersistentCPUBudget
+
     out = Path(output_dir)
     shards_dir = out / "shards"
     shards_dir.mkdir(parents=True, exist_ok=True)
     tc = get_media_toolchain_versions()
+    tc["pdq_backend_mode"] = backend_mode
+    tc_digest = sha256_json(tc)
 
-    # Load existing valid cached clip records from already completed shards for resume!
+    # Persistent cumulative CPU budget (never resets across restarts!)
+    budget = cpu_budget if cpu_budget is not None else PersistentCPUBudget(
+        out / "cpu_budget_ledger.json", max_wall_seconds=max_wall_seconds
+    )
+
+    # Build expected item lookup (detect duplicate clip_ids in input manifest!)
+    item_by_id: dict[str, Mapping[str, Any]] = {}
+    duplicate_manifest_ids: list[str] = []
+    dedup_items: list[Mapping[str, Any]] = []
+    for it in items:
+        cid = str(it["clip_id"])
+        if cid in item_by_id:
+            duplicate_manifest_ids.append(cid)
+            continue
+        item_by_id[cid] = it
+        dedup_items.append(it)
+
+    # Load existing shards, verify `.npz` integrity, and validate every cached clip against current bytes/source/roles/toolchain!
     cached_by_id: dict[str, dict[str, Any]] = {}
+    invalidation_records: list[dict[str, Any]] = []
     existing_shard_count = 0
     for mf in sorted(shards_dir.glob("*.meta.json")):
         existing_shard_count += 1
         meta = read_json(mf)
+        npz_path = shards_dir / meta["npz_file"]
+        if not npz_path.exists() or sha256_file(npz_path) != meta["npz_sha256"]:
+            raise RuntimeError(f"INTEGRITY_HOLD: corrupted or missing shard npz during resume: {npz_path}")
         for c in meta.get("clips", []):
-            if is_cached_clip_still_valid(c, c["file_path"]):
-                cached_by_id[str(c["clip_id"])] = c
+            cid = str(c["clip_id"])
+            if cid not in item_by_id:
+                continue
+            cur_it = item_by_id[cid]
+            ok, reason = is_cached_clip_still_valid(
+                c,
+                cur_it["file_path"],
+                expected_source_key=cur_it.get("source_key") or cur_it.get("raw_source_key") or cur_it.get("canonical_source_key") or cid,
+                expected_roles=cur_it.get("roles", ["donor"]),
+                expected_toolchain_digest=tc_digest,
+                expected_backend_mode=backend_mode,
+                verify_content_sha256=True,
+            )
+            if ok:
+                cached_by_id[cid] = c
+            else:
+                invalidation_records.append({"clip_id": cid, "reason": reason, "shard": mf.name})
 
     t_wall0 = time.perf_counter()
     t_cpu0 = time.process_time()
@@ -797,11 +1183,13 @@ def run_sharded_fingerprint_campaign(
     n_unchecked = 0
     n_frames_total = 0
     stopped_reason: str | None = None
+    per_clip_wall_secs: list[float] = []
 
     pending_batch: list[dict[str, Any]] = []
     shard_idx = existing_shard_count
+    last_cursor_idx = -1
 
-    for item in items:
+    for idx_pos, item in enumerate(dedup_items):
         cid = str(item["clip_id"])
         if cid in cached_by_id:
             skipped_cached += 1
@@ -810,28 +1198,45 @@ def run_sharded_fingerprint_campaign(
             else:
                 n_unchecked += 1
             n_frames_total += int(cached_by_id[cid].get("n_valid_frames", 0))
+            last_cursor_idx = idx_pos
             continue
 
         if watcher is not None:
             w_res = watcher.check_now()
             if w_res["should_pause"]:
                 stopped_reason = f"PAUSED_BY_OLD_V3_OR_RESOURCE_WATCHER:{w_res['reason']}"
+                budget.record_pause(stopped_reason, {"last_completed_idx": last_cursor_idx, "next_clip_id": cid})
                 break
 
-        if max_wall_seconds is not None and (time.perf_counter() - t_wall0) >= float(max_wall_seconds):
-            stopped_reason = f"CPU_WALL_BUDGET_REACHED:{max_wall_seconds}s"
+        try:
+            step_timeout = budget.step_timeout_seconds(per_clip_timeout_sec)
+        except CPUBudgetExceededError as exc:
+            stopped_reason = str(exc)
+            budget.record_pause(stopped_reason, {"last_completed_idx": last_cursor_idx, "next_clip_id": cid})
             break
 
         if max_clips is not None and processed_new >= int(max_clips):
             stopped_reason = f"MAX_CLIPS_REACHED:{max_clips}"
+            budget.record_pause(stopped_reason, {"last_completed_idx": last_cursor_idx, "next_clip_id": cid})
             break
 
-        rec = extract_clip_pdq_fingerprint(
-            clip_id=cid,
-            video_path=item["file_path"],
-            source_key=item.get("source_key") or item.get("raw_source_key") or item.get("canonical_source_key"),
-            decode_fn=decode_fn,
-        )
+        c_t0 = time.perf_counter()
+        try:
+            rec = extract_clip_pdq_fingerprint(
+                clip_id=cid,
+                video_path=item["file_path"],
+                source_key=item.get("source_key") or item.get("raw_source_key") or item.get("canonical_source_key"),
+                roles=item.get("roles", ["donor"]),
+                backend_mode=backend_mode,
+                per_clip_timeout_sec=step_timeout,
+                decode_fn=decode_fn,
+            )
+        except TimeoutError as exc:
+            stopped_reason = f"SINGLE_CLIP_TIMEOUT_PAUSE:{exc}"
+            budget.record_pause(stopped_reason, {"last_completed_idx": last_cursor_idx, "timed_out_clip_id": cid})
+            break
+
+        per_clip_wall_secs.append(time.perf_counter() - c_t0)
         bytes_read += int(rec["file_size_bytes"])
         processed_new += 1
         if rec["fingerprint_status"] == "OK":
@@ -840,38 +1245,59 @@ def run_sharded_fingerprint_campaign(
             n_unchecked += 1
         n_frames_total += int(rec["n_valid_frames"])
         pending_batch.append(rec)
+        last_cursor_idx = idx_pos
 
         if len(pending_batch) >= int(shard_size):
             write_fingerprint_shard(shards_dir, f"shard_{shard_idx:05d}", pending_batch, toolchain=tc)
             shard_idx += 1
             pending_batch = []
+            budget.update_cursor({"last_completed_idx": last_cursor_idx, "shards_written": shard_idx})
 
     if pending_batch:
         write_fingerprint_shard(shards_dir, f"shard_{shard_idx:05d}", pending_batch, toolchain=tc)
         shard_idx += 1
+        budget.update_cursor({"last_completed_idx": last_cursor_idx, "shards_written": shard_idx})
 
     wall_sec = max(1e-6, time.perf_counter() - t_wall0)
     cpu_sec = max(0.0, time.process_time() - t_cpu0)
     proj = None
     if total_corpus_size_for_projection and processed_new > 0:
         sec_per_clip = wall_sec / float(processed_new)
+        avg_frames = n_frames_total / max(1, processed_new + skipped_cached)
+        proj_frames = int(round(avg_frames * total_corpus_size_for_projection))
+        # Exact S2 raw array bytes/frame = 32 (orig) + 32 (mirror) + 4 (pts) + 4 (frame_idx) + 1 (quality) = 73 bytes/frame
         proj = {
             "target_clips": int(total_corpus_size_for_projection),
             "measured_wall_sec_per_clip": round(sec_per_clip, 6),
             "projected_total_wall_hours_single_process": round((sec_per_clip * total_corpus_size_for_projection) / 3600.0, 3),
-            "projected_total_frames": int(round((n_frames_total / max(1, processed_new + skipped_cached)) * total_corpus_size_for_projection)),
-            "projected_compact_shard_gib": round(((n_frames_total / max(1, processed_new + skipped_cached)) * total_corpus_size_for_projection * 69.0) / (1024.0**3), 3),
+            "projected_total_frames": proj_frames,
+            "projected_raw_array_bytes_per_frame": 73,
+            "projected_compact_shard_gib": round((proj_frames * 73.0) / (1024.0**3), 3),
         }
 
+    clip_timing_stats = (
+        {
+            "p50_sec": round(float(np.quantile(per_clip_wall_secs, 0.50)), 4),
+            "p95_sec": round(float(np.quantile(per_clip_wall_secs, 0.95)), 4),
+            "max_sec": round(float(np.max(per_clip_wall_secs)), 4),
+        }
+        if per_clip_wall_secs
+        else None
+    )
+
     summary = {
-        "schema_version": "uarcap_v42_pdq_campaign_summary_v1",
+        "schema_version": "uarcap_v42_pdq_campaign_summary_v2",
         "generated_at_utc": utc_now_iso(),
-        "complete": (stopped_reason is None) and ((processed_new + skipped_cached) == len(items)),
+        "complete": (stopped_reason is None) and ((processed_new + skipped_cached) == len(dedup_items)),
         "stopped_reason": stopped_reason,
         "toolchain": tc,
-        "n_requested": len(items),
+        "toolchain_digest": tc_digest,
+        "n_requested": len(dedup_items),
+        "duplicate_manifest_ids_skipped": sorted(set(duplicate_manifest_ids)),
         "n_processed_new": processed_new,
         "n_resumed_cached": skipped_cached,
+        "n_invalidated_rebuilt": len(invalidation_records),
+        "invalidation_records": invalidation_records,
         "n_ok": n_ok,
         "n_unchecked": n_unchecked,
         "n_valid_frames_total": n_frames_total,
@@ -880,7 +1306,9 @@ def run_sharded_fingerprint_campaign(
         "cpu_seconds": round(cpu_sec, 4),
         "bytes_read": bytes_read,
         "disk_mb_per_sec": round((bytes_read / (1024.0 * 1024.0)) / wall_sec, 3),
+        "per_clip_wall_timing": clip_timing_stats,
         "projection": proj,
+        "cpu_budget_snapshot": budget.snapshot(),
     }
     atomic_write_json(out / "CAMPAIGN_SUMMARY.json", summary)
     return summary

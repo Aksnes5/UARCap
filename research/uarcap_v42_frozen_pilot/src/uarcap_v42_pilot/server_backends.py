@@ -814,11 +814,10 @@ class RealServerEVCapGenerationBackend:
 # ---------------------------------------------------------------------------
 
 class RealServerPTBCIDErScorer:
-    """Official PTB CIDEr x 100 scorer with frozen training-corpus IDF (zero single-video log(N)=0 collapse!).
+    """Official PTB CIDEr x 100 scorer with frozen training-corpus DF (D07).
 
-    Reuses verified production modules from commit `721cd5ac`:
-    - `uarcap_qfes.eval_adapter.build_official_pycocoevalcap_scorer`
-    - `uarcap_next.common.stats_eval.build_frozen_cider_corpus_idf` & `compute_cider_d_per_sample`
+    Delegates directly to `FrozenPTBCIDErScorer` using REAL `pycocoevalcap` `PTBTokenizer`
+    (zero regex fallback in production mode!).
     """
 
     def __init__(
@@ -828,47 +827,47 @@ class RealServerPTBCIDErScorer:
         references_by_vid: Mapping[str, Sequence[str]],
         idf_corpus_video_ids: Sequence[str],
         repo_root: str | Path | None = None,
+        require_official_ptb: bool = True,
+        ptb_tokenizer_fn: Any | None = None,
     ) -> None:
-        root = Path(repo_root) if repo_root else Path(__file__).resolve().parents[4]
-        for rel in ("research/uarcap_query_guided_selection/src", "research/uarcap_next_method/src"):
-            p = str(root / rel)
-            if p not in sys.path and (root / rel).exists():
-                sys.path.insert(0, p)
+        from .frozen_ptb_scorer import FrozenPTBCIDErScorer
 
-        from uarcap_next.common.stats_eval import (  # type: ignore
-            build_frozen_cider_corpus_idf,
-            compute_cider_d_per_sample,
+        self._cocoeval_dir = Path(cocoeval_dir)
+        self._scorer = FrozenPTBCIDErScorer(
+            training_refs_by_vid=references_by_vid,
+            idf_corpus_video_ids=idf_corpus_video_ids,
+            cocoeval_dir=self._cocoeval_dir,
+            require_official_ptb=require_official_ptb,
+            ptb_tokenizer_fn=ptb_tokenizer_fn,
         )
-        from uarcap_qfes.eval_adapter import build_official_pycocoevalcap_scorer  # type: ignore
-
-        self._official_callable = build_official_pycocoevalcap_scorer(str(cocoeval_dir))
-        self._frozen_idf = build_frozen_cider_corpus_idf(
-            refs_by_vid={str(k): list(v) for k, v in references_by_vid.items()},
-            corpus_video_ids=[str(v) for v in idf_corpus_video_ids],
-            corpus_name="v42_train_remaining_source_isolated",
-        )
-        self._compute_per_sample = compute_cider_d_per_sample
-        self.corpus_ids_sha256 = str(self._frozen_idf.corpus_ids_sha256)
+        self.corpus_ids_sha256 = self._scorer.corpus_ids_sha256
+        self.df_sha256 = self._scorer.df_sha256
+        self.official_ptb_verified = self._scorer.official_ptb_verified
 
     def __call__(self, video_id: str, pred_caption: str, refs: Sequence[str]) -> float:
-        """Score single `(video_id, pred_caption)` against `refs` (full or split-half) using frozen training IDF."""
-        scores = self._compute_per_sample(
-            preds_by_vid={str(video_id): str(pred_caption)},
-            refs_by_vid={str(video_id): [str(r) for r in refs]},
-            frozen_idf=self._frozen_idf,
-        )
-        return float(scores[str(video_id)]) * 100.0
+        """Score single `(video_id, pred_caption)` against `refs` (full or split-half) using frozen training DF."""
+        return self._scorer.score_single(video_id, pred_caption, refs=refs)
+
+    def score_batch(
+        self,
+        preds_by_vid: Mapping[str, str],
+        refs_by_vid: Mapping[str, Sequence[str]] | None = None,
+    ) -> dict[str, Any]:
+        return self._scorer.score_batch(preds_by_vid, refs_by_vid=refs_by_vid)
 
     def verify_batch_against_official_pycocoevalcap(
         self,
         preds_by_vid: Mapping[str, str],
         refs_by_vid: Mapping[str, Sequence[str]],
     ) -> dict[str, Any]:
-        qids = sorted(preds_by_vid.keys())
-        official = self._official_callable(dict(preds_by_vid), {k: list(v) for k, v in refs_by_vid.items()}, qids)
+        res = self._scorer.cross_verify_against_official_cider_scorer(
+            preds_by_vid,
+            refs_by_vid,
+            cocoeval_dir=self._cocoeval_dir,
+            atol=1e-6,
+        )
         return {
-            "official_cider_x100": float(official.get("CIDEr_x100", 0.0)),
-            "n_scored": len(qids),
+            **res,
             "frozen_idf_corpus_sha256": self.corpus_ids_sha256,
         }
 
