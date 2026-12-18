@@ -1,37 +1,160 @@
 {
   "schema_version": "uarcap_v42_v5_gpu_orchestrator_state_v1",
-  "pid": 2166536,
+  "pid": 2214368,
   "created_at_utc": "2026-12-18T14:33:38Z",
   "stages": {
     "V5_COHORT": {
-      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
       "blocked": true,
-      "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+      "block_reason": "old V5 validity defects audit 742be12ba6a87d71346bf20351f71d5438e6fa77; archived; fixed V5 is separate authorized path",
+      "historical_status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "archived": true,
+      "never_auto_start": true
     },
     "V5_GATE0": {
-      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
       "blocked": true,
-      "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+      "block_reason": "old V5 validity defects audit 742be12ba6a87d71346bf20351f71d5438e6fa77; archived; fixed V5 is separate authorized path",
+      "historical_status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "archived": true,
+      "never_auto_start": true
     },
     "V5_GATE1": {
-      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
       "blocked": true,
-      "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+      "block_reason": "old V5 validity defects audit 742be12ba6a87d71346bf20351f71d5438e6fa77; archived; fixed V5 is separate authorized path",
+      "historical_status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "archived": true,
+      "never_auto_start": true
     },
     "V5_VV_COMPAT": {
-      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
       "blocked": true,
-      "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+      "block_reason": "old V5 validity defects audit 742be12ba6a87d71346bf20351f71d5438e6fa77; archived; fixed V5 is separate authorized path",
+      "historical_status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "archived": true,
+      "never_auto_start": true
     },
     "V5_GATE2": {
-      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
       "blocked": true,
-      "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+      "block_reason": "old V5 validity defects audit 742be12ba6a87d71346bf20351f71d5438e6fa77; archived; fixed V5 is separate authorized path",
+      "historical_status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "archived": true,
+      "never_auto_start": true
     },
     "V5_GATE3": {
-      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
       "blocked": true,
-      "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+      "block_reason": "old V5 validity defects audit 742be12ba6a87d71346bf20351f71d5438e6fa77; archived; fixed V5 is separate authorized path",
+      "historical_status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "archived": true,
+      "never_auto_start": true
+    },
+    "VV_ABG_COMPAT_V2": {
+      "status": "PASS_INDEPENDENT_VERIFIED",
+      "nonblocking_for_pure_retriever": true,
+      "single_recheck_performed_at_deployment": true,
+      "not_reused_from_old_v5": true,
+      "receipt_path": "/home/bn/videoufo_research/next_gen_runs_v2_validity_fixed/vv_abg_compat_v2/VV_ABG_COMPAT_RECEIPT.json",
+      "receipt_exists": true,
+      "receipt_sha256": "0a3ea3b72c06baf1c4f942e6d3a996c23eda14c3388530bcec0cbadd7f4083ae",
+      "ledger_path": "/home/bn/videoufo_research/next_gen_runs_v2_validity_fixed/ledger_vv_compat_v2.json",
+      "model_dtype": "torch.float16",
+      "official_passed": true,
+      "prod_beam_used_real_search_fn": true,
+      "zero_init_fwd_max_diff": 0.0,
+      "zero_init_kv_max_diff": 0.0,
+      "base_unhooked_tf_vs_kv_max_diff_fp16": 0.0234375,
+      "active_tf_vs_kv_max_diff_fp16": 0.0234375,
+      "tf_vs_kv_tolerance_used": 0.0903125,
+      "active_changed_logits_max_abs_vs_original_fp16": 1.3125,
+      "prod_beam_zero_exact_match": true,
+      "prod_beam_active_ran_ok": true,
+      "hf_beam_zero_exact_match": true,
+      "active_beam_ran_ok": true,
+      "independent_checks": {
+        "receipt_exists": true,
+        "schema_valid": true,
+        "protocol_revision_valid": true,
+        "cache_salt_valid": true,
+        "real_production_search_beam_used": true,
+        "zero_init_bias_exact_zero": true,
+        "zero_init_fwd_exact_zero": true,
+        "zero_init_kv_exact_zero": true,
+        "zero_init_short_circuited": true,
+        "prod_beam_zero_exact_match": true,
+        "prod_beam_active_ran_ok": true,
+        "hf_beam_zero_exact_match": true,
+        "hf_active_beam_ran_ok": true,
+        "suffix_2hop_leak_zero": true,
+        "active_fp16_deviation_vs_original_measured_finite": true,
+        "active_tf_vs_kv_not_worse_than_unhooked_baseline_floor": true,
+        "official_passed": true,
+        "ledger_elapsed_within_600s": true
+      },
+      "early_external_wall_seconds_conservative": 20.0,
+      "ledger_elapsed_wall_seconds": 18.6471,
+      "note": "PASS is not based solely on adjusted tolerance: real production search.py:beam_search, exact zero-init, measured active-gate FP16 deviation vs original, and active TF/KV parity equal to unhooked baseline FP16 floor were all verified. Failure never blocks pure-retriever route."
+    },
+    "PHASE1_GATE1B": {
+      "status": "PENDING_S4_FINAL_ISOLATION_AND_V42_PRIORITY",
+      "requires_s4_final_isolation_and_v42_priority": true
+    },
+    "PHASE1_COHORT": {
+      "status": "PENDING_S4_FINAL_ISOLATION_AND_V42_PRIORITY",
+      "requires_s4_final_isolation_and_v42_priority": true
+    },
+    "PHASE1_GATE0R": {
+      "status": "PENDING_S4_FINAL_ISOLATION_AND_V42_PRIORITY",
+      "requires_s4_final_isolation_and_v42_priority": true
+    },
+    "PHASE2_UNIFIED_SHOOTOUT": {
+      "status": "PENDING_PHASE1_CONDITIONAL_APPROVAL_BLOCKED_BY_PREFLIGHT_BASELINE_GAP",
+      "requires_s4_final_isolation_and_v42_priority": true,
+      "conditional_on_phase1_all_frozen_gates_pass": true,
+      "cap_seconds": 25200.0,
+      "preflight_required_arm_check": {
+        "required_arms": [
+          "orig_xclip_topk",
+          "qb_norm_hubness",
+          "qb_norm_mmr",
+          "equal_param_global_adapter_wres0",
+          "text_only_setr_wres0",
+          "v5_sc_vrss_fixed",
+          "sc_vrr_u_idf",
+          "sc_vrr_u_smi"
+        ],
+        "zero_param_supported": [
+          "orig_xclip_topk",
+          "qb_norm_hubness",
+          "qb_norm_mmr"
+        ],
+        "learned_supported_in_code": [
+          "equal_param_global_adapter_wres0",
+          "sc_vrr_u_idf",
+          "sc_vrr_u_smi",
+          "text_only_setr_wres0"
+        ],
+        "missing_arms": [
+          "v5_sc_vrss_fixed"
+        ],
+        "cli_default_arms": [
+          "orig_xclip_topk",
+          "qb_norm_hubness",
+          "qb_norm_mmr",
+          "equal_param_global_adapter_wres0",
+          "text_only_setr_wres0",
+          "sc_vrr_u_idf",
+          "sc_vrr_u_smi"
+        ],
+        "cli_default_missing_arms": [
+          "v5_sc_vrss_fixed"
+        ],
+        "introspection_error": null,
+        "all_required_supported": false
+      },
+      "preflight_blocker": "REQUIRED_BASELINE_MISSING_IN_CODE:v5_sc_vrss_fixed"
     }
   },
   "events": [
@@ -112,9 +235,64 @@
         "current_stage": "S3a",
         "updated_at_utc": "2026-12-18T13:39:53Z"
       }
+    },
+    {
+      "utc": "2026-12-18T15:53:01Z",
+      "stage": "VV_ABG_COMPAT_V2",
+      "event": "receipt_evaluated",
+      "detail": {
+        "status": "PASS_INDEPENDENT_VERIFIED",
+        "receipt_path": "/home/bn/videoufo_research/next_gen_runs_v2_validity_fixed/vv_abg_compat_v2/VV_ABG_COMPAT_RECEIPT.json",
+        "official_passed": true,
+        "prod_beam_used_real_search_fn": true,
+        "zero_init_fwd_max_diff": 0.0,
+        "active_tf_vs_kv_max_diff_fp16": 0.0234375,
+        "base_unhooked_tf_vs_kv_max_diff_fp16": 0.0234375,
+        "active_changed_logits_max_abs_vs_original_fp16": 1.3125,
+        "nonblocking_for_pure_retriever": true
+      }
+    },
+    {
+      "utc": "2026-12-18T15:53:02Z",
+      "stage": "pipeline",
+      "event": "orchestrator_start",
+      "detail": {
+        "window_start_utc": "2026-12-18T13:39:52Z",
+        "deadline_epoch": 1798205992.0,
+        "fixed_v5_sha": "118c483f2f9ceeb2f93e56a798e12ace97f64bd1",
+        "sc_vrr_sha": "bb34febf96d3b8b871ae2ea84951b3afa3518401",
+        "old_v5_archived_blocked": true,
+        "phase1_cap_seconds": 2700.0,
+        "phase2_conditional_cap_seconds": 25200.0,
+        "global_window_hours": 168
+      }
+    },
+    {
+      "utc": "2026-12-18T15:53:02Z",
+      "stage": "WAIT_CPU_ISOLATION",
+      "event": "wait_start",
+      "detail": {
+        "deadline_utc": "2026-12-25T13:39:52Z",
+        "requires": "S4 final receipt_pdq_isolation.json ISOLATION_VERIFIED + sealed full closure; S3a/S3b completion alone NOT sufficient",
+        "old_v5_block_status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
+        "v42_formal_authorization_preserved": true,
+        "new_unified_after_v42_priority": true,
+        "phase1_cap_seconds": 2700.0,
+        "phase2_conditional_cap_seconds": 25200.0
+      }
+    },
+    {
+      "utc": "2026-12-18T15:53:02Z",
+      "stage": "WAIT_CPU_ISOLATION",
+      "event": "cpu_status_change",
+      "detail": {
+        "overall_status": "RUNNING_S3A",
+        "current_stage": "S3a",
+        "updated_at_utc": "2026-12-18T13:39:53Z"
+      }
     }
   ],
-  "revision": 7,
+  "revision": 11,
   "terminal": false,
   "window_start_utc": "2026-12-18T13:39:52Z",
   "deadline_epoch": 1798205992.0,
@@ -122,26 +300,34 @@
   "approval_summary": {
     "cpu_pipeline_unchanged": true,
     "v42_formal_gpu_authorized_4h": true,
-    "v5_formal_stages_blocked_emergency": true,
-    "v5_audit_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
-    "gpu_early_compat_limit_minutes": 30,
+    "old_v5_formal_stages_blocked_archived": true,
+    "old_v5_audit_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
+    "fixed_v5_deployed_sha": "118c483f2f9ceeb2f93e56a798e12ace97f64bd1",
+    "sc_vrr_deployed_sha": "bb34febf96d3b8b871ae2ea84951b3afa3518401",
+    "vv_abg_compat_v2_recheck_max_minutes": 10,
+    "vv_abg_compat_v2_recheck_performed_once_early": true,
+    "phase1_gpu_wall_cap_hours": 0.75,
+    "phase2_gpu_wall_cap_hours_conditional": 7.0,
+    "no_rloo_lite_auto_fallback": true,
+    "no_final_sealed_test_or_generator_extension": true,
     "global_window_hours": 168,
+    "deadline_utc": "2026-12-25T13:39:52Z",
     "no_extension": true,
     "old_v3_only_seal": true
   },
-  "updated_at_utc": "2026-12-18T14:53:21Z",
+  "updated_at_utc": "2026-12-18T15:53:02Z",
   "current_stage": "WAIT_CPU_ISOLATION",
-  "overall_status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+  "overall_status": "WAIT_S4_FINAL_ISOLATION_FOR_V42_PRIORITY",
   "cpu_pipeline_status_snapshot": {
     "overall_status": "RUNNING_S3A",
     "current_stage": "S3a",
     "updated_at_utc": "2026-12-18T13:39:53Z"
   },
-  "v5_formal_execution_status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+  "v5_formal_execution_status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
   "v5_block_active": true,
   "v5_block": {
     "active": true,
-    "status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+    "status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
     "audit_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
     "blocked_stages": [
       "V5_COHORT",
@@ -151,9 +337,169 @@
       "V5_GATE2",
       "V5_GATE3"
     ],
-    "reason": "independent V5 scientific self-audit identified V5-S1/S2/S3 validity defects; old V5 formal stages blocked; V4.2 4h authorization preserved; awaiting patched V5 and independent acceptance",
-    "v4_2_formal_authorization_preserved": true
+    "reason": "Old V5 be12c083/280a9510 caches/checkpoints/compat receipts preserved archived and MUST NOT be used as release basis; old V5 formal stages permanently blocked from auto-start.",
+    "v4_2_formal_authorization_preserved": true,
+    "fixed_v5_branch_sha": "118c483f2f9ceeb2f93e56a798e12ace97f64bd1",
+    "sc_vrr_branch_sha": "bb34febf96d3b8b871ae2ea84951b3afa3518401",
+    "fixed_v5_and_sc_vrr_use_separate_new_run_dirs": true
   },
-  "pipeline_phase": "WAIT_CPU_ISOLATION_FOR_V42",
-  "pipeline_halted_stage_wording": "V5_FORMAL_BLOCKED_CPU_WAIT_AND_V42_AUTHORIZED"
+  "pipeline_phase": "WAIT_S4_FINAL_ISOLATION_FOR_V42_THEN_UNIFIED",
+  "pipeline_halted_stage_wording": "V5_FORMAL_BLOCKED_CPU_WAIT_AND_V42_AUTHORIZED",
+  "v5_legacy_formal_block_active": true,
+  "v5_legacy_formal_status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
+  "fixed_v5_deployment": {
+    "branch": "antigravity/uarcap-v5-validity-fixes-20261218",
+    "authorized_sha": "118c483f2f9ceeb2f93e56a798e12ace97f64bd1",
+    "workspace_repo": "/home/bn/videoufo_research/v5_fixed_workspace/repo",
+    "package_dir": "/home/bn/videoufo_research/v5_fixed_workspace/repo/research/uarcap_next_gen_pytorch",
+    "git_head": "118c483f2f9ceeb2f93e56a798e12ace97f64bd1",
+    "git_head_matches": true,
+    "preflight_artifact_present": true,
+    "run_dir": "/home/bn/videoufo_research/next_gen_runs_v2_validity_fixed"
+  },
+  "sc_vrr_deployment": {
+    "branch": "antigravity/uarcap-sc-vrr-unified-20261218",
+    "authorized_sha": "bb34febf96d3b8b871ae2ea84951b3afa3518401",
+    "workspace_repo": "/home/bn/videoufo_research/sc_vrr_unified_workspace/repo",
+    "package_dir": "/home/bn/videoufo_research/sc_vrr_unified_workspace/repo/research/uarcap_sc_vrr_unified",
+    "git_head": "bb34febf96d3b8b871ae2ea84951b3afa3518401",
+    "git_head_matches": true,
+    "preflight_artifact_present": true,
+    "run_dir": "/home/bn/videoufo_research/sc_vrr_runs_v1"
+  },
+  "new_deliverables_preflight": {
+    "artifact_path": "/home/bn/videoufo_research/gpu_unattended_20261218/NEW_DELIVERABLES_PREFLIGHT_ACCEPTANCE.json",
+    "artifact_sha256": "13a1a83bbeaf9d4c9ca190938fb11d171ccfffd72b455145e35e86f632614d4d",
+    "overall_preflight_status": "PASS_WITH_PHASE2_BASELINE_GAP_REPORTED",
+    "phase2_baseline_gap": {
+      "severity": "CRITICAL_FOR_PHASE2_CONDITIONAL_APPROVAL",
+      "required_by_user": "Phase 2 must include fixed V5, SC-VRR and all predefined strong baselines on same data/pool/generator/eval.",
+      "protocol_lock_baselines": [
+        "orig_xclip_topk",
+        "qb_norm_hubness",
+        "qb_norm_mmr",
+        "equal_param_global_adapter_wres0",
+        "text_only_setr_wres0",
+        "v5_sc_vrss_fixed",
+        "sc_vrr_u_idf",
+        "sc_vrr_u_smi"
+      ],
+      "zero_param_supported": [
+        "orig_xclip_topk",
+        "qb_norm_hubness",
+        "qb_norm_mmr"
+      ],
+      "learned_supported_in_code": [
+        "equal_param_global_adapter_wres0",
+        "sc_vrr_u_idf",
+        "sc_vrr_u_smi",
+        "text_only_setr_wres0"
+      ],
+      "required_learned_missing_from_SC_VRR_ARM_SPECS": [
+        "v5_sc_vrss_fixed"
+      ],
+      "cli_default_missing_arms": [
+        "v5_sc_vrss_fixed"
+      ],
+      "effect": "train-and-eval-unified skips arms not in SC_VRR_ARM_SPECS at training then indexes trained_models[arm] at evaluation -> KeyError; CLI default 7 arms silently omits v5_sc_vrss_fixed. Cannot satisfy user phase-2 comparison on authorized SHA bb34febf without lightweight-branch patch/research decision.",
+      "server_mitigation": "No server algorithm code modified. Orchestrator preflight detects and blocks phase-2 start with report; no automatic substitution of 7-arm run or other fallback."
+    },
+    "cohort_64_flag_omission": {
+      "severity": "OPERATIONAL_DOC_OMISSION",
+      "finding": "Fixed V5 build-gate0-cohort validates full protocol size 128 unless --allow-small-cohort; SC-VRR Gate0R protocol requires 64 videos. Step C doc command omits --allow-small-cohort.",
+      "planned_invocation": "Pass CLI documented flag --allow-small-cohort with --n-sources 64; validation still enforces 64 unique sources, 8 distinct candidate sets, zero source leakage; no protocol threshold modified; Gate0R frozen gate rho>=0.25 unchanged."
+    },
+    "gate0r_5beam_cache_observation": {
+      "severity": "OBSERVATION",
+      "finding": "run_gate0r_proxy_discrimination evaluates 512 real 5-beam CIDEr values once across proxies but does not persist per-slate predictions/CIDEr to a cross-run cache; fixed V5 Gate0 is not executed in unified plan; phase-2 slate_gen_cache persists within its own output dir. Cross-stage reuse of Gate0R 5-beam decodes is not implemented in delivered code."
+    }
+  },
+  "phase2_required_arm_check": {
+    "required_arms": [
+      "orig_xclip_topk",
+      "qb_norm_hubness",
+      "qb_norm_mmr",
+      "equal_param_global_adapter_wres0",
+      "text_only_setr_wres0",
+      "v5_sc_vrss_fixed",
+      "sc_vrr_u_idf",
+      "sc_vrr_u_smi"
+    ],
+    "zero_param_supported": [
+      "orig_xclip_topk",
+      "qb_norm_hubness",
+      "qb_norm_mmr"
+    ],
+    "learned_supported_in_code": [
+      "equal_param_global_adapter_wres0",
+      "sc_vrr_u_idf",
+      "sc_vrr_u_smi",
+      "text_only_setr_wres0"
+    ],
+    "missing_arms": [
+      "v5_sc_vrss_fixed"
+    ],
+    "cli_default_arms": [
+      "orig_xclip_topk",
+      "qb_norm_hubness",
+      "qb_norm_mmr",
+      "equal_param_global_adapter_wres0",
+      "text_only_setr_wres0",
+      "sc_vrr_u_idf",
+      "sc_vrr_u_smi"
+    ],
+    "cli_default_missing_arms": [
+      "v5_sc_vrss_fixed"
+    ],
+    "introspection_error": null,
+    "all_required_supported": false
+  },
+  "phase1_gpu_wall_accounting": {
+    "cap_seconds": 2700.0,
+    "vv_abg_compat_v2_early_wall_seconds": 20.0,
+    "vv_abg_compat_v2_early_source": "external wall conservative; ledger 18.647s",
+    "mechanism_actual_wall_seconds": 0.0,
+    "mechanism_breakdown": {},
+    "total_accounted_seconds": 20.0,
+    "last_updated_utc": "2026-12-18T15:53:02Z"
+  },
+  "phase2_gpu_wall_accounting": {
+    "cap_seconds": 25200.0,
+    "actual_wall_seconds": 0.0
+  },
+  "unified_plan_authorization": {
+    "updated_plan": "fixed V5 118c483f + unified pure retriever SC-VRR/EC-MULD bb34febf",
+    "old_v5_auto_start_forbidden": true,
+    "old_v5_evidence_preserved_archived_only": true,
+    "v42_cpu_pipeline_untouched": true,
+    "v42_formal_gpu_priority_preserved_4h": true,
+    "new_unified_formal_requires": "S4 final ISOLATION_VERIFIED receipt + final media isolation receipt PASS + bridge verified (not merely S3a)",
+    "phase1_approved_cap_seconds": 2700.0,
+    "phase1_subtasks": [
+      "VV_ABG_COMPAT_V2 one-time early (<=600s; 20s used; non-blocking pure retriever)",
+      "PHASE1_GATE1B",
+      "PHASE1_COHORT",
+      "PHASE1_GATE0R"
+    ],
+    "phase1_runtime_accounting": "cumulative actual GPU wall across fixed new-work subtasks <=2700s; each subprocess cap <= remaining; persistent",
+    "phase2_conditional_cap_seconds": 25200.0,
+    "phase2_conditional_only_if_phase1_all_frozen_gates_pass": true,
+    "phase2_required_arms": [
+      "orig_xclip_topk",
+      "qb_norm_hubness",
+      "qb_norm_mmr",
+      "equal_param_global_adapter_wres0",
+      "text_only_setr_wres0",
+      "v5_sc_vrss_fixed",
+      "sc_vrr_u_idf",
+      "sc_vrr_u_smi"
+    ],
+    "phase2_preflight_blocker": "v5_sc_vrss_fixed missing from SC_VRR_ARM_SPECS/CLI defaults in authorized branch bb34febf",
+    "no_rloo_lite_or_optional_fallback_auto": true,
+    "no_final_sealed_test_or_generator_extension_authorized": true,
+    "global_window_hours": 168,
+    "global_deadline_utc": "2026-12-25T13:39:52Z",
+    "no_extension": true,
+    "auto_push_every_6h_and_stage_events": true
+  }
 }
