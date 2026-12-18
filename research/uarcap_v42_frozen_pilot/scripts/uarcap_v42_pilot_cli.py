@@ -23,6 +23,7 @@ if str(_PKG_SRC) not in sys.path:
     sys.path.insert(0, str(_PKG_SRC))
 
 from uarcap_v42_pilot.data_isolation import STATUS_ISOLATION_VERIFIED
+from uarcap_v42_pilot.media_validation_suite import ALLOWED_S3A_WORKER_COUNTS
 from uarcap_v42_pilot.mp_runtime import ALLOWED_WORKER_COUNTS, DEFAULT_WORKER_SWEEP_COUNTS
 from uarcap_v42_pilot.server_backends import DEFAULT_SHARED_GPU_LOCK_PATH
 from uarcap_v42_pilot.server_ops import (
@@ -186,7 +187,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_vfp = sub.add_parser(
         "validate-fingerprints",
-        help="Run automatic scientific validation (200 stratified + 200 subclip + 8 transforms + 10k neg + shuffle + Wilson CIs)",
+        help="Run accelerated resumable automatic scientific validation (200 stratified + 200 subclip + 8 transforms + 10k neg + shuffle + Wilson CIs)",
     )
     p_vfp.add_argument("--work-dir", required=True)
     p_vfp.add_argument("--media-manifest-json", required=True)
@@ -195,6 +196,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_vfp.add_argument("--n-synth-neg-pairs", type=int, default=10000)
     p_vfp.add_argument("--n-real-alarm-pairs", type=int, default=10000)
     p_vfp.add_argument("--transforms", nargs="*", default=None)
+    p_vfp.add_argument("--workers", type=int, default=1, choices=list(ALLOWED_S3A_WORKER_COUNTS))
+    p_vfp.add_argument("--auto-workers-from-receipt", action="store_true", help="Read recommended_workers from verified receipt_benchmark_workers.json (clamped to <=16)")
+    p_vfp.add_argument("--max-wall-seconds", type=float, default=None, help="Persistent S3a cumulative wall-clock cap (inherits prior S3a consumed time)")
+    p_vfp.add_argument("--inherit-prior-wall-seconds", type=float, default=0.0, help="Explicit prior S3a consumed wall seconds to carry over (NEVER resets budget)")
+    p_vfp.add_argument("--prior-s3a-state-json", default=None, help="Optional prior S3a state JSON (e.g. LIVE_EXEC_STATUS.json) to parse inherited wall seconds")
+    p_vfp.add_argument("--reuse-shard-dir", default=None, help="Optional verified PDQ shard dir to reuse matching original clip fingerprints (default: <work-dir>/pdq_campaign/shards)")
+    p_vfp.add_argument("--long-tail-warn-sec", type=float, default=30.0)
+    p_vfp.add_argument("--per-clip-timeout-sec", type=float, default=180.0)
+    p_vfp.add_argument("--keep-temp-videos", action="store_true")
 
     p_rpdq = sub.add_parser(
         "run-pdq-isolation",
@@ -406,6 +416,15 @@ def main(argv: list[str] | None = None) -> int:
                 n_synth_neg_pairs=int(args.n_synth_neg_pairs),
                 n_real_alarm_pairs=int(args.n_real_alarm_pairs),
                 transforms=args.transforms,
+                workers=int(args.workers),
+                auto_workers_from_receipt=bool(args.auto_workers_from_receipt),
+                max_wall_seconds=args.max_wall_seconds,
+                inherited_prior_wall_seconds=float(args.inherit_prior_wall_seconds),
+                prior_s3a_state_json=args.prior_s3a_state_json,
+                reuse_shard_dir=args.reuse_shard_dir,
+                long_tail_warn_sec=float(args.long_tail_warn_sec),
+                per_clip_timeout_sec=float(args.per_clip_timeout_sec),
+                keep_temp_videos=bool(args.keep_temp_videos),
             )
             _print_json(res)
             return 0 if res.get("all_gates_passed") else 2

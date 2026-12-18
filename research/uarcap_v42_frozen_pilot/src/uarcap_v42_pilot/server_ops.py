@@ -2072,17 +2072,43 @@ def op_validate_fingerprints(
     n_synth_neg_pairs: int = 10_000,
     n_real_alarm_pairs: int = 10_000,
     transforms: Sequence[str] | None = None,
+    workers: int = 1,
+    auto_workers_from_receipt: bool = False,
+    max_wall_seconds: float | None = None,
+    inherited_prior_wall_seconds: float = 0.0,
+    prior_s3a_state_json: str | Path | None = None,
+    reuse_shard_dir: str | Path | None = None,
+    long_tail_warn_sec: float = 30.0,
+    per_clip_timeout_sec: float = 180.0,
+    keep_temp_videos: bool = False,
 ) -> dict[str, Any]:
-    """Run Codex automatic scientific validation (200 stratified + 200 subclip + 8 transforms + 10k neg + shuffle)."""
-    from .media_validation_suite import ALL_POSITIVE_TRANSFORMS, run_automatic_scientific_validation
+    """Run Codex automatic scientific validation (200 stratified + 200 subclip + 8 transforms + 10k neg + shuffle).
+
+    Supports `1/2/4/8/16`-worker multiprocessing, verified shard/checkpoint reuse, persistent CPU budget
+    inheritance (`cpu_budget_s3a_ledger.json`), and live queue/ETA/long-tail monitoring.
+    """
+    from .media_validation_suite import (
+        ALL_POSITIVE_TRANSFORMS,
+        ALLOWED_S3A_WORKER_COUNTS,
+        run_automatic_scientific_validation,
+        validate_s3a_workers,
+    )
 
     wd = Path(work_dir)
     wd.mkdir(parents=True, exist_ok=True)
+    if auto_workers_from_receipt:
+        resolved = _resolve_workers_option(wd, workers, True)
+        # Clamp to largest allowed S3a worker count <= resolved (S3a allows 1,2,4,8,16)
+        n_workers = max(w for w in ALLOWED_S3A_WORKER_COUNTS if w <= resolved)
+    else:
+        n_workers = validate_s3a_workers(workers)
+
     binding = load_frozen_protocol()
     records = _normalize_media_manifest_records(read_json(media_manifest_json))
     donor_records = [r for r in records if "donor" in r.get("roles", ["donor"]) and not r.get("is_protected_anchor", False)]
 
     val_dir = wd / "pdq_validation"
+    eff_shard_dir = Path(reuse_shard_dir) if reuse_shard_dir is not None else (wd / "pdq_campaign" / "shards")
     report = run_automatic_scientific_validation(
         donor_records,
         output_dir=val_dir,
@@ -2091,6 +2117,14 @@ def op_validate_fingerprints(
         n_synth_neg_pairs=n_synth_neg_pairs,
         n_real_alarm_pairs=n_real_alarm_pairs,
         transforms_to_run=transforms or ALL_POSITIVE_TRANSFORMS,
+        keep_temp_videos=keep_temp_videos,
+        workers=n_workers,
+        max_wall_seconds=max_wall_seconds,
+        inherited_prior_wall_seconds=inherited_prior_wall_seconds,
+        prior_s3a_state_json=prior_s3a_state_json,
+        reuse_shard_dir=eff_shard_dir if eff_shard_dir.exists() else None,
+        long_tail_warn_sec=long_tail_warn_sec,
+        per_clip_timeout_sec=per_clip_timeout_sec,
     )
 
     is_full_protocol_scale = (
@@ -2101,11 +2135,16 @@ def op_validate_fingerprints(
         and set(transforms or ALL_POSITIVE_TRANSFORMS) == set(ALL_POSITIVE_TRANSFORMS)
     )
 
+    rep_path = val_dir / "PDQ_VALIDATION_REPORT.json"
+    rep_exists = rep_path.exists() and report.get("status") != "PAUSED_BUDGET_CAP"
     receipt = _seal_receipt(
         {
-            "schema_version": "uarcap_v42_validate_fingerprints_receipt_v2",
+            "schema_version": "uarcap_v42_validate_fingerprints_receipt_v3",
             "generated_at_utc": utc_now_iso(),
             "status": report["status"],
+            "workers": n_workers,
+            "auto_workers_from_receipt": bool(auto_workers_from_receipt),
+            "per_worker_decode_threads": 1,
             "execution_scope": "production" if is_full_protocol_scale else "fixture_test_only",
             "production_eligible": bool(is_full_protocol_scale and report["all_gates_passed"]),
             "all_gates_passed": bool(report["all_gates_passed"]),
@@ -2119,8 +2158,12 @@ def op_validate_fingerprints(
             "frozen_protocol_sha256": binding.decision_sha256,
             "toolchain_digest": report.get("toolchain_digest"),
             "media_manifest_sha256": sha256_file(media_manifest_json),
-            "report_path": str((val_dir / "PDQ_VALIDATION_REPORT.json").resolve()),
-            "report_sha256": sha256_file(val_dir / "PDQ_VALIDATION_REPORT.json"),
+            "report_path": str(rep_path.resolve()) if rep_exists else None,
+            "report_sha256": sha256_file(rep_path) if rep_exists else None,
+            "live_progress_path": str((val_dir / "S3A_LIVE_PROGRESS.json").resolve()),
+            "legacy_recovery_audit_path": str((val_dir / "S3A_LEGACY_RECOVERY_AUDIT.json").resolve()),
+            "budget_ledger_path": str((val_dir / "cpu_budget_s3a_ledger.json").resolve()),
+            "execution_telemetry": report.get("execution_telemetry"),
         }
     )
     atomic_write_json(_receipt_path(wd, "receipt_validate_fingerprints.json"), receipt)

@@ -31,8 +31,12 @@ import numpy as np
 
 from .atomic_io import sha256_json, utc_now_iso
 
-# Exact lookup table for 8-bit popcount
+# Exact lookup tables for 8-bit and 16-bit popcount (64 KB L1/L2 cache-resident)
 _POPCOUNT_LUT = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
+_POPCOUNT_LUT16 = (
+    _POPCOUNT_LUT[np.arange(65536, dtype=np.uint32) & 0xFF]
+    + _POPCOUNT_LUT[(np.arange(65536, dtype=np.uint32) >> 8) & 0xFF]
+).astype(np.uint8)
 
 # Wide path: 6x26-bit + 4x25-bit = 256 bits (big-endian bit order)
 WIDE_SEGMENT_BITS: tuple[int, ...] = (26, 26, 26, 26, 26, 26, 25, 25, 25, 25)
@@ -84,23 +88,36 @@ FIVE_STATES = (
 # ---------------------------------------------------------------------------
 
 def hamming_256_one_to_many(query_bytes32: np.ndarray, db_bytes32: np.ndarray) -> np.ndarray:
-    """Exact 256-bit Hamming distance from 1 query `(32,)` to N DB hashes `(N, 32)`."""
-    q = np.asarray(query_bytes32, dtype=np.uint8).reshape(1, 32)
-    db = np.asarray(db_bytes32, dtype=np.uint8).reshape(-1, 32)
+    """Exact 256-bit Hamming distance from 1 query `(32,)` to N DB hashes `(N, 32)` using 16-bit popcount LUT."""
+    q = np.ascontiguousarray(query_bytes32, dtype=np.uint8).reshape(1, 32)
+    db = np.ascontiguousarray(db_bytes32, dtype=np.uint8).reshape(-1, 32)
     if db.shape[0] == 0:
         return np.zeros((0,), dtype=np.int32)
-    xor = np.bitwise_xor(db, q)
-    return _POPCOUNT_LUT[xor].sum(axis=1, dtype=np.int32)
+    q16 = q.view(np.uint16)
+    db16 = db.view(np.uint16)
+    xor16 = np.bitwise_xor(db16, q16)
+    return _POPCOUNT_LUT16[xor16].sum(axis=1, dtype=np.int32)
 
 
-def hamming_256_pairwise(a_bytes32: np.ndarray, b_bytes32: np.ndarray) -> np.ndarray:
-    """Exact 256-bit pairwise Hamming matrix `(Na, Nb)` for small clip frame sets."""
-    a = np.asarray(a_bytes32, dtype=np.uint8).reshape(-1, 32)
-    b = np.asarray(b_bytes32, dtype=np.uint8).reshape(-1, 32)
-    if a.shape[0] == 0 or b.shape[0] == 0:
-        return np.zeros((a.shape[0], b.shape[0]), dtype=np.int32)
-    xor = np.bitwise_xor(a[:, None, :], b[None, :, :])
-    return _POPCOUNT_LUT[xor].sum(axis=2, dtype=np.int32)
+def hamming_256_pairwise(a_bytes32: np.ndarray, b_bytes32: np.ndarray, *, row_block: int = 64) -> np.ndarray:
+    """Exact 256-bit pairwise Hamming matrix `(Na, Nb)` with L2-friendly chunking and 16-bit popcount LUT."""
+    a = np.ascontiguousarray(a_bytes32, dtype=np.uint8).reshape(-1, 32)
+    b = np.ascontiguousarray(b_bytes32, dtype=np.uint8).reshape(-1, 32)
+    na, nb = int(a.shape[0]), int(b.shape[0])
+    if na == 0 or nb == 0:
+        return np.zeros((na, nb), dtype=np.int32)
+    a16 = a.view(np.uint16)
+    b16 = b.view(np.uint16)
+    if na * nb <= 65_536:
+        xor16 = np.bitwise_xor(a16[:, None, :], b16[None, :, :])
+        return _POPCOUNT_LUT16[xor16].sum(axis=2, dtype=np.int32)
+    out = np.empty((na, nb), dtype=np.int32)
+    blk = max(1, int(row_block))
+    for st in range(0, na, blk):
+        ed = min(na, st + blk)
+        xor16 = np.bitwise_xor(a16[st:ed, None, :], b16[None, :, :])
+        out[st:ed] = _POPCOUNT_LUT16[xor16].sum(axis=2, dtype=np.int32)
+    return out
 
 
 def extract_big_endian_segments(hashes_bytes32: np.ndarray, segment_bits: Sequence[int]) -> list[np.ndarray]:
@@ -260,13 +277,23 @@ class CompactMIHIndex:
         *,
         exclude_clip_idx: int | None = None,
     ) -> set[int]:
-        """Return all unique DB clip indices having >= 1 frame within `max_hamming` (orig OR mirror)."""
+        """Return all unique DB clip indices having >= 1 frame within `max_hamming` (orig OR mirror).
+
+        Deduplicates identical query frame hashes before querying MIH (100% exact, major speedup
+        on static/repetitive and 8Hz-resampled clips).
+        """
         hits: set[int] = set()
+        seen_q: set[bytes] = set()
         for arr in (query_orig_hashes, query_mirror_hashes):
             if arr is None or arr.shape[0] == 0:
                 continue
-            for r in range(arr.shape[0]):
-                fids, _ = self.query_frame_matches(arr[r])
+            a2 = np.ascontiguousarray(arr, dtype=np.uint8).reshape(-1, 32)
+            for r in range(a2.shape[0]):
+                raw_b = a2[r].tobytes()
+                if raw_b in seen_q:
+                    continue
+                seen_q.add(raw_b)
+                fids, _ = self.query_frame_matches(a2[r])
                 if fids.size > 0:
                     cids = np.unique(self.frame_to_clip[fids])
                     for c in cids:
@@ -357,8 +384,22 @@ def _all_temporal_slopes() -> np.ndarray:
 
 _ALL_SLOPES = _all_temporal_slopes()
 
+# Visit slopes near +1.00 first (then near -1.00) so best_m reaches optimum immediately and
+# prunes sub-optimal windows across all remaining slopes, while preserving 100% bit-exact
+# original-order tie-breaking via `-orig_slope_idx`!
+_SLOPES_HEURISTIC_ORDER: tuple[int, ...] = tuple(
+    sorted(
+        range(len(_ALL_SLOPES)),
+        key=lambda idx: (
+            0 if float(_ALL_SLOPES[idx]) > 0.0 else 1,
+            round(abs(abs(float(_ALL_SLOPES[idx])) - 1.0), 4),
+            idx,
+        ),
+    )
+)
 
-def _solve_strictly_monotonic_1to1(
+
+def _solve_strictly_monotonic_1to1_reference_o_w2(
     pairs_i: np.ndarray,
     pairs_j: np.ndarray,
     pairs_d: np.ndarray,
@@ -367,17 +408,10 @@ def _solve_strictly_monotonic_1to1(
     *,
     increasing_j: bool,
 ) -> list[tuple[int, int, int]]:
-    """Exact O(K^2) DP for strictly monotonic 1-to-1 frame matching.
-
-    Tie-break order (exact Codex specification):
-    1. Maximize match count `m`
-    2. Minimize total Hamming distance `sum_d`
-    3. Earliest start `(start_x, start_y)`
-    """
+    """Original O(W^2) reference DP retained strictly for bit-exact regression verification."""
     k = len(pairs_i)
     if k == 0:
         return []
-    # Sort pairs by (i asc, j asc if increasing_j else j desc)
     if increasing_j:
         order = np.lexsort((pairs_j, pairs_i))
     else:
@@ -386,7 +420,6 @@ def _solve_strictly_monotonic_1to1(
     sj = pairs_j[order]
     sd = pairs_d[order]
 
-    # dp[p] = (count, -sum_d, -start_x, -start_y) so lexicographical max is optimal
     dp_count = [1] * k
     dp_neg_d = [-int(sd[p]) for p in range(k)]
     dp_neg_sx = [-float(pts_x[si[p]]) for p in range(k)]
@@ -404,10 +437,7 @@ def _solve_strictly_monotonic_1to1(
         cur_par = -1
         for q in range(p):
             if int(si[q]) < ip:
-                if increasing_j:
-                    ok = int(sj[q]) < jp
-                else:
-                    ok = int(sj[q]) > jp
+                ok = (int(sj[q]) < jp) if increasing_j else (int(sj[q]) > jp)
                 if ok:
                     cand = (
                         dp_count[q] + 1,
@@ -433,14 +463,132 @@ def _solve_strictly_monotonic_1to1(
     return seq
 
 
-def _align_single_direction(
+def _solve_strictly_monotonic_1to1(
+    pairs_i: np.ndarray,
+    pairs_j: np.ndarray,
+    pairs_d: np.ndarray,
+    pts_x: np.ndarray,
+    pts_y: np.ndarray,
+    *,
+    increasing_j: bool,
+) -> list[tuple[int, int, int]]:
+    """Exact O(W log U) Fenwick-Tree (BIT) DP for strictly monotonic 1-to-1 frame matching.
+
+    Mathematically 100.000% bit-identical to `_solve_strictly_monotonic_1to1_reference_o_w2`:
+      - Separable 4-tuple key `(count, -sum_d, -start_x, -start_y)` is strictly preserved by
+        prefix maximum queries over `rank(j_q) < rank(j_p)` across strictly earlier `i`-groups.
+      - Exact 5th tie-break key `-q` ensures the smallest index `q` wins exact 4-tuple ties,
+        reproducing the exact same parent pointers and reconstructed sequence on every input!
+    """
+    k = int(len(pairs_i))
+    if k == 0:
+        return []
+    if increasing_j:
+        order = np.lexsort((pairs_j, pairs_i))
+    else:
+        order = np.lexsort((-pairs_j, pairs_i))
+    si = pairs_i[order]
+    sj = pairs_j[order]
+    sd = pairs_d[order]
+
+    # Exact O(W) fast-path: if all pairs already have strictly increasing i and strictly monotonic j,
+    # the entire sorted list is the unique maximum-length 1-to-1 chain!
+    if k == 1:
+        return [(int(si[0]), int(sj[0]), int(sd[0]))]
+    if bool(np.all(si[1:] > si[:-1])):
+        if (increasing_j and bool(np.all(sj[1:] > sj[:-1]))) or (
+            (not increasing_j) and bool(np.all(sj[1:] < sj[:-1]))
+        ):
+            return [(int(si[idx]), int(sj[idx]), int(sd[idx])) for idx in range(k)]
+
+    si_list = si.tolist()
+    sj_list = sj.tolist()
+    sd_list = sd.tolist()
+    px_list = pts_x.tolist()
+    py_list = pts_y.tolist()
+
+    # Coordinate-compress distinct j values into 1..U so strict monotonicity is `rank[j_q] < rank[j_p]`
+    uniq_j = sorted(set(sj_list), reverse=(not increasing_j))
+    u_size = len(uniq_j)
+    j_to_rank = {val: idx + 1 for idx, val in enumerate(uniq_j)}
+
+    # Fenwick tree storing (count, neg_d, neg_sx, neg_sy, -pair_idx) or None
+    bit: list[tuple[int, int, float, float, int] | None] = [None] * (u_size + 1)
+    parent = [-1] * k
+    best_idx = 0
+    best_key4 = (-1, 0, -1e18, -1e18)
+
+    # Process pairs grouped by equal `i` so `i_q < i_p` is strictly enforced before BIT updates
+    start = 0
+    while start < k:
+        cur_i = si_list[start]
+        end = start + 1
+        while end < k and si_list[end] == cur_i:
+            end += 1
+
+        pending_updates: list[tuple[int, tuple[int, int, float, float, int]]] = []
+        neg_px_i = -float(px_list[cur_i])
+
+        for p in range(start, end):
+            jp = sj_list[p]
+            dp_val = sd_list[p]
+            rj = j_to_rank[jp]
+
+            # Prefix max query over [1 .. rj - 1]
+            pred_best: tuple[int, int, float, float, int] | None = None
+            idx = rj - 1
+            while idx > 0:
+                node = bit[idx]
+                if node is not None and (pred_best is None or node > pred_best):
+                    pred_best = node
+                idx &= idx - 1
+
+            base_key4 = (1, -dp_val, neg_px_i, -float(py_list[jp]))
+            if pred_best is not None:
+                cand_key4 = (pred_best[0] + 1, pred_best[1] - dp_val, pred_best[2], pred_best[3])
+                if cand_key4 > base_key4:
+                    cur_key4 = cand_key4
+                    parent[p] = -pred_best[4]
+                else:
+                    cur_key4 = base_key4
+                    parent[p] = -1
+            else:
+                cur_key4 = base_key4
+                parent[p] = -1
+
+            if cur_key4 > best_key4:
+                best_key4 = cur_key4
+                best_idx = p
+
+            pending_updates.append((rj, (cur_key4[0], cur_key4[1], cur_key4[2], cur_key4[3], -p)))
+
+        for rj, val_tuple in pending_updates:
+            idx = rj
+            while idx <= u_size:
+                cur_node = bit[idx]
+                if cur_node is None or val_tuple > cur_node:
+                    bit[idx] = val_tuple
+                idx += idx & -idx
+
+        start = end
+
+    seq: list[tuple[int, int, int]] = []
+    cur = best_idx
+    while cur != -1:
+        seq.append((si_list[cur], sj_list[cur], sd_list[cur]))
+        cur = parent[cur]
+    seq.reverse()
+    return seq
+
+
+def _align_single_direction_reference(
     pts_x: np.ndarray,
     pts_y: np.ndarray,
     pair_i: np.ndarray,
     pair_j: np.ndarray,
     pair_d: np.ndarray,
 ) -> dict[str, Any]:
-    """Enumerate all slopes a in +/- [0.75..1.35] and endpoint offsets b = (y - a*x) +/- 0.55."""
+    """Original unoptimized reference slope/window enumeration (retained for bit-exact unit testing)."""
     if pair_i.size == 0:
         return {
             "matches": [],
@@ -454,6 +602,7 @@ def _align_single_direction(
     px = pts_x[pair_i].astype(np.float64)
     py = pts_y[pair_j].astype(np.float64)
     eps = 1e-9
+    win_width = 2.0 * TEMPORAL_RESIDUAL_MAX_SEC + eps
 
     best_seq: list[tuple[int, int, int]] = []
     best_key: tuple[int, int, float, float] = (0, 0, -1e18, -1e18)
@@ -463,34 +612,34 @@ def _align_single_direction(
     for a in _ALL_SLOPES:
         a_f = float(a)
         increasing_j = a_f > 0.0
-        residuals = py - a_f * px  # b such that y = a*x + b
-        # Any maximal window [b - 0.55, b + 0.55] of residuals has left edge at r_k - 0.55
-        # or right edge at r_k + 0.55; equivalently intervals of width 2*0.55 = 1.10 starting at r_k
-        # or ending at r_k. Sorting residuals lets us sweep in O(K) unique maximal subsets!
+        residuals = py - a_f * px
         order = np.argsort(residuals)
         r_sorted = residuals[order]
-        k = len(r_sorted)
+        si_ord = pair_i[order]
+        sj_ord = pair_j[order]
+        sd_ord = pair_d[order]
+        k = int(len(r_sorted))
+
         right = 0
         prev_right = -1
         for left in range(k):
-            limit = r_sorted[left] + 2.0 * TEMPORAL_RESIDUAL_MAX_SEC + eps
+            limit = r_sorted[left] + win_width
             while right < k and r_sorted[right] <= limit:
                 right += 1
-            # Only maximal windows (where right advanced) can beat previous subsets
             if right == prev_right:
                 continue
             prev_right = right
-            win_len = right - left
-            if win_len < best_key[0]:
+            if (right - left) < max(1, best_key[0]):
                 continue
-            win_idx = order[left:right]
-            # Upper bound on 1-to-1 matches is min(distinct i, distinct j)
-            w_i = pair_i[win_idx]
-            w_j = pair_j[win_idx]
+            w_i = si_ord[left:right]
+            w_j = sj_ord[left:right]
+            w_d = sd_ord[left:right]
             if min(len(np.unique(w_i)), len(np.unique(w_j))) < best_key[0]:
                 continue
-            w_d = pair_d[win_idx]
-            seq = _solve_strictly_monotonic_1to1(w_i, w_j, w_d, pts_x, pts_y, increasing_j=increasing_j)
+
+            seq = _solve_strictly_monotonic_1to1_reference_o_w2(
+                w_i, w_j, w_d, pts_x, pts_y, increasing_j=increasing_j
+            )
             if not seq:
                 continue
             m = len(seq)
@@ -503,6 +652,303 @@ def _align_single_direction(
                 best_seq = seq
                 best_slope = a_f
                 best_offset = float(0.5 * (r_sorted[left] + r_sorted[right - 1]))
+
+    return {
+        "matches": best_seq,
+        "n_matches": len(best_seq),
+        "total_hamming": sum(t[2] for t in best_seq),
+        "slope": best_slope,
+        "offset": best_offset,
+        "time_reversed": bool(best_slope < 0.0),
+    }
+
+
+def _align_single_direction(
+    pts_x: np.ndarray,
+    pts_y: np.ndarray,
+    pair_i: np.ndarray,
+    pair_j: np.ndarray,
+    pair_d: np.ndarray,
+    *,
+    min_matches_floor: int = 0,
+    max_hamming_at_floor: int | None = None,
+) -> dict[str, Any]:
+    """Exact enumeration over all 122 slopes +/- [0.75..1.35] and offset windows width 1.10s.
+
+    Uses exact mathematical speedups (ZERO approximation, ZERO threshold relaxation):
+      1. Exact global upper bound `(upper_m, -D_min(upper_m), -min_valid_px, -min_valid_py)`
+         where `D_min(m) = max(sum of m smallest row_min_d, sum of m smallest col_min_d)`.
+      2. Exact monotonicity pigeonhole pre-filter when `req_m == n_x` (for `n_x == n_y`, only
+         `j == i` or `j == n_x - 1 - i` can participate in an `m == n_x` matching!).
+      3. Heuristic slope ordering (+1.00 outward) with exact `(-orig_slope_idx, -left_idx)` tie-break.
+      4. C-vectorized `np.searchsorted` maximal-window endpoint detection + O(K) sliding-window
+         `(n_uniq_i, n_uniq_j)` counters.
+      5. Descending-`ub_m` window visit order so the central peak window solves FIRST and immediately
+         lifts `best_key[0]`, pruning all off-diagonal windows via exact `ub_m < best_key[0]` break.
+      6. Exact `min_sum_d` lower-bound pruning when `ub_m == best_key[0]`.
+      7. Exact O(W log U) Fenwick-tree DP (`_solve_strictly_monotonic_1to1`).
+    """
+    if pair_i.size == 0:
+        return {
+            "matches": [],
+            "n_matches": 0,
+            "total_hamming": 0,
+            "slope": 0.0,
+            "offset": 0.0,
+            "time_reversed": False,
+        }
+
+    px = pts_x[pair_i].astype(np.float64)
+    py = pts_y[pair_j].astype(np.float64)
+    n_x = int(len(pts_x))
+    n_y = int(len(pts_y))
+    eps = 1e-9
+    win_width = 2.0 * TEMPORAL_RESIDUAL_MAX_SEC + eps
+
+    # Exact global upper bound on (m, -tot_d, -sx, -sy) via per-row and per-col minimum Hamming
+    row_min = np.full(n_x, 10**9, dtype=np.int32)
+    np.minimum.at(row_min, pair_i, pair_d)
+    valid_rows = row_min < 10**9
+    u_i = int(np.count_nonzero(valid_rows))
+
+    col_min = np.full(n_y, 10**9, dtype=np.int32)
+    np.minimum.at(col_min, pair_j, pair_d)
+    valid_cols = col_min < 10**9
+    u_j = int(np.count_nonzero(valid_cols))
+
+    upper_m = u_i if u_i < u_j else u_j
+    best_m_floor = max(0, int(min_matches_floor))
+    if upper_m == 0 or upper_m < best_m_floor:
+        return {
+            "matches": [],
+            "n_matches": 0,
+            "total_hamming": 0,
+            "slope": 0.0,
+            "offset": 0.0,
+            "time_reversed": False,
+        }
+
+    row_sorted = np.sort(row_min[valid_rows])
+    col_sorted = np.sort(col_min[valid_cols])
+    row_min_prefix = np.concatenate(([0], np.cumsum(row_sorted, dtype=np.int64)))
+    col_min_prefix = np.concatenate(([0], np.cumsum(col_sorted, dtype=np.int64)))
+    global_min_d_arr = np.maximum(row_min_prefix[: upper_m + 1], col_min_prefix[: upper_m + 1])
+
+    # If caller knows we cannot win unless beating (best_m_floor, max_hamming_at_floor) at upper_m == best_m_floor
+    if (
+        max_hamming_at_floor is not None
+        and upper_m == best_m_floor
+        and int(global_min_d_arr[upper_m]) >= int(max_hamming_at_floor)
+    ):
+        return {
+            "matches": [],
+            "n_matches": 0,
+            "total_hamming": 0,
+            "slope": 0.0,
+            "offset": 0.0,
+            "time_reversed": False,
+        }
+
+    min_valid_px = float(np.min(pts_x[valid_rows]))
+    min_valid_py = float(np.min(pts_y[valid_cols]))
+    global_max_4 = (upper_m, -int(global_min_d_arr[upper_m]), -min_valid_px, -min_valid_py)
+
+    # Exact monotonicity pigeonhole precomputation for full-length equal-size matchings (n_x == n_y)
+    diag_pos_ready = False
+    diag_pos_px: np.ndarray | None = None
+    diag_pos_py: np.ndarray | None = None
+    diag_pos_sum_d = 10**18
+    diag_neg_ready = False
+    diag_neg_px: np.ndarray | None = None
+    diag_neg_py: np.ndarray | None = None
+    diag_neg_sum_d = 10**18
+    if n_x == n_y and upper_m == n_x:
+        dp_mask = pair_i == pair_j
+        if int(np.count_nonzero(dp_mask)) == n_x:
+            diag_pos_ready = True
+            diag_pos_px = px[dp_mask]
+            diag_pos_py = py[dp_mask]
+            diag_pos_sum_d = int(np.sum(pair_d[dp_mask], dtype=np.int64))
+        dn_mask = (pair_i + pair_j) == (n_x - 1)
+        if int(np.count_nonzero(dn_mask)) == n_x:
+            diag_neg_ready = True
+            diag_neg_px = px[dn_mask]
+            diag_neg_py = py[dn_mask]
+            diag_neg_sum_d = int(np.sum(pair_d[dn_mask], dtype=np.int64))
+
+    best_seq: list[tuple[int, int, int]] = []
+    # Full 6-tuple key: (m, -tot_d, -sx, -sy, -orig_slope_idx, -left_idx)
+    best_key: tuple[int, int, float, float, int, int] = (0, 0, -1e18, -1e18, -10**9, -10**9)
+    best_slope = 0.0
+    best_offset = 0.0
+
+    for orig_s_idx in _SLOPES_HEURISTIC_ORDER:
+        # Exact global-optimum short-circuit: once global_max_4 is achieved,
+        # no slope with orig_s_idx > -best_key[4] can EVER beat the 6-tuple key!
+        if best_key[:4] == global_max_4 and orig_s_idx > -best_key[4]:
+            continue
+
+        a_f = float(_ALL_SLOPES[orig_s_idx])
+        increasing_j = a_f > 0.0
+        req_m = best_key[0] if best_key[0] > best_m_floor else best_m_floor
+
+        # Exact monotonicity pigeonhole pre-filter when req_m == n_x == n_y:
+        # The ONLY strictly monotonic 1-to-1 bijection of size n_x is j == i (a > 0) or j == n_x-1-i (a < 0)!
+        if n_x == n_y and req_m == n_x:
+            if increasing_j:
+                if not diag_pos_ready:
+                    continue
+                if best_key[0] == n_x and diag_pos_sum_d > -best_key[1]:
+                    continue
+                if best_key[0] == n_x and diag_pos_sum_d == -best_key[1] and orig_s_idx > -best_key[4] and best_key[2] == -min_valid_px and best_key[3] == -min_valid_py:
+                    continue
+                assert diag_pos_px is not None and diag_pos_py is not None
+                r_diag = diag_pos_py - a_f * diag_pos_px
+                if float(np.max(r_diag) - np.min(r_diag)) > win_width:
+                    continue
+            else:
+                if not diag_neg_ready:
+                    continue
+                if best_key[0] == n_x and diag_neg_sum_d > -best_key[1]:
+                    continue
+                if best_key[0] == n_x and diag_neg_sum_d == -best_key[1] and orig_s_idx > -best_key[4] and best_key[2] == -min_valid_px and best_key[3] == -min_valid_py:
+                    continue
+                assert diag_neg_px is not None and diag_neg_py is not None
+                r_diag = diag_neg_py - a_f * diag_neg_px
+                if float(np.max(r_diag) - np.min(r_diag)) > win_width:
+                    continue
+
+        residuals = py - a_f * px
+        order = np.argsort(residuals)
+        r_sorted = residuals[order]
+        k = int(len(r_sorted))
+
+        # Vectorized maximal window endpoints in C
+        right_arr = np.searchsorted(r_sorted, r_sorted + win_width, side="right")
+        is_max = np.empty(k, dtype=bool)
+        is_max[0] = True
+        if k > 1:
+            is_max[1:] = right_arr[1:] > right_arr[:-1]
+
+        max_lefts_arr = np.nonzero(is_max)[0]
+        max_rights_arr = right_arr[max_lefts_arr]
+        max_lens_arr = max_rights_arr - max_lefts_arr
+        min_w_needed = 1 if req_m < 1 else req_m
+        if max_lens_arr.size == 0 or int(np.max(max_lens_arr)) < min_w_needed:
+            continue
+
+        si_ord = pair_i[order]
+        sj_ord = pair_j[order]
+        sd_ord = pair_d[order]
+        si_ord_l = si_ord.tolist()
+        sj_ord_l = sj_ord.tolist()
+        r_sorted_list = r_sorted.tolist()
+
+        # O(K) sliding-window scan collecting ONLY candidate windows with ub_m >= req_m
+        keep_idx = np.nonzero(max_lens_arr >= min_w_needed)[0]
+        kept_lefts = max_lefts_arr[keep_idx].tolist()
+        kept_rights = max_rights_arr[keep_idx].tolist()
+
+        cnt_i = [0] * n_x
+        cnt_j = [0] * n_y
+        n_uniq_i = 0
+        n_uniq_j = 0
+        cur_l = 0
+        cur_r = 0
+
+        cand_windows: list[tuple[int, int, int, int, int, int]] = []
+        for left, right in zip(kept_lefts, kept_rights):
+            if left >= cur_r:
+                for p_old in range(cur_l, cur_r):
+                    cnt_i[si_ord_l[p_old]] = 0
+                    cnt_j[sj_ord_l[p_old]] = 0
+                n_uniq_i = 0
+                n_uniq_j = 0
+                cur_l = left
+                cur_r = left
+            else:
+                while cur_l < left:
+                    ii = si_ord_l[cur_l]
+                    jj = sj_ord_l[cur_l]
+                    cnt_i[ii] -= 1
+                    if cnt_i[ii] == 0:
+                        n_uniq_i -= 1
+                    cnt_j[jj] -= 1
+                    if cnt_j[jj] == 0:
+                        n_uniq_j -= 1
+                    cur_l += 1
+
+            while cur_r < right:
+                ii = si_ord_l[cur_r]
+                jj = sj_ord_l[cur_r]
+                if cnt_i[ii] == 0:
+                    n_uniq_i += 1
+                cnt_i[ii] += 1
+                if cnt_j[jj] == 0:
+                    n_uniq_j += 1
+                cnt_j[jj] += 1
+                cur_r += 1
+
+            ub_m = n_uniq_i if n_uniq_i < n_uniq_j else n_uniq_j
+            if ub_m >= min_w_needed:
+                cand_windows.append((ub_m, right - left, left, right, n_uniq_i, n_uniq_j))
+
+        if not cand_windows:
+            continue
+
+        # Peak-window-first ordering: highest ub_m first, then widest, then smallest left!
+        # Lifts best_key[0] immediately on the central alignment window and prunes off-diagonal windows.
+        cand_windows.sort(key=lambda t: (-t[0], -t[1], t[2]))
+
+        for ub_m, _wlen, left, right, win_ui, win_uj in cand_windows:
+            req_m_now = best_key[0] if best_key[0] > best_m_floor else best_m_floor
+            if ub_m < req_m_now:
+                # Sorted by descending ub_m -> no remaining window in this slope can reach req_m_now!
+                break
+
+            # If we already hit global_max_4 at this exact slope (or an earlier orig_s_idx), skip worse tie-breaks
+            if best_key[:4] == global_max_4:
+                if orig_s_idx > -best_key[4]:
+                    break
+                if orig_s_idx == -best_key[4] and left > -best_key[5]:
+                    continue
+
+            w_i = si_ord[left:right]
+            w_j = sj_ord[left:right]
+            w_d = sd_ord[left:right]
+
+            # Exact lower-bound pruning on total Hamming when ub_m == best_key[0] (>0)
+            if best_key[0] > 0 and ub_m == best_key[0]:
+                if win_ui == ub_m:
+                    min_d_map: dict[int, int] = {}
+                    for ii, dd in zip(w_i.tolist(), w_d.tolist()):
+                        prev = min_d_map.get(ii)
+                        if prev is None or dd < prev:
+                            min_d_map[ii] = dd
+                    if sum(min_d_map.values()) > -best_key[1]:
+                        continue
+                elif win_uj == ub_m:
+                    min_d_map_j: dict[int, int] = {}
+                    for jj, dd in zip(w_j.tolist(), w_d.tolist()):
+                        prev = min_d_map_j.get(jj)
+                        if prev is None or dd < prev:
+                            min_d_map_j[jj] = dd
+                    if sum(min_d_map_j.values()) > -best_key[1]:
+                        continue
+
+            seq = _solve_strictly_monotonic_1to1(w_i, w_j, w_d, pts_x, pts_y, increasing_j=increasing_j)
+            if not seq:
+                continue
+            m = len(seq)
+            tot_d = sum(t[2] for t in seq)
+            sx = float(pts_x[seq[0][0]])
+            sy = float(pts_y[seq[0][1]])
+            cand_key = (m, -tot_d, -sx, -sy, -orig_s_idx, -left)
+            if cand_key > best_key:
+                best_key = cand_key
+                best_seq = seq
+                best_slope = a_f
+                best_offset = float(0.5 * (r_sorted_list[left] + r_sorted_list[right - 1]))
 
     return {
         "matches": best_seq,
@@ -562,37 +1008,74 @@ def _evaluate_alignment_rules(
         and med_d <= STRONG_FULL_MAX_MEDIAN_HAMMING + 1e-9
     )
 
-    # 2. Strong Contiguous Local Segment Rule
+    # 2. Strong Contiguous Local Segment Rule (exact O(m^2) using binary search & incremental distinct counts)
     strong_local = False
     local_detail: dict[str, Any] | None = None
     if not strong_full and m >= STRONG_LOCAL_MIN_MATCHES:
+        pts_x_sorted = np.sort(pts_x)
+        pts_y_sorted = np.sort(pts_y)
+        hx_map: dict[bytes, int] = {}
+        hy_map: dict[bytes, int] = {}
+        hx_ids: list[int] = []
+        hy_ids: list[int] = []
+        for i in idxs_x:
+            bx = bytes(orig_x_bytes[i])
+            if bx not in hx_map:
+                hx_map[bx] = len(hx_map)
+            hx_ids.append(hx_map[bx])
+        for j in idxs_y:
+            by = bytes(orig_y_bytes[j])
+            if by not in hy_map:
+                hy_map[by] = len(hy_map)
+            hy_ids.append(hy_map[by])
+        tx_l = tx.tolist()
+        ty_l = ty.tolist()
+        d_l = [int(t[2]) for t in seq]
+
         for l in range(0, m - STRONG_LOCAL_MIN_MATCHES + 1):
-            for r in range(l + STRONG_LOCAL_MIN_MATCHES - 1, m):
-                sub = seq[l : r + 1]
-                sm = len(sub)
-                sub_ix = [t[0] for t in sub]
-                sub_iy = [t[1] for t in sub]
-                sub_tx = pts_x[sub_ix]
-                sub_ty = pts_y[sub_iy]
-                x_min, x_max = float(np.min(sub_tx)), float(np.max(sub_tx))
-                y_min, y_max = float(np.min(sub_ty)), float(np.max(sub_ty))
+            seen_x: set[int] = set()
+            seen_y: set[int] = set()
+            x_min = tx_l[l]
+            x_max = tx_l[l]
+            y_min = ty_l[l]
+            y_max = ty_l[l]
+            for r in range(l, m):
+                tx_r = tx_l[r]
+                ty_r = ty_l[r]
+                if tx_r < x_min:
+                    x_min = tx_r
+                if tx_r > x_max:
+                    x_max = tx_r
+                if ty_r < y_min:
+                    y_min = ty_r
+                if ty_r > y_max:
+                    y_max = ty_r
+                seen_x.add(hx_ids[r])
+                seen_y.add(hy_ids[r])
+                sm = r - l + 1
+                if sm < STRONG_LOCAL_MIN_MATCHES:
+                    continue
                 s_span_x = x_max - x_min
                 s_span_y = y_max - y_min
                 if s_span_x < STRONG_LOCAL_MIN_SPAN_SEC - 1e-9 or s_span_y < STRONG_LOCAL_MIN_SPAN_SEC - 1e-9:
                     continue
-                win_valid_x = int(np.sum((pts_x >= x_min - 1e-9) & (pts_x <= x_max + 1e-9)))
-                win_valid_y = int(np.sum((pts_y >= y_min - 1e-9) & (pts_y <= y_max + 1e-9)))
+                if len(seen_x) < STRONG_LOCAL_MIN_DISTINCT_HASHES or len(seen_y) < STRONG_LOCAL_MIN_DISTINCT_HASHES:
+                    continue
+                win_valid_x = int(
+                    np.searchsorted(pts_x_sorted, x_max + 1e-9, side="right")
+                    - np.searchsorted(pts_x_sorted, x_min - 1e-9, side="left")
+                )
+                win_valid_y = int(
+                    np.searchsorted(pts_y_sorted, y_max + 1e-9, side="right")
+                    - np.searchsorted(pts_y_sorted, y_min - 1e-9, side="left")
+                )
                 if win_valid_x == 0 or win_valid_y == 0:
                     continue
                 dens_x = float(sm) / float(win_valid_x)
                 dens_y = float(sm) / float(win_valid_y)
                 if dens_x < STRONG_LOCAL_MIN_DENSITY - 1e-12 or dens_y < STRONG_LOCAL_MIN_DENSITY - 1e-12:
                     continue
-                sub_dx = len({bytes(orig_x_bytes[i]) for i in sub_ix})
-                sub_dy = len({bytes(orig_y_bytes[j]) for j in sub_iy})
-                if sub_dx < STRONG_LOCAL_MIN_DISTINCT_HASHES or sub_dy < STRONG_LOCAL_MIN_DISTINCT_HASHES:
-                    continue
-                sub_med = float(np.median([t[2] for t in sub]))
+                sub_med = float(np.median(d_l[l : r + 1]))
                 if sub_med <= STRONG_LOCAL_MAX_MEDIAN_HAMMING + 1e-9:
                     strong_local = True
                     local_detail = {
@@ -601,8 +1084,8 @@ def _evaluate_alignment_rules(
                         "span_y_sec": s_span_y,
                         "density_x": dens_x,
                         "density_y": dens_y,
-                        "distinct_hashes_x": sub_dx,
-                        "distinct_hashes_y": sub_dy,
+                        "distinct_hashes_x": len(seen_x),
+                        "distinct_hashes_y": len(seen_y),
                         "median_hamming": sub_med,
                     }
                     break
@@ -676,12 +1159,51 @@ def verify_candidate_pair_temporal(
 
     verdict_rank = {"NO_MATCH": 0, "SUSPECT": 1, "STRONG": 2}
     best_result: dict[str, Any] | None = None
+    n_short_frames = int(len(pts_x))
 
     for direction_name, q_hashes in (("normal", orig_x), ("mirrored", mir_x)):
+        # Exact unbeatable short-circuit: once normal achieves (STRONG, n_short_frames, total_hamming=0),
+        # mirrored can NEVER strictly exceed (verdict_rank=2, n_short_frames, 0)!
+        if (
+            direction_name == "mirrored"
+            and best_result is not None
+            and best_result["verdict"] == "STRONG"
+            and int(best_result["n_matches"]) >= n_short_frames
+            and int(best_result["total_hamming"]) == 0
+        ):
+            break
+
+        # If normal already achieved STRONG with m_best matches, mirrored can only beat it with >= m_best!
+        min_floor = (
+            int(best_result["n_matches"])
+            if (direction_name == "mirrored" and best_result is not None and best_result["verdict"] == "STRONG")
+            else 0
+        )
+        max_d_at_floor = (
+            int(best_result["total_hamming"])
+            if (
+                direction_name == "mirrored"
+                and best_result is not None
+                and best_result["verdict"] == "STRONG"
+                and int(best_result["n_matches"]) >= n_short_frames
+            )
+            else None
+        )
+
         dmat = hamming_256_pairwise(q_hashes, orig_y)
         pi, pj = np.where(dmat <= TEMPORAL_FRAME_PAIR_MAX_HAMMING)
         pd = dmat[pi, pj] if pi.size > 0 else np.zeros((0,), dtype=np.int32)
-        aligned = _align_single_direction(pts_x, pts_y, pi.astype(np.int32), pj.astype(np.int32), pd.astype(np.int32))
+        if pi.size < min_floor:
+            continue
+        aligned = _align_single_direction(
+            pts_x,
+            pts_y,
+            pi.astype(np.int32),
+            pj.astype(np.int32),
+            pd.astype(np.int32),
+            min_matches_floor=min_floor,
+            max_hamming_at_floor=max_d_at_floor,
+        )
         ev = _evaluate_alignment_rules(aligned["matches"], pts_x, pts_y, orig_x, orig_y, d_short)
         res = {
             "short_clip_id": str(short_c["clip_id"]),

@@ -1,4 +1,4 @@
-"""Automatic Scientific Validation Suite for PDQ256 Near-Duplicate Isolation.
+"""Automatic Scientific Validation Suite for PDQ256 Near-Duplicate Isolation (Accelerated S3a).
 
 Strictly implements `validation` in `SOURCE_ISOLATION_PROTOCOL_ADDENDUM.json`
 (commit 9d583c91f669c0e80c4b7883c630a4bcbd4dbc35):
@@ -23,20 +23,36 @@ Strictly implements `validation` in `SOURCE_ISOLATION_PROTOCOL_ADDENDUM.json`
   * narrow path (strong + suspect) >= 90% per class
   * synthetic true-neg strong <= 1/10000, strong+suspect <= 10/10000 (both paths)
 - Any failure halts with `VALIDATION_FAILED_HOLD` (zero threshold auto-tuning, zero sample dropping).
+
+S3a Acceleration & Resumability Architecture (100% scientifically bit-identical to single-process):
+- Configurable `spawn` multiprocessing across `{1, 2, 4, 8, 16}` workers (single-thread decode/BLAS per worker).
+- Exact per-clip, per-transform, and per-phase cryptographically sealed atomic checkpoints (`checkpoint_sha256`).
+- Honest legacy recovery audit (`S3A_LEGACY_RECOVERY_AUDIT.json`): reuses ONLY cryptographically verified
+  sharded original fingerprints & sealed checkpoints; never forges completion from unsealed leftover temp files.
+- Persistent S3a CPU budget inheritance (`cpu_budget_s3a_ledger.json`): inherits prior consumed wall time and
+  never resets budget on code upgrades; pauses cleanly at cap preserving all completed checkpoints.
+- Real-time queue progress, throughput, dynamic ETA, latency percentiles, and long-tail monitor
+  (`S3A_LIVE_PROGRESS.json`).
 """
 
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from datetime import datetime
 import hashlib
 import math
+import multiprocessing
+import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from .atomic_io import atomic_write_json, sha256_file, sha256_json, utc_now_iso
+from .atomic_io import atomic_write_json, read_json, sha256_file, sha256_json, utc_now_iso
+from .cpu_budget import CPUBudgetExceededError, PersistentCPUBudget
 from .media_near_dup_index import (
     NARROW_MAX_HAMMING,
     WIDE_MAX_HAMMING,
@@ -45,15 +61,20 @@ from .media_near_dup_index import (
     verify_candidate_pair_temporal,
 )
 from .media_pdq_fingerprint import (
+    PDQ_ALGORITHM_VERSION,
     PDQ_MIN_QUALITY,
     compute_pdq256_orig_and_mirror,
     extract_clip_pdq_fingerprint,
     get_media_toolchain_versions,
+    load_fingerprint_shards,
     pdq_bytes32_to_hex,
 )
+from .mp_runtime import enforce_single_thread_worker_env
 
 VALIDATION_SEED = 421216
 WILSON_Z_95 = 1.959963984540054
+ALLOWED_S3A_WORKER_COUNTS: tuple[int, ...] = (1, 2, 4, 8, 16)
+S3A_CHECKPOINT_CONTRACT_VERSION = "uarcap_v42_s3a_ckpt_contract_v1"
 
 POSITIVE_TRANSFORMS_MAIN = (
     "byte_copy",
@@ -73,6 +94,265 @@ GATE_WIDE_ISOLATION_MIN = 0.95
 GATE_NARROW_ISOLATION_MIN = 0.90
 GATE_SYNTH_NEG_STRONG_MAX = 1.0 / 10_000.0
 GATE_SYNTH_NEG_ISOLATED_MAX = 10.0 / 10_000.0
+
+# Worker-local read-only MIH indices initialized once per spawned worker process
+_WORKER_WIDE_IDX: Any = None
+_WORKER_NARROW_IDX: Any = None
+
+
+def validate_s3a_workers(workers: int) -> int:
+    """Validate S3a worker count is in `{1, 2, 4, 8, 16}`."""
+    try:
+        w = int(workers)
+    except Exception as exc:
+        raise ValueError(f"Invalid S3a workers={workers!r}; allowed: {ALLOWED_S3A_WORKER_COUNTS}") from exc
+    if w not in ALLOWED_S3A_WORKER_COUNTS:
+        raise ValueError(f"Unsupported S3a workers={w}; allowed: {ALLOWED_S3A_WORKER_COUNTS}")
+    return w
+
+
+def _safe_ckpt_stem(key: str) -> str:
+    clean = re.sub(r"[^A-Za-z0-9._-]+", "_", str(key)).strip("._")[:64]
+    h = hashlib.sha256(str(key).encode("utf-8")).hexdigest()[:16]
+    return f"{clean}__{h}" if clean else h
+
+
+def _seal_checkpoint(body: dict[str, Any]) -> dict[str, Any]:
+    clean = {k: v for k, v in body.items() if k != "checkpoint_sha256"}
+    clean["checkpoint_sha256"] = sha256_json(clean)
+    return clean
+
+
+def _verify_checkpoint_seal(path: Path) -> tuple[dict[str, Any] | None, str | None]:
+    if not path.exists():
+        return None, "missing"
+    try:
+        data = read_json(path)
+    except Exception as exc:
+        return None, f"corrupt_json:{type(exc).__name__}"
+    if not isinstance(data, dict):
+        return None, "not_dict"
+    rec_sha = data.get("checkpoint_sha256")
+    if not rec_sha:
+        return None, "missing_seal"
+    body = {k: v for k, v in data.items() if k != "checkpoint_sha256"}
+    if sha256_json(body) != rec_sha:
+        return None, "seal_mismatch"
+    if data.get("contract_version") != S3A_CHECKPOINT_CONTRACT_VERSION:
+        return None, f"contract_mismatch:{data.get('contract_version')}"
+    return data, None
+
+
+def _clip_view_digest(view: Mapping[str, Any]) -> str:
+    orig = np.ascontiguousarray(np.asarray(view["orig_hashes"], dtype=np.uint8).reshape(-1, 32))
+    mir = np.ascontiguousarray(np.asarray(view["mirror_hashes"], dtype=np.uint8).reshape(-1, 32))
+    pts = np.ascontiguousarray(np.asarray(view["pts"], dtype=np.float32).reshape(-1))
+    h = hashlib.sha256()
+    h.update(str(view.get("clip_id", "")).encode("utf-8"))
+    h.update(b"|")
+    h.update(str(view.get("fingerprint_status", "")).encode("utf-8"))
+    h.update(b"|")
+    h.update(str(view.get("file_sha256", "")).encode("utf-8"))
+    h.update(b"|")
+    h.update(f"{float(view.get('duration_sec', 0.0)):.6f}".encode("utf-8"))
+    h.update(orig.tobytes())
+    h.update(mir.tobytes())
+    h.update(pts.tobytes())
+    return h.hexdigest()
+
+
+def _db_arrays_digest(db_orig: np.ndarray, db_f2c: np.ndarray) -> str:
+    h = hashlib.sha256()
+    h.update(np.ascontiguousarray(db_orig, dtype=np.uint8).tobytes())
+    h.update(np.ascontiguousarray(db_f2c, dtype=np.int32).tobytes())
+    return h.hexdigest()
+
+
+def _save_orig_checkpoint(
+    ckpt_dir: Path,
+    cid: str,
+    view: Mapping[str, Any],
+    *,
+    file_size_bytes: int,
+    toolchain_digest: str,
+    source_origin: str,
+) -> None:
+    stem = _safe_ckpt_stem(cid)
+    npz_path = ckpt_dir / f"{stem}.npz"
+    json_path = ckpt_dir / f"{stem}.json"
+    ckpt_dir.mkdir(parents=True, exist_ok=True)
+
+    orig = np.ascontiguousarray(np.asarray(view["orig_hashes"], dtype=np.uint8).reshape(-1, 32))
+    mir = np.ascontiguousarray(np.asarray(view["mirror_hashes"], dtype=np.uint8).reshape(-1, 32))
+    pts = np.ascontiguousarray(np.asarray(view["pts"], dtype=np.float32).reshape(-1))
+
+    tmp_npz = ckpt_dir / f".{stem}.tmp.npz"
+    np.savez(tmp_npz, orig_hashes=orig, mirror_hashes=mir, pts=pts)
+    tmp_npz.replace(npz_path)
+
+    payload = _seal_checkpoint(
+        {
+            "schema_version": "uarcap_v42_s3a_orig_ckpt_v1",
+            "contract_version": S3A_CHECKPOINT_CONTRACT_VERSION,
+            "generated_at_utc": utc_now_iso(),
+            "clip_id": cid,
+            "canonical_source_key": view.get("canonical_source_key"),
+            "duration_sec": float(view.get("duration_sec", 0.0)),
+            "file_sha256": view.get("file_sha256"),
+            "file_size_bytes": int(file_size_bytes),
+            "fingerprint_status": str(view.get("fingerprint_status", "UNCHECKED")),
+            "n_frames": int(orig.shape[0]),
+            "toolchain_digest": toolchain_digest,
+            "pdq_algorithm_version": PDQ_ALGORITHM_VERSION,
+            "source_origin": source_origin,
+            "npz_sha256": sha256_file(npz_path),
+            "clip_view_digest": _clip_view_digest(view),
+        }
+    )
+    atomic_write_json(json_path, payload)
+
+
+def _try_load_orig_checkpoint(
+    ckpt_dir: Path,
+    rec: Mapping[str, Any],
+    *,
+    toolchain_digest: str,
+) -> tuple[dict[str, Any] | None, str | None]:
+    cid = str(rec["clip_id"])
+    stem = _safe_ckpt_stem(cid)
+    json_path = ckpt_dir / f"{stem}.json"
+    npz_path = ckpt_dir / f"{stem}.npz"
+    meta, err = _verify_checkpoint_seal(json_path)
+    if meta is None:
+        return None, err
+    if meta.get("clip_id") != cid:
+        return None, "clip_id_mismatch"
+    if meta.get("toolchain_digest") != toolchain_digest:
+        return None, "toolchain_mismatch"
+    if meta.get("pdq_algorithm_version") != PDQ_ALGORITHM_VERSION:
+        return None, "pdq_version_mismatch"
+    src_p = Path(str(rec["file_path"]))
+    if not src_p.exists():
+        return None, "source_file_missing"
+    try:
+        cur_size = int(src_p.stat().st_size)
+    except OSError:
+        return None, "source_stat_error"
+    if cur_size != int(meta.get("file_size_bytes", -1)):
+        return None, "source_size_changed"
+    if meta.get("file_sha256") and sha256_file(src_p) != meta["file_sha256"]:
+        return None, "source_sha256_changed"
+    if not npz_path.exists():
+        return None, "npz_missing"
+    if sha256_file(npz_path) != meta.get("npz_sha256"):
+        return None, "npz_sha256_mismatch"
+    try:
+        with np.load(npz_path) as data:
+            orig = np.asarray(data["orig_hashes"], dtype=np.uint8).reshape(-1, 32).copy()
+            mir = np.asarray(data["mirror_hashes"], dtype=np.uint8).reshape(-1, 32).copy()
+            pts = np.asarray(data["pts"], dtype=np.float32).reshape(-1).copy()
+    except Exception as exc:
+        return None, f"npz_load_error:{type(exc).__name__}"
+    view = {
+        "clip_id": cid,
+        "canonical_source_key": rec.get("canonical_source_key") or meta.get("canonical_source_key"),
+        "duration_sec": float(meta.get("duration_sec", 0.0)),
+        "file_sha256": meta.get("file_sha256"),
+        "fingerprint_status": str(meta.get("fingerprint_status", "UNCHECKED")),
+        "pts": pts,
+        "orig_hashes": orig,
+        "mirror_hashes": mir,
+    }
+    if _clip_view_digest(view) != meta.get("clip_view_digest"):
+        return None, "view_digest_mismatch"
+    return view, None
+
+
+def parse_prior_s3a_wall_seconds(
+    *,
+    prior_s3a_state_json: str | Path | None = None,
+    explicit_inherit_wall_seconds: float = 0.0,
+) -> tuple[float, dict[str, Any]]:
+    """Auditably extract prior consumed S3a wall seconds without ever resetting budget."""
+    exp_val = max(0.0, float(explicit_inherit_wall_seconds or 0.0))
+    parsed_val = 0.0
+    parsed_method = "none"
+    state_path_str: str | None = None
+    state_sha: str | None = None
+
+    if prior_s3a_state_json is not None:
+        p = Path(prior_s3a_state_json)
+        if p.exists() and p.is_file():
+            state_path_str = str(p.resolve())
+            state_sha = sha256_file(p)
+            try:
+                raw = read_json(p)
+            except Exception:
+                raw = {}
+            if isinstance(raw, Mapping):
+                # Direct numeric fields
+                for key in (
+                    "s3a_elapsed_seconds",
+                    "s3a_elapsed_wall_seconds",
+                    "cumulative_wall_seconds",
+                    "elapsed_wall_seconds",
+                    "elapsed_seconds",
+                ):
+                    v = raw.get(key)
+                    if isinstance(v, (int, float)) and math.isfinite(float(v)) and float(v) > parsed_val:
+                        parsed_val = float(v)
+                        parsed_method = f"direct_field:{key}"
+                # Nested stages dictionary (e.g. LIVE_EXEC_STATUS.json `stages.S3a` or `active_stage`)
+                stages = raw.get("stages")
+                if isinstance(stages, Mapping):
+                    for sk in ("S3a", "s3a", "validate_fingerprints", "scientific_validation"):
+                        st = stages.get(sk)
+                        if isinstance(st, Mapping):
+                            for key in ("elapsed_seconds", "elapsed_wall_seconds", "wall_seconds"):
+                                v = st.get(key)
+                                if isinstance(v, (int, float)) and math.isfinite(float(v)) and float(v) > parsed_val:
+                                    parsed_val = float(v)
+                                    parsed_method = f"stages.{sk}.{key}"
+                            t0_s = st.get("started_at_utc") or st.get("start_utc")
+                            t1_s = st.get("stopped_at_utc") or st.get("updated_at_utc") or raw.get("updated_at_utc")
+                            if isinstance(t0_s, str) and isinstance(t1_s, str):
+                                try:
+                                    dt = (
+                                        datetime.fromisoformat(t1_s.replace("Z", "+00:00"))
+                                        - datetime.fromisoformat(t0_s.replace("Z", "+00:00"))
+                                    ).total_seconds()
+                                    if dt > parsed_val:
+                                        parsed_val = float(dt)
+                                        parsed_method = f"stages.{sk}.timestamp_diff"
+                                except Exception:
+                                    pass
+                # Top-level timestamps when stage identifies S3a
+                cur_stage = str(raw.get("current_stage") or raw.get("stage") or raw.get("phase") or "").lower()
+                if "s3a" in cur_stage or "validate" in cur_stage:
+                    t0_s = raw.get("stage_started_at_utc") or raw.get("started_at_utc")
+                    t1_s = raw.get("updated_at_utc") or raw.get("stopped_at_utc")
+                    if isinstance(t0_s, str) and isinstance(t1_s, str):
+                        try:
+                            dt = (
+                                datetime.fromisoformat(t1_s.replace("Z", "+00:00"))
+                                - datetime.fromisoformat(t0_s.replace("Z", "+00:00"))
+                            ).total_seconds()
+                            if dt > parsed_val:
+                                parsed_val = float(dt)
+                                parsed_method = "top_level_s3a_timestamp_diff"
+                        except Exception:
+                            pass
+
+    effective = max(exp_val, parsed_val)
+    detail = {
+        "explicit_inherit_wall_seconds": round(exp_val, 4),
+        "parsed_prior_state_wall_seconds": round(parsed_val, 4),
+        "parsed_method": parsed_method,
+        "prior_state_json": state_path_str,
+        "prior_state_sha256": state_sha,
+        "effective_inherited_wall_seconds": round(effective, 4),
+    }
+    return effective, detail
 
 
 # ---------------------------------------------------------------------------
@@ -218,6 +498,7 @@ def apply_positive_transform(
     transform_name: str,
     *,
     duration_sec: float | None = None,
+    timeout_sec: float = 180.0,
 ) -> Path:
     """Create transformed video in isolated validation namespace using single-threaded CPU ffmpeg."""
     src = Path(src_video)
@@ -241,7 +522,6 @@ def apply_positive_transform(
             str(dst),
         ]
     elif transform_name == "scale_240p_15fps":
-        # Proportional short side to 240px, even dimensions, 15fps
         if w <= h:
             vf = "scale=240:-2,fps=15"
         else:
@@ -273,7 +553,6 @@ def apply_positive_transform(
             str(dst),
         ]
     elif transform_name == "speed_0_9x":
-        # 0.9x speed -> slower -> PTS / 0.9
         cmd = base + [
             "-i", str(src),
             "-vf", "setpts=PTS/0.9",
@@ -282,7 +561,6 @@ def apply_positive_transform(
             str(dst),
         ]
     elif transform_name == "speed_1_1x":
-        # 1.1x speed -> faster -> PTS / 1.1
         cmd = base + [
             "-i", str(src),
             "-vf", "setpts=PTS/1.1",
@@ -303,12 +581,240 @@ def apply_positive_transform(
     else:
         raise ValueError(f"Unknown positive transform: {transform_name}")
 
-    subprocess.run(cmd, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180)
+    subprocess.run(cmd, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=max(5.0, float(timeout_sec)))
     return dst
 
 
 # ---------------------------------------------------------------------------
-# 4. Disjoint Procedural Dynamic Graphic Sequences (True Negatives, seed=421216)
+# 4. Top-Level Picklable Spawn Worker Targets (Single-Threaded Per Worker!)
+# ---------------------------------------------------------------------------
+
+def _s3a_generic_worker_init() -> None:
+    enforce_single_thread_worker_env()
+
+
+def _s3a_tf_worker_init(db_orig: np.ndarray, db_f2c: np.ndarray) -> None:
+    """Initialize read-only Wide & Narrow MIH indices once per spawned worker process."""
+    global _WORKER_WIDE_IDX, _WORKER_NARROW_IDX
+    enforce_single_thread_worker_env()
+    _WORKER_WIDE_IDX = build_wide_mih_index(db_orig, db_f2c)
+    _WORKER_NARROW_IDX = build_narrow_mih_index(db_orig, db_f2c)
+
+
+def _s3a_orig_worker_task(args: tuple[str, str, str | None, str, float]) -> dict[str, Any]:
+    cid, file_path, source_key, tc_digest, per_clip_timeout = args
+    t0 = time.perf_counter()
+    c0 = time.process_time()
+    fp = extract_clip_pdq_fingerprint(
+        clip_id=cid,
+        video_path=file_path,
+        source_key=source_key,
+        per_clip_timeout_sec=per_clip_timeout,
+        precomputed_toolchain_digest=tc_digest,
+    )
+    view = _fp_record_to_clip_view(fp)
+    p = Path(file_path)
+    fsize = int(p.stat().st_size) if p.exists() else 0
+    return {
+        "clip_id": cid,
+        "view": view,
+        "file_size_bytes": fsize,
+        "wall_sec": time.perf_counter() - t0,
+        "cpu_sec": time.process_time() - c0,
+    }
+
+
+def _execute_single_transform_unit(
+    *,
+    tf_name: str,
+    cid: str,
+    src_path: str,
+    duration_sec: float | None,
+    orig_view: Mapping[str, Any],
+    target_idx: int,
+    dst_path_str: str,
+    keep_temp_videos: bool,
+    wide_idx: Any,
+    narrow_idx: Any,
+    tc_digest: str,
+    step_timeout_sec: float,
+) -> dict[str, Any]:
+    t_total0 = time.perf_counter()
+    c_total0 = time.process_time()
+    dst_path = Path(dst_path_str)
+
+    t_ff0 = time.perf_counter()
+    try:
+        apply_positive_transform(
+            src_path,
+            dst_path,
+            tf_name,
+            duration_sec=duration_sec,
+            timeout_sec=min(180.0, max(10.0, float(step_timeout_sec))),
+        )
+    except Exception as exc:
+        if not keep_temp_videos:
+            try:
+                dst_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        return {
+            "transform_name": tf_name,
+            "clip_id": cid,
+            "failed_or_unchecked": True,
+            "error_stage": f"ffmpeg:{type(exc).__name__}",
+            "byte_exact_hit": False,
+            "in_wide": False,
+            "in_narrow": False,
+            "verdict": "NO_MATCH",
+            "rule_triggered": None,
+            "n_matches": 0,
+            "total_hamming": 0,
+            "tf_fingerprint_status": "ERROR",
+            "timings_sec": {
+                "ffmpeg_sec": round(time.perf_counter() - t_ff0, 4),
+                "pdq_sec": 0.0,
+                "mih_sec": 0.0,
+                "temporal_sec": 0.0,
+                "total_sec": round(time.perf_counter() - t_total0, 4),
+            },
+            "worker_cpu_sec": round(time.process_time() - c_total0, 4),
+        }
+    ffmpeg_sec = time.perf_counter() - t_ff0
+
+    byte_exact_hit = False
+    if tf_name == "byte_copy":
+        dst_sha = sha256_file(dst_path)
+        if orig_view.get("file_sha256") and dst_sha == orig_view["file_sha256"]:
+            byte_exact_hit = True
+
+    t_pdq0 = time.perf_counter()
+    tf_fp = extract_clip_pdq_fingerprint(
+        clip_id=f"{cid}__{tf_name}",
+        video_path=dst_path,
+        source_key=f"val_ns_{tf_name}_{cid}",
+        per_clip_timeout_sec=min(180.0, max(10.0, float(step_timeout_sec))),
+        precomputed_toolchain_digest=tc_digest,
+    )
+    tf_view = _fp_record_to_clip_view(tf_fp)
+    pdq_sec = time.perf_counter() - t_pdq0
+
+    if not keep_temp_videos:
+        try:
+            dst_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+    if orig_view["fingerprint_status"] != "OK" or tf_view["fingerprint_status"] != "OK":
+        return {
+            "transform_name": tf_name,
+            "clip_id": cid,
+            "failed_or_unchecked": True,
+            "error_stage": f"fp_status:orig={orig_view['fingerprint_status']},tf={tf_view['fingerprint_status']}",
+            "byte_exact_hit": bool(byte_exact_hit),
+            "in_wide": False,
+            "in_narrow": False,
+            "verdict": "NO_MATCH",
+            "rule_triggered": None,
+            "n_matches": 0,
+            "total_hamming": 0,
+            "tf_fingerprint_status": str(tf_view["fingerprint_status"]),
+            "timings_sec": {
+                "ffmpeg_sec": round(ffmpeg_sec, 4),
+                "pdq_sec": round(pdq_sec, 4),
+                "mih_sec": 0.0,
+                "temporal_sec": 0.0,
+                "total_sec": round(time.perf_counter() - t_total0, 4),
+            },
+            "worker_cpu_sec": round(time.process_time() - c_total0, 4),
+        }
+
+    t_mih0 = time.perf_counter()
+    in_w = target_idx in wide_idx.query_clip_candidates(tf_view["orig_hashes"], tf_view["mirror_hashes"])
+    in_n = target_idx in narrow_idx.query_clip_candidates(tf_view["orig_hashes"], tf_view["mirror_hashes"])
+    mih_sec = time.perf_counter() - t_mih0
+
+    t_tmp0 = time.perf_counter()
+    if in_w or in_n:
+        tv = verify_candidate_pair_temporal(orig_view, tf_view)
+        verdict = str(tv["verdict"])
+        rule = tv.get("rule_triggered")
+        n_matches = int(tv.get("n_matches", 0))
+        tot_h = int(tv.get("total_hamming", 0))
+    else:
+        verdict = "NO_MATCH"
+        rule = None
+        n_matches = 0
+        tot_h = 0
+    temporal_sec = time.perf_counter() - t_tmp0
+
+    return {
+        "transform_name": tf_name,
+        "clip_id": cid,
+        "failed_or_unchecked": False,
+        "error_stage": None,
+        "byte_exact_hit": bool(byte_exact_hit),
+        "in_wide": bool(in_w),
+        "in_narrow": bool(in_n),
+        "verdict": verdict,
+        "rule_triggered": rule,
+        "n_matches": n_matches,
+        "total_hamming": tot_h,
+        "tf_fingerprint_status": str(tf_view["fingerprint_status"]),
+        "timings_sec": {
+            "ffmpeg_sec": round(ffmpeg_sec, 4),
+            "pdq_sec": round(pdq_sec, 4),
+            "mih_sec": round(mih_sec, 4),
+            "temporal_sec": round(temporal_sec, 4),
+            "total_sec": round(time.perf_counter() - t_total0, 4),
+        },
+        "worker_cpu_sec": round(time.process_time() - c_total0, 4),
+    }
+
+
+def _s3a_tf_worker_task(payload: tuple[Any, ...]) -> dict[str, Any]:
+    (
+        tf_name,
+        cid,
+        src_path,
+        duration_sec,
+        orig_view,
+        target_idx,
+        dst_path_str,
+        keep_temp_videos,
+        tc_digest,
+        step_timeout_sec,
+    ) = payload
+    return _execute_single_transform_unit(
+        tf_name=tf_name,
+        cid=cid,
+        src_path=src_path,
+        duration_sec=duration_sec,
+        orig_view=orig_view,
+        target_idx=target_idx,
+        dst_path_str=dst_path_str,
+        keep_temp_videos=keep_temp_videos,
+        wide_idx=_WORKER_WIDE_IDX,
+        narrow_idx=_WORKER_NARROW_IDX,
+        tc_digest=tc_digest,
+        step_timeout_sec=step_timeout_sec,
+    )
+
+
+def _s3a_proc_seq_worker_task(args: tuple[int, int, int]) -> tuple[int, dict[str, Any]]:
+    seq_id, seed, n_frames = args
+    return seq_id, generate_procedural_dynamic_clip_fingerprint(seq_id, seed=seed, n_frames=n_frames)
+
+
+def _s3a_temporal_pair_worker_task(args: tuple[Any, dict[str, Any], dict[str, Any]]) -> tuple[Any, str, float]:
+    key, clip_a, clip_b = args
+    t0 = time.perf_counter()
+    v = str(verify_candidate_pair_temporal(clip_a, clip_b)["verdict"])
+    return key, v, time.perf_counter() - t0
+
+
+# ---------------------------------------------------------------------------
+# 5. Disjoint Procedural Dynamic Graphic Sequences (True Negatives, seed=421216)
 # ---------------------------------------------------------------------------
 
 def generate_procedural_dynamic_clip_fingerprint(
@@ -320,13 +826,7 @@ def generate_procedural_dynamic_clip_fingerprint(
     width: int = 128,
     height: int = 128,
 ) -> dict[str, Any]:
-    """Generate a traceable, disjoint dynamic graphic sequence and compute real Meta PDQ256.
-
-    Each `seq_id` uses an independent RNG derived from `SHA256(f"{seed}|proc_seq|{seq_id}")`,
-    drawing distinct high-contrast moving geometric patterns (bars, diagonal stripes,
-    rectangles, concentric rings, multi-frequency waves) so PDQ quality >= 50 and zero frames
-    are ever shared between distinct `seq_id`s.
-    """
+    """Generate a traceable, disjoint dynamic graphic sequence and compute real Meta PDQ256."""
     digest = hashlib.sha256(f"{seed}|proc_seq|{seq_id}".encode("utf-8")).digest()
     rng = np.random.default_rng(int.from_bytes(digest[:8], "big"))
 
@@ -334,7 +834,6 @@ def generate_procedural_dynamic_clip_fingerprint(
     xn = xx / float(width)
     yn = yy / float(height)
 
-    # Sequence-specific structural parameters (disjoint per seq_id)
     theta1 = float(rng.uniform(0.0, math.pi))
     theta2 = float(rng.uniform(0.0, math.pi))
     freq1 = float(rng.uniform(3.0, 9.0))
@@ -373,7 +872,6 @@ def generate_procedural_dynamic_clip_fingerprint(
         for ch in range(3):
             img[:, :, ch] = 255.0 * np.clip(0.5 * c_weights[ch, 0] * w1 + 0.5 * c_weights[ch, 1] * w2, 0.0, 1.0)
 
-        # Overlay moving crisp geometric boxes for strong PDQ image-domain gradients
         frac = float(f_i) / max(1.0, float(n_frames - 1))
         for bx, by, bw, bh, vx, vy, col in box_params:
             x0 = int(((bx + vx * frac) % 0.85) * width)
@@ -409,22 +907,32 @@ def evaluate_procedural_true_negatives(
     *,
     seed: int = VALIDATION_SEED,
     n_frames_per_seq: int = 10,
+    workers: int = 1,
 ) -> dict[str, Any]:
     """Construct `n_pairs` disjoint procedural dynamic graphic pairs and test BOTH Wide & Narrow paths.
 
-    To scale cleanly to 10,000 pairs on CPU in seconds while preserving zero shared frames between
-    any two clips in a pair, we synthesize `m` independent sequences (`m * (m - 1) / 2 >= n_pairs`,
-    e.g. `m = 145` yields `10,440` unique unordered pairs of completely disjoint sequences!) and build
-    real Wide & Narrow MIH indices over all sequences before testing exact `n_pairs` disjoint pairs!
+    100% bit-identical across `workers in {1, 2, 4, 8, 16}`.
     """
-    # Compute minimum m such that m*(m-1)//2 >= n_pairs
+    n_workers = validate_s3a_workers(workers)
     m = max(2, int(math.ceil((1.0 + math.sqrt(1.0 + 8.0 * float(n_pairs))) / 2.0)))
-    seqs = [
-        generate_procedural_dynamic_clip_fingerprint(i, seed=seed, n_frames=n_frames_per_seq)
-        for i in range(m)
-    ]
 
-    # Build Wide & Narrow MIH indices over all synthesized sequences
+    if n_workers == 1 or m < 8:
+        seqs = [
+            generate_procedural_dynamic_clip_fingerprint(i, seed=seed, n_frames=n_frames_per_seq)
+            for i in range(m)
+        ]
+    else:
+        ctx = multiprocessing.get_context("spawn")
+        seqs_map: dict[int, dict[str, Any]] = {}
+        with ProcessPoolExecutor(max_workers=n_workers, mp_context=ctx, initializer=_s3a_generic_worker_init) as ex:
+            for seq_id, seq_rec in ex.map(
+                _s3a_proc_seq_worker_task,
+                [(i, seed, n_frames_per_seq) for i in range(m)],
+                chunksize=max(1, m // (n_workers * 4)),
+            ):
+                seqs_map[seq_id] = seq_rec
+        seqs = [seqs_map[i] for i in range(m)]
+
     frame_chunks = []
     f2c_chunks = []
     for idx, s in enumerate(seqs):
@@ -436,7 +944,6 @@ def evaluate_procedural_true_negatives(
     wide_idx = build_wide_mih_index(all_orig, all_f2c)
     narrow_idx = build_narrow_mih_index(all_orig, all_f2c)
 
-    # Precompute index candidate pairs (symmetric)
     wide_hit_pairs: set[tuple[int, int]] = set()
     narrow_hit_pairs: set[tuple[int, int]] = set()
     for i, s in enumerate(seqs):
@@ -449,25 +956,33 @@ def evaluate_procedural_true_negatives(
             a, b = (i, j) if i < j else (j, i)
             narrow_hit_pairs.add((a, b))
 
-    # Deterministic selection of exact `n_pairs` disjoint unordered pairs
     rng = np.random.default_rng(seed)
     all_pairs = [(i, j) for i in range(m) for j in range(i + 1, m)]
     perm = rng.permutation(len(all_pairs))[:n_pairs]
     chosen_pairs = [all_pairs[int(k)] for k in perm]
 
+    pairs_to_verify = sorted({(a, b) for (a, b) in chosen_pairs if ((a, b) in wide_hit_pairs or (a, b) in narrow_hit_pairs)})
+    verdict_cache: dict[tuple[int, int], str] = {}
+    if pairs_to_verify:
+        if n_workers == 1 or len(pairs_to_verify) < 4:
+            for a, b in pairs_to_verify:
+                verdict_cache[(a, b)] = verify_candidate_pair_temporal(seqs[a], seqs[b])["verdict"]
+        else:
+            ctx = multiprocessing.get_context("spawn")
+            with ProcessPoolExecutor(max_workers=n_workers, mp_context=ctx, initializer=_s3a_generic_worker_init) as ex:
+                for pair_key, v, _dt in ex.map(
+                    _s3a_temporal_pair_worker_task,
+                    [((a, b), seqs[a], seqs[b]) for a, b in pairs_to_verify],
+                ):
+                    verdict_cache[pair_key] = v
+
     wide_counts = {"index_hits": 0, "strong": 0, "suspect": 0, "no_match": 0}
     narrow_counts = {"index_hits": 0, "strong": 0, "suspect": 0, "no_match": 0}
-    verdict_cache: dict[tuple[int, int], str] = {}
 
     for a, b in chosen_pairs:
         in_w = (a, b) in wide_hit_pairs
         in_n = (a, b) in narrow_hit_pairs
-        if in_w or in_n:
-            if (a, b) not in verdict_cache:
-                verdict_cache[(a, b)] = verify_candidate_pair_temporal(seqs[a], seqs[b])["verdict"]
-            v = verdict_cache[(a, b)]
-        else:
-            v = "NO_MATCH"
+        v = verdict_cache.get((a, b), "NO_MATCH")
 
         if in_w:
             wide_counts["index_hits"] += 1
@@ -519,7 +1034,7 @@ def evaluate_procedural_true_negatives(
 
 
 # ---------------------------------------------------------------------------
-# 5. Cross-Source Real-Video Alarm Proxy & Shuffled-Frame Order Stress Test
+# 6. Cross-Source Real-Video Alarm Proxy & Shuffled-Frame Order Stress Test
 # ---------------------------------------------------------------------------
 
 def evaluate_cross_source_alarm_proxy(
@@ -527,18 +1042,27 @@ def evaluate_cross_source_alarm_proxy(
     *,
     n_pairs: int = 10_000,
     seed: int = VALIDATION_SEED,
+    workers: int = 1,
 ) -> dict[str, Any]:
-    """Measure cross-source real-video alarm rate proxy (explicitly NOT claimed true negative!)."""
+    """Measure cross-source real-video alarm rate proxy (explicitly NOT claimed true negative!).
+
+    Precomputes Wide & Narrow MIH candidates ONCE per unique query clip `a` (eliminating ~25x
+    redundant MIH queries across 10,000 pairs) with 100% bit-identical semantics.
+    """
+    n_workers = validate_s3a_workers(workers)
     ok_clips = [c for c in fingerprinted_clips if c.get("fingerprint_status") == "OK" and c.get("canonical_source_key")]
     if len(ok_clips) < 2:
         return {
             "claimed_true_negative": False,
             "note": "Cross-source real-video pairs are an alarm-rate proxy ONLY; real cross-source pairs may contain genuine reposts.",
+            "n_pairs_requested": n_pairs,
             "n_pairs_evaluated": 0,
             "wide_strong": 0,
             "wide_suspect": 0,
+            "wide_alarm_wilson_95": wilson_ci_95(0, 0),
             "narrow_strong": 0,
             "narrow_suspect": 0,
+            "narrow_alarm_wilson_95": wilson_ci_95(0, 0),
         }
 
     frame_chunks = []
@@ -570,15 +1094,45 @@ def evaluate_cross_source_alarm_proxy(
         pairs.add((a, b))
 
     chosen = sorted(pairs)
-    w_strong = w_suspect = n_strong = n_suspect = 0
-    for a, b in chosen:
-        ca, cb = ok_clips[a], ok_clips[b]
+
+    # Precompute Wide & Narrow candidate sets ONCE per unique left-index `a` (bit-exact with per-pair query!)
+    unique_a = sorted({a for a, _b in chosen})
+    wide_hits_by_a: dict[int, set[int]] = {}
+    narrow_hits_by_a: dict[int, set[int]] = {}
+    for a in unique_a:
+        ca = ok_clips[a]
         oa = np.asarray(ca["orig_hashes"], dtype=np.uint8).reshape(-1, 32)
         ma = np.asarray(ca["mirror_hashes"], dtype=np.uint8).reshape(-1, 32)
-        in_w = b in wide_idx.query_clip_candidates(oa, ma, exclude_clip_idx=a)
-        in_n = b in narrow_idx.query_clip_candidates(oa, ma, exclude_clip_idx=a)
+        wide_hits_by_a[a] = wide_idx.query_clip_candidates(oa, ma, exclude_clip_idx=a)
+        narrow_hits_by_a[a] = narrow_idx.query_clip_candidates(oa, ma, exclude_clip_idx=a)
+
+    pairs_to_verify: list[tuple[int, int]] = []
+    pair_flags: list[tuple[int, int, bool, bool]] = []
+    for a, b in chosen:
+        in_w = b in wide_hits_by_a[a]
+        in_n = b in narrow_hits_by_a[a]
+        pair_flags.append((a, b, in_w, in_n))
         if in_w or in_n:
-            v = verify_candidate_pair_temporal(ca, cb)["verdict"]
+            pairs_to_verify.append((a, b))
+
+    verdict_map: dict[tuple[int, int], str] = {}
+    if pairs_to_verify:
+        if n_workers == 1 or len(pairs_to_verify) < 4:
+            for a, b in pairs_to_verify:
+                verdict_map[(a, b)] = verify_candidate_pair_temporal(ok_clips[a], ok_clips[b])["verdict"]
+        else:
+            ctx = multiprocessing.get_context("spawn")
+            with ProcessPoolExecutor(max_workers=n_workers, mp_context=ctx, initializer=_s3a_generic_worker_init) as ex:
+                for pair_key, v, _dt in ex.map(
+                    _s3a_temporal_pair_worker_task,
+                    [((a, b), dict(ok_clips[a]), dict(ok_clips[b])) for a, b in pairs_to_verify],
+                ):
+                    verdict_map[pair_key] = v
+
+    w_strong = w_suspect = n_strong = n_suspect = 0
+    for a, b, in_w, in_n in pair_flags:
+        if in_w or in_n:
+            v = verdict_map[(a, b)]
             if in_w:
                 if v == "STRONG":
                     w_strong += 1
@@ -609,15 +1163,18 @@ def evaluate_shuffled_frame_order_stress_test(
     fingerprinted_clips: Sequence[Mapping[str, Any]],
     *,
     seed: int = VALIDATION_SEED,
+    workers: int = 1,
 ) -> dict[str, Any]:
-    """Randomly permute frame order of each clip and verify temporal alignment (reported separately, NOT true negative)."""
-    rng = np.random.default_rng(seed + 2)
-    tested = 0
-    strong = 0
-    suspect = 0
-    no_match = 0
+    """Randomly permute frame order of each clip and verify temporal alignment (reported separately, NOT true negative).
 
-    for c in fingerprinted_clips:
+    Coordinator pre-generates all permutations sequentially with `default_rng(seed + 2)` before
+    dispatching verification to workers, guaranteeing 100% bit-exact parity across worker counts.
+    """
+    n_workers = validate_s3a_workers(workers)
+    rng = np.random.default_rng(seed + 2)
+    jobs: list[tuple[int, dict[str, Any], dict[str, Any]]] = []
+
+    for idx, c in enumerate(fingerprinted_clips):
         if c.get("fingerprint_status") != "OK":
             continue
         oh = np.asarray(c["orig_hashes"], dtype=np.uint8).reshape(-1, 32)
@@ -627,24 +1184,49 @@ def evaluate_shuffled_frame_order_stress_test(
         if n_f < 6:
             continue
         perm = rng.permutation(n_f)
-        # Ensure permutation is not identity or exact reversal
         if np.array_equal(perm, np.arange(n_f)) or np.array_equal(perm, np.arange(n_f - 1, -1, -1)):
             perm = np.roll(perm, max(1, n_f // 2))
+        orig_clean = {
+            "clip_id": str(c["clip_id"]),
+            "duration_sec": float(c["duration_sec"]),
+            "pts": pts,
+            "orig_hashes": oh,
+            "mirror_hashes": mh,
+        }
         shuffled_clip = {
             "clip_id": f"{c['clip_id']}__shuffled",
             "duration_sec": float(c["duration_sec"]),
-            "pts": pts,  # Same timestamps, permuted frame content!
+            "pts": pts,
             "orig_hashes": oh[perm],
             "mirror_hashes": mh[perm],
         }
-        v = verify_candidate_pair_temporal(c, shuffled_clip)["verdict"]
-        tested += 1
-        if v == "STRONG":
-            strong += 1
-        elif v == "SUSPECT":
-            suspect += 1
+        jobs.append((idx, orig_clean, shuffled_clip))
+
+    tested = len(jobs)
+    strong = 0
+    suspect = 0
+    no_match = 0
+
+    if jobs:
+        if n_workers == 1 or len(jobs) < 4:
+            for _idx, orig_c, shuf_c in jobs:
+                v = verify_candidate_pair_temporal(orig_c, shuf_c)["verdict"]
+                if v == "STRONG":
+                    strong += 1
+                elif v == "SUSPECT":
+                    suspect += 1
+                else:
+                    no_match += 1
         else:
-            no_match += 1
+            ctx = multiprocessing.get_context("spawn")
+            with ProcessPoolExecutor(max_workers=n_workers, mp_context=ctx, initializer=_s3a_generic_worker_init) as ex:
+                for _key, v, _dt in ex.map(_s3a_temporal_pair_worker_task, jobs):
+                    if v == "STRONG":
+                        strong += 1
+                    elif v == "SUSPECT":
+                        suspect += 1
+                    else:
+                        no_match += 1
 
     return {
         "counted_as_true_negative": False,
@@ -659,8 +1241,171 @@ def evaluate_shuffled_frame_order_stress_test(
 
 
 # ---------------------------------------------------------------------------
-# 6. Full End-to-End Automatic Scientific Validation Harness
+# 7. Legacy Artifact Audit & Cryptographically Verified Recovery
 # ---------------------------------------------------------------------------
+
+def audit_and_recover_legacy_s3a_artifacts(
+    *,
+    output_dir: Path,
+    unique_orig_records: Sequence[Mapping[str, Any]],
+    toolchain_digest: str,
+    reuse_shard_dir: Path | None = None,
+    keep_temp_videos: bool = False,
+) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
+    """Audit existing disk artifacts and recover ONLY cryptographically verified original fingerprints.
+
+    - Reuses sealed v1 `orig` atomic checkpoints matching exact file size, live file SHA256, and toolchain digest.
+    - Reuses verified `pdq_campaign/shards/` records ONLY when shard integrity, file size, live file SHA256,
+      PDQ algorithm version, and toolchain digest match 100%.
+    - Honestly catalogs any unsealed legacy `.mp4` files under `isolated_validation_namespace/` as
+      `UNVERIFIABLE_LEGACY_TEMP_MEDIA_NOT_REUSED` and NEVER forges completion records from them!
+    """
+    ckpt_orig_dir = output_dir / "checkpoints" / "orig"
+    recovered: dict[str, dict[str, Any]] = {}
+    reused_from_ckpt: list[str] = []
+    rejected_ckpt: list[dict[str, str]] = []
+    reused_from_shards: list[str] = []
+    rejected_shards: list[dict[str, str]] = []
+
+    rec_by_id = {str(r["clip_id"]): r for r in unique_orig_records}
+
+    # 1. Recover verified sealed orig checkpoints
+    for cid, rec in rec_by_id.items():
+        view, err = _try_load_orig_checkpoint(ckpt_orig_dir, rec, toolchain_digest=toolchain_digest)
+        if view is not None:
+            recovered[cid] = view
+            reused_from_ckpt.append(cid)
+        elif err and err != "missing":
+            rejected_ckpt.append({"clip_id": cid, "reason": err})
+
+    # 2. Recover verified overlapping clips from existing benchmark/campaign shards
+    shard_dir_checked: str | None = None
+    shard_clips_available = 0
+    expected_shard_tc_digest = sha256_json({**get_media_toolchain_versions(), "pdq_backend_mode": "numpy_locked"})
+    if reuse_shard_dir is not None and reuse_shard_dir.exists() and reuse_shard_dir.is_dir():
+        shard_dir_checked = str(reuse_shard_dir.resolve())
+        try:
+            loaded = load_fingerprint_shards(reuse_shard_dir)
+            shard_clips_available = len(loaded.get("clips", []))
+            shard_map: dict[str, tuple[int, dict[str, Any]]] = {
+                str(cm["clip_id"]): (idx, cm) for idx, cm in enumerate(loaded.get("clips", []))
+            }
+            for cid, rec in rec_by_id.items():
+                if cid in recovered or cid not in shard_map:
+                    continue
+                s_idx, cm = shard_map[cid]
+                if cm.get("decode_status") != "OK":
+                    rejected_shards.append({"clip_id": cid, "reason": f"decode_status={cm.get('decode_status')}"})
+                    continue
+                if cm.get("toolchain_digest") != expected_shard_tc_digest:
+                    rejected_shards.append({"clip_id": cid, "reason": "toolchain_digest_mismatch"})
+                    continue
+                if cm.get("pdq_backend_mode", "numpy_locked") != "numpy_locked":
+                    rejected_shards.append({"clip_id": cid, "reason": f"pdq_backend_mode_mismatch:{cm.get('pdq_backend_mode')}"})
+                    continue
+                src_p = Path(str(rec["file_path"]))
+                if not src_p.exists():
+                    rejected_shards.append({"clip_id": cid, "reason": "source_file_missing"})
+                    continue
+                cur_size = int(src_p.stat().st_size)
+                if cur_size != int(cm.get("file_size_bytes", -1)):
+                    rejected_shards.append({"clip_id": cid, "reason": "file_size_changed"})
+                    continue
+                if not cm.get("file_sha256") or sha256_file(src_p) != cm["file_sha256"]:
+                    rejected_shards.append({"clip_id": cid, "reason": "file_sha256_mismatch"})
+                    continue
+                s, e = int(loaded["clip_offsets"][s_idx]), int(loaded["clip_offsets"][s_idx + 1])
+                if (e - s) != int(cm.get("n_valid_frames", -1)):
+                    rejected_shards.append({"clip_id": cid, "reason": "frame_count_mismatch"})
+                    continue
+                pts_slice = np.asarray(loaded["pts"][s:e], dtype=np.float32).copy()
+                orig_slice = np.asarray(loaded["orig_hashes"][s:e], dtype=np.uint8).reshape(-1, 32).copy()
+                mir_slice = np.asarray(loaded["mirror_hashes"][s:e], dtype=np.uint8).reshape(-1, 32).copy()
+                view = {
+                    "clip_id": cid,
+                    "canonical_source_key": rec.get("canonical_source_key") or cm.get("canonical_source_key"),
+                    "duration_sec": float(cm.get("duration_sec", rec.get("duration_sec", 0.0))),
+                    "file_sha256": str(cm["file_sha256"]),
+                    "fingerprint_status": str(cm.get("fingerprint_status", "UNCHECKED")),
+                    "pts": pts_slice,
+                    "orig_hashes": orig_slice,
+                    "mirror_hashes": mir_slice,
+                }
+                recovered[cid] = view
+                reused_from_shards.append(cid)
+                _save_orig_checkpoint(
+                    ckpt_orig_dir,
+                    cid,
+                    view,
+                    file_size_bytes=cur_size,
+                    toolchain_digest=toolchain_digest,
+                    source_origin="reused_verified_campaign_shard",
+                )
+        except Exception as exc:
+            rejected_shards.append({"clip_id": "*", "reason": f"shard_load_failed:{type(exc).__name__}"})
+
+    # 3. Inspect legacy unsealed temp media in isolated_validation_namespace (NEVER forge completion!)
+    tmp_ns = output_dir / "isolated_validation_namespace"
+    unverifiable_temp_files: list[dict[str, Any]] = []
+    if tmp_ns.exists():
+        for mp4_p in sorted(tmp_ns.rglob("*.mp4")):
+            try:
+                sz = int(mp4_p.stat().st_size)
+            except OSError:
+                sz = -1
+            unverifiable_temp_files.append(
+                {
+                    "relative_path": str(mp4_p.relative_to(output_dir)),
+                    "size_bytes": sz,
+                    "disposition": "UNVERIFIABLE_LEGACY_TEMP_MEDIA_NOT_REUSED",
+                }
+            )
+            if not keep_temp_videos:
+                try:
+                    mp4_p.unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+    audit = {
+        "schema_version": "uarcap_v42_s3a_legacy_recovery_audit_v1",
+        "generated_at_utc": utc_now_iso(),
+        "policy": (
+            "ONLY cryptographically verified artifacts (exact file_sha256, file_size_bytes, "
+            "toolchain_digest, and checkpoint_sha256) are reused. Legacy uncheckpointed RAM state "
+            "or unsealed temp .mp4 files are NEVER forged into completion records."
+        ),
+        "total_unique_orig_clips": len(rec_by_id),
+        "reused_from_sealed_orig_checkpoints": len(reused_from_ckpt),
+        "rejected_orig_checkpoints": rejected_ckpt,
+        "reuse_shard_dir": shard_dir_checked,
+        "shard_clips_available": shard_clips_available,
+        "reused_from_verified_campaign_shards": len(reused_from_shards),
+        "rejected_shard_records": rejected_shards,
+        "unverifiable_legacy_temp_media_count": len(unverifiable_temp_files),
+        "unverifiable_legacy_temp_media": unverifiable_temp_files[:100],
+        "prior_legacy_report_present": (output_dir / "PDQ_VALIDATION_REPORT.json").exists(),
+    }
+    atomic_write_json(output_dir / "S3A_LEGACY_RECOVERY_AUDIT.json", audit)
+    return recovered, audit
+
+
+# ---------------------------------------------------------------------------
+# 8. Live Progress, Latency & Long-Tail Monitor
+# ---------------------------------------------------------------------------
+
+def _latency_summary(samples: Sequence[float]) -> dict[str, float | int]:
+    if not samples:
+        return {"count": 0, "mean_sec": 0.0, "p50_sec": 0.0, "p95_sec": 0.0, "p99_sec": 0.0, "max_sec": 0.0}
+    arr = np.asarray(samples, dtype=np.float64)
+    return {
+        "count": int(arr.size),
+        "mean_sec": round(float(np.mean(arr)), 4),
+        "p50_sec": round(float(np.percentile(arr, 50)), 4),
+        "p95_sec": round(float(np.percentile(arr, 95)), 4),
+        "p99_sec": round(float(np.percentile(arr, 99)), 4),
+        "max_sec": round(float(np.max(arr)), 4),
+    }
+
 
 def _fp_record_to_clip_view(rec: Mapping[str, Any]) -> dict[str, Any]:
     frames = rec.get("frames", [])
@@ -684,6 +1429,10 @@ def _fp_record_to_clip_view(rec: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+# ---------------------------------------------------------------------------
+# 9. Full End-to-End Accelerated Resumable Automatic Scientific Validation
+# ---------------------------------------------------------------------------
+
 def run_automatic_scientific_validation(
     non_protected_donor_records: Sequence[Mapping[str, Any]],
     output_dir: str | Path,
@@ -694,16 +1443,51 @@ def run_automatic_scientific_validation(
     n_real_alarm_pairs: int = 10_000,
     transforms_to_run: Sequence[str] = ALL_POSITIVE_TRANSFORMS,
     keep_temp_videos: bool = False,
+    workers: int = 1,
+    max_wall_seconds: float | None = None,
+    inherited_prior_wall_seconds: float = 0.0,
+    prior_s3a_state_json: str | Path | None = None,
+    reuse_shard_dir: str | Path | None = None,
+    long_tail_warn_sec: float = 30.0,
+    per_clip_timeout_sec: float = 180.0,
+    progress_flush_interval_sec: float = 0.5,
 ) -> dict[str, Any]:
-    """Execute complete automatic scientific validation with frozen gates and Wilson 95% CIs.
+    """Execute complete automatic scientific validation with frozen gates, Wilson 95% CIs,
+    `1/2/4/8/16`-worker parallelism, atomic checkpoints, persistent CPU budget inheritance,
+    and real-time queue/ETA/long-tail monitoring.
 
     Halt-on-failure: if ANY frozen gate fails, returns `status = "VALIDATION_FAILED_HOLD"`
     and `all_gates_passed = False`. NEVER auto-tunes thresholds or drops failing clips!
+    If `max_wall_seconds` is reached mid-run, saves all completed atomic checkpoints & live
+    progress and returns `status = "PAUSED_BUDGET_CAP"` without losing completed work.
     """
+    n_workers = validate_s3a_workers(workers)
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     tmp_ns = out_dir / "isolated_validation_namespace"
     tmp_ns.mkdir(parents=True, exist_ok=True)
+    ckpt_orig_dir = out_dir / "checkpoints" / "orig"
+    ckpt_tf_dir = out_dir / "checkpoints" / "transforms"
+    ckpt_phase_dir = out_dir / "checkpoints" / "phases"
+    for d in (ckpt_orig_dir, ckpt_tf_dir, ckpt_phase_dir):
+        d.mkdir(parents=True, exist_ok=True)
+
+    # Persistent S3a CPU budget ledger with audited inheritance of prior wall seconds (NEVER resets!)
+    eff_inherited, inherit_audit = parse_prior_s3a_wall_seconds(
+        prior_s3a_state_json=prior_s3a_state_json,
+        explicit_inherit_wall_seconds=inherited_prior_wall_seconds,
+    )
+    s3a_budget = PersistentCPUBudget(
+        out_dir / "cpu_budget_s3a_ledger.json",
+        max_wall_seconds=max_wall_seconds,
+        phase="s3a_scientific_validation",
+        inherited_wall_seconds=eff_inherited,
+        inherited_wall_source=inherit_audit.get("parsed_method") if eff_inherited > 0.0 else None,
+    )
+
+    tc = get_media_toolchain_versions()
+    tc_digest = sha256_json(tc)
+    session_t0 = time.perf_counter()
 
     cohorts = select_validation_cohorts(
         non_protected_donor_records,
@@ -712,21 +1496,320 @@ def run_automatic_scientific_validation(
     )
     main_cohort = cohorts["main_200"]
     sub_cohort = cohorts["subclip_200"]
+    main_ids_digest = sha256_json([c["clip_id"] for c in main_cohort])
+    sub_ids_digest = sha256_json([c["clip_id"] for c in sub_cohort])
+    cohort_digest = sha256_json(
+        {
+            "main_ids_digest": main_ids_digest,
+            "sub_ids_digest": sub_ids_digest,
+            "per_quartile": int(per_quartile),
+            "subclip_count": int(subclip_count),
+        }
+    )
 
-    # Extract original fingerprints for both frozen cohorts (without dropping failures!)
-    orig_cache: dict[str, dict[str, Any]] = {}
+    # Deduplicated ordered list of original clips across main + subclip cohorts
+    unique_orig_records: list[dict[str, Any]] = []
+    seen_orig_cids: set[str] = set()
     for rec in list(main_cohort) + list(sub_cohort):
         cid = str(rec["clip_id"])
-        if cid not in orig_cache:
-            fp = extract_clip_pdq_fingerprint(
-                clip_id=cid,
-                video_path=rec["file_path"],
-                source_key=rec.get("raw_source_key") or rec.get("canonical_source_key"),
-            )
-            orig_cache[cid] = _fp_record_to_clip_view(fp)
+        if cid not in seen_orig_cids:
+            seen_orig_cids.add(cid)
+            unique_orig_records.append(rec)
 
-    # Build Wide & Narrow MIH indices over all valid original validation clips
-    all_orig_views = list(orig_cache.values())
+    # Audit & recover cryptographically verified legacy shards / sealed checkpoints
+    shard_dir_path = Path(reuse_shard_dir) if reuse_shard_dir is not None else None
+    orig_cache, recovery_audit = audit_and_recover_legacy_s3a_artifacts(
+        output_dir=out_dir,
+        unique_orig_records=unique_orig_records,
+        toolchain_digest=tc_digest,
+        reuse_shard_dir=shard_dir_path,
+        keep_temp_videos=keep_temp_videos,
+    )
+
+    # Live progress tracking state
+    tf_list = list(transforms_to_run)
+    tf_totals = {
+        tf: len(sub_cohort if tf == POSITIVE_TRANSFORM_SUBCLIP else main_cohort)
+        for tf in tf_list
+    }
+    total_tf_tasks = sum(tf_totals.values())
+    tf_progress: dict[str, dict[str, Any]] = {
+        tf: {
+            "total": tf_totals[tf],
+            "completed": 0,
+            "reused_from_checkpoints": 0,
+            "newly_computed": 0,
+            "latencies": [],
+        }
+        for tf in tf_list
+    }
+    orig_latencies: list[float] = []
+    all_new_tf_latencies: list[float] = []
+    slowest_records: list[dict[str, Any]] = []
+    long_tail_events: list[dict[str, Any]] = []
+    inflight_tasks: dict[str, dict[str, Any]] = {}
+    phases_done = {
+        "orig": False,
+        "transforms": False,
+        "synth_true_neg": False,
+        "real_alarm_proxy": False,
+        "shuffled_order_stress": False,
+    }
+    orig_reused_total = len(orig_cache)
+    orig_newly_computed = 0
+    last_progress_flush = 0.0
+
+    def _record_task_timing(
+        phase_label: str,
+        clip_id: str,
+        total_sec: float,
+        timings: Mapping[str, float] | None = None,
+    ) -> None:
+        entry = {
+            "phase": phase_label,
+            "clip_id": clip_id,
+            "total_sec": round(float(total_sec), 4),
+            "timings_sec": dict(timings or {}),
+        }
+        slowest_records.append(entry)
+        slowest_records.sort(key=lambda x: -float(x["total_sec"]))
+        if len(slowest_records) > 10:
+            del slowest_records[10:]
+        if float(total_sec) >= float(long_tail_warn_sec):
+            long_tail_events.append({**entry, "recorded_at_utc": utc_now_iso()})
+
+    def _flush_live_progress(current_phase: str, status: str = "RUNNING", *, force: bool = False) -> None:
+        nonlocal last_progress_flush
+        now = time.perf_counter()
+        if not force and (now - last_progress_flush) < float(progress_flush_interval_sec):
+            return
+        last_progress_flush = now
+        session_elapsed = max(1e-6, now - session_t0)
+        done_tf = sum(v["completed"] for v in tf_progress.values())
+        new_tf = sum(v["newly_computed"] for v in tf_progress.values())
+        reused_tf = sum(v["reused_from_checkpoints"] for v in tf_progress.values())
+        rem_orig = max(0, len(unique_orig_records) - len(orig_cache))
+        rem_tf = max(0, total_tf_tasks - done_tf)
+
+        # Realistic throughput & dynamic ETA from newly computed work (excludes instant checkpoint hits!)
+        new_units_done = orig_newly_computed + new_tf
+        rem_units = rem_orig + rem_tf
+        tps = float(new_units_done) / session_elapsed if new_units_done > 0 else 0.0
+        eta_sec = round(float(rem_units) / tps, 2) if (tps > 0.0 and rem_units > 0) else (0.0 if rem_units == 0 else None)
+
+        now_mono = time.perf_counter()
+        inflight_snap = [
+            {
+                "task_key": k,
+                "phase": v["phase"],
+                "clip_id": v["clip_id"],
+                "elapsed_sec": round(now_mono - float(v["started_mono"]), 2),
+            }
+            for k, v in list(inflight_tasks.items())
+        ]
+        inflight_snap.sort(key=lambda x: -x["elapsed_sec"])
+
+        per_tf_view = {
+            tf: {
+                "total": v["total"],
+                "completed": v["completed"],
+                "remaining": max(0, v["total"] - v["completed"]),
+                "reused_from_checkpoints": v["reused_from_checkpoints"],
+                "newly_computed": v["newly_computed"],
+                "latency_sec": _latency_summary(v["latencies"]),
+            }
+            for tf, v in tf_progress.items()
+        }
+
+        prog = {
+            "schema_version": "uarcap_v42_s3a_live_progress_v1",
+            "updated_at_utc": utc_now_iso(),
+            "status": status,
+            "current_phase": current_phase,
+            "workers": n_workers,
+            "session_wall_seconds": round(session_elapsed, 3),
+            "budget": {
+                "authorized_wall_seconds": s3a_budget.authorized_wall_seconds,
+                "inherited_prior_wall_seconds": round(eff_inherited, 4),
+                "cumulative_wall_seconds": round(s3a_budget.elapsed_wall_seconds(), 4),
+                "cumulative_cpu_seconds": round(s3a_budget.elapsed_cpu_seconds(), 4),
+                "remaining_wall_seconds": (
+                    round(s3a_budget.remaining_wall_seconds(), 4)
+                    if s3a_budget.remaining_wall_seconds() is not None
+                    else None
+                ),
+            },
+            "orig_clips": {
+                "total": len(unique_orig_records),
+                "completed": len(orig_cache),
+                "remaining": rem_orig,
+                "reused_total": orig_reused_total,
+                "reused_from_shards": recovery_audit["reused_from_verified_campaign_shards"],
+                "reused_from_checkpoints": recovery_audit["reused_from_sealed_orig_checkpoints"],
+                "newly_computed": orig_newly_computed,
+                "latency_sec": _latency_summary(orig_latencies),
+            },
+            "transforms": {
+                "total_tasks": total_tf_tasks,
+                "completed_tasks": done_tf,
+                "remaining_tasks": rem_tf,
+                "reused_from_checkpoints": reused_tf,
+                "newly_computed": new_tf,
+                "latency_sec": _latency_summary(all_new_tf_latencies),
+                "per_transform": per_tf_view,
+            },
+            "phases_done": dict(phases_done),
+            "throughput_new_tasks_per_sec": round(tps, 4),
+            "dynamic_eta_seconds": eta_sec,
+            "slowest_top10_tasks": list(slowest_records),
+            "long_tail_warn_threshold_sec": float(long_tail_warn_sec),
+            "long_tail_event_count": len(long_tail_events),
+            "long_tail_events_recent": long_tail_events[-20:],
+            "inflight_count": len(inflight_snap),
+            "inflight_tasks": inflight_snap[:32],
+        }
+        atomic_write_json(out_dir / "S3A_LIVE_PROGRESS.json", prog)
+
+    def _make_paused_return(phase: str, reason: str) -> dict[str, Any]:
+        s3a_budget.record_pause(reason, cursor={"phase": phase, "phases_done": dict(phases_done)})
+        _flush_live_progress(phase, status="PAUSED_BUDGET_CAP", force=True)
+        return {
+            "schema_version": "uarcap_v42_pdq_scientific_validation_v2",
+            "generated_at_utc": utc_now_iso(),
+            "status": "PAUSED_BUDGET_CAP",
+            "all_gates_passed": False,
+            "failed_gates": [f"BUDGET_CAP_PAUSED:{phase}"],
+            "pause_reason": reason,
+            "resumable": True,
+            "workers": n_workers,
+            "budget_snapshot": s3a_budget.snapshot(),
+            "inherit_audit": inherit_audit,
+            "legacy_recovery_audit_path": str((out_dir / "S3A_LEGACY_RECOVERY_AUDIT.json").resolve()),
+            "live_progress_path": str((out_dir / "S3A_LIVE_PROGRESS.json").resolve()),
+        }
+
+    # =========================================================================
+    # PHASE A: Original Cohort Clip Fingerprints (400 clips, shard + ckpt reuse)
+    # =========================================================================
+    _flush_live_progress("orig_fingerprints", status="RUNNING", force=True)
+    missing_orig = [r for r in unique_orig_records if str(r["clip_id"]) not in orig_cache]
+
+    try:
+        if missing_orig:
+            s3a_budget.check_budget(stage="orig_fingerprints_start")
+            if n_workers == 1 or len(missing_orig) == 1:
+                for rec in missing_orig:
+                    s3a_budget.check_budget(stage="orig_fingerprint_clip")
+                    cid = str(rec["clip_id"])
+                    step_to = s3a_budget.step_timeout_seconds(per_clip_timeout_sec)
+                    t_key = f"orig::{cid}"
+                    inflight_tasks[t_key] = {"phase": "orig", "clip_id": cid, "started_mono": time.perf_counter()}
+                    res = _s3a_orig_worker_task(
+                        (
+                            cid,
+                            str(rec["file_path"]),
+                            rec.get("raw_source_key") or rec.get("canonical_source_key"),
+                            tc_digest,
+                            step_to,
+                        )
+                    )
+                    inflight_tasks.pop(t_key, None)
+                    view = res["view"]
+                    view["canonical_source_key"] = rec.get("canonical_source_key") or view.get("canonical_source_key")
+                    orig_cache[cid] = view
+                    orig_newly_computed += 1
+                    orig_latencies.append(float(res["wall_sec"]))
+                    s3a_budget.add_worker_cpu_seconds(float(res["cpu_sec"]))
+                    _record_task_timing("orig", cid, float(res["wall_sec"]))
+                    _save_orig_checkpoint(
+                        ckpt_orig_dir,
+                        cid,
+                        view,
+                        file_size_bytes=int(res["file_size_bytes"]),
+                        toolchain_digest=tc_digest,
+                        source_origin="computed_s3a",
+                    )
+                    _flush_live_progress("orig_fingerprints")
+            else:
+                ctx = multiprocessing.get_context("spawn")
+                rec_lookup = {str(r["clip_id"]): r for r in missing_orig}
+                with ProcessPoolExecutor(
+                    max_workers=n_workers,
+                    mp_context=ctx,
+                    initializer=_s3a_generic_worker_init,
+                ) as ex:
+                    pending_iter = iter(missing_orig)
+                    futs: dict[Any, str] = {}
+
+                    def _submit_next_orig() -> bool:
+                        try:
+                            rec = next(pending_iter)
+                        except StopIteration:
+                            return False
+                        step_to = s3a_budget.step_timeout_seconds(per_clip_timeout_sec)
+                        cid = str(rec["clip_id"])
+                        t_key = f"orig::{cid}"
+                        inflight_tasks[t_key] = {"phase": "orig", "clip_id": cid, "started_mono": time.perf_counter()}
+                        fut = ex.submit(
+                            _s3a_orig_worker_task,
+                            (
+                                cid,
+                                str(rec["file_path"]),
+                                rec.get("raw_source_key") or rec.get("canonical_source_key"),
+                                tc_digest,
+                                step_to,
+                            ),
+                        )
+                        futs[fut] = cid
+                        return True
+
+                    for _ in range(min(n_workers * 2, len(missing_orig))):
+                        if not _submit_next_orig():
+                            break
+
+                    while futs:
+                        done_fut = next(as_completed(futs))
+                        cid = futs.pop(done_fut)
+                        inflight_tasks.pop(f"orig::{cid}", None)
+                        res = done_fut.result()
+                        rec = rec_lookup[cid]
+                        view = res["view"]
+                        view["canonical_source_key"] = rec.get("canonical_source_key") or view.get("canonical_source_key")
+                        orig_cache[cid] = view
+                        orig_newly_computed += 1
+                        orig_latencies.append(float(res["wall_sec"]))
+                        s3a_budget.add_worker_cpu_seconds(float(res["cpu_sec"]))
+                        _record_task_timing("orig", cid, float(res["wall_sec"]))
+                        _save_orig_checkpoint(
+                            ckpt_orig_dir,
+                            cid,
+                            view,
+                            file_size_bytes=int(res["file_size_bytes"]),
+                            toolchain_digest=tc_digest,
+                            source_origin="computed_s3a",
+                        )
+                        _flush_live_progress("orig_fingerprints")
+                        if s3a_budget.remaining_wall_seconds() is None or s3a_budget.remaining_wall_seconds() > 0.0:
+                            _submit_next_orig()
+                        else:
+                            for f in list(futs.keys()):
+                                f.cancel()
+                            s3a_budget.check_budget(stage="orig_fingerprints_mp")
+    except CPUBudgetExceededError as exc:
+        return _make_paused_return("orig_fingerprints", str(exc))
+
+    phases_done["orig"] = True
+    s3a_budget.record_stage_event(
+        "s3a_orig_fingerprints_done",
+        {
+            "total": len(unique_orig_records),
+            "reused": orig_reused_total,
+            "newly_computed": orig_newly_computed,
+        },
+    )
+
+    # Build Wide & Narrow MIH indices over all valid original validation clips (exact deterministic order!)
+    all_orig_views = [orig_cache[str(r["clip_id"])] for r in unique_orig_records]
     cid_to_idx = {c["clip_id"]: idx for idx, c in enumerate(all_orig_views)}
     frame_chunks = []
     f2c_chunks = []
@@ -736,14 +1819,176 @@ def run_automatic_scientific_validation(
             f2c_chunks.append(np.full(c["orig_hashes"].shape[0], idx, dtype=np.int32))
     db_orig = np.concatenate(frame_chunks, axis=0) if frame_chunks else np.zeros((0, 32), dtype=np.uint8)
     db_f2c = np.concatenate(f2c_chunks, axis=0) if f2c_chunks else np.zeros((0,), dtype=np.int32)
-    wide_idx = build_wide_mih_index(db_orig, db_f2c)
-    narrow_idx = build_narrow_mih_index(db_orig, db_f2c)
+    db_index_digest = _db_arrays_digest(db_orig, db_f2c)
+    orig_view_digests = {c["clip_id"]: _clip_view_digest(c) for c in all_orig_views}
+    all_orig_views_digest = sha256_json([orig_view_digests[c["clip_id"]] for c in all_orig_views])
 
-    # Evaluate each positive transform class
+    # =========================================================================
+    # PHASE B: 8 Positive Transforms (Per-(tf, clip) Atomic Checkpoints + MP)
+    # =========================================================================
+    tf_results_by_key: dict[tuple[str, str], dict[str, Any]] = {}
+    pending_tf_jobs: list[tuple[str, dict[str, Any]]] = []
+
+    for tf_name in tf_list:
+        cohort = sub_cohort if tf_name == POSITIVE_TRANSFORM_SUBCLIP else main_cohort
+        tf_dir = ckpt_tf_dir / tf_name
+        tf_dir.mkdir(parents=True, exist_ok=True)
+        for rec in cohort:
+            cid = str(rec["clip_id"])
+            ckpt_p = tf_dir / f"{_safe_ckpt_stem(cid)}.json"
+            data, err = _verify_checkpoint_seal(ckpt_p)
+            if (
+                data is not None
+                and data.get("transform_name") == tf_name
+                and data.get("clip_id") == cid
+                and data.get("cohort_digest") == cohort_digest
+                and data.get("toolchain_digest") == tc_digest
+                and data.get("orig_view_digest") == orig_view_digests[cid]
+                and data.get("db_index_digest") == db_index_digest
+            ):
+                tf_results_by_key[(tf_name, cid)] = data
+                tf_progress[tf_name]["completed"] += 1
+                tf_progress[tf_name]["reused_from_checkpoints"] += 1
+            else:
+                pending_tf_jobs.append((tf_name, rec))
+
+    _flush_live_progress("positive_transforms", status="RUNNING", force=True)
+
+    def _seal_and_store_tf_result(tf_name: str, cid: str, res: Mapping[str, Any]) -> None:
+        tf_dir = ckpt_tf_dir / tf_name
+        tf_dir.mkdir(parents=True, exist_ok=True)
+        sealed = _seal_checkpoint(
+            {
+                "schema_version": "uarcap_v42_s3a_transform_ckpt_v1",
+                "contract_version": S3A_CHECKPOINT_CONTRACT_VERSION,
+                "generated_at_utc": utc_now_iso(),
+                "transform_name": tf_name,
+                "clip_id": cid,
+                "cohort_digest": cohort_digest,
+                "toolchain_digest": tc_digest,
+                "orig_file_sha256": orig_cache[cid].get("file_sha256"),
+                "orig_view_digest": orig_view_digests[cid],
+                "db_index_digest": db_index_digest,
+                "failed_or_unchecked": bool(res["failed_or_unchecked"]),
+                "error_stage": res.get("error_stage"),
+                "byte_exact_hit": bool(res["byte_exact_hit"]),
+                "in_wide": bool(res["in_wide"]),
+                "in_narrow": bool(res["in_narrow"]),
+                "verdict": str(res["verdict"]),
+                "rule_triggered": res.get("rule_triggered"),
+                "n_matches": int(res.get("n_matches", 0)),
+                "total_hamming": int(res.get("total_hamming", 0)),
+                "tf_fingerprint_status": str(res.get("tf_fingerprint_status", "UNCHECKED")),
+                "timings_sec": dict(res.get("timings_sec", {})),
+            }
+        )
+        atomic_write_json(tf_dir / f"{_safe_ckpt_stem(cid)}.json", sealed)
+        tf_results_by_key[(tf_name, cid)] = sealed
+        tf_progress[tf_name]["completed"] += 1
+        tf_progress[tf_name]["newly_computed"] += 1
+        tot_s = float(res.get("timings_sec", {}).get("total_sec", 0.0))
+        tf_progress[tf_name]["latencies"].append(tot_s)
+        all_new_tf_latencies.append(tot_s)
+        s3a_budget.add_worker_cpu_seconds(float(res.get("worker_cpu_sec", 0.0)))
+        _record_task_timing(tf_name, cid, tot_s, res.get("timings_sec"))
+
+    try:
+        if pending_tf_jobs:
+            s3a_budget.check_budget(stage="positive_transforms_start")
+            if n_workers == 1 or len(pending_tf_jobs) == 1:
+                wide_idx = build_wide_mih_index(db_orig, db_f2c)
+                narrow_idx = build_narrow_mih_index(db_orig, db_f2c)
+                for tf_name, rec in pending_tf_jobs:
+                    s3a_budget.check_budget(stage=f"transform:{tf_name}")
+                    cid = str(rec["clip_id"])
+                    step_to = s3a_budget.step_timeout_seconds(per_clip_timeout_sec)
+                    t_key = f"{tf_name}::{cid}"
+                    inflight_tasks[t_key] = {"phase": tf_name, "clip_id": cid, "started_mono": time.perf_counter()}
+                    dst_path = tmp_ns / tf_name / f"{_safe_ckpt_stem(cid)}_{tf_name}.mp4"
+                    res = _execute_single_transform_unit(
+                        tf_name=tf_name,
+                        cid=cid,
+                        src_path=str(rec["file_path"]),
+                        duration_sec=rec.get("duration_sec"),
+                        orig_view=orig_cache[cid],
+                        target_idx=cid_to_idx[cid],
+                        dst_path_str=str(dst_path),
+                        keep_temp_videos=keep_temp_videos,
+                        wide_idx=wide_idx,
+                        narrow_idx=narrow_idx,
+                        tc_digest=tc_digest,
+                        step_timeout_sec=step_to,
+                    )
+                    inflight_tasks.pop(t_key, None)
+                    _seal_and_store_tf_result(tf_name, cid, res)
+                    _flush_live_progress(f"transform:{tf_name}")
+            else:
+                ctx = multiprocessing.get_context("spawn")
+                with ProcessPoolExecutor(
+                    max_workers=n_workers,
+                    mp_context=ctx,
+                    initializer=_s3a_tf_worker_init,
+                    initargs=(db_orig, db_f2c),
+                ) as ex:
+                    pending_iter = iter(pending_tf_jobs)
+                    futs_tf: dict[Any, tuple[str, str]] = {}
+
+                    def _submit_next_tf() -> bool:
+                        try:
+                            tf_name, rec = next(pending_iter)
+                        except StopIteration:
+                            return False
+                        step_to = s3a_budget.step_timeout_seconds(per_clip_timeout_sec)
+                        cid = str(rec["clip_id"])
+                        t_key = f"{tf_name}::{cid}"
+                        inflight_tasks[t_key] = {"phase": tf_name, "clip_id": cid, "started_mono": time.perf_counter()}
+                        dst_path = tmp_ns / tf_name / f"{_safe_ckpt_stem(cid)}_{tf_name}.mp4"
+                        fut = ex.submit(
+                            _s3a_tf_worker_task,
+                            (
+                                tf_name,
+                                cid,
+                                str(rec["file_path"]),
+                                rec.get("duration_sec"),
+                                orig_cache[cid],
+                                cid_to_idx[cid],
+                                str(dst_path),
+                                bool(keep_temp_videos),
+                                tc_digest,
+                                step_to,
+                            ),
+                        )
+                        futs_tf[fut] = (tf_name, cid)
+                        return True
+
+                    # Bounded in-flight queue (2x workers) prevents RAM growth and stops cleanly on budget cap!
+                    for _ in range(min(n_workers * 2, len(pending_tf_jobs))):
+                        if not _submit_next_tf():
+                            break
+
+                    while futs_tf:
+                        done_fut = next(as_completed(futs_tf))
+                        tf_name, cid = futs_tf.pop(done_fut)
+                        inflight_tasks.pop(f"{tf_name}::{cid}", None)
+                        res = done_fut.result()
+                        _seal_and_store_tf_result(tf_name, cid, res)
+                        _flush_live_progress(f"transform:{tf_name}")
+                        if s3a_budget.remaining_wall_seconds() is None or s3a_budget.remaining_wall_seconds() > 0.0:
+                            _submit_next_tf()
+                        else:
+                            for f in list(futs_tf.keys()):
+                                f.cancel()
+                            s3a_budget.check_budget(stage=f"transform_mp:{tf_name}")
+    except CPUBudgetExceededError as exc:
+        return _make_paused_return("positive_transforms", str(exc))
+
+    phases_done["transforms"] = True
+
+    # Aggregate deterministic transform reports in exact frozen cohort order
     transform_reports: dict[str, Any] = {}
     failed_gates: list[str] = []
 
-    for tf_name in transforms_to_run:
+    for tf_name in tf_list:
         cohort = sub_cohort if tf_name == POSITIVE_TRANSFORM_SUBCLIP else main_cohort
         denom = len(cohort)
         w_idx_hits = w_strong = w_suspect = w_miss = w_fail = 0
@@ -752,41 +1997,16 @@ def run_automatic_scientific_validation(
 
         for rec in cohort:
             cid = str(rec["clip_id"])
-            orig_view = orig_cache[cid]
-            target_idx = cid_to_idx[cid]
-            dst_path = tmp_ns / tf_name / f"{cid}_{tf_name}.mp4"
-            try:
-                apply_positive_transform(rec["file_path"], dst_path, tf_name, duration_sec=rec.get("duration_sec"))
-            except Exception:
+            tr = tf_results_by_key[(tf_name, cid)]
+            if tf_name == "byte_copy" and bool(tr.get("byte_exact_hit")):
+                byte_exact_hits += 1
+            if bool(tr.get("failed_or_unchecked")):
                 w_fail += 1
                 n_fail += 1
                 continue
-
-            if tf_name == "byte_copy":
-                dst_sha = sha256_file(dst_path)
-                if orig_view.get("file_sha256") and dst_sha == orig_view["file_sha256"]:
-                    byte_exact_hits += 1
-
-            tf_fp = extract_clip_pdq_fingerprint(
-                clip_id=f"{cid}__{tf_name}",
-                video_path=dst_path,
-                source_key=f"val_ns_{tf_name}_{cid}",
-            )
-            tf_view = _fp_record_to_clip_view(tf_fp)
-            if not keep_temp_videos:
-                try:
-                    dst_path.unlink(missing_ok=True)
-                except OSError:
-                    pass
-
-            if orig_view["fingerprint_status"] != "OK" or tf_view["fingerprint_status"] != "OK":
-                w_fail += 1
-                n_fail += 1
-                continue
-
-            in_w = target_idx in wide_idx.query_clip_candidates(tf_view["orig_hashes"], tf_view["mirror_hashes"])
-            in_n = target_idx in narrow_idx.query_clip_candidates(tf_view["orig_hashes"], tf_view["mirror_hashes"])
-            verdict = verify_candidate_pair_temporal(orig_view, tf_view)["verdict"] if (in_w or in_n) else "NO_MATCH"
+            in_w = bool(tr.get("in_wide"))
+            in_n = bool(tr.get("in_narrow"))
+            verdict = str(tr.get("verdict", "NO_MATCH"))
 
             if in_w:
                 w_idx_hits += 1
@@ -855,41 +2075,166 @@ def run_automatic_scientific_validation(
             },
         }
 
-    # Procedural true negatives (10,000 pairs)
-    synth_neg = evaluate_procedural_true_negatives(n_pairs=n_synth_neg_pairs, seed=VALIDATION_SEED)
-    if not synth_neg["wide_path"]["gate_pass"]:
-        failed_gates.append("synthetic_true_neg_wide")
-    if not synth_neg["narrow_path"]["gate_pass"]:
-        failed_gates.append("synthetic_true_neg_narrow")
+    # =========================================================================
+    # PHASE C: Procedural True Negatives (10,000 pairs, Atomic Checkpoint)
+    # =========================================================================
+    try:
+        synth_ckpt_p = ckpt_phase_dir / "synth_true_neg.json"
+        synth_ck, _ = _verify_checkpoint_seal(synth_ckpt_p)
+        if (
+            synth_ck is not None
+            and synth_ck.get("toolchain_digest") == tc_digest
+            and int(synth_ck.get("n_pairs", -1)) == int(n_synth_neg_pairs)
+            and int(synth_ck.get("seed", -1)) == VALIDATION_SEED
+        ):
+            synth_neg = dict(synth_ck["result"])
+        else:
+            s3a_budget.check_budget(stage="synth_true_neg")
+            _flush_live_progress("synth_true_neg", status="RUNNING", force=True)
+            synth_neg = evaluate_procedural_true_negatives(
+                n_pairs=n_synth_neg_pairs,
+                seed=VALIDATION_SEED,
+                workers=n_workers,
+            )
+            atomic_write_json(
+                synth_ckpt_p,
+                _seal_checkpoint(
+                    {
+                        "schema_version": "uarcap_v42_s3a_phase_ckpt_v1",
+                        "contract_version": S3A_CHECKPOINT_CONTRACT_VERSION,
+                        "phase": "synth_true_neg",
+                        "toolchain_digest": tc_digest,
+                        "n_pairs": int(n_synth_neg_pairs),
+                        "seed": VALIDATION_SEED,
+                        "result": synth_neg,
+                    }
+                ),
+            )
+        phases_done["synth_true_neg"] = True
+        if not synth_neg["wide_path"]["gate_pass"]:
+            failed_gates.append("synthetic_true_neg_wide")
+        if not synth_neg["narrow_path"]["gate_pass"]:
+            failed_gates.append("synthetic_true_neg_narrow")
 
-    # Real cross-source alarm proxy (reported, NOT claimed true negative)
-    alarm_proxy = evaluate_cross_source_alarm_proxy(all_orig_views, n_pairs=n_real_alarm_pairs, seed=VALIDATION_SEED)
+        # =====================================================================
+        # PHASE D: Cross-Source Real-Video Alarm Proxy (10,000 pairs, Atomic Ckpt)
+        # =====================================================================
+        alarm_ckpt_p = ckpt_phase_dir / "real_alarm_proxy.json"
+        alarm_ck, _ = _verify_checkpoint_seal(alarm_ckpt_p)
+        if (
+            alarm_ck is not None
+            and alarm_ck.get("toolchain_digest") == tc_digest
+            and alarm_ck.get("all_orig_views_digest") == all_orig_views_digest
+            and int(alarm_ck.get("n_pairs", -1)) == int(n_real_alarm_pairs)
+            and int(alarm_ck.get("seed", -1)) == VALIDATION_SEED
+        ):
+            alarm_proxy = dict(alarm_ck["result"])
+        else:
+            s3a_budget.check_budget(stage="real_alarm_proxy")
+            _flush_live_progress("real_alarm_proxy", status="RUNNING", force=True)
+            alarm_proxy = evaluate_cross_source_alarm_proxy(
+                all_orig_views,
+                n_pairs=n_real_alarm_pairs,
+                seed=VALIDATION_SEED,
+                workers=n_workers,
+            )
+            atomic_write_json(
+                alarm_ckpt_p,
+                _seal_checkpoint(
+                    {
+                        "schema_version": "uarcap_v42_s3a_phase_ckpt_v1",
+                        "contract_version": S3A_CHECKPOINT_CONTRACT_VERSION,
+                        "phase": "real_alarm_proxy",
+                        "toolchain_digest": tc_digest,
+                        "all_orig_views_digest": all_orig_views_digest,
+                        "n_pairs": int(n_real_alarm_pairs),
+                        "seed": VALIDATION_SEED,
+                        "result": alarm_proxy,
+                    }
+                ),
+            )
+        phases_done["real_alarm_proxy"] = True
 
-    # Shuffled-frame order stress test (reported separately)
-    order_stress = evaluate_shuffled_frame_order_stress_test(all_orig_views, seed=VALIDATION_SEED)
+        # =====================================================================
+        # PHASE E: Shuffled-Frame Order Stress Test (Atomic Checkpoint)
+        # =====================================================================
+        shuf_ckpt_p = ckpt_phase_dir / "shuffled_order_stress.json"
+        shuf_ck, _ = _verify_checkpoint_seal(shuf_ckpt_p)
+        if (
+            shuf_ck is not None
+            and shuf_ck.get("toolchain_digest") == tc_digest
+            and shuf_ck.get("all_orig_views_digest") == all_orig_views_digest
+            and int(shuf_ck.get("seed", -1)) == VALIDATION_SEED
+        ):
+            order_stress = dict(shuf_ck["result"])
+        else:
+            s3a_budget.check_budget(stage="shuffled_order_stress")
+            _flush_live_progress("shuffled_order_stress", status="RUNNING", force=True)
+            order_stress = evaluate_shuffled_frame_order_stress_test(
+                all_orig_views,
+                seed=VALIDATION_SEED,
+                workers=n_workers,
+            )
+            atomic_write_json(
+                shuf_ckpt_p,
+                _seal_checkpoint(
+                    {
+                        "schema_version": "uarcap_v42_s3a_phase_ckpt_v1",
+                        "contract_version": S3A_CHECKPOINT_CONTRACT_VERSION,
+                        "phase": "shuffled_order_stress",
+                        "toolchain_digest": tc_digest,
+                        "all_orig_views_digest": all_orig_views_digest,
+                        "seed": VALIDATION_SEED,
+                        "result": order_stress,
+                    }
+                ),
+            )
+        phases_done["shuffled_order_stress"] = True
+    except CPUBudgetExceededError as exc:
+        return _make_paused_return("post_transform_phases", str(exc))
 
-    tc = get_media_toolchain_versions()
     all_passed = len(failed_gates) == 0
+    final_status = "VALIDATION_PASS" if all_passed else "VALIDATION_FAILED_HOLD"
+    s3a_budget.record_stage_event("s3a_validation_complete", {"status": final_status, "workers": n_workers})
+    _flush_live_progress("complete", status=final_status, force=True)
+
     report = {
         "schema_version": "uarcap_v42_pdq_scientific_validation_v2",
         "generated_at_utc": utc_now_iso(),
-        "status": "VALIDATION_PASS" if all_passed else "VALIDATION_FAILED_HOLD",
+        "status": final_status,
         "all_gates_passed": all_passed,
         "failed_gates": failed_gates,
         "threshold_note": "All validation thresholds are pre-specified admission gates from Codex addendum 9d583c91, NOT a corpus-wide false-negative guarantee. No threshold auto-tuning or sample filtering is permitted.",
         "toolchain": tc,
-        "toolchain_digest": sha256_json(tc),
+        "toolchain_digest": tc_digest,
         "cohorts": {
             "main_count": len(main_cohort),
             "subclip_count": len(sub_cohort),
             "quartile_boundaries": cohorts["quartile_boundaries"],
-            "main_clip_ids_digest": sha256_json([c["clip_id"] for c in main_cohort]),
-            "subclip_clip_ids_digest": sha256_json([c["clip_id"] for c in sub_cohort]),
+            "main_clip_ids_digest": main_ids_digest,
+            "subclip_clip_ids_digest": sub_ids_digest,
         },
         "positive_transforms": transform_reports,
         "synthetic_true_negatives": synth_neg,
         "real_cross_source_alarm_proxy": alarm_proxy,
         "shuffled_frame_order_stress_test": order_stress,
+        "execution_telemetry": {
+            "workers": n_workers,
+            "per_worker_decode_threads": 1,
+            "session_wall_seconds": round(time.perf_counter() - session_t0, 4),
+            "budget_snapshot": s3a_budget.snapshot(),
+            "inherit_audit": inherit_audit,
+            "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": recovery_audit["reused_from_sealed_orig_checkpoints"],
+                "reused_orig_from_shards": recovery_audit["reused_from_verified_campaign_shards"],
+                "unverifiable_legacy_temp_media_count": recovery_audit["unverifiable_legacy_temp_media_count"],
+                "reused_transforms_from_checkpoints": sum(v["reused_from_checkpoints"] for v in tf_progress.values()),
+                "newly_computed_transforms": sum(v["newly_computed"] for v in tf_progress.values()),
+            },
+            "latency_summary_new_transforms_sec": _latency_summary(all_new_tf_latencies),
+            "slowest_top10_tasks": list(slowest_records),
+            "long_tail_event_count": len(long_tail_events),
+        },
     }
     atomic_write_json(out_dir / "PDQ_VALIDATION_REPORT.json", report)
     return report

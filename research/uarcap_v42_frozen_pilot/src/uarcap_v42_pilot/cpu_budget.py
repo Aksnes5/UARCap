@@ -122,6 +122,8 @@ class PersistentCPUBudget:
         max_wall_seconds: float | None = None,
         phase: str = "default",
         prior_ledger_paths: Sequence[str | Path] | None = None,
+        inherited_wall_seconds: float = 0.0,
+        inherited_wall_source: str | None = None,
         clock_fn: Callable[[], float] | None = None,
         process_clock_fn: Callable[[], float] | None = None,
     ) -> None:
@@ -131,10 +133,12 @@ class PersistentCPUBudget:
         self._session_t0 = float(self._clock())
         self._session_cpu0 = float(self._pclock())
         self._external_worker_cpu = 0.0
+        inh_wall = max(0.0, float(inherited_wall_seconds or 0.0))
 
         if self.ledger_path.exists():
             data = read_json(self.ledger_path)
-            self._base_wall = float(data.get("cumulative_wall_seconds", 0.0))
+            persisted_wall = float(data.get("cumulative_wall_seconds", 0.0))
+            self._base_wall = max(persisted_wall, inh_wall)
             self._base_cpu = float(data.get("cumulative_cpu_seconds", 0.0))
             prev_cap = data.get("authorized_wall_seconds")
             # NEVER inflate an existing authorized cap on restart within the same phase; take the tighter limit!
@@ -148,6 +152,9 @@ class PersistentCPUBudget:
             self._state.setdefault("phase", str(phase))
             self._state["authorized_wall_seconds"] = eff_cap
             self._state["resume_count"] = int(data.get("resume_count", 0)) + 1
+            if inh_wall > float(data.get("inherited_prior_wall_seconds", 0.0)):
+                self._state["inherited_prior_wall_seconds"] = round(inh_wall, 4)
+                self._state["inherited_prior_wall_source"] = inherited_wall_source
             prior_list = list(self._state.get("prior_ledgers", []))
             if not prior_list and prior_ledger_paths:
                 prior_list = _read_prior_ledger_summaries(self.ledger_path, prior_ledger_paths)
@@ -158,7 +165,7 @@ class PersistentCPUBudget:
             self._state["prior_cumulative_cpu_seconds"] = self._prior_cpu
         else:
             eff_cap = float(max_wall_seconds) if max_wall_seconds is not None else None
-            self._base_wall = 0.0
+            self._base_wall = inh_wall
             self._base_cpu = 0.0
             prior_list = _read_prior_ledger_summaries(self.ledger_path, prior_ledger_paths)
             self._prior_wall = round(sum(float(x.get("cumulative_wall_seconds", 0.0)) for x in prior_list), 4)
@@ -168,12 +175,14 @@ class PersistentCPUBudget:
                 "phase": str(phase),
                 "created_at_utc": utc_now_iso(),
                 "authorized_wall_seconds": eff_cap,
-                "cumulative_wall_seconds": 0.0,
+                "inherited_prior_wall_seconds": round(inh_wall, 4),
+                "inherited_prior_wall_source": inherited_wall_source,
+                "cumulative_wall_seconds": round(inh_wall, 4),
                 "cumulative_cpu_seconds": 0.0,
                 "prior_ledgers": prior_list,
                 "prior_cumulative_wall_seconds": self._prior_wall,
                 "prior_cumulative_cpu_seconds": self._prior_cpu,
-                "combined_cumulative_wall_seconds": self._prior_wall,
+                "combined_cumulative_wall_seconds": round(self._prior_wall + inh_wall, 4),
                 "combined_cumulative_cpu_seconds": self._prior_cpu,
                 "resume_count": 0,
                 "last_pause_reason": None,
