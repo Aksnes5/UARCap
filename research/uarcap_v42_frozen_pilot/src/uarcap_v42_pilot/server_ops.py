@@ -63,6 +63,7 @@ from .server_backends import (
     RealServerXCLIPRetrievalBackend,
     SharedGPULockGuard,
     inspect_search_py_contract,
+    resolve_verified_qformer_cache_path,
     run_gpu_acceptance_suite,
 )
 from .xclip_differentiable import TinyNumpyXCLIPConditioner, init_frozen_low_rank_factors, standardize_factor_gradient
@@ -346,12 +347,31 @@ def op_prepare_isolation(
 
         sm = read_json(manifest_path)
         v2c = sm.get("video_to_cluster", {})
-        train_vids = sm.get("splits", {}).get("train_512", {}).get("videos", [])
+
+        # Merged from SERVER_COMPATIBILITY_FIXES.diff (db8c33c):
+        # Real server SOURCE_SPLIT_MANIFEST uses `splits_videos`; unit-test fixtures use `splits.<name>.videos`.
+        def _split_videos(sm_obj: Mapping[str, Any], split_name: str) -> list[str]:
+            legacy = sm_obj.get("splits")
+            if isinstance(legacy, dict) and split_name in legacy:
+                obj = legacy.get(split_name, {})
+                if isinstance(obj, dict):
+                    return list(obj.get("videos", []))
+                if isinstance(obj, list):
+                    return list(obj)
+            vv = sm_obj.get("splits_videos", {})
+            return list(vv.get(split_name, [])) if isinstance(vv, dict) else []
+
+        split_names = (
+            list(sm.get("splits", {}).keys())
+            if isinstance(sm.get("splits"), dict)
+            else list(sm.get("splits_videos", {}).keys())
+        )
+        train_vids = _split_videos(sm, "train_512")
         query_records = [{"video_id": str(v), "source_key": v2c.get(str(v))} for v in train_vids]
         eval_source_keys = []
-        for split_name, split_obj in sm.get("splits", {}).items():
+        for split_name in split_names:
             if split_name not in {"train_512", "reserve_train_pool"}:
-                for v in split_obj.get("videos", []):
+                for v in _split_videos(sm, split_name):
                     if str(v) in v2c:
                         eval_source_keys.append(v2c[str(v)])
         donor_rows = load_videoufo_csv_streaming(csv_path)
@@ -499,7 +519,12 @@ def op_build_cohort_chain(
         ft = cfg["features"]
         sm = read_json(ft["source_split_manifest_path"])
         v2c = sm.get("video_to_cluster", {})
-        train_vids = sm.get("splits", {}).get("train_512", {}).get("videos", [])
+        legacy = sm.get("splits")
+        if isinstance(legacy, dict) and "train_512" in legacy:
+            _obj = legacy.get("train_512", {})
+            train_vids = list(_obj.get("videos", [])) if isinstance(_obj, dict) else list(_obj)
+        else:
+            train_vids = list(sm.get("splits_videos", {}).get("train_512", []))
         train_videos = [{"video_id": str(v), "source_key": v2c.get(str(v))} for v in train_vids]
         donor_rows = load_videoufo_csv_streaming(ft["videoufo_csv_path"])
         e_path = Path(ft["E_videoufo_path"])
@@ -851,25 +876,48 @@ def assemble_production_pilot_runtime(
     ids_lines = [ln.strip() for ln in Path(ft["ids_train_split1683_path"]).read_text(encoding="utf-8").splitlines() if ln.strip()]
     vid_to_row = {vid: idx for idx, vid in enumerate(ids_lines)}
 
-    # Locate Q-Former feature files (from server preflight registry directory layout)
-    qformer_dir = Path(ft["q_train_split1683_path"]).parent / "qformer_cache"
+    # Resolve verified per-video Q-Former [16, 32, 768] cache strictly bound to checkpoint SHA[:8]
+    # Primary: .../caches/frame_qformer_cache/<video_id>_<ckpt8>.npy
+    # Secondary: .../caches/frame_qformer_16x32x768/<video_id>.npy (shape/finite/non-zero verified)
+    qformer_ckpt_dir = Path(
+        ft.get(
+            "qformer_cache_ckpt_dir",
+            str(Path(ft["q_train_split1683_path"]).parent.parent / "caches" / "frame_qformer_cache"),
+        )
+    )
+    qformer_fallback_dir = Path(
+        ft.get(
+            "qformer_cache_16x32x768_dir",
+            str(Path(ft["q_train_split1683_path"]).parent.parent / "caches" / "frame_qformer_16x32x768"),
+        )
+    )
     qformer_map: dict[str, Path] = {}
+    qformer_meta_map: dict[str, dict[str, Any]] = {}
     for group_key in ("pilot_sources", "calibration_sources"):
         for item in cohort_data.get(group_key, []):
             vid = str(item["representative_video_id"])
-            qformer_map[vid] = qformer_dir / f"{vid}.npy"
+            resolved = resolve_verified_qformer_cache_path(
+                vid,
+                checkpoint_sha256=generator_config.checkpoint_sha256,
+                primary_ckpt_dir=qformer_ckpt_dir,
+                fallback_16x32x768_dir=qformer_fallback_dir,
+                verify_array_shape=True,
+            )
+            qformer_map[vid] = Path(resolved["path"])
+            qformer_meta_map[vid] = resolved
 
     def _hydrate_sources(entries: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
         out = []
         for e in entries:
             vid = str(e["representative_video_id"])
-            qf_path = qformer_map[vid]
-            fsha = sha256_file(qf_path) if qf_path.exists() else sha256_text(f"missing_qformer:{vid}")
+            meta = qformer_meta_map[vid]
             out.append(
                 {
                     "canonical_source_key": str(e["canonical_component_key"]),
                     "video_id": vid,
-                    "frame_features_sha256": fsha,
+                    "frame_features_sha256": str(meta["sha256"]),
+                    "qformer_cache_source_kind": str(meta["source_kind"]),
+                    "qformer_cache_path": str(meta["path"]),
                     "references": list(refs_all[vid]),
                 }
             )
@@ -1164,6 +1212,10 @@ def op_collect_results(
     candidates = [
         wd / "receipts" / "receipt_inspect_assets.json",
         wd / "receipts" / "receipt_isolation_plan.json",
+        wd / "receipts" / "receipt_benchmark_fingerprints.json",
+        wd / "receipts" / "receipt_extract_fingerprints.json",
+        wd / "receipts" / "receipt_validate_fingerprints.json",
+        wd / "receipts" / "receipt_pdq_isolation.json",
         wd / "receipts" / "receipt_isolation_audit.json",
         wd / "receipts" / "receipt_cohort_chain.json",
         wd / "receipts" / "receipt_validate_assets.json",
@@ -1199,3 +1251,437 @@ def op_collect_results(
     sha_lines.append(f"{mh}  COLLECTION_MANIFEST.json")
     (od / "SHA256SUMS.txt").write_bytes(("\n".join(sorted(sha_lines)) + "\n").encode("utf-8"))
     return manifest
+
+
+def _normalize_media_manifest_records(manifest_raw: Any) -> list[dict[str, Any]]:
+    """Accept either list[dict] or {'clips': [...]} and normalize common field aliases."""
+    from .media_pdq_fingerprint import canonicalize_media_source_identity
+
+    raw_list = manifest_raw["clips"] if isinstance(manifest_raw, dict) and "clips" in manifest_raw else list(manifest_raw)
+    out: list[dict[str, Any]] = []
+    for r in raw_list:
+        cid = str(r.get("clip_id") or r.get("video_id") or r.get("id") or "")
+        fpath = str(r.get("file_path") or r.get("path") or r.get("video_path") or "")
+        raw_src = r.get("raw_source_key") or r.get("source_key") or r.get("canonical_source_key") or r.get("url")
+        csrc = r.get("canonical_source_key")
+        if not csrc and raw_src:
+            csrc = canonicalize_media_source_identity(str(raw_src))["canonical_source_key"]
+        roles = r.get("roles")
+        if not roles:
+            single_role = r.get("role") or r.get("split")
+            roles = [str(single_role)] if single_role else ["donor"]
+        dur = r.get("duration_sec")
+        if dur is None:
+            dur = r.get("duration")
+        out.append(
+            {
+                **dict(r),
+                "clip_id": cid,
+                "file_path": fpath,
+                "raw_source_key": raw_src,
+                "canonical_source_key": csrc,
+                "roles": list(roles),
+                "duration_sec": float(dur) if dur is not None else None,
+            }
+        )
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Entry 8: benchmark-fingerprints (1024-Clip Duration-Quartile Benchmark, Reusable Shards)
+# ---------------------------------------------------------------------------
+
+def op_benchmark_fingerprints(
+    *,
+    work_dir: str | Path,
+    media_manifest_json: str | Path,
+    per_quartile: int = 256,
+    shard_size: int = 256,
+    server_paths_json: str | Path | None = None,
+    old_v3_heartbeat_path: str | Path | None = None,
+    min_free_disk_gib: float = 20.0,
+) -> dict[str, Any]:
+    """Execute Codex 1024-clip duration-quartile benchmark (`SHA256('iso42|'+clip_id)`), reusable shards.
+
+    Outside the 4-hour pilot GPU clock; CPU-only, single-threaded decoding, read-only V3 watcher.
+    """
+    from .media_pdq_fingerprint import (
+        OldV3HealthWatcher,
+        run_sharded_fingerprint_campaign,
+        select_1024_benchmark_clips,
+    )
+
+    wd = Path(work_dir)
+    wd.mkdir(parents=True, exist_ok=True)
+    binding = load_frozen_protocol()
+    records = _normalize_media_manifest_records(read_json(media_manifest_json))
+    donor_records = [r for r in records if "donor" in r.get("roles", ["donor"]) and not r.get("is_protected_anchor", False)]
+
+    selected = select_1024_benchmark_clips(donor_records, per_quartile=per_quartile)
+    hb_path = old_v3_heartbeat_path
+    if hb_path is None:
+        cfg_path = Path(server_paths_json) if server_paths_json else default_server_paths_config()
+        if cfg_path.exists():
+            hb_path = read_json(cfg_path).get("features", {}).get("old_v3_heartbeat_path")
+
+    watcher = OldV3HealthWatcher(
+        heartbeat_path=hb_path,
+        disk_check_path=wd,
+        min_free_disk_gib=min_free_disk_gib,
+        check_interval_sec=60.0,
+    )
+    campaign_dir = wd / "pdq_campaign"
+    res = run_sharded_fingerprint_campaign(
+        items=selected,
+        output_dir=campaign_dir,
+        shard_size=shard_size,
+        watcher=watcher,
+        total_corpus_size_for_projection=1_101_712,
+    )
+
+    wall_s = max(1e-6, float(res["wall_seconds"]))
+    n_new = int(res["n_processed_new"])
+    clips_per_sec = float(n_new) / wall_s if n_new > 0 else 0.0
+    total_target_clips = 1_101_712
+    projected_wall_hours = (float(total_target_clips) / clips_per_sec / 3600.0) if clips_per_sec > 0 else None
+    status_str = "COMPLETE" if res["complete"] else ("PAUSED_BY_WATCHER" if res.get("stopped_reason") else "INCOMPLETE")
+
+    receipt = _seal_receipt(
+        {
+            "schema_version": "uarcap_v42_benchmark_fingerprints_receipt_v1",
+            "generated_at_utc": utc_now_iso(),
+            "status": status_str,
+            "outside_4h_pilot_clock": True,
+            "gpu_used": False,
+            "v3_touched": False,
+            "code_version": CODE_VERSION_TAG,
+            "frozen_protocol_sha256": binding.decision_sha256,
+            "media_manifest_sha256": sha256_file(media_manifest_json),
+            "per_quartile_requested": int(per_quartile),
+            "n_selected": len(selected),
+            "shard_dir": str((campaign_dir / "shards").resolve()),
+            "reusable_shards": True,
+            "campaign_summary": res,
+            "measured_clips_per_sec": clips_per_sec,
+            "projected_1101712_clips_wall_hours_single_proc": projected_wall_hours,
+            "authorization_note": "Benchmark measurement only; 24.4825h historical estimate is NOT authorization. Full CPU campaign requires explicit `--authorize-cpu-campaign`.",
+        }
+    )
+    atomic_write_json(_receipt_path(wd, "receipt_benchmark_fingerprints.json"), receipt)
+    return receipt
+
+
+# ---------------------------------------------------------------------------
+# Entry 9: extract-fingerprints (Resumable Sharded Meta PDQ256 + SHA256 Campaign)
+# ---------------------------------------------------------------------------
+
+def op_extract_fingerprints(
+    *,
+    work_dir: str | Path,
+    media_manifest_json: str | Path,
+    authorized: bool = False,
+    allow_local_smoke_unauth: bool = False,
+    shard_size: int = 2000,
+    max_clips: int | None = None,
+    server_paths_json: str | Path | None = None,
+    old_v3_heartbeat_path: str | Path | None = None,
+    min_free_disk_gib: float = 20.0,
+) -> dict[str, Any]:
+    """Execute resumable sharded CPU PDQ256 + SHA256 fingerprinting campaign.
+
+    Production campaign requires explicit `--authorize-cpu-campaign` (`cpu_campaign_authorized=false` by default).
+    """
+    from .media_pdq_fingerprint import OldV3HealthWatcher, run_sharded_fingerprint_campaign
+
+    if not authorized and not allow_local_smoke_unauth:
+        raise GateBlockedError(
+            "CPU_CAMPAIGN_NOT_AUTHORIZED: `cpu_campaign_authorized=false` in frozen Codex addendum "
+            "(9d583c91). Run `benchmark-fingerprints` first and pass `--authorize-cpu-campaign` after explicit approval."
+        )
+
+    wd = Path(work_dir)
+    wd.mkdir(parents=True, exist_ok=True)
+    binding = load_frozen_protocol()
+    records = _normalize_media_manifest_records(read_json(media_manifest_json))
+
+    hb_path = old_v3_heartbeat_path
+    if hb_path is None:
+        cfg_path = Path(server_paths_json) if server_paths_json else default_server_paths_config()
+        if cfg_path.exists():
+            hb_path = read_json(cfg_path).get("features", {}).get("old_v3_heartbeat_path")
+
+    watcher = OldV3HealthWatcher(
+        heartbeat_path=hb_path,
+        disk_check_path=wd,
+        min_free_disk_gib=min_free_disk_gib,
+        check_interval_sec=60.0,
+    )
+    campaign_dir = wd / "pdq_campaign"
+    res = run_sharded_fingerprint_campaign(
+        items=records,
+        output_dir=campaign_dir,
+        shard_size=shard_size,
+        watcher=watcher,
+        max_clips=max_clips,
+    )
+    status_str = "COMPLETE" if res["complete"] else ("PAUSED_BY_WATCHER" if res.get("stopped_reason") else "INCOMPLETE")
+
+    receipt = _seal_receipt(
+        {
+            "schema_version": "uarcap_v42_extract_fingerprints_receipt_v1",
+            "generated_at_utc": utc_now_iso(),
+            "status": status_str,
+            "production_authorized": bool(authorized),
+            "outside_4h_pilot_clock": True,
+            "gpu_used": False,
+            "v3_touched": False,
+            "code_version": CODE_VERSION_TAG,
+            "frozen_protocol_sha256": binding.decision_sha256,
+            "media_manifest_sha256": sha256_file(media_manifest_json),
+            "shard_dir": str((campaign_dir / "shards").resolve()),
+            "campaign_summary": res,
+        }
+    )
+    atomic_write_json(_receipt_path(wd, "receipt_extract_fingerprints.json"), receipt)
+    return receipt
+
+
+# ---------------------------------------------------------------------------
+# Entry 10: validate-fingerprints (Automatic Scientific Validation Suite)
+# ---------------------------------------------------------------------------
+
+def op_validate_fingerprints(
+    *,
+    work_dir: str | Path,
+    media_manifest_json: str | Path,
+    per_quartile: int = 50,
+    subclip_count: int = 200,
+    n_synth_neg_pairs: int = 10_000,
+    n_real_alarm_pairs: int = 10_000,
+    transforms: Sequence[str] | None = None,
+) -> dict[str, Any]:
+    """Run Codex automatic scientific validation (200 stratified + 200 subclip + 8 transforms + 10k neg + shuffle)."""
+    from .media_validation_suite import ALL_POSITIVE_TRANSFORMS, run_automatic_scientific_validation
+
+    wd = Path(work_dir)
+    wd.mkdir(parents=True, exist_ok=True)
+    binding = load_frozen_protocol()
+    records = _normalize_media_manifest_records(read_json(media_manifest_json))
+    donor_records = [r for r in records if "donor" in r.get("roles", ["donor"]) and not r.get("is_protected_anchor", False)]
+
+    val_dir = wd / "pdq_validation"
+    report = run_automatic_scientific_validation(
+        donor_records,
+        output_dir=val_dir,
+        per_quartile=per_quartile,
+        subclip_count=subclip_count,
+        n_synth_neg_pairs=n_synth_neg_pairs,
+        n_real_alarm_pairs=n_real_alarm_pairs,
+        transforms_to_run=transforms or ALL_POSITIVE_TRANSFORMS,
+    )
+
+    is_full_protocol_scale = (
+        per_quartile == 50
+        and subclip_count == 200
+        and n_synth_neg_pairs == 10_000
+        and n_real_alarm_pairs == 10_000
+        and set(transforms or ALL_POSITIVE_TRANSFORMS) == set(ALL_POSITIVE_TRANSFORMS)
+    )
+
+    receipt = _seal_receipt(
+        {
+            "schema_version": "uarcap_v42_validate_fingerprints_receipt_v1",
+            "generated_at_utc": utc_now_iso(),
+            "status": report["status"],
+            "all_gates_passed": bool(report["all_gates_passed"]),
+            "full_protocol_scale": bool(is_full_protocol_scale),
+            "failed_gates": report["failed_gates"],
+            "outside_4h_pilot_clock": True,
+            "gpu_used": False,
+            "v3_touched": False,
+            "code_version": CODE_VERSION_TAG,
+            "frozen_protocol_sha256": binding.decision_sha256,
+            "media_manifest_sha256": sha256_file(media_manifest_json),
+            "report_path": str((val_dir / "PDQ_VALIDATION_REPORT.json").resolve()),
+            "report_sha256": sha256_file(val_dir / "PDQ_VALIDATION_REPORT.json"),
+        }
+    )
+    atomic_write_json(_receipt_path(wd, "receipt_validate_fingerprints.json"), receipt)
+    return receipt
+
+
+# ---------------------------------------------------------------------------
+# Entry 11: run-pdq-isolation (Full MIH + Temporal + Closure + Quarantine + 42-A Feasibility)
+# ---------------------------------------------------------------------------
+
+def op_run_pdq_isolation(
+    *,
+    work_dir: str | Path,
+    media_manifest_json: str | Path,
+    shard_dir: str | Path | None = None,
+    target_small: int = 100_000,
+    target_large: int = 500_000,
+    msvd_manifest_verified: bool = False,
+    require_validation_pass: bool = True,
+    brute_force_sample_size: int = 64,
+) -> dict[str, Any]:
+    """Execute complete PDQ near-duplicate MIH indexing, temporal verification, transitive closure & 42-A audit."""
+    from .media_near_dup_index import (
+        build_42a_closure_chain,
+        build_narrow_mih_index,
+        build_wide_mih_index,
+        run_pdq_isolation_closure,
+        verify_mih_recall_against_brute_force,
+    )
+    from .media_pdq_fingerprint import load_fingerprint_shards
+
+    wd = Path(work_dir)
+    wd.mkdir(parents=True, exist_ok=True)
+    binding = load_frozen_protocol()
+
+    val_receipt_path = _receipt_path(wd, "receipt_validate_fingerprints.json")
+    val_passed = False
+    val_full_scale = False
+    if val_receipt_path.exists():
+        vr = read_json(val_receipt_path)
+        val_passed = bool(vr.get("all_gates_passed")) and vr.get("status") == "VALIDATION_PASS"
+        val_full_scale = bool(vr.get("full_protocol_scale"))
+
+    sd = Path(shard_dir) if shard_dir else (wd / "pdq_campaign" / "shards")
+    loaded = load_fingerprint_shards(sd)
+    manifest_clips = _normalize_media_manifest_records(read_json(media_manifest_json))
+    manifest_by_id = {str(c["clip_id"]): c for c in manifest_clips}
+
+    # Merge loaded shard records with authoritative roles from manifest; any manifest clip missing from shards -> UNCHECKED!
+    shard_by_id: dict[str, tuple[int, dict[str, Any]]] = {}
+    for idx, cmeta in enumerate(loaded["clips"]):
+        shard_by_id[str(cmeta["clip_id"])] = (idx, cmeta)
+
+    merged_clips: list[dict[str, Any]] = []
+    orig_parts: list[np.ndarray] = []
+    mir_parts: list[np.ndarray] = []
+    pts_parts: list[np.ndarray] = []
+    offsets: list[int] = [0]
+    cur_off = 0
+
+    for cid, mrec in manifest_by_id.items():
+        if cid in shard_by_id:
+            s_idx, cmeta = shard_by_id[cid]
+            s, e = int(loaded["clip_offsets"][s_idx]), int(loaded["clip_offsets"][s_idx + 1])
+            orig_parts.append(loaded["orig_hashes"][s:e])
+            mir_parts.append(loaded["mirror_hashes"][s:e])
+            pts_parts.append(loaded["pts"][s:e])
+            cur_off += (e - s)
+            offsets.append(cur_off)
+            merged_clips.append(
+                {
+                    "clip_id": cid,
+                    "roles": list(mrec.get("roles", ["donor"])),
+                    "canonical_source_key": cmeta.get("canonical_source_key") or mrec.get("canonical_source_key"),
+                    "file_sha256": cmeta.get("file_sha256"),
+                    "file_valid": cmeta.get("decode_status") == "OK",
+                    "fingerprint_status": cmeta.get("fingerprint_status", "UNCHECKED"),
+                    "duration_sec": float(cmeta.get("duration_sec", mrec.get("duration_sec", 0.0))),
+                }
+            )
+        else:
+            offsets.append(cur_off)
+            merged_clips.append(
+                {
+                    "clip_id": cid,
+                    "roles": list(mrec.get("roles", ["donor"])),
+                    "canonical_source_key": mrec.get("canonical_source_key"),
+                    "file_sha256": None,
+                    "file_valid": False,
+                    "fingerprint_status": "UNCHECKED",
+                    "duration_sec": float(mrec.get("duration_sec", 0.0)),
+                }
+            )
+
+    all_orig = np.concatenate(orig_parts, axis=0) if orig_parts else np.zeros((0, 32), dtype=np.uint8)
+    all_mir = np.concatenate(mir_parts, axis=0) if mir_parts else np.zeros((0, 32), dtype=np.uint8)
+    all_pts = np.concatenate(pts_parts, axis=0) if pts_parts else np.zeros((0,), dtype=np.float32)
+    clip_offsets = np.asarray(offsets, dtype=np.int64)
+
+    # Brute-force MIH recall self-audit on deterministic sample of frames
+    n_fr_total = all_orig.shape[0]
+    bf_n = min(int(brute_force_sample_size), n_fr_total)
+    if bf_n > 0:
+        sample_fids = np.linspace(0, n_fr_total - 1, bf_n, dtype=np.int64)
+        sample_db_n = min(2048, n_fr_total)
+        sample_db_fids = np.linspace(0, n_fr_total - 1, sample_db_n, dtype=np.int64)
+        sample_db = all_orig[sample_db_fids]
+        sample_f2c = np.arange(sample_db_n, dtype=np.int32)
+        bf_wide = verify_mih_recall_against_brute_force(build_wide_mih_index(sample_db, sample_f2c), all_orig[sample_fids])
+        bf_narrow = verify_mih_recall_against_brute_force(build_narrow_mih_index(sample_db, sample_f2c), all_orig[sample_fids])
+    else:
+        bf_wide = {"passed_100pct_recall": True, "recall": 1.0, "n_queries": 0}
+        bf_narrow = {"passed_100pct_recall": True, "recall": 1.0, "n_queries": 0}
+
+    closure = run_pdq_isolation_closure(
+        merged_clips,
+        orig_hashes=all_orig,
+        mirror_hashes=all_mir,
+        pts=all_pts,
+        clip_offsets=clip_offsets,
+        include_narrow_donor_index=True,
+        msvd_manifest_verified=msvd_manifest_verified,
+    )
+    chain_feas = build_42a_closure_chain(
+        closure,
+        target_small=target_small,
+        target_large=target_large,
+    )
+
+    blockers: list[str] = []
+    if require_validation_pass and not val_passed:
+        blockers.append("AUTOMATIC_SCIENTIFIC_VALIDATION_NOT_PASSED")
+    if closure["counts"]["anchor_fp_pass_rate"] < 1.0:
+        blockers.append(
+            f"PROTECTED_ANCHOR_FP_PASS_RATE_BELOW_100PCT:{closure['counts']['anchor_fp_ok']}/{closure['counts']['anchor_total']}"
+        )
+    if not (bf_wide["passed_100pct_recall"] and bf_narrow["passed_100pct_recall"]):
+        blockers.append("MIH_BRUTE_FORCE_RECALL_BELOW_100PCT")
+    if not closure["closure_exhausted"]:
+        blockers.append("CLOSURE_NOT_EXHAUSTED")
+    if not chain_feas["feasible"]:
+        blockers.append(
+            f"42A_CHAIN_INFEASIBLE:eligible_dedup_clips={chain_feas['total_eligible_dedup_clips']}<target_large={target_large}"
+        )
+
+    status = STATUS_ISOLATION_VERIFIED if not blockers else STATUS_DATA_ISOLATION_BLOCKED
+    artifacts_dir = wd / "artifacts"
+    artifacts_dir.mkdir(parents=True, exist_ok=True)
+    full_path = artifacts_dir / "pdq_isolation_closure_full.json"
+    full_payload = {
+        "closure": closure,
+        "chain_feasibility": chain_feas,
+        "mih_brute_force_audit": {"wide": bf_wide, "narrow": bf_narrow},
+    }
+    atomic_write_json(full_path, full_payload)
+
+    receipt = _seal_receipt(
+        {
+            "schema_version": "uarcap_v42_pdq_isolation_receipt_v1",
+            "generated_at_utc": utc_now_iso(),
+            "status": status,
+            "blockers": blockers,
+            "validation_passed": val_passed,
+            "validation_full_protocol_scale": val_full_scale,
+            "msvd_manifest_verified": bool(msvd_manifest_verified),
+            "outside_4h_pilot_clock": True,
+            "gpu_used": False,
+            "v3_touched": False,
+            "code_version": CODE_VERSION_TAG,
+            "frozen_protocol_sha256": binding.decision_sha256,
+            "media_manifest_sha256": sha256_file(media_manifest_json),
+            "counts": closure["counts"],
+            "mih_100pct_recall_verified": bool(bf_wide["passed_100pct_recall"] and bf_narrow["passed_100pct_recall"]),
+            "chain_feasible": bool(chain_feas["feasible"]),
+            "chain_strict_nesting_verified": bool(chain_feas["strict_nesting_verified"]),
+            "full_closure_path": str(full_path.resolve()),
+            "full_closure_sha256": sha256_file(full_path),
+        }
+    )
+    atomic_write_json(_receipt_path(wd, "receipt_pdq_isolation.json"), receipt)
+    return receipt

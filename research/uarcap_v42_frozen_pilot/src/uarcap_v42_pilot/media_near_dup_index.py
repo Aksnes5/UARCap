@@ -1,0 +1,1302 @@
+"""Exact Multi-Index Hashing (Wide 10-seg r=2 <=29 & Narrow 8-seg r=1 <=15),
+Monotonic Time-Sequence Alignment, Transitive Closure & 42-A Component-Atomic Chain.
+
+Strictly implements `SOURCE_ISOLATION_PROTOCOL_ADDENDUM.json` (commit 9d583c91f669c0e80c4b7883c630a4bcbd4dbc35):
+- Exact canonical source & valid-file SHA256 equijoins.
+- Wide MIH: big-endian 256 bits split into 6x26-bit + 4x25-bit segments (10 segments),
+  radius-2 bucket enumeration per segment, full 256-bit Hamming <= 29 verification.
+  (If all 10 segments differ by >= 3 bits, total Hamming >= 30 -> 100% exact recall.)
+- Narrow MIH: big-endian 256 bits split into 8x32-bit segments, radius-1 per segment,
+  full 256-bit Hamming <= 15 verification.
+- Compact CSR NumPy array storage (zero Python dict-of-list explosion, zero hot-bucket
+  truncation, zero Top-K pruning, zero topic filtering).
+- Monotonic 1-to-1 temporal alignment over slopes +[0.75..1.35] and -[0.75..1.35] (step 0.01),
+  offset endpoints `y - a*x +/- 0.55`, residual <= 0.55s, exact DP tie-break
+  `(max_matches, min_total_hamming, earliest_start)`.
+- Exact Strong (full-short OR contiguous local segment) / Suspect / No-match rules.
+- Transitive closure via Union-Find + iterative wide-frontier propagation for both merged
+  protected members and suspect-linked donor components (without promoting suspect to strong).
+- 42-A component-atomic nested chain builder with byte-identical dedup (keep smallest clip_id,
+  preserve all source links) and strict nesting audit.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import math
+from collections import defaultdict
+from typing import Any, Mapping, Sequence
+
+import numpy as np
+
+from .atomic_io import sha256_json, utc_now_iso
+
+# Exact lookup table for 8-bit popcount
+_POPCOUNT_LUT = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
+
+# Wide path: 6x26-bit + 4x25-bit = 256 bits (big-endian bit order)
+WIDE_SEGMENT_BITS: tuple[int, ...] = (26, 26, 26, 26, 26, 26, 25, 25, 25, 25)
+WIDE_SEGMENT_RADIUS: int = 2
+WIDE_MAX_HAMMING: int = 29
+
+# Narrow path: 8x32-bit = 256 bits (big-endian bit order)
+NARROW_SEGMENT_BITS: tuple[int, ...] = (32, 32, 32, 32, 32, 32, 32, 32)
+NARROW_SEGMENT_RADIUS: int = 1
+NARROW_MAX_HAMMING: int = 15
+
+# Temporal alignment constants (FROZEN per Codex addendum)
+TEMPORAL_SLOPE_MIN = 0.75
+TEMPORAL_SLOPE_MAX = 1.35
+TEMPORAL_SLOPE_STEP = 0.01
+TEMPORAL_RESIDUAL_MAX_SEC = 0.55
+TEMPORAL_FRAME_PAIR_MAX_HAMMING = 29
+
+# Strong / Suspect thresholds (FROZEN per Codex addendum)
+STRONG_FULL_MIN_MATCHES = 6
+STRONG_FULL_MIN_COVERAGE = 0.60
+STRONG_FULL_SPAN_ABS_SEC = 2.0
+STRONG_FULL_SPAN_FRAC = 0.60
+STRONG_FULL_MIN_DISTINCT_HASHES = 3
+STRONG_FULL_MAX_MEDIAN_HAMMING = 22.0
+
+STRONG_LOCAL_MIN_MATCHES = 10
+STRONG_LOCAL_MIN_SPAN_SEC = 4.0
+STRONG_LOCAL_MIN_DENSITY = 0.70
+STRONG_LOCAL_MIN_DISTINCT_HASHES = 5
+STRONG_LOCAL_MAX_MEDIAN_HAMMING = 20.0
+
+SUSPECT_MIN_MATCHES = 3
+SUSPECT_MIN_DISTINCT_HASHES = 2
+SUSPECT_SPAN_ABS_SEC = 0.75
+SUSPECT_SPAN_FRAC = 0.40
+
+FIVE_STATES = (
+    "KNOWN_SAME_SOURCE",
+    "KNOWN_NEAR_DUPLICATE",
+    "UNKNOWN_SOURCE",
+    "UNCHECKED",
+    "CHECKED_NO_MATCH",
+)
+
+
+# ---------------------------------------------------------------------------
+# 1. Exact 256-Bit Bit-Slicing & Hamming Distance
+# ---------------------------------------------------------------------------
+
+def hamming_256_one_to_many(query_bytes32: np.ndarray, db_bytes32: np.ndarray) -> np.ndarray:
+    """Exact 256-bit Hamming distance from 1 query `(32,)` to N DB hashes `(N, 32)`."""
+    q = np.asarray(query_bytes32, dtype=np.uint8).reshape(1, 32)
+    db = np.asarray(db_bytes32, dtype=np.uint8).reshape(-1, 32)
+    if db.shape[0] == 0:
+        return np.zeros((0,), dtype=np.int32)
+    xor = np.bitwise_xor(db, q)
+    return _POPCOUNT_LUT[xor].sum(axis=1, dtype=np.int32)
+
+
+def hamming_256_pairwise(a_bytes32: np.ndarray, b_bytes32: np.ndarray) -> np.ndarray:
+    """Exact 256-bit pairwise Hamming matrix `(Na, Nb)` for small clip frame sets."""
+    a = np.asarray(a_bytes32, dtype=np.uint8).reshape(-1, 32)
+    b = np.asarray(b_bytes32, dtype=np.uint8).reshape(-1, 32)
+    if a.shape[0] == 0 or b.shape[0] == 0:
+        return np.zeros((a.shape[0], b.shape[0]), dtype=np.int32)
+    xor = np.bitwise_xor(a[:, None, :], b[None, :, :])
+    return _POPCOUNT_LUT[xor].sum(axis=2, dtype=np.int32)
+
+
+def extract_big_endian_segments(hashes_bytes32: np.ndarray, segment_bits: Sequence[int]) -> list[np.ndarray]:
+    """Slice `(N, 32)` big-endian uint8 hashes into exact uint32 segment keys.
+
+    Bit 0 is MSB of byte 0; bit 255 is LSB of byte 31.
+    """
+    assert sum(segment_bits) == 256, f"segment_bits must sum to 256, got {sum(segment_bits)}"
+    arr = np.asarray(hashes_bytes32, dtype=np.uint8).reshape(-1, 32)
+    n = arr.shape[0]
+    if n == 0:
+        return [np.zeros((0,), dtype=np.uint32) for _ in segment_bits]
+
+    # Unpack 4 big-endian uint64 words for fast vectorized bit extraction
+    u64 = np.zeros((n, 4), dtype=np.uint64)
+    for w in range(4):
+        base = w * 8
+        val = np.zeros(n, dtype=np.uint64)
+        for k in range(8):
+            val = (val << np.uint64(8)) | arr[:, base + k].astype(np.uint64)
+        u64[:, w] = val
+
+    segments: list[np.ndarray] = []
+    bit_pos = 0
+    for width in segment_bits:
+        w_start = bit_pos // 64
+        offset = bit_pos % 64
+        mask = np.uint64((1 << width) - 1)
+        if offset + width <= 64:
+            shift = np.uint64(64 - (offset + width))
+            seg = (u64[:, w_start] >> shift) & mask
+        else:
+            hi_bits = 64 - offset
+            lo_bits = width - hi_bits
+            hi_mask = np.uint64((1 << hi_bits) - 1)
+            hi = u64[:, w_start] & hi_mask
+            lo = u64[:, w_start + 1] >> np.uint64(64 - lo_bits)
+            seg = (hi << np.uint64(lo_bits)) | lo
+        segments.append(seg.astype(np.uint32))
+        bit_pos += width
+    return segments
+
+
+def _radius_xor_masks(width: int, radius: int) -> np.ndarray:
+    """All uint32 XOR masks of Hamming weight <= `radius` for a `width`-bit segment."""
+    masks: list[int] = [0]
+    if radius >= 1:
+        for i in range(width):
+            masks.append(1 << i)
+    if radius >= 2:
+        for i in range(width):
+            bi = 1 << i
+            for j in range(i + 1, width):
+                masks.append(bi | (1 << j))
+    if radius >= 3:
+        raise ValueError("Radius > 2 not supported in MIH masks")
+    return np.asarray(masks, dtype=np.uint32)
+
+
+# ---------------------------------------------------------------------------
+# 2. Compact CSR Multi-Index Hash Table (Zero Hot-Bucket Truncation, Zero Top-K)
+# ---------------------------------------------------------------------------
+
+class CompactMIHIndex:
+    """Exact bounded-memory CSR Multi-Index Hash table over 256-bit PDQ hashes.
+
+    Stores per-segment sorted `(unique_keys: uint32, offsets: int64, frame_ids: int32)`.
+    NEVER truncates hot buckets, NEVER applies Top-K, NEVER filters by topic.
+    """
+
+    def __init__(
+        self,
+        db_hashes_bytes32: np.ndarray,
+        frame_to_clip: np.ndarray,
+        segment_bits: Sequence[int],
+        radius: int,
+        max_hamming: int,
+    ) -> None:
+        self.db_hashes = np.ascontiguousarray(db_hashes_bytes32, dtype=np.uint8).reshape(-1, 32)
+        self.frame_to_clip = np.ascontiguousarray(frame_to_clip, dtype=np.int32).reshape(-1)
+        if self.db_hashes.shape[0] != self.frame_to_clip.shape[0]:
+            raise ValueError("db_hashes and frame_to_clip length mismatch")
+        self.segment_bits = tuple(int(b) for b in segment_bits)
+        self.radius = int(radius)
+        self.max_hamming = int(max_hamming)
+        self.n_frames = int(self.db_hashes.shape[0])
+
+        self._unique_keys: list[np.ndarray] = []
+        self._offsets: list[np.ndarray] = []
+        self._frame_ids: list[np.ndarray] = []
+        self._xor_masks: list[np.ndarray] = [
+            _radius_xor_masks(w, self.radius) for w in self.segment_bits
+        ]
+
+        segs = extract_big_endian_segments(self.db_hashes, self.segment_bits)
+        for seg_keys in segs:
+            if self.n_frames == 0:
+                self._unique_keys.append(np.zeros((0,), dtype=np.uint32))
+                self._offsets.append(np.zeros((1,), dtype=np.int64))
+                self._frame_ids.append(np.zeros((0,), dtype=np.int32))
+                continue
+            order = np.argsort(seg_keys, kind="mergesort")
+            sorted_keys = seg_keys[order]
+            sorted_fids = order.astype(np.int32)
+            uniq_keys, first_idx, counts = np.unique(sorted_keys, return_index=True, return_counts=True)
+            offsets = np.empty(len(uniq_keys) + 1, dtype=np.int64)
+            offsets[:-1] = first_idx
+            offsets[-1] = self.n_frames
+            self._unique_keys.append(uniq_keys)
+            self._offsets.append(offsets)
+            self._frame_ids.append(sorted_fids)
+
+    def query_frame_matches(self, query_hash_bytes32: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Return `(matched_db_frame_ids, exact_hamming_distances)` with `dist <= max_hamming`.
+
+        100% exact recall: enumerates ALL buckets within `radius` in ALL segments,
+        deduplicates candidate frame IDs without truncation, and checks exact 256-bit Hamming.
+        """
+        if self.n_frames == 0:
+            return np.zeros((0,), dtype=np.int32), np.zeros((0,), dtype=np.int32)
+
+        q = np.asarray(query_hash_bytes32, dtype=np.uint8).reshape(1, 32)
+        q_segs = extract_big_endian_segments(q, self.segment_bits)
+        cand_chunks: list[np.ndarray] = []
+
+        for s_idx, q_seg_arr in enumerate(q_segs):
+            ukeys = self._unique_keys[s_idx]
+            if ukeys.size == 0:
+                continue
+            offsets = self._offsets[s_idx]
+            fids = self._frame_ids[s_idx]
+            neighbors = np.bitwise_xor(q_seg_arr[0], self._xor_masks[s_idx])
+            pos = np.searchsorted(ukeys, neighbors)
+            in_bounds = pos < ukeys.size
+            pos_valid = pos[in_bounds]
+            if pos_valid.size == 0:
+                continue
+            hit_mask = ukeys[pos_valid] == neighbors[in_bounds]
+            hit_pos = pos_valid[hit_mask]
+            if hit_pos.size == 0:
+                continue
+            for p in hit_pos:
+                cand_chunks.append(fids[offsets[p] : offsets[p + 1]])
+
+        if not cand_chunks:
+            return np.zeros((0,), dtype=np.int32), np.zeros((0,), dtype=np.int32)
+
+        cand_fids = np.unique(np.concatenate(cand_chunks))
+        dists = hamming_256_one_to_many(q[0], self.db_hashes[cand_fids])
+        keep = dists <= self.max_hamming
+        return cand_fids[keep], dists[keep]
+
+    def query_clip_candidates(
+        self,
+        query_orig_hashes: np.ndarray,
+        query_mirror_hashes: np.ndarray | None = None,
+        *,
+        exclude_clip_idx: int | None = None,
+    ) -> set[int]:
+        """Return all unique DB clip indices having >= 1 frame within `max_hamming` (orig OR mirror)."""
+        hits: set[int] = set()
+        for arr in (query_orig_hashes, query_mirror_hashes):
+            if arr is None or arr.shape[0] == 0:
+                continue
+            for r in range(arr.shape[0]):
+                fids, _ = self.query_frame_matches(arr[r])
+                if fids.size > 0:
+                    cids = np.unique(self.frame_to_clip[fids])
+                    for c in cids:
+                        ci = int(c)
+                        if exclude_clip_idx is None or ci != exclude_clip_idx:
+                            hits.add(ci)
+        return hits
+
+    def memory_footprint_bytes(self) -> int:
+        total = int(self.db_hashes.nbytes + self.frame_to_clip.nbytes)
+        for u, o, f in zip(self._unique_keys, self._offsets, self._frame_ids):
+            total += int(u.nbytes + o.nbytes + f.nbytes)
+        return total
+
+
+def build_wide_mih_index(db_orig_hashes: np.ndarray, frame_to_clip: np.ndarray) -> CompactMIHIndex:
+    """Wide path: 6x26-bit + 4x25-bit, radius=2 per segment, exact 256-bit Hamming <= 29."""
+    return CompactMIHIndex(
+        db_hashes_bytes32=db_orig_hashes,
+        frame_to_clip=frame_to_clip,
+        segment_bits=WIDE_SEGMENT_BITS,
+        radius=WIDE_SEGMENT_RADIUS,
+        max_hamming=WIDE_MAX_HAMMING,
+    )
+
+
+def build_narrow_mih_index(db_orig_hashes: np.ndarray, frame_to_clip: np.ndarray) -> CompactMIHIndex:
+    """Narrow path: 8x32-bit, radius=1 per segment, exact 256-bit Hamming <= 15."""
+    return CompactMIHIndex(
+        db_hashes_bytes32=db_orig_hashes,
+        frame_to_clip=frame_to_clip,
+        segment_bits=NARROW_SEGMENT_BITS,
+        radius=NARROW_SEGMENT_RADIUS,
+        max_hamming=NARROW_MAX_HAMMING,
+    )
+
+
+def verify_mih_recall_against_brute_force(
+    index: CompactMIHIndex,
+    query_hashes: np.ndarray,
+) -> dict[str, Any]:
+    """Compare CompactMIHIndex results against exact all-pairs brute force.
+
+    Protocol requires 100.0% candidate recall within `index.max_hamming`.
+    """
+    q = np.asarray(query_hashes, dtype=np.uint8).reshape(-1, 32)
+    bf_total = 0
+    mih_total = 0
+    missed = 0
+    extra = 0
+
+    for i in range(q.shape[0]):
+        bf_dists = hamming_256_one_to_many(q[i], index.db_hashes)
+        bf_set = set(int(x) for x in np.where(bf_dists <= index.max_hamming)[0])
+        mih_fids, _ = index.query_frame_matches(q[i])
+        mih_set = set(int(x) for x in mih_fids)
+        bf_total += len(bf_set)
+        mih_total += len(mih_set)
+        missed += len(bf_set - mih_set)
+        extra += len(mih_set - bf_set)
+
+    recall = 1.0 if bf_total == 0 else float(bf_total - missed) / float(bf_total)
+    return {
+        "max_hamming": index.max_hamming,
+        "segment_bits": list(index.segment_bits),
+        "radius": index.radius,
+        "n_queries": int(q.shape[0]),
+        "n_db_frames": int(index.n_frames),
+        "brute_force_hits": int(bf_total),
+        "mih_hits": int(mih_total),
+        "missed_hits": int(missed),
+        "spurious_hits": int(extra),
+        "recall": recall,
+        "passed_100pct_recall": (missed == 0 and extra == 0),
+    }
+
+
+# ---------------------------------------------------------------------------
+# 3. Exact Monotonic 1-to-1 Time-Sequence Alignment & Strong/Suspect Classification
+# ---------------------------------------------------------------------------
+
+def _all_temporal_slopes() -> np.ndarray:
+    """Slopes 0.75..1.35 step 0.01 AND time-reversed -0.75..-1.35 step 0.01."""
+    pos = np.round(np.arange(TEMPORAL_SLOPE_MIN, TEMPORAL_SLOPE_MAX + 1e-9, TEMPORAL_SLOPE_STEP), 2)
+    neg = -pos
+    return np.concatenate([pos, neg])
+
+
+_ALL_SLOPES = _all_temporal_slopes()
+
+
+def _solve_strictly_monotonic_1to1(
+    pairs_i: np.ndarray,
+    pairs_j: np.ndarray,
+    pairs_d: np.ndarray,
+    pts_x: np.ndarray,
+    pts_y: np.ndarray,
+    *,
+    increasing_j: bool,
+) -> list[tuple[int, int, int]]:
+    """Exact O(K^2) DP for strictly monotonic 1-to-1 frame matching.
+
+    Tie-break order (exact Codex specification):
+    1. Maximize match count `m`
+    2. Minimize total Hamming distance `sum_d`
+    3. Earliest start `(start_x, start_y)`
+    """
+    k = len(pairs_i)
+    if k == 0:
+        return []
+    # Sort pairs by (i asc, j asc if increasing_j else j desc)
+    if increasing_j:
+        order = np.lexsort((pairs_j, pairs_i))
+    else:
+        order = np.lexsort((-pairs_j, pairs_i))
+    si = pairs_i[order]
+    sj = pairs_j[order]
+    sd = pairs_d[order]
+
+    # dp[p] = (count, -sum_d, -start_x, -start_y) so lexicographical max is optimal
+    dp_count = [1] * k
+    dp_neg_d = [-int(sd[p]) for p in range(k)]
+    dp_neg_sx = [-float(pts_x[si[p]]) for p in range(k)]
+    dp_neg_sy = [-float(pts_y[sj[p]]) for p in range(k)]
+    parent = [-1] * k
+
+    best_idx = 0
+    best_key = (dp_count[0], dp_neg_d[0], dp_neg_sx[0], dp_neg_sy[0])
+
+    for p in range(k):
+        ip = int(si[p])
+        jp = int(sj[p])
+        dp_val = int(sd[p])
+        cur_best = (dp_count[p], dp_neg_d[p], dp_neg_sx[p], dp_neg_sy[p])
+        cur_par = -1
+        for q in range(p):
+            if int(si[q]) < ip:
+                if increasing_j:
+                    ok = int(sj[q]) < jp
+                else:
+                    ok = int(sj[q]) > jp
+                if ok:
+                    cand = (
+                        dp_count[q] + 1,
+                        dp_neg_d[q] - dp_val,
+                        dp_neg_sx[q],
+                        dp_neg_sy[q],
+                    )
+                    if cand > cur_best:
+                        cur_best = cand
+                        cur_par = q
+        dp_count[p], dp_neg_d[p], dp_neg_sx[p], dp_neg_sy[p] = cur_best
+        parent[p] = cur_par
+        if cur_best > best_key:
+            best_key = cur_best
+            best_idx = p
+
+    seq: list[tuple[int, int, int]] = []
+    cur = best_idx
+    while cur != -1:
+        seq.append((int(si[cur]), int(sj[cur]), int(sd[cur])))
+        cur = parent[cur]
+    seq.reverse()
+    return seq
+
+
+def _align_single_direction(
+    pts_x: np.ndarray,
+    pts_y: np.ndarray,
+    pair_i: np.ndarray,
+    pair_j: np.ndarray,
+    pair_d: np.ndarray,
+) -> dict[str, Any]:
+    """Enumerate all slopes a in +/- [0.75..1.35] and endpoint offsets b = (y - a*x) +/- 0.55."""
+    if pair_i.size == 0:
+        return {
+            "matches": [],
+            "n_matches": 0,
+            "total_hamming": 0,
+            "slope": 0.0,
+            "offset": 0.0,
+            "time_reversed": False,
+        }
+
+    px = pts_x[pair_i].astype(np.float64)
+    py = pts_y[pair_j].astype(np.float64)
+    eps = 1e-9
+
+    best_seq: list[tuple[int, int, int]] = []
+    best_key: tuple[int, int, float, float] = (0, 0, -1e18, -1e18)
+    best_slope = 0.0
+    best_offset = 0.0
+
+    for a in _ALL_SLOPES:
+        a_f = float(a)
+        increasing_j = a_f > 0.0
+        residuals = py - a_f * px  # b such that y = a*x + b
+        # Any maximal window [b - 0.55, b + 0.55] of residuals has left edge at r_k - 0.55
+        # or right edge at r_k + 0.55; equivalently intervals of width 2*0.55 = 1.10 starting at r_k
+        # or ending at r_k. Sorting residuals lets us sweep in O(K) unique maximal subsets!
+        order = np.argsort(residuals)
+        r_sorted = residuals[order]
+        k = len(r_sorted)
+        right = 0
+        prev_right = -1
+        for left in range(k):
+            limit = r_sorted[left] + 2.0 * TEMPORAL_RESIDUAL_MAX_SEC + eps
+            while right < k and r_sorted[right] <= limit:
+                right += 1
+            # Only maximal windows (where right advanced) can beat previous subsets
+            if right == prev_right:
+                continue
+            prev_right = right
+            win_len = right - left
+            if win_len < best_key[0]:
+                continue
+            win_idx = order[left:right]
+            # Upper bound on 1-to-1 matches is min(distinct i, distinct j)
+            w_i = pair_i[win_idx]
+            w_j = pair_j[win_idx]
+            if min(len(np.unique(w_i)), len(np.unique(w_j))) < best_key[0]:
+                continue
+            w_d = pair_d[win_idx]
+            seq = _solve_strictly_monotonic_1to1(w_i, w_j, w_d, pts_x, pts_y, increasing_j=increasing_j)
+            if not seq:
+                continue
+            m = len(seq)
+            tot_d = sum(t[2] for t in seq)
+            sx = float(pts_x[seq[0][0]])
+            sy = float(pts_y[seq[0][1]])
+            cand_key = (m, -tot_d, -sx, -sy)
+            if cand_key > best_key:
+                best_key = cand_key
+                best_seq = seq
+                best_slope = a_f
+                best_offset = float(0.5 * (r_sorted[left] + r_sorted[right - 1]))
+
+    return {
+        "matches": best_seq,
+        "n_matches": len(best_seq),
+        "total_hamming": sum(t[2] for t in best_seq),
+        "slope": best_slope,
+        "offset": best_offset,
+        "time_reversed": bool(best_slope < 0.0),
+    }
+
+
+def _evaluate_alignment_rules(
+    seq: list[tuple[int, int, int]],
+    pts_x: np.ndarray,
+    pts_y: np.ndarray,
+    orig_x_bytes: np.ndarray,
+    orig_y_bytes: np.ndarray,
+    duration_short: float,
+) -> dict[str, Any]:
+    """Evaluate exact Codex Strong (full-short OR contiguous local) and Suspect rules."""
+    m = len(seq)
+    n_valid_short = int(len(pts_x))
+    if m == 0 or n_valid_short == 0:
+        return {
+            "verdict": "NO_MATCH",
+            "rule_triggered": None,
+            "n_matches": 0,
+            "coverage_short": 0.0,
+            "span_short_sec": 0.0,
+            "span_long_sec": 0.0,
+            "distinct_hashes_short": 0,
+            "distinct_hashes_long": 0,
+            "median_hamming": None,
+        }
+
+    idxs_x = [t[0] for t in seq]
+    idxs_y = [t[1] for t in seq]
+    dists = np.asarray([t[2] for t in seq], dtype=np.float64)
+
+    tx = pts_x[idxs_x]
+    ty = pts_y[idxs_y]
+    span_short = float(np.max(tx) - np.min(tx))
+    span_long = float(np.max(ty) - np.min(ty))
+    cov_short = float(m) / float(n_valid_short)
+    distinct_x = len({bytes(orig_x_bytes[i]) for i in idxs_x})
+    distinct_y = len({bytes(orig_y_bytes[j]) for j in idxs_y})
+    med_d = float(np.median(dists))
+
+    # 1. Strong Full-Short Rule
+    req_span_strong = min(STRONG_FULL_SPAN_ABS_SEC, STRONG_FULL_SPAN_FRAC * float(duration_short))
+    strong_full = (
+        m >= STRONG_FULL_MIN_MATCHES
+        and cov_short >= STRONG_FULL_MIN_COVERAGE - 1e-12
+        and span_short >= req_span_strong - 1e-9
+        and distinct_x >= STRONG_FULL_MIN_DISTINCT_HASHES
+        and distinct_y >= STRONG_FULL_MIN_DISTINCT_HASHES
+        and med_d <= STRONG_FULL_MAX_MEDIAN_HAMMING + 1e-9
+    )
+
+    # 2. Strong Contiguous Local Segment Rule
+    strong_local = False
+    local_detail: dict[str, Any] | None = None
+    if not strong_full and m >= STRONG_LOCAL_MIN_MATCHES:
+        for l in range(0, m - STRONG_LOCAL_MIN_MATCHES + 1):
+            for r in range(l + STRONG_LOCAL_MIN_MATCHES - 1, m):
+                sub = seq[l : r + 1]
+                sm = len(sub)
+                sub_ix = [t[0] for t in sub]
+                sub_iy = [t[1] for t in sub]
+                sub_tx = pts_x[sub_ix]
+                sub_ty = pts_y[sub_iy]
+                x_min, x_max = float(np.min(sub_tx)), float(np.max(sub_tx))
+                y_min, y_max = float(np.min(sub_ty)), float(np.max(sub_ty))
+                s_span_x = x_max - x_min
+                s_span_y = y_max - y_min
+                if s_span_x < STRONG_LOCAL_MIN_SPAN_SEC - 1e-9 or s_span_y < STRONG_LOCAL_MIN_SPAN_SEC - 1e-9:
+                    continue
+                win_valid_x = int(np.sum((pts_x >= x_min - 1e-9) & (pts_x <= x_max + 1e-9)))
+                win_valid_y = int(np.sum((pts_y >= y_min - 1e-9) & (pts_y <= y_max + 1e-9)))
+                if win_valid_x == 0 or win_valid_y == 0:
+                    continue
+                dens_x = float(sm) / float(win_valid_x)
+                dens_y = float(sm) / float(win_valid_y)
+                if dens_x < STRONG_LOCAL_MIN_DENSITY - 1e-12 or dens_y < STRONG_LOCAL_MIN_DENSITY - 1e-12:
+                    continue
+                sub_dx = len({bytes(orig_x_bytes[i]) for i in sub_ix})
+                sub_dy = len({bytes(orig_y_bytes[j]) for j in sub_iy})
+                if sub_dx < STRONG_LOCAL_MIN_DISTINCT_HASHES or sub_dy < STRONG_LOCAL_MIN_DISTINCT_HASHES:
+                    continue
+                sub_med = float(np.median([t[2] for t in sub]))
+                if sub_med <= STRONG_LOCAL_MAX_MEDIAN_HAMMING + 1e-9:
+                    strong_local = True
+                    local_detail = {
+                        "local_matches": sm,
+                        "span_x_sec": s_span_x,
+                        "span_y_sec": s_span_y,
+                        "density_x": dens_x,
+                        "density_y": dens_y,
+                        "distinct_hashes_x": sub_dx,
+                        "distinct_hashes_y": sub_dy,
+                        "median_hamming": sub_med,
+                    }
+                    break
+            if strong_local:
+                break
+
+    if strong_full:
+        verdict = "STRONG"
+        rule = "strong_full_short_clip"
+    elif strong_local:
+        verdict = "STRONG"
+        rule = "strong_contiguous_local_segment"
+    else:
+        req_span_suspect = min(SUSPECT_SPAN_ABS_SEC, SUSPECT_SPAN_FRAC * float(duration_short))
+        is_suspect = (
+            m >= SUSPECT_MIN_MATCHES
+            and distinct_x >= SUSPECT_MIN_DISTINCT_HASHES
+            and distinct_y >= SUSPECT_MIN_DISTINCT_HASHES
+            and span_short >= req_span_suspect - 1e-9
+        )
+        if is_suspect:
+            verdict = "SUSPECT"
+            rule = "suspect_monotonic_overlap"
+        else:
+            verdict = "NO_MATCH"
+            rule = None
+
+    return {
+        "verdict": verdict,
+        "rule_triggered": rule,
+        "n_matches": m,
+        "coverage_short": cov_short,
+        "span_short_sec": span_short,
+        "span_long_sec": span_long,
+        "distinct_hashes_short": distinct_x,
+        "distinct_hashes_long": distinct_y,
+        "median_hamming": med_d,
+        "local_segment_detail": local_detail,
+    }
+
+
+def verify_candidate_pair_temporal(
+    clip_a: Mapping[str, Any],
+    clip_b: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Exact temporal alignment & Strong/Suspect verdict for two fingerprinted clips.
+
+    Each clip dict must provide:
+    - `clip_id`: str
+    - `duration_sec`: float
+    - `pts`: np.ndarray (N,)
+    - `orig_hashes`: np.ndarray (N, 32) uint8
+    - `mirror_hashes`: np.ndarray (N, 32) uint8
+    """
+    # Shorter clip -> x axis; tie-break by lexicographical clip_id
+    da = float(clip_a["duration_sec"])
+    db = float(clip_b["duration_sec"])
+    id_a = str(clip_a["clip_id"])
+    id_b = str(clip_b["clip_id"])
+    if (da, id_a) <= (db, id_b):
+        short_c, long_c = clip_a, clip_b
+    else:
+        short_c, long_c = clip_b, clip_a
+
+    pts_x = np.asarray(short_c["pts"], dtype=np.float64)
+    pts_y = np.asarray(long_c["pts"], dtype=np.float64)
+    orig_x = np.asarray(short_c["orig_hashes"], dtype=np.uint8).reshape(-1, 32)
+    mir_x = np.asarray(short_c["mirror_hashes"], dtype=np.uint8).reshape(-1, 32)
+    orig_y = np.asarray(long_c["orig_hashes"], dtype=np.uint8).reshape(-1, 32)
+    d_short = float(short_c["duration_sec"])
+
+    verdict_rank = {"NO_MATCH": 0, "SUSPECT": 1, "STRONG": 2}
+    best_result: dict[str, Any] | None = None
+
+    for direction_name, q_hashes in (("normal", orig_x), ("mirrored", mir_x)):
+        dmat = hamming_256_pairwise(q_hashes, orig_y)
+        pi, pj = np.where(dmat <= TEMPORAL_FRAME_PAIR_MAX_HAMMING)
+        pd = dmat[pi, pj] if pi.size > 0 else np.zeros((0,), dtype=np.int32)
+        aligned = _align_single_direction(pts_x, pts_y, pi.astype(np.int32), pj.astype(np.int32), pd.astype(np.int32))
+        ev = _evaluate_alignment_rules(aligned["matches"], pts_x, pts_y, orig_x, orig_y, d_short)
+        res = {
+            "short_clip_id": str(short_c["clip_id"]),
+            "long_clip_id": str(long_c["clip_id"]),
+            "direction": direction_name,
+            "slope": aligned["slope"],
+            "offset": aligned["offset"],
+            "time_reversed": aligned["time_reversed"],
+            "total_hamming": aligned["total_hamming"],
+            **ev,
+        }
+        if best_result is None:
+            best_result = res
+        else:
+            cur_score = (verdict_rank[res["verdict"]], res["n_matches"], -res["total_hamming"])
+            prev_score = (verdict_rank[best_result["verdict"]], best_result["n_matches"], -best_result["total_hamming"])
+            if cur_score > prev_score:
+                best_result = res
+
+    assert best_result is not None
+    return best_result
+
+
+# ---------------------------------------------------------------------------
+# 4. Transitive Closure, Role Precedence & Quarantine Engine
+# ---------------------------------------------------------------------------
+
+class _UnionFind:
+    def __init__(self, n: int) -> None:
+        self.parent = list(range(n))
+        self.rank = [0] * n
+
+    def find(self, x: int) -> int:
+        while self.parent[x] != x:
+            self.parent[x] = self.parent[self.parent[x]]
+            x = self.parent[x]
+        return x
+
+    def union(self, a: int, b: int) -> bool:
+        ra, rb = self.find(a), self.find(b)
+        if ra == rb:
+            return False
+        if self.rank[ra] < self.rank[rb]:
+            ra, rb = rb, ra
+        self.parent[rb] = ra
+        if self.rank[ra] == self.rank[rb]:
+            self.rank[ra] += 1
+        return True
+
+
+EVAL_ROLES = frozenset(
+    {
+        "msrvtt_val",
+        "msrvtt_test",
+        "internal_probe96",
+        "internal_dev300",
+        "internal_replication300",
+        "msvd_eval",
+    }
+)
+TRAIN_ROLES = frozenset({"msrvtt_train", "internal_train512"})
+PROTECTED_ANCHOR_ROLES = EVAL_ROLES | TRAIN_ROLES
+
+
+def run_pdq_isolation_closure(
+    clips: Sequence[Mapping[str, Any]],
+    *,
+    orig_hashes: np.ndarray,
+    mirror_hashes: np.ndarray,
+    pts: np.ndarray,
+    clip_offsets: np.ndarray,
+    include_narrow_donor_index: bool = True,
+    msvd_manifest_verified: bool = False,
+) -> dict[str, Any]:
+    """Execute complete Codex exact + wide MIH + narrow MIH + temporal verification + transitive closure.
+
+    Each clip entry in `clips` contains:
+    - `clip_id`: str
+    - `roles`: list[str] (e.g. `["donor"]`, `["msrvtt_train", "internal_train512"]`, `["msrvtt_test"]`, `["msvd_eval"]`)
+    - `canonical_source_key`: str | None
+    - `file_sha256`: str | None
+    - `file_valid`: bool (default True if decode_status == "OK")
+    - `fingerprint_status`: "OK" | "UNCHECKED"
+    - `duration_sec`: float
+    """
+    n = len(clips)
+    clip_ids = [str(c["clip_id"]) for c in clips]
+    roles_list = [set(c.get("roles", ["donor"])) for c in clips]
+    is_anchor = [bool(r & PROTECTED_ANCHOR_ROLES) for r in roles_list]
+    is_donor = ["donor" in r for r in roles_list]
+    is_fp_ok = [c.get("fingerprint_status") == "OK" and bool(c.get("file_valid", True)) for c in clips]
+
+    # Build clip slices helper
+    def _clip_view(idx: int) -> dict[str, Any]:
+        s, e = int(clip_offsets[idx]), int(clip_offsets[idx + 1])
+        return {
+            "clip_id": clip_ids[idx],
+            "duration_sec": float(clips[idx].get("duration_sec", 0.0)),
+            "pts": pts[s:e],
+            "orig_hashes": orig_hashes[s:e],
+            "mirror_hashes": mirror_hashes[s:e],
+        }
+
+    uf = _UnionFind(n)
+    exact_source_edges: list[dict[str, Any]] = []
+    exact_sha_edges: list[dict[str, Any]] = []
+    strong_nd_edges: list[dict[str, Any]] = []
+    suspect_edges: list[dict[str, Any]] = []
+    verified_pairs: dict[tuple[int, int], dict[str, Any]] = {}
+
+    # 1. Exact equijoin: canonical_source_key
+    by_src: dict[str, list[int]] = defaultdict(list)
+    for i, c in enumerate(clips):
+        sk = c.get("canonical_source_key")
+        if sk:
+            by_src[str(sk)].append(i)
+    for sk, idxs in by_src.items():
+        if len(idxs) > 1:
+            root = idxs[0]
+            for other in idxs[1:]:
+                uf.union(root, other)
+                exact_source_edges.append({"a": clip_ids[root], "b": clip_ids[other], "reason": "same_canonical_source", "key": sk})
+
+    # 2. Exact equijoin: valid file_sha256
+    by_sha: dict[str, list[int]] = defaultdict(list)
+    for i, c in enumerate(clips):
+        fsha = c.get("file_sha256")
+        fvalid = bool(c.get("file_valid", c.get("decode_status") == "OK"))
+        if fsha and fvalid:
+            by_sha[str(fsha)].append(i)
+    for fsha, idxs in by_sha.items():
+        if len(idxs) > 1:
+            root = idxs[0]
+            for other in idxs[1:]:
+                uf.union(root, other)
+                exact_sha_edges.append({"a": clip_ids[root], "b": clip_ids[other], "reason": "exact_file_sha256", "sha256": fsha})
+
+    # 3. Build Wide MIH index over ALL eligible (`OK`) clips' orig frames
+    wide_frame_chunks: list[np.ndarray] = []
+    wide_f2c_chunks: list[np.ndarray] = []
+    for i in range(n):
+        if not is_fp_ok[i]:
+            continue
+        s, e = int(clip_offsets[i]), int(clip_offsets[i + 1])
+        if e > s:
+            wide_frame_chunks.append(orig_hashes[s:e])
+            wide_f2c_chunks.append(np.full(e - s, i, dtype=np.int32))
+    wide_db = np.concatenate(wide_frame_chunks, axis=0) if wide_frame_chunks else np.zeros((0, 32), dtype=np.uint8)
+    wide_f2c = np.concatenate(wide_f2c_chunks, axis=0) if wide_f2c_chunks else np.zeros((0,), dtype=np.int32)
+    wide_index = build_wide_mih_index(wide_db, wide_f2c)
+
+    # Helper to verify a candidate pair once
+    def _verify_and_record(u: int, v: int, source_path: str) -> str:
+        a, b = (u, v) if u < v else (v, u)
+        if a == b:
+            return "SAME"
+        if (a, b) in verified_pairs:
+            return verified_pairs[(a, b)]["verdict"]
+        res = verify_candidate_pair_temporal(_clip_view(a), _clip_view(b))
+        res["clip_a"] = clip_ids[a]
+        res["clip_b"] = clip_ids[b]
+        res["idx_a"] = a
+        res["idx_b"] = b
+        res["index_path"] = source_path
+        verified_pairs[(a, b)] = res
+        if res["verdict"] == "STRONG":
+            uf.union(a, b)
+            strong_nd_edges.append(res)
+        elif res["verdict"] == "SUSPECT":
+            suspect_edges.append(res)
+        return res["verdict"]
+
+    # 4. Narrow MIH index among all eligible donor clips (orig & mirror vs donor orig)
+    narrow_candidates_checked = 0
+    if include_narrow_donor_index:
+        nar_frame_chunks: list[np.ndarray] = []
+        nar_f2c_chunks: list[np.ndarray] = []
+        donor_ok_indices = [i for i in range(n) if is_donor[i] and is_fp_ok[i]]
+        for i in donor_ok_indices:
+            s, e = int(clip_offsets[i]), int(clip_offsets[i + 1])
+            if e > s:
+                nar_frame_chunks.append(orig_hashes[s:e])
+                nar_f2c_chunks.append(np.full(e - s, i, dtype=np.int32))
+        nar_db = np.concatenate(nar_frame_chunks, axis=0) if nar_frame_chunks else np.zeros((0, 32), dtype=np.uint8)
+        nar_f2c = np.concatenate(nar_f2c_chunks, axis=0) if nar_f2c_chunks else np.zeros((0,), dtype=np.int32)
+        narrow_index = build_narrow_mih_index(nar_db, nar_f2c)
+
+        for i in donor_ok_indices:
+            s, e = int(clip_offsets[i]), int(clip_offsets[i + 1])
+            if e <= s:
+                continue
+            cand_clips = narrow_index.query_clip_candidates(orig_hashes[s:e], mirror_hashes[s:e], exclude_clip_idx=i)
+            for j in sorted(cand_clips):
+                narrow_candidates_checked += 1
+                _verify_and_record(i, j, "narrow_donor_mih")
+
+    # 5. Iterative Wide-Path Closure Propagation from ALL protected anchors & suspect-linked donor components
+    # Track which clip indices have already been wide-queried
+    wide_queried: set[int] = set()
+    # Track suspect adjacency between clip indices (never merged in UF!)
+    suspect_adj: dict[int, set[int]] = defaultdict(set)
+    for se in suspect_edges:
+        suspect_adj[se["idx_a"]].add(se["idx_b"])
+        suspect_adj[se["idx_b"]].add(se["idx_a"])
+
+    # Helper: compute current protected strong roots and suspect-quarantined roots
+    def _current_protected_and_suspect_frontier() -> list[int]:
+        comp_members: dict[int, list[int]] = defaultdict(list)
+        for idx in range(n):
+            comp_members[uf.find(idx)].append(idx)
+
+        protected_roots: set[int] = {uf.find(idx) for idx in range(n) if is_anchor[idx]}
+        # BFS over suspect edges starting from protected components to propagate conservative quarantine
+        quarantined_roots: set[int] = set(protected_roots)
+        queue = list(protected_roots)
+        while queue:
+            r = queue.pop()
+            for mem in comp_members[r]:
+                for nb in suspect_adj.get(mem, ()):
+                    nb_r = uf.find(nb)
+                    if nb_r not in quarantined_roots:
+                        quarantined_roots.add(nb_r)
+                        queue.append(nb_r)
+
+        frontier: list[int] = []
+        for r in quarantined_roots:
+            for mem in comp_members[r]:
+                if is_fp_ok[mem] and mem not in wide_queried:
+                    frontier.append(mem)
+        return sorted(frontier)
+
+    closure_rounds = 0
+    wide_candidates_checked = 0
+    while True:
+        frontier = _current_protected_and_suspect_frontier()
+        if not frontier:
+            break
+        closure_rounds += 1
+        for i in frontier:
+            wide_queried.add(i)
+            s, e = int(clip_offsets[i]), int(clip_offsets[i + 1])
+            if e <= s:
+                continue
+            cand_clips = wide_index.query_clip_candidates(orig_hashes[s:e], mirror_hashes[s:e], exclude_clip_idx=i)
+            for j in sorted(cand_clips):
+                wide_candidates_checked += 1
+                v = _verify_and_record(i, j, f"wide_closure_round_{closure_rounds}")
+                if v == "SUSPECT":
+                    suspect_adj[i].add(j)
+                    suspect_adj[j].add(i)
+
+    # 6. Final Component Table, Role Unions, Quarantine Reasons & 5-State Semantics
+    comp_members: dict[int, list[int]] = defaultdict(list)
+    for idx in range(n):
+        comp_members[uf.find(idx)].append(idx)
+
+    # Deterministic component ID = min clip_id in component
+    root_to_comp_id: dict[int, str] = {
+        r: f"comp::{min(clip_ids[m] for m in mems)}" for r, mems in comp_members.items()
+    }
+    comp_roles: dict[int, set[str]] = {
+        r: set().union(*(roles_list[m] for m in mems)) for r, mems in comp_members.items()
+    }
+
+    # Protected roots & eval roots
+    protected_roots = {r for r, rs in comp_roles.items() if bool(rs & PROTECTED_ANCHOR_ROLES)}
+    eval_roots = {r for r, rs in comp_roles.items() if bool(rs & EVAL_ROLES)}
+
+    # Suspect propagation from eval roots (prohibits train query/calibration) and from protected roots (quarantines donors)
+    def _propagate_suspect_roots(seed_roots: set[int]) -> set[int]:
+        visited = set(seed_roots)
+        q = list(seed_roots)
+        while q:
+            r = q.pop()
+            for mem in comp_members[r]:
+                for nb in suspect_adj.get(mem, ()):
+                    nb_r = uf.find(nb)
+                    if nb_r not in visited:
+                        visited.add(nb_r)
+                        q.append(nb_r)
+        return visited
+
+    eval_suspect_reachable = _propagate_suspect_roots(eval_roots) - eval_roots
+    protected_suspect_reachable = _propagate_suspect_roots(protected_roots) - protected_roots
+
+    # Any component with a donor-donor suspect edge is also quarantined
+    donor_suspect_roots: set[int] = set()
+    for se in suspect_edges:
+        ra, rb = uf.find(se["idx_a"]), uf.find(se["idx_b"])
+        if ra not in protected_roots:
+            donor_suspect_roots.add(ra)
+        if rb not in protected_roots:
+            donor_suspect_roots.add(rb)
+
+    # Track strong ND membership for state naming
+    strong_nd_nodes: set[int] = set()
+    for e in strong_nd_edges:
+        strong_nd_nodes.add(e["idx_a"])
+        strong_nd_nodes.add(e["idx_b"])
+
+    # Cross-eval overlaps (within same component or via suspect edge)
+    cross_eval_overlaps: list[dict[str, Any]] = []
+    for r, rs in comp_roles.items():
+        ev_present = sorted(rs & EVAL_ROLES)
+        if len(ev_present) > 1:
+            cross_eval_overlaps.append(
+                {
+                    "component_id": root_to_comp_id[r],
+                    "relation": "STRONG_COMPONENT",
+                    "eval_roles": ev_present,
+                    "member_clip_ids": [clip_ids[m] for m in comp_members[r]],
+                }
+            )
+    for se in suspect_edges:
+        ra, rb = uf.find(se["idx_a"]), uf.find(se["idx_b"])
+        ev_a = comp_roles[ra] & EVAL_ROLES
+        ev_b = comp_roles[rb] & EVAL_ROLES
+        if ev_a and ev_b and (ev_a != ev_b or ra != rb):
+            cross_eval_overlaps.append(
+                {
+                    "component_a": root_to_comp_id[ra],
+                    "component_b": root_to_comp_id[rb],
+                    "relation": "SUSPECT_EDGE",
+                    "eval_roles_union": sorted(ev_a | ev_b),
+                    "clip_a": se["clip_a"],
+                    "clip_b": se["clip_b"],
+                }
+            )
+
+    # Component-level health & donor eligibility
+    comp_disqualify_reasons: dict[int, list[str]] = {}
+    for r, mems in comp_members.items():
+        reasons: list[str] = []
+        if r in protected_roots:
+            reasons.append("PROTECTED_ANCHOR_COMPONENT")
+        if r in protected_suspect_reachable:
+            reasons.append("SUSPECT_PROPAGATED_FROM_PROTECTED")
+        if r in donor_suspect_roots:
+            reasons.append("UNRESOLVED_SUSPECT_EDGE")
+        if any(not clips[m].get("canonical_source_key") for m in mems):
+            reasons.append("COMPONENT_HAS_UNKNOWN_SOURCE")
+        if any(not is_fp_ok[m] for m in mems):
+            reasons.append("COMPONENT_HAS_UNCHECKED_CLIP")
+        comp_disqualify_reasons[r] = reasons
+
+    # Per-clip status table
+    clip_records: list[dict[str, Any]] = []
+    state_counts: dict[str, int] = {s: 0 for s in FIVE_STATES}
+    anchor_fp_ok = 0
+    anchor_total = 0
+    eligible_donor_clips = 0
+    quarantined_donor_clips = 0
+
+    for i, c in enumerate(clips):
+        r = uf.find(i)
+        mems = comp_members[r]
+        reasons = list(comp_disqualify_reasons[r])
+        has_unknown_src = not bool(c.get("canonical_source_key"))
+        fp_ok = is_fp_ok[i]
+
+        if is_anchor[i]:
+            anchor_total += 1
+            if fp_ok:
+                anchor_fp_ok += 1
+
+        # Determine 5-state classification
+        if not fp_ok:
+            state = "UNCHECKED"
+        elif has_unknown_src:
+            state = "UNKNOWN_SOURCE"
+        elif r in protected_roots and is_donor[i]:
+            # Donor merged into protected anchor component: same source vs near-dup
+            same_src_with_anchor = any(
+                is_anchor[m] and clips[m].get("canonical_source_key") == c.get("canonical_source_key")
+                for m in mems
+            )
+            state = "KNOWN_SAME_SOURCE" if same_src_with_anchor else "KNOWN_NEAR_DUPLICATE"
+        elif i in strong_nd_nodes and not is_donor[i]:
+            state = "KNOWN_NEAR_DUPLICATE"
+        else:
+            state = "CHECKED_NO_MATCH"
+
+        state_counts[state] += 1
+
+        # Eval overrides train
+        prohibited_train = (r in eval_roots) or (r in eval_suspect_reachable) or (not fp_ok) or has_unknown_src
+        donor_eligible = bool(is_donor[i] and len(reasons) == 0)
+        if is_donor[i]:
+            if donor_eligible:
+                eligible_donor_clips += 1
+            else:
+                quarantined_donor_clips += 1
+
+        clip_records.append(
+            {
+                "clip_id": clip_ids[i],
+                "roles": sorted(roles_list[i]),
+                "component_id": root_to_comp_id[r],
+                "component_roles_union": sorted(comp_roles[r]),
+                "canonical_source_key": c.get("canonical_source_key"),
+                "file_sha256": c.get("file_sha256"),
+                "fingerprint_status": "OK" if fp_ok else "UNCHECKED",
+                "state": state,
+                "quarantine_reasons": reasons,
+                "eligible_for_42a_chain": donor_eligible,
+                "prohibited_for_pilot_query_or_calibration": bool(prohibited_train),
+            }
+        )
+
+    # Components summary
+    components_summary: list[dict[str, Any]] = []
+    for r, mems in sorted(comp_members.items(), key=lambda kv: root_to_comp_id[kv[0]]):
+        components_summary.append(
+            {
+                "component_id": root_to_comp_id[r],
+                "n_members": len(mems),
+                "member_clip_ids": sorted(clip_ids[m] for m in mems),
+                "canonical_sources": sorted({str(clips[m]["canonical_source_key"]) for m in mems if clips[m].get("canonical_source_key")}),
+                "roles_union": sorted(comp_roles[r]),
+                "quarantine_reasons": comp_disqualify_reasons[r],
+                "eligible_for_42a_chain": (
+                    all(is_donor[m] for m in mems) and len(comp_disqualify_reasons[r]) == 0
+                ),
+            }
+        )
+
+    anchor_pass_rate = 1.0 if anchor_total == 0 else float(anchor_fp_ok) / float(anchor_total)
+    closure_complete = True
+
+    return {
+        "schema_version": "uarcap_v42_pdq_isolation_closure_v1",
+        "generated_at_utc": utc_now_iso(),
+        "closure_exhausted": closure_complete,
+        "closure_rounds": closure_rounds,
+        "wide_candidates_checked": wide_candidates_checked,
+        "narrow_candidates_checked": narrow_candidates_checked,
+        "wide_index_memory_bytes": wide_index.memory_footprint_bytes(),
+        "msvd_manifest_verified": bool(msvd_manifest_verified),
+        "counts": {
+            "total_clips": n,
+            "anchor_total": anchor_total,
+            "anchor_fp_ok": anchor_fp_ok,
+            "anchor_fp_pass_rate": anchor_pass_rate,
+            "eligible_donor_clips": eligible_donor_clips,
+            "quarantined_donor_clips": quarantined_donor_clips,
+            "n_components": len(components_summary),
+            "n_exact_source_edges": len(exact_source_edges),
+            "n_exact_sha_edges": len(exact_sha_edges),
+            "n_strong_near_dup_edges": len(strong_nd_edges),
+            "n_suspect_edges": len(suspect_edges),
+            "n_cross_eval_overlaps": len(cross_eval_overlaps),
+            "state_counts": state_counts,
+        },
+        "exact_source_edges": exact_source_edges,
+        "exact_sha_edges": exact_sha_edges,
+        "strong_near_dup_edges": strong_nd_edges,
+        "suspect_edges": suspect_edges,
+        "cross_eval_overlaps": cross_eval_overlaps,
+        "components": components_summary,
+        "clips": clip_records,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 5. 42-A Component-Atomic Nested Chain After Full Closure Freeze
+# ---------------------------------------------------------------------------
+
+def _hash_42a(canonical_source_key: str) -> str:
+    return hashlib.sha256(f"42-A|{canonical_source_key}".encode("utf-8")).hexdigest()
+
+
+def build_42a_closure_chain(
+    closure_result: Mapping[str, Any],
+    *,
+    target_small: int = 100_000,
+    target_large: int = 500_000,
+    clip_to_row_idx: Mapping[str, int] | None = None,
+    clip_to_caption: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    """Build strict 100K -> 500K component-atomic nested chain per Codex `chain` rules.
+
+    - Only eligible donor strong components after full closure freeze.
+    - Multi-source strong components ordered by earliest `SHA256('42-A|' + canonical_source_key)`
+      among members and admitted atomically once (no re-seeding; large components may appear earlier).
+    - Exact byte-identical files (`file_sha256`) deduplicated to smallest `clip_id`,
+      retaining all source links.
+    - First complete prefix reaching `>= target_small` and `>= target_large` distinct compliant clip_ids.
+    - Reports overshoot, independent files, source components, distinct texts, and strict nesting audit.
+    """
+    clip_map = {c["clip_id"]: c for c in closure_result["clips"]}
+    eligible_comps = [c for c in closure_result["components"] if c["eligible_for_42a_chain"]]
+
+    # Prepare atomic component entries with byte-identical deduplication
+    comp_entries: list[dict[str, Any]] = []
+    for comp in eligible_comps:
+        srcs = comp["canonical_sources"]
+        if not srcs:
+            continue
+        sort_hash = min(_hash_42a(s) for s in srcs)
+        mems = sorted(comp["member_clip_ids"])
+        # Byte-identical dedup within component: keep smallest clip_id per file_sha256, preserve all source links
+        by_sha: dict[str, list[str]] = defaultdict(list)
+        dedup_clips: list[str] = []
+        preserved_links: list[dict[str, Any]] = []
+        for cid in mems:
+            rec = clip_map[cid]
+            fsha = rec.get("file_sha256")
+            if fsha:
+                by_sha[str(fsha)].append(cid)
+            else:
+                dedup_clips.append(cid)
+        for fsha, cids in sorted(by_sha.items()):
+            cids_sorted = sorted(cids)
+            keeper = cids_sorted[0]
+            dedup_clips.append(keeper)
+            if len(cids_sorted) > 1:
+                preserved_links.append(
+                    {
+                        "kept_clip_id": keeper,
+                        "deduped_clip_ids": cids_sorted[1:],
+                        "file_sha256": fsha,
+                        "preserved_sources": sorted({clip_map[x]["canonical_source_key"] for x in cids_sorted}),
+                    }
+                )
+        dedup_clips = sorted(set(dedup_clips))
+        comp_entries.append(
+            {
+                "component_id": comp["component_id"],
+                "earliest_42a_hash": sort_hash,
+                "canonical_sources": srcs,
+                "kept_clip_ids": dedup_clips,
+                "raw_member_count": len(mems),
+                "byte_dedup_removed": len(mems) - len(dedup_clips),
+                "preserved_byte_dup_links": preserved_links,
+            }
+        )
+
+    # Sort ascending by earliest 42-A hash, tie-break by component_id
+    comp_entries.sort(key=lambda e: (e["earliest_42a_hash"], e["component_id"]))
+
+    # Cumulative prefix admission
+    cum_clips: list[str] = []
+    cum_comps: list[str] = []
+    small_prefix_end: int | None = None
+    large_prefix_end: int | None = None
+
+    for idx, ce in enumerate(comp_entries):
+        cum_clips.extend(ce["kept_clip_ids"])
+        cum_comps.append(ce["component_id"])
+        if small_prefix_end is None and len(cum_clips) >= target_small:
+            small_prefix_end = idx + 1
+        if large_prefix_end is None and len(cum_clips) >= target_large:
+            large_prefix_end = idx + 1
+
+    feasible = (small_prefix_end is not None) and (large_prefix_end is not None)
+
+    def _summarize_prefix(prefix_end: int | None, target: int) -> dict[str, Any]:
+        if prefix_end is None:
+            return {
+                "target": target,
+                "reached": False,
+                "n_components": len(comp_entries),
+                "n_compliant_clips": len(cum_clips),
+                "overshoot": len(cum_clips) - target,
+                "clip_ids": list(cum_clips),
+                "component_ids": list(cum_comps),
+            }
+        chosen = comp_entries[:prefix_end]
+        cids = [cid for e in chosen for cid in e["kept_clip_ids"]]
+        comp_ids = [e["component_id"] for e in chosen]
+        distinct_files = len({clip_map[cid].get("file_sha256") for cid in cids if clip_map[cid].get("file_sha256")})
+        distinct_sources = len({s for e in chosen for s in e["canonical_sources"]})
+        row_indices = [int(clip_to_row_idx[cid]) for cid in cids if clip_to_row_idx and cid in clip_to_row_idx]
+        distinct_texts = (
+            len({clip_to_caption[cid].strip().lower() for cid in cids if clip_to_caption and cid in clip_to_caption})
+            if clip_to_caption is not None
+            else None
+        )
+        return {
+            "target": target,
+            "reached": True,
+            "n_components": len(comp_ids),
+            "n_compliant_clips": len(cids),
+            "overshoot": len(cids) - target,
+            "n_independent_files": distinct_files,
+            "n_distinct_canonical_sources": distinct_sources,
+            "n_distinct_texts": distinct_texts,
+            "n_byte_dedup_removed": sum(e["byte_dedup_removed"] for e in chosen),
+            "clip_ids": cids,
+            "component_ids": comp_ids,
+            "row_indices": row_indices if clip_to_row_idx is not None else None,
+        }
+
+    small_summary = _summarize_prefix(small_prefix_end, target_small)
+    large_summary = _summarize_prefix(large_prefix_end, target_large)
+
+    small_set = set(small_summary["clip_ids"])
+    large_set = set(large_summary["clip_ids"])
+    strict_nested_clips = small_set.issubset(large_set)
+    strict_nested_comps = set(small_summary["component_ids"]).issubset(set(large_summary["component_ids"]))
+
+    return {
+        "schema_version": "uarcap_v42_42a_closure_chain_v1",
+        "generated_at_utc": utc_now_iso(),
+        "ordering_note": "Multi-source strong components are ordered by earliest SHA256('42-A|'+canonical_source_key) and admitted atomically once; larger multi-source components may therefore appear earlier than under single-source ordering.",
+        "feasible": feasible,
+        "total_eligible_components": len(comp_entries),
+        "total_eligible_dedup_clips": len(cum_clips),
+        "strict_nesting_verified": bool(strict_nested_clips and strict_nested_comps),
+        "small": small_summary,
+        "large": large_summary,
+        "chain_digest": sha256_json(
+            {
+                "small_clip_ids": small_summary["clip_ids"],
+                "large_clip_ids": large_summary["clip_ids"],
+            }
+        ),
+    }

@@ -26,13 +26,17 @@ from uarcap_v42_pilot.data_isolation import STATUS_ISOLATION_VERIFIED
 from uarcap_v42_pilot.server_backends import DEFAULT_SHARED_GPU_LOCK_PATH
 from uarcap_v42_pilot.server_ops import (
     GateBlockedError,
+    op_benchmark_fingerprints,
     op_build_cohort_chain,
     op_collect_results,
+    op_extract_fingerprints,
     op_gpu_acceptance,
     op_inspect_assets,
     op_prepare_isolation,
     op_run_frozen_pilot,
+    op_run_pdq_isolation,
     op_validate_assets,
+    op_validate_fingerprints,
 )
 
 
@@ -91,6 +95,57 @@ def build_parser() -> argparse.ArgumentParser:
     p_col = sub.add_parser("collect-results", help="Collect all receipts, per-source & resource ledgers, and SHA256SUMS")
     p_col.add_argument("--work-dir", required=True)
     p_col.add_argument("--out-dir", required=True)
+
+    p_bfp = sub.add_parser(
+        "benchmark-fingerprints",
+        help="Run Codex 1024-clip duration-quartile Meta PDQ256 benchmark with reusable shards (outside 4h GPU clock)",
+    )
+    p_bfp.add_argument("--work-dir", required=True)
+    p_bfp.add_argument("--media-manifest-json", required=True)
+    p_bfp.add_argument("--per-quartile", type=int, default=256)
+    p_bfp.add_argument("--shard-size", type=int, default=256)
+    p_bfp.add_argument("--server-paths-json", default=None)
+    p_bfp.add_argument("--old-v3-heartbeat-path", default=None)
+    p_bfp.add_argument("--min-free-disk-gib", type=float, default=20.0)
+
+    p_efp = sub.add_parser(
+        "extract-fingerprints",
+        help="Run resumable sharded CPU Meta PDQ256 + SHA256 fingerprinting campaign (requires --authorize-cpu-campaign)",
+    )
+    p_efp.add_argument("--work-dir", required=True)
+    p_efp.add_argument("--media-manifest-json", required=True)
+    p_efp.add_argument("--authorize-cpu-campaign", action="store_true")
+    p_efp.add_argument("--allow-local-smoke-unauth", action="store_true", help="Test-only flag; never emits production pass")
+    p_efp.add_argument("--shard-size", type=int, default=2000)
+    p_efp.add_argument("--max-clips", type=int, default=None)
+    p_efp.add_argument("--server-paths-json", default=None)
+    p_efp.add_argument("--old-v3-heartbeat-path", default=None)
+    p_efp.add_argument("--min-free-disk-gib", type=float, default=20.0)
+
+    p_vfp = sub.add_parser(
+        "validate-fingerprints",
+        help="Run automatic scientific validation (200 stratified + 200 subclip + 8 transforms + 10k neg + shuffle + Wilson CIs)",
+    )
+    p_vfp.add_argument("--work-dir", required=True)
+    p_vfp.add_argument("--media-manifest-json", required=True)
+    p_vfp.add_argument("--per-quartile", type=int, default=50)
+    p_vfp.add_argument("--subclip-count", type=int, default=200)
+    p_vfp.add_argument("--n-synth-neg-pairs", type=int, default=10000)
+    p_vfp.add_argument("--n-real-alarm-pairs", type=int, default=10000)
+    p_vfp.add_argument("--transforms", nargs="*", default=None)
+
+    p_rpdq = sub.add_parser(
+        "run-pdq-isolation",
+        help="Run exact + wide/narrow MIH + temporal verification + transitive closure + 42-A feasibility audit",
+    )
+    p_rpdq.add_argument("--work-dir", required=True)
+    p_rpdq.add_argument("--media-manifest-json", required=True)
+    p_rpdq.add_argument("--shard-dir", default=None)
+    p_rpdq.add_argument("--target-small", type=int, default=100000)
+    p_rpdq.add_argument("--target-large", type=int, default=500000)
+    p_rpdq.add_argument("--msvd-manifest-verified", action="store_true")
+    p_rpdq.add_argument("--skip-validation-gate-for-unit-test", action="store_true")
+    p_rpdq.add_argument("--brute-force-sample-size", type=int, default=64)
 
     return p
 
@@ -171,6 +226,61 @@ def main(argv: list[str] | None = None) -> int:
             res = op_collect_results(work_dir=args.work_dir, out_dir=args.out_dir)
             _print_json(res)
             return 0
+
+        if args.command == "benchmark-fingerprints":
+            res = op_benchmark_fingerprints(
+                work_dir=args.work_dir,
+                media_manifest_json=args.media_manifest_json,
+                per_quartile=int(args.per_quartile),
+                shard_size=int(args.shard_size),
+                server_paths_json=args.server_paths_json,
+                old_v3_heartbeat_path=args.old_v3_heartbeat_path,
+                min_free_disk_gib=float(args.min_free_disk_gib),
+            )
+            _print_json(res)
+            return 0
+
+        if args.command == "extract-fingerprints":
+            res = op_extract_fingerprints(
+                work_dir=args.work_dir,
+                media_manifest_json=args.media_manifest_json,
+                authorized=bool(args.authorize_cpu_campaign),
+                allow_local_smoke_unauth=bool(args.allow_local_smoke_unauth),
+                shard_size=int(args.shard_size),
+                max_clips=args.max_clips,
+                server_paths_json=args.server_paths_json,
+                old_v3_heartbeat_path=args.old_v3_heartbeat_path,
+                min_free_disk_gib=float(args.min_free_disk_gib),
+            )
+            _print_json(res)
+            return 0 if res.get("status") == "COMPLETE" else 2
+
+        if args.command == "validate-fingerprints":
+            res = op_validate_fingerprints(
+                work_dir=args.work_dir,
+                media_manifest_json=args.media_manifest_json,
+                per_quartile=int(args.per_quartile),
+                subclip_count=int(args.subclip_count),
+                n_synth_neg_pairs=int(args.n_synth_neg_pairs),
+                n_real_alarm_pairs=int(args.n_real_alarm_pairs),
+                transforms=args.transforms,
+            )
+            _print_json(res)
+            return 0 if res.get("all_gates_passed") else 2
+
+        if args.command == "run-pdq-isolation":
+            res = op_run_pdq_isolation(
+                work_dir=args.work_dir,
+                media_manifest_json=args.media_manifest_json,
+                shard_dir=args.shard_dir,
+                target_small=int(args.target_small),
+                target_large=int(args.target_large),
+                msvd_manifest_verified=bool(args.msvd_manifest_verified),
+                require_validation_pass=not bool(args.skip_validation_gate_for_unit_test),
+                brute_force_sample_size=int(args.brute_force_sample_size),
+            )
+            _print_json(res)
+            return 0 if res.get("status") == STATUS_ISOLATION_VERIFIED else 2
 
     except GateBlockedError as exc:
         _print_json({"status": "GATE_BLOCKED", "error": str(exc)})

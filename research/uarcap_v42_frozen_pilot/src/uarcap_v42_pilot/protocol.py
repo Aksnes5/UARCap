@@ -13,6 +13,10 @@ from .atomic_io import read_json, sha256_file
 
 FROZEN_LOCK_COMMIT = "1c42fe44fc86b7182aff144f4a84c0080066e52a"
 FROZEN_DECISION_SHA256 = "0b76d93474c496a8263a8b3c9d88267d81bf8464eafff45ee60a64d9ec3d3363"
+ISOLATION_ADDENDUM_COMMIT = "9d583c91f669c0e80c4b7883c630a4bcbd4dbc35"
+ISOLATION_ADDENDUM_SHA256 = "8986a607492c679c2502494be9691d11ace627786f77acd6b808aca08ca44539"
+SERVER_CPU_PREP_COMMIT = "db8c33ceca63a92b70da3f96d2db1eeb07320d01"
+SERVER_VERIFIED_GEN_FREEZE_SHA256 = "9faaf6c8e089e193a592ab1f4627e72b6746537bb9a7146f25b5771922144524"
 SERVER_PREFLIGHT_COMMIT = "992a6f9095faa5c92e622be70067b5580590f43b"
 DEBATE_V42_COMMIT = "df85ec97e14c0c727078c8443f176a2a7c6a871b"
 REUSABLE_V2_COMMIT = "721cd5ac943dd047f5c77bf642afdedcb7b64fe5"
@@ -128,6 +132,27 @@ def default_server_paths_config() -> Path:
 
 def default_generator_freeze_candidate_path() -> Path:
     return Path(__file__).resolve().parents[2] / "configs" / "generator_freeze_candidate.json"
+
+
+def default_server_verified_generator_freeze_path() -> Path:
+    return Path(__file__).resolve().parents[2] / "configs" / "generator_config_freeze_server_verified.json"
+
+
+def default_isolation_addendum_path() -> Path:
+    return Path(__file__).resolve().parents[2] / "configs" / "source_isolation_protocol_addendum_readonly.json"
+
+
+def load_isolation_addendum(path: str | Path | None = None) -> dict[str, Any]:
+    p = Path(path) if path is not None else default_isolation_addendum_path()
+    if not p.exists():
+        raise FileNotFoundError(f"Frozen isolation addendum not found: {p}")
+    actual_sha = sha256_file(p)
+    if actual_sha != ISOLATION_ADDENDUM_SHA256:
+        raise RuntimeError(
+            f"INTEGRITY_HOLD: SOURCE_ISOLATION_PROTOCOL_ADDENDUM.json SHA256 mismatch: "
+            f"expected {ISOLATION_ADDENDUM_SHA256}, got {actual_sha}"
+        )
+    return read_json(p)
 
 
 @dataclass(frozen=True)

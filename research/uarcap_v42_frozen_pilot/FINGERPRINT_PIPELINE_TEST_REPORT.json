@@ -1,0 +1,43 @@
+{
+  "schema_version": "uarcap_v42_fingerprint_pipeline_test_report_v1",
+  "generated_at_utc": "2026-12-18T04:30:12Z",
+  "environment": {
+    "platform": "win32",
+    "python_version": "3.11.9",
+    "toolchain": {
+      "pdq_backend": "meta_threatexchange_pdq256_v1:numpy_exact_meta_cpp_port",
+      "pdq_algorithm_version": "meta_threatexchange_pdq256_v1",
+      "ffmpeg_bin": "C:\\Users\\28386\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.0.2-full_build\\bin\\ffmpeg.EXE",
+      "ffmpeg_version": "ffmpeg version 9.0.2-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+      "pyav_version": "18.1.0",
+      "decode_threads": 1,
+      "hwaccel": "disabled_cpu_only"
+    },
+    "gpu_used": false,
+    "server_touched": false
+  },
+  "pytest_summary": {
+    "command": "python -m pytest -q research/uarcap_v42_frozen_pilot/tests",
+    "total_tests": 42,
+    "passed": 42,
+    "failed": 0,
+    "skipped": 0,
+    "elapsed_seconds": 51.09,
+    "preexisting_tests_passed": "33/33",
+    "new_pdq_isolation_and_compat_tests_passed": "9/9"
+  },
+  "verified_capabilities": [
+    "frozen_codex_addendum_9d583c91_sha256_and_cpu_unauthorized_default",
+    "server_compatibility_fixes_db8c33c_5_of_5_merged_and_verified",
+    "meta_threatexchange_pdq256_exact_orig_mirror_quality_and_case_preserving_source_canonicalization",
+    "pts_aligned_pyav_decoding_8hz_low_quality_resample_and_unchecked_flagging",
+    "compact_sharded_npz_storage_atomic_resume_file_change_invalidation_and_60s_readonly_v3_watcher",
+    "wide_10seg_r2_le29_and_narrow_8seg_r1_le15_csr_mih_100pct_recall_vs_brute_force",
+    "real_8_ffmpeg_transforms_monotonic_temporal_alignment_time_reversal_and_suspect_classification",
+    "transitive_closure_eval_precedence_conservative_suspect_quarantine_and_42a_component_atomic_chain",
+    "wilson_95_ci_procedural_true_negatives_and_fail_closed_validation_halt",
+    "verified_tiered_qformer_cache_path_resolver_with_shape_finite_nonzero_guards",
+    "real_subprocess_cli_benchmark_extract_validate_and_run_pdq_isolation_subcommands"
+  ],
+  "honest_scope_note": "All 42 tests ran offline on Windows CPU with synthetic MP4s and procedural sequences. Real 1,101,712-clip server benchmark, 200+200 real-video automatic scientific validation, full PDQ extraction, and G1-G7 GPU acceptance remain pending on the Ubuntu A6000 server."
+}

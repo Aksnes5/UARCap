@@ -291,12 +291,92 @@ def inspect_search_py_contract(search_py_path: str | Path) -> dict[str, Any]:
                 except Exception:
                     parsed_defaults[arg_name] = ast.unparse(d_node) if hasattr(ast, "unparse") else "<expr>"
             fn_info["defaults"] = parsed_defaults
-            fn_info["entry_length"] = parsed_defaults.get("entry_length")
-            fn_info["stop_token"] = parsed_defaults.get("stop_token")
+            # Merged from SERVER_COMPATIBILITY_FIXES.diff (db8c33c):
+            # Production search.py uses `max_len` (decode reserve=32) and `end_of_sentences` (stop list).
+            raw_entry = parsed_defaults.get("entry_length")
+            raw_stop = parsed_defaults.get("stop_token")
+            fn_info["entry_length"] = raw_entry if raw_entry is not None else parsed_defaults.get("max_len")
+            fn_info["entry_length_source_field"] = (
+                "entry_length" if raw_entry is not None else ("max_len" if "max_len" in parsed_defaults else None)
+            )
+            fn_info["stop_token"] = raw_stop if raw_stop is not None else parsed_defaults.get("end_of_sentences")
+            fn_info["stop_token_source_field"] = (
+                "stop_token" if raw_stop is not None else ("end_of_sentences" if "end_of_sentences" in parsed_defaults else None)
+            )
+            fn_info["stop_tokens_list"] = parsed_defaults.get("end_of_sentences") if "end_of_sentences" in parsed_defaults else None
             fn_info["beam_width_default"] = parsed_defaults.get("beam_width")
             fn_info["temperature_default"] = parsed_defaults.get("temperature")
             break
     return fn_info
+
+
+def resolve_verified_qformer_cache_path(
+    video_id: str,
+    *,
+    checkpoint_sha256: str,
+    primary_ckpt_dir: str | Path,
+    fallback_16x32x768_dir: str | Path | None = None,
+    verify_array_shape: bool = True,
+) -> dict[str, Any]:
+    """Resolve and verify per-video Q-Former `[16, 32, 768]` cache without picking arbitrary same-named files.
+
+    Resolution order:
+    1. `<primary_ckpt_dir>/<video_id>_<ckpt8>.npy` (strictly bound to `checkpoint_sha256[:8]`).
+    2. `<fallback_16x32x768_dir>/<video_id>.npy` ONLY if primary is absent AND file passes shape `[16, 32, 768]`,
+       finite-value, and non-zero frame checks.
+    Raises `FileNotFoundError` / `ValueError` if neither verified cache exists (NEVER re-extracts or guesses).
+    """
+    vid = str(video_id).strip()
+    ckpt8 = str(checkpoint_sha256).strip()[:8]
+    if len(ckpt8) != 8:
+        raise ValueError(f"Invalid checkpoint_sha256 for Q-Former cache resolution: {checkpoint_sha256!r}")
+
+    p1 = Path(primary_ckpt_dir) / f"{vid}_{ckpt8}.npy"
+    candidates: list[tuple[str, Path]] = [("ckpt_bound_frame_qformer_cache", p1)]
+    if fallback_16x32x768_dir is not None:
+        p2 = Path(fallback_16x32x768_dir) / f"{vid}.npy"
+        candidates.append(("registered_frame_qformer_16x32x768", p2))
+
+    chosen_source: str | None = None
+    chosen_path: Path | None = None
+    for src_kind, cand in candidates:
+        if cand.exists() and cand.is_file():
+            chosen_source = src_kind
+            chosen_path = cand
+            break
+
+    if chosen_path is None or chosen_source is None:
+        tried = [str(c) for _, c in candidates]
+        raise FileNotFoundError(
+            f"ENGINEERING_STOP: no verified Q-Former cache found for video_id={vid} (ckpt8={ckpt8}); tried={tried}"
+        )
+
+    shape: list[int] | None = None
+    dtype_str: str | None = None
+    if verify_array_shape:
+        arr = np.load(chosen_path, mmap_mode="r")
+        shape = [int(x) for x in arr.shape]
+        dtype_str = str(arr.dtype)
+        if tuple(shape) != (16, 32, 768):
+            raise ValueError(
+                f"INTEGRITY_HOLD: Q-Former cache {chosen_path} has invalid shape {tuple(shape)}, expected (16, 32, 768)"
+            )
+        arr_f32 = np.asarray(arr, dtype=np.float32)
+        if not np.all(np.isfinite(arr_f32)):
+            raise ValueError(f"INTEGRITY_HOLD: Q-Former cache {chosen_path} contains NaN/Inf values")
+        frame_norms = np.linalg.norm(arr_f32.reshape(16, -1), axis=1)
+        if np.any(frame_norms <= 0.0):
+            raise ValueError(f"INTEGRITY_HOLD: Q-Former cache {chosen_path} contains all-zero frame(s)")
+
+    return {
+        "video_id": vid,
+        "checkpoint_prefix_8": ckpt8,
+        "source_kind": chosen_source,
+        "path": str(chosen_path),
+        "sha256": sha256_file(chosen_path),
+        "shape": shape,
+        "dtype": dtype_str,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -573,36 +653,61 @@ class RealServerEVCapGenerationBackend:
         ev_root = str(self.evcap_repo_root)
         if ev_root not in sys.path:
             sys.path.insert(0, ev_root)
-        from models.old.evcap_fix_video_llama_xclip_msrvtt_smallcap_quality import EVCap  # type: ignore
-        import search as evcap_search  # type: ignore
+        # Merged from SERVER_COMPATIBILITY_FIXES.diff (db8c33c):
+        # Production EVCap uses relative pretrained path, rejects legacy repo_type under transformers 4.46,
+        # uses retriever/prompt_path/frames/bs kwargs, and exports DDP-prefixed (`module.`) checkpoint keys.
+        prev_cwd = os.getcwd()
+        os.chdir(ev_root)
+        try:
+            from models.modeling_llama import LlamaForCausalLM as _ProdLlamaForCausalLM  # type: ignore
 
-        tok = self.load_real_vicuna_tokenizer()
-        model = EVCap(
-            ext_path=None,
-            vit_model="eva_clip_g",
-            q_former_model="https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/BLIP2/blip2_pretrained_flant5xxl.pth",
-            img_size=224,
-            drop_path_rate=0,
-            use_grad_checkpoint=False,
-            vit_precision="fp16",
-            freeze_vit=True,
-            freeze_qformer=True,
-            num_query_token=32,
-            num_query_token_txt=8,
-            topn=5,
-            llama_model=str(self.vicuna_dir),
-            prompt_path="",
-            prompt_template="",
-            max_txt_len=160,
-            end_sym="\n",
-            low_resource=False,
-            device_8bit=0,
-            frozen_video_Qformer=True,
-            frozen_llama_proj=False,
-            llama_proj_model=str(self.evcap_repo_root / "download/videollama/baseline_2_7B_Pretrained.pth"),
-        )
+            if not getattr(_ProdLlamaForCausalLM, "_v42_repo_type_compat_patched", False):
+                _orig_lm_fp = _ProdLlamaForCausalLM.from_pretrained.__func__
+
+                def _lm_fp_compat(cls, *args, **kwargs):
+                    kwargs.pop("repo_type", None)
+                    return _orig_lm_fp(cls, *args, **kwargs)
+
+                _ProdLlamaForCausalLM.from_pretrained = classmethod(_lm_fp_compat)
+                _ProdLlamaForCausalLM._v42_repo_type_compat_patched = True
+
+            from models.old.evcap_fix_video_llama_xclip_msrvtt_smallcap_quality import EVCap  # type: ignore
+            import search as evcap_search  # type: ignore
+
+            tok = self.load_real_vicuna_tokenizer()
+            model = EVCap(
+                ext_path="",
+                vit_model="eva_clip_g",
+                q_former_model="https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/BLIP2/blip2_pretrained_flant5xxl.pth",
+                img_size=224,
+                drop_path_rate=0,
+                use_grad_checkpoint=False,
+                vit_precision="fp16",
+                freeze_vit=True,
+                freeze_qformer=True,
+                num_query_token=32,
+                num_query_token_txt=8,
+                topn=5,
+                llama_model=str(self.vicuna_dir),
+                prompt_path=None,
+                prompt_template="",
+                max_txt_len=160,
+                end_sym="\n",
+                low_resource=False,
+                device_8bit=0,
+                bs=1,
+                frames=16,
+                retriever=False,
+                num_video_query_token=32,
+                freeze_video_qformer=True,
+                freeze_qformer_txt=True,
+            )
+        finally:
+            os.chdir(prev_cwd)
+
         ckpt = torch.load(str(self.evcap_checkpoint_path), map_location="cpu")
         state = ckpt["model"] if isinstance(ckpt, dict) and "model" in ckpt else ckpt
+        state = {(k[7:] if str(k).startswith("module.") else str(k)): v for k, v in state.items()}
         model.load_state_dict(state, strict=False)
         model = model.to(self.device).eval()
 
