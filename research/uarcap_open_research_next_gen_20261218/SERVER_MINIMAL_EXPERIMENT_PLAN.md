@@ -12,7 +12,9 @@
 
 ## 1. Core Philosophy: Kill Fast Before Spending Big Compute
 
-Instead of committing 20–100+ A6000 hours blindly to full training, we decompose validation into **four sequential, low-cost discriminating gates totaling only `~5.5 GPU hours`** (less than **1.4×** a single V4.2 128-source pilot!). Every gate has an explicit, falsifiable **PASS / PIVOT / KILL** decision rule.
+> **BUDGET & PROTOCOL RECONCILIATION NOTICE (2026-12-18)**: The `5.50 GPU-hour` figure below was an early single-point analytical draft and is **SUPERSEDED** by the revised Low/Mid/High compute/VRAM/disk envelope in `research/uarcap_next_gen_pytorch/REVISED_COMPUTE_BUDGET.md` (`Gate 0+1 = 0.62–1.99h`, `Gate 0–3 total = 3.44–10.20h` depending on measured A6000 per-op timings). Authoritative gate thresholds and split rules are locked in `research/uarcap_next_gen_pytorch/configs/PROTOCOL_LOCK_GATES.json`.
+
+Instead of committing 20–100+ A6000 hours blindly to full training, we decompose validation into **four sequential, low-cost discriminating gates** (starting with **Gate 0 + Gate 1 ONLY** before any training authorization!). Every gate has an explicit, falsifiable **PASS / PIVOT / KILL** decision rule.
 
 ```
 [Gate 0: 0.5h] U_IDF vs 5-Beam CIDEr Alignment Audit

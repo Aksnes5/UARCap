@@ -167,6 +167,8 @@ Calibrated to verified server assets (`992a6f90`: X-CLIP 194.9M FP32 `0.85 GiB`,
 
 ## 5. Explicit Falsifiable Failure Conditions (Scientific Kill-Criteria)
 
+> **PROTOCOL RECONCILIATION NOTICE (2026-12-18)**: All numeric gate thresholds, data splits, and compute envelopes are now locked in the **Single Source of Truth** at `research/uarcap_next_gen_pytorch/configs/PROTOCOL_LOCK_GATES.json` and `research/uarcap_next_gen_pytorch/REVISED_COMPUTE_BUDGET.md` (which supersede minor draft threshold variations below: Gate 0 `PASS >= 0.25`, `PIVOT [0.12, 0.25)`, `KILL < 0.12`; Gate 3 `clean 10K retention >= -0.15` / `kill drop > 0.25`, `FULL k=5 gain >= +0.60` / `kill < +0.30`).
+
 Every candidate MUST specify upfront what empirical evidence would **falsify** it on real GPU hardware:
 
 1. **Failure Condition F1 — Surrogate Breakdown (`U_IDF` vs. 5-Beam CIDEr Misalignment)**:

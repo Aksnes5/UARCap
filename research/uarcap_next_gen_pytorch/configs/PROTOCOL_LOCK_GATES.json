@@ -1,0 +1,105 @@
+{
+  "schema_version": "uarcap_next_gen_protocol_lock_v1",
+  "locked_at_date": "2026-12-18",
+  "base_research_commit": "df6abf9a9144b8d35cc7eb1b9f6c64d3bf7b5ccf",
+  "server_preflight_provenance_commit": "992a6f9095faa5c92e622be70067b5580590f43b",
+  "v42_isolation_contract": "DO_NOT_MODIFY_V42_FROZEN_PROTOCOL_OR_INTERRUPT_SERVER_GPU",
+  "authoritative_note": "Single Source of Truth for ALL gate thresholds, splits, frozen prompt/decode settings, and ablation pass/kill criteria. Supersedes any minor numeric discrepancies in earlier open-research drafts (RECOMMENDED_METHOD_SPEC.md vs SERVER_MINIMAL_EXPERIMENT_PLAN.md).",
+  "frozen_generator_contract": {
+    "prompt_file_path": "/home/bn/uarcap_original_baseline_deploy/prompts/prompt_evcap_msrvtt_detail_smallcap.txt",
+    "prompt_file_sha256": "119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc",
+    "prompt_template_exact": "<Video><VideoHere></Video> \nSimilar videos show \n{}.\nThis video shows\n",
+    "decode_protocol": "original_production_v3_beam5",
+    "beam_width": 5,
+    "max_new_tokens": 32,
+    "min_length": 1,
+    "do_sample": false,
+    "repetition_penalty": 1.0,
+    "length_penalty": 1.0,
+    "end_of_sentences": [".", " .", "\n"],
+    "seed": 42,
+    "single_decode_at_deployment_mandatory": true
+  },
+  "data_split_and_sealing_contract": {
+    "strictly_sealed_forbidden_video_id_min": 7010,
+    "strictly_sealed_splits": ["test2690", "test2990", "msvd670_test"],
+    "training_idf_corpus_split": "train_512_only",
+    "gate0_cohort": {
+      "source_pool": "train_split1683_train512_subset",
+      "n_sources_fullset_audit": 128,
+      "n_candidate_sets_per_video": 8,
+      "total_beam5_decodes_fullset": 1024,
+      "also_audit_u0_cached_actions": true,
+      "requires_reserve4830_xclip_extraction": false
+    },
+    "gate1_cohort": {
+      "source_pool": "split1683_minus_train512_heldout_sources",
+      "n_dev_videos": 256,
+      "ref_query_bank_source": "train_512_strictly_disjoint_sources",
+      "corpus_levels": ["100k", "500k", "full_dedup_812932"],
+      "stage1_pool_sizes_tested": [128, 256],
+      "requires_reserve4830_xclip_extraction": false
+    },
+    "gate2_cohort": {
+      "train_sources": "train_512 (512 unique sources, 709 videos, 100% q/I/QFormer verified)",
+      "dev_sources": "split1683_minus_train512 (strictly disjoint sources, >= 256 videos, 100% q/I verified)",
+      "requires_media_near_dup_closure_for_paper_lock": true,
+      "ablation_arms": [
+        "orig_xclip",
+        "replug_nll",
+        "ablation_hubness_only",
+        "ablation_multiaspect_only",
+        "ablation_multiaspect_hubness",
+        "ablation_no_patch_cov",
+        "ablation_patch_cov_only",
+        "sc_vrss_full"
+      ]
+    },
+    "gate3_cohort": {
+      "train_sources": "train_512",
+      "dev_sources": "split1683_minus_train512",
+      "msrvtt_10k_retention_check": "requires_verified_msrvtt_10k_static_E_or_extracted_train_E",
+      "zero_init_probe_videos": 16
+    }
+  },
+  "gate_thresholds": {
+    "gate0_u_idf_alignment": {
+      "pass_min_within_video_spearman": 0.25,
+      "pass_must_beat_uniform_nll_spearman": true,
+      "pass_must_beat_raw_xclip_spearman": true,
+      "pass_min_top1_dev_cider_gain_x100": 0.80,
+      "pivot_beam_dpo_spearman_range": [0.12, 0.25],
+      "kill_spearman_below": 0.12,
+      "kill_top1_gain_leq": 0.0
+    },
+    "gate1_stage1_recall": {
+      "pass_min_u_idf_oracle_ceiling_ratio_vs_exact_xclip_top128": 0.98,
+      "pass_min_recall_at_128_vs_exact_xclip_top20": 0.85,
+      "pass_max_stage1_latency_sec_per_video": 0.10,
+      "fallback_widen_m_ceiling_ratio_range": [0.92, 0.98],
+      "kill_stage1_ceiling_ratio_below": 0.92
+    },
+    "gate2_retriever_shootout": {
+      "bootstrap_resamples": 10000,
+      "bootstrap_cluster_unit": "source_id",
+      "pass_min_small_corpus_delta_cider": -0.15,
+      "pass_min_full_k5_delta_vs_orig": 0.50,
+      "pass_min_full_k7_delta_vs_orig": 0.80,
+      "pass_require_ci95_excludes_zero_on_full": true,
+      "pass_must_beat_hubness_only_and_replug_on_full": true,
+      "component_pruning_min_patch_cov_marginal_gain": 0.10,
+      "component_pruning_rule": "If (sc_vrss_full - ablation_no_patch_cov) < 0.10 or 95% CI includes 0, drop patch_coverage from method claims."
+    },
+    "gate3_vv_abg_dual_side": {
+      "zero_init_max_abs_logit_diff_fp32": 1e-6,
+      "zero_init_max_abs_logit_diff_fp16": 1e-4,
+      "zero_init_exact_beam_match_rate": 1.0,
+      "pass_min_clean_10k_retention_delta": -0.15,
+      "kill_clean_10k_drop_exceeds": 0.25,
+      "pass_min_full_k5_gain_over_frozen_sc_vrss": 0.60,
+      "kill_full_k5_gain_below": 0.30,
+      "pass_require_synergy_over_orig_plus_vv_abg": true,
+      "pass_require_ci95_excludes_zero": true
+    }
+  }
+}
