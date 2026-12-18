@@ -1,6 +1,6 @@
 # UARCap V4.2 + 修复版 V5 + 统一纯检索器 SC-VRR/EC-MULD 无人值守科研总结（中文）
 
-- 生成时间（UTC）：`2026-12-18T15:54:05Z`
+- 生成时间（UTC）：`2026-12-18T15:55:07Z`
 - 总编排状态：`WAIT_S4_FINAL_ISOLATION_FOR_V42_PRIORITY`；阶段=`WAIT_CPU_ISOLATION`；terminal=`False`；revision=`14`
 - 168小时窗口截止（未延长）：`2026-12-25T13:39:52Z`
 - V4.2 正式先导 verdict：`NOT_AVAILABLE`（优先执行）
@@ -9,7 +9,7 @@
 
 ## 部署、协议与资产验收
 
-修复版 V5 分支 antigravity/uarcap-v5-validity-fixes-20261218 SHA 118c483f2f9ceeb2f93e56a798e12ace97f64bd1 独立工作区已部署，Linux低负载回归 25/25通过（含真实Vicuna tokenizer逐token一致性、search.py beam兼容与生产pipeline），协议锁 uarcap_next_gen_protocol_lock_v2_validity_fixed / v5_validity_fixed_v2_20261218 / salt v5_validity_fixed_v2_single_p_after_word_chain_eos_ret_end；资产审计 gate0_ready=true, gate1_ready=true, gate2_3_paper_lock_ready=false（旧V5 Gate2/3需的E_msrvtt_10k缺失及媒体隔离待S4；不影响新的统一纯检索器路线；未放宽门禁）。新统一检索器 SC-VRR+EC-MULD 分支 antigravity/uarcap-sc-vrr-unified-20261218 SHA bb34febf96d3b8b871ae2ea84951b3afa3518401 独立工作区已部署，Linux低负载回归 6/6通过（含真实Vicuna tokenizer U-SMI冒烟），verify-protocol=OK，协议 sc_vrr_unified_v1_20261218 / U-SMI salt None；真实资产验收：q/I train1683、E_videoufo [1091712,512]、brief_ids、source split manifest、references、QFormer、EVCap/Vicuna、官方PTB CIDEr目录全部存在且SHA核验通过。
+修复版 V5 分支 antigravity/uarcap-v5-validity-fixes-20261218 SHA 118c483f2f9ceeb2f93e56a798e12ace97f64bd1 独立工作区已部署，Linux低负载回归 25/25通过（含真实Vicuna tokenizer逐token一致性、search.py beam兼容与生产pipeline），协议锁 uarcap_next_gen_protocol_lock_v2_validity_fixed / v5_validity_fixed_v2_20261218 / salt v5_validity_fixed_v2_single_p_after_word_chain_eos_ret_end；资产审计 gate0_ready=true, gate1_ready=true, gate2_3_paper_lock_ready=false（旧V5 Gate2/3需的E_msrvtt_10k缺失及媒体隔离待S4；不影响新的统一纯检索器路线；未放宽门禁）。新统一检索器 SC-VRR+EC-MULD 分支 antigravity/uarcap-sc-vrr-unified-20261218 SHA bb34febf96d3b8b871ae2ea84951b3afa3518401 独立工作区已部署，Linux低负载回归 6/6通过（含真实Vicuna tokenizer U-SMI冒烟），verify-protocol=OK，协议 sc_vrr_unified_v1_20261218 / U-SMI salt sc_vrr_u_smi_v1_word_chain_eos_hrisk_20261218；真实资产验收：q/I train1683、E_videoufo [1091712,512]、brief_ids、source split manifest、references、QFormer、EVCap/Vicuna、官方PTB CIDEr目录全部存在且SHA核验通过。
 
 ## 修复版 VV-ABG 独立安全接口复验
 

@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_v42_unified_gpu_unattended_live_status_v2",
-  "generated_at_utc": "2026-12-18T15:54:14Z",
+  "generated_at_utc": "2026-12-18T15:55:09Z",
   "host": "bn",
   "pipeline": {
     "schema_version": "uarcap_v42_unified_gpu_orchestrator_state_v2",
@@ -549,21 +549,21 @@
   },
   "live_progress": {
     "schema_version": "uarcap_v42_unified_gpu_live_progress_v2",
-    "generated_at_utc": "2026-12-18T15:54:01Z",
+    "generated_at_utc": "2026-12-18T15:55:01Z",
     "host": {
       "disk_free_gib": 1574.09,
       "loadavg": [
-        "2.67",
-        "2.44",
-        "2.32"
+        "2.32",
+        "2.39",
+        "2.31"
       ]
     },
     "current_stage": "WAIT_CPU_ISOLATION",
     "overall_status": "WAIT_S4_FINAL_ISOLATION_FOR_V42_PRIORITY",
-    "unified_plan_execution_status": null,
+    "unified_plan_execution_status": "WAIT_S4_FINAL_ISOLATION_AND_V42_PRIORITY",
     "pipeline_phase": "WAIT_S4_FINAL_ISOLATION_FOR_V42_THEN_UNIFIED",
-    "orchestrator_pid": 2214368,
-    "orchestrator_alive": false,
+    "orchestrator_pid": 2215291,
+    "orchestrator_alive": true,
     "active_stage_pid": null,
     "active_stage_alive": false,
     "active_stage_elapsed_seconds": null,
@@ -689,7 +689,7 @@
       "mechanism_actual_wall_seconds": 0.0,
       "mechanism_breakdown": {},
       "total_accounted_seconds": 20.0,
-      "last_updated_utc": "2026-12-18T15:53:02Z"
+      "last_updated_utc": "2026-12-18T15:54:02Z"
     },
     "phase2_gpu_wall_accounting": {
       "cap_seconds": 25200.0,
@@ -834,7 +834,7 @@
       }
     },
     "gpu": {
-      "gpu_csv": "NVIDIA RTX A6000, 0, 33, 49140, 36, 26.26",
+      "gpu_csv": "NVIDIA RTX A6000, 0, 33, 49140, 36, 26.22",
       "compute_apps_csv": ""
     },
     "cpu_pipeline": {
@@ -844,16 +844,16 @@
         "updated_at_utc": "2026-12-18T13:39:53Z"
       },
       "live_progress": {
-        "generated_at_utc": "2026-12-18T15:53:34Z",
+        "generated_at_utc": "2026-12-18T15:54:34Z",
         "current_stage": "S3a",
         "overall_status": "RUNNING_S3A",
         "extract_progress": {},
         "system": {
-          "iowait_pct": 0.009,
-          "cpu_busy_pct": 4.074,
-          "mem_available_gib": 87.3,
+          "iowait_pct": 0.006,
+          "cpu_busy_pct": 3.963,
+          "mem_available_gib": 87.31,
           "loadavg": [
-            "2.67",
+            "2.49",
             "2.42",
             "2.31"
           ],
@@ -861,7 +861,7 @@
           "disk_rates_mb_s": {
             "nvme0n1": {
               "read_mb_s": 0.0,
-              "write_mb_s": 0.188
+              "write_mb_s": 0.208
             },
             "sda": {
               "read_mb_s": 0.0,
@@ -871,7 +871,7 @@
           "disk_cumulative_since_monitor_start_gib": {
             "nvme0n1": {
               "read": 0.268,
-              "write": 4.357
+              "write": 4.368
             },
             "sda": {
               "read": 0.396,
@@ -941,7 +941,7 @@
       "fixed_v5_and_sc_vrr_use_separate_new_run_dirs": true
     }
   },
-  "pusher_pid": 2215491,
+  "pusher_pid": 2216320,
   "branch_policy": "fixed V5 118c483f + SC-VRR bb34febf new run dirs; old V5 archived/blocked never release basis",
   "uploaded_files": [
     {
@@ -953,8 +953,8 @@
     {
       "rel": "gpu_live_progress.json",
       "skipped": false,
-      "bytes": 13580,
-      "sha256": "2c336bfe17baa59c89c3af8e28633b4b37e4b9667a5c2386595950e1cc7d3636"
+      "bytes": 13618,
+      "sha256": "38e274a76724a1d32670e78677470a9647e9d0e4a8de46fa193f7de931aed233"
     },
     {
       "rel": "GPU_ORCH_EVENTS.jsonl",
@@ -965,8 +965,8 @@
     {
       "rel": "GPU_PUSH_HISTORY.jsonl",
       "skipped": false,
-      "bytes": 1455,
-      "sha256": "249df0bd41e87bc4f0e503e21a85604d89ab7ebf8640290813c0837920507867"
+      "bytes": 1830,
+      "sha256": "d83f418b4c942eee973e561ebd35b0bb1115ee6382c7bfc9727c670ab7d572ec"
     },
     {
       "rel": "legacy_v5_archive/V5_FORMAL_EXECUTION_BLOCK.json",
@@ -977,14 +977,14 @@
     {
       "rel": "FINAL_RESEARCH_SUMMARY_ZH.md",
       "skipped": false,
-      "bytes": 8955,
-      "sha256": "76315b921eac4623e9f9696b7b0f7a6003b824771c54241951e725aff9559b5e"
+      "bytes": 8996,
+      "sha256": "2a1031a08bee6cfe75b9c82e16b80b7f0ffa4d72d75bc1e1830ea71ee43b53a0"
     },
     {
       "rel": "FINAL_RESEARCH_SUMMARY.json",
       "skipped": false,
-      "bytes": 43421,
-      "sha256": "f36650a85165a61c267405fc7d5d060fe73969c6755c89dff53ac55fd47d0220"
+      "bytes": 43462,
+      "sha256": "e4fbb04758445a5e054356df8b9031227bee3911c67a536ed8d61f4f0b1e7f2c"
     },
     {
       "rel": "NEW_DELIVERABLES_PREFLIGHT_ACCEPTANCE.json",
