@@ -768,13 +768,14 @@ def test_gate2_and_gate3_end_to_end_training_checkpoints_resume_and_bootstrap(tm
     atomic_write_json(g1_p, {"decision": {"verdict": "GATE1_PASS", "recommended_pool_size": 32}})
     atomic_write_json(vv_p, {"passed": True})
 
-    # Persistent Gate 2 ledger
+    # Persistent Gate 2 ledger (strictly 0 LLM backward, independent retriever backward budget!)
     g2_auth = create_gate_authorization_payload(
         authorized_gate="gate2_retriever_shootout",
         max_wall_seconds=3600.0,
         max_beam5_decodes=500,
         max_u_idf_passes=500,
-        max_backward_steps=500,
+        max_backward_steps=0,
+        max_retriever_backward_steps=500,
     )
     g2_ledger = PersistentGPUBudgetLedger.from_authorization(tmp_path / "g2_ledger.json", g2_auth)
 
@@ -827,7 +828,9 @@ def test_gate2_and_gate3_end_to_end_training_checkpoints_resume_and_bootstrap(tm
 
     snap1 = g2_ledger.snapshot(output_dir_for_disk_audit=g2_dir)
     assert snap1["counts"]["physical_beam5_decodes"] > 0
-    assert snap1["counts"]["physical_backward_steps"] > 0
+    assert snap1["counts"]["physical_llm_backward_steps"] == 0
+    assert snap1["counts"]["physical_backward_steps"] == 0
+    assert snap1["counts"]["physical_retriever_backward_steps"] > 0
     assert snap1["output_disk_bytes"] > 0
 
     # Crash-resume test for Gate 2: re-run on same output_dir -> ZERO new physical decodes or backward steps!
@@ -864,7 +867,9 @@ def test_gate2_and_gate3_end_to_end_training_checkpoints_resume_and_bootstrap(tm
     )
     snap2 = g2_ledger_resumed.snapshot(output_dir_for_disk_audit=g2_dir)
     assert snap2["counts"]["physical_beam5_decodes"] == snap1["counts"]["physical_beam5_decodes"]
-    assert snap2["counts"]["physical_backward_steps"] == snap1["counts"]["physical_backward_steps"]
+    assert snap2["counts"]["physical_llm_backward_steps"] == 0
+    assert snap2["counts"]["physical_backward_steps"] == 0
+    assert snap2["counts"]["physical_retriever_backward_steps"] == snap1["counts"]["physical_retriever_backward_steps"]
     assert snap2["counts"]["cached_beam5_hits"] > snap1["counts"]["cached_beam5_hits"]
 
     # Now run Gate 3 (mark Gate 2 receipt as PASS for Gate 3 integration test)

@@ -241,6 +241,7 @@ def _cmd_issue_gpu_auth(args: argparse.Namespace) -> int:
         max_beam5_decodes=int(args.max_beam5_decodes),
         max_u_idf_passes=int(args.max_u_idf_passes),
         max_backward_steps=int(args.max_backward_steps),
+        max_retriever_backward_steps=int(args.max_retriever_backward_steps),
         max_vram_gib=float(args.max_vram_gib),
         issued_by=args.issued_by,
         notes=args.notes,
@@ -955,7 +956,18 @@ def build_parser() -> argparse.ArgumentParser:
     pi.add_argument("--max-wall-seconds", type=float, required=True)
     pi.add_argument("--max-beam5-decodes", type=int, required=True)
     pi.add_argument("--max-u-idf-passes", type=int, required=True)
-    pi.add_argument("--max-backward-steps", type=int, default=0)
+    pi.add_argument(
+        "--max-backward-steps",
+        type=int,
+        default=0,
+        help="Frozen 7B LLM backward step cap (max_llm_backward_steps); keep strictly 0 for pure-retriever phases.",
+    )
+    pi.add_argument(
+        "--max-retriever-backward-steps",
+        type=int,
+        default=0,
+        help="Independent auditable cap for lightweight retriever/query-adapter backward steps (default 0 fail-closed).",
+    )
     pi.add_argument("--max-vram-gib", type=float, default=42.0)
     pi.add_argument("--issued-by", default="operator")
     pi.add_argument("--notes", default="")

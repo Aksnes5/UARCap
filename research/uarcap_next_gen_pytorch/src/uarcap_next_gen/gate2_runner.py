@@ -411,27 +411,42 @@ def _train_or_load_arm_checkpoint(
         for ep in range(int(epochs)):
             ep_losses: list[float] = []
             for rec in train_records:
+                vram_now = cur_vram_fn() if cur_vram_fn else 0.0
                 if ledger is not None:
-                    ledger.reserve_backward_step()
+                    ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)
                 tb = time.perf_counter()
-                vid = str(rec["video_id"])
-                feats = np.load(rec["npz_path"])
-                z_all = torch.as_tensor(feats["conditioned_z"], dtype=torch.float32, device=dev)
-                cands = [int(c) for c in rec["cand_pool_slot0"]]
-                q_t = torch.as_tensor(np.asarray(train_items_by_vid[vid]["q"], dtype=np.float32), device=dev)
-                u_nll = torch.tensor(rec["pointwise_u_nll"], dtype=torch.float32, device=dev)
-                opt.zero_grad(set_to_none=True)
-                sc = adapter.score_candidates(q_t, z_all[cands])
-                # Standard REPLUG KL(softmax(U_NLL / beta) || softmax(score))
-                q_dist = F.softmax(u_nll / 0.15, dim=-1)
-                log_p = F.log_softmax(sc, dim=-1)
-                loss = torch.sum(q_dist * (torch.log(torch.clamp(q_dist, min=1e-12)) - log_p))
-                loss.backward()
-                torch.nn.utils.clip_grad_norm_(adapter.parameters(), 2.0)
-                opt.step()
+                try:
+                    vid = str(rec["video_id"])
+                    feats = np.load(rec["npz_path"])
+                    z_all = torch.as_tensor(feats["conditioned_z"], dtype=torch.float32, device=dev)
+                    cands = [int(c) for c in rec["cand_pool_slot0"]]
+                    q_t = torch.as_tensor(np.asarray(train_items_by_vid[vid]["q"], dtype=np.float32), device=dev)
+                    u_nll = torch.tensor(rec["pointwise_u_nll"], dtype=torch.float32, device=dev)
+                    opt.zero_grad(set_to_none=True)
+                    sc = adapter.score_candidates(q_t, z_all[cands])
+                    # Standard REPLUG KL(softmax(U_NLL / beta) || softmax(score))
+                    q_dist = F.softmax(u_nll / 0.15, dim=-1)
+                    log_p = F.log_softmax(sc, dim=-1)
+                    loss = torch.sum(q_dist * (torch.log(torch.clamp(q_dist, min=1e-12)) - log_p))
+                    loss.backward()
+                    torch.nn.utils.clip_grad_norm_(adapter.parameters(), 2.0)
+                    opt.step()
+                except Exception as exc:
+                    if ledger is not None:
+                        ledger.record_retriever_backward_failure(
+                            f"{type(exc).__name__}:{exc}",
+                            arm_name=arm_name,
+                            peak_vram_gib=cur_vram_fn() if cur_vram_fn else 0.0,
+                        )
+                    raise
                 if ledger is not None:
-                    ledger.record_backward_completion(time.perf_counter() - tb, cur_vram_fn() if cur_vram_fn else 0.0)
+                    ledger.record_retriever_backward_completion(
+                        time.perf_counter() - tb,
+                        cur_vram_fn() if cur_vram_fn else 0.0,
+                    )
                 ep_losses.append(float(loss.item()))
+            if ledger is not None:
+                ledger.save()
             loss_history.append(round(float(np.mean(ep_losses)), 6) if ep_losses else 0.0)
         payload = {
             "arm_name": arm_name,
@@ -458,69 +473,84 @@ def _train_or_load_arm_checkpoint(
         for ep in range(int(epochs)):
             ep_losses = []
             for rec in train_records:
+                vram_now = cur_vram_fn() if cur_vram_fn else 0.0
                 if ledger is not None:
-                    ledger.reserve_backward_step()
+                    ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)
                 tb = time.perf_counter()
-                vid = str(rec["video_id"])
-                feats = np.load(rec["npz_path"])
-                glob_idx = feats["global_e_indices"]
-                xc_t = torch.as_tensor(feats["xclip_scores"], dtype=torch.float32, device=dev)
-                hub_t = torch.as_tensor(feats["hubness"], dtype=torch.float32, device=dev)
-                den_t = torch.as_tensor(feats["density"], dtype=torch.float32, device=dev)
-                z_t = F.normalize(torch.as_tensor(feats["conditioned_z"], dtype=torch.float32, device=dev), p=2, dim=-1)
-                pa_t = torch.as_tensor(feats["patch_attn"], dtype=torch.float32, device=dev)
-                sim_mat = torch.matmul(z_t, z_t.transpose(0, 1))
+                try:
+                    vid = str(rec["video_id"])
+                    feats = np.load(rec["npz_path"])
+                    glob_idx = feats["global_e_indices"]
+                    xc_t = torch.as_tensor(feats["xclip_scores"], dtype=torch.float32, device=dev)
+                    hub_t = torch.as_tensor(feats["hubness"], dtype=torch.float32, device=dev)
+                    den_t = torch.as_tensor(feats["density"], dtype=torch.float32, device=dev)
+                    z_t = F.normalize(torch.as_tensor(feats["conditioned_z"], dtype=torch.float32, device=dev), p=2, dim=-1)
+                    pa_t = torch.as_tensor(feats["patch_attn"], dtype=torch.float32, device=dev)
+                    sim_mat = torch.matmul(z_t, z_t.transpose(0, 1))
 
-                q_t = torch.as_tensor(np.asarray(train_items_by_vid[vid]["q"], dtype=np.float32), device=dev)
-                I_t = torch.as_tensor(np.asarray(train_items_by_vid[vid]["I"], dtype=np.float32), device=dev)
-                patch_sal = _compute_patch_salience(I_t)
+                    q_t = torch.as_tensor(np.asarray(train_items_by_vid[vid]["q"], dtype=np.float32), device=dev)
+                    I_t = torch.as_tensor(np.asarray(train_items_by_vid[vid]["I"], dtype=np.float32), device=dev)
+                    patch_sal = _compute_patch_salience(I_t)
 
-                # Differentiable Stage-1 score over the M candidate embeddings
-                if cfg.use_multiaspect:
-                    E_cand = F.normalize(
-                        torch.as_tensor(np.asarray(E_source[glob_idx], dtype=np.float32), device=dev),
-                        p=2,
-                        dim=-1,
-                    )
-                    aspect_q, _ = stage1.compute_aspect_queries(q_t, I_t, use_multiaspect=True)  # [H, D]
-                    s1_mat = torch.matmul(aspect_q, E_cand.transpose(0, 1))  # [H, M]
-                    if cfg.use_hubness:
-                        s1_mat = s1_mat - stage1.hub_weight * hub_t.unsqueeze(0)
-                    s1_t = s1_mat.max(dim=0).values
-                else:
-                    s1_t = torch.as_tensor(feats["stage1_scores"], dtype=torch.float32, device=dev)
-
-                opt.zero_grad(set_to_none=True)
-                step_losses: list[torch.Tensor] = []
-                cov_state = torch.zeros(int(pa_t.shape[1]), dtype=torch.float32, device=dev)
-                for st_obj in rec["seq_steps"]:
-                    pref = [int(x) for x in st_obj["prefix_local"]]
-                    cands = [int(x) for x in st_obj["cand_local"]]
-                    marg_u = torch.tensor(st_obj["marginal_u_idf"], dtype=torch.float32, device=dev)
-                    if pref:
-                        cov_state = pa_t[pref].sum(dim=0)
+                    # Differentiable Stage-1 score over the M candidate embeddings
+                    if cfg.use_multiaspect:
+                        E_cand = F.normalize(
+                            torch.as_tensor(np.asarray(E_source[glob_idx], dtype=np.float32), device=dev),
+                            p=2,
+                            dim=-1,
+                        )
+                        aspect_q, _ = stage1.compute_aspect_queries(q_t, I_t, use_multiaspect=True)  # [H, D]
+                        s1_mat = torch.matmul(aspect_q, E_cand.transpose(0, 1))  # [H, M]
+                        if cfg.use_hubness:
+                            s1_mat = s1_mat - stage1.hub_weight * hub_t.unsqueeze(0)
+                        s1_t = s1_mat.max(dim=0).values
                     else:
-                        cov_state = torch.zeros(int(pa_t.shape[1]), dtype=torch.float32, device=dev)
-                    all_sc = selector.step_scores(
-                        xclip_scores=xc_t,
-                        stage1_scores=s1_t,
-                        patch_attn=pa_t,
-                        patch_salience=patch_sal,
-                        sim_matrix=sim_mat,
-                        hubness=hub_t,
-                        density=den_t,
-                        coverage_state=cov_state,
-                        selected_local=pref,
-                    )
-                    cand_idx = torch.tensor(cands, dtype=torch.long, device=dev)
-                    step_losses.append(risk_averse_listwise_kl_torch(all_sc[cand_idx], marg_u))
-                loss = torch.stack(step_losses).mean()
-                loss.backward()
-                torch.nn.utils.clip_grad_norm_(params, 2.0)
-                opt.step()
+                        s1_t = torch.as_tensor(feats["stage1_scores"], dtype=torch.float32, device=dev)
+
+                    opt.zero_grad(set_to_none=True)
+                    step_losses: list[torch.Tensor] = []
+                    cov_state = torch.zeros(int(pa_t.shape[1]), dtype=torch.float32, device=dev)
+                    for st_obj in rec["seq_steps"]:
+                        pref = [int(x) for x in st_obj["prefix_local"]]
+                        cands = [int(x) for x in st_obj["cand_local"]]
+                        marg_u = torch.tensor(st_obj["marginal_u_idf"], dtype=torch.float32, device=dev)
+                        if pref:
+                            cov_state = pa_t[pref].sum(dim=0)
+                        else:
+                            cov_state = torch.zeros(int(pa_t.shape[1]), dtype=torch.float32, device=dev)
+                        all_sc = selector.step_scores(
+                            xclip_scores=xc_t,
+                            stage1_scores=s1_t,
+                            patch_attn=pa_t,
+                            patch_salience=patch_sal,
+                            sim_matrix=sim_mat,
+                            hubness=hub_t,
+                            density=den_t,
+                            coverage_state=cov_state,
+                            selected_local=pref,
+                        )
+                        cand_idx = torch.tensor(cands, dtype=torch.long, device=dev)
+                        step_losses.append(risk_averse_listwise_kl_torch(all_sc[cand_idx], marg_u))
+                    loss = torch.stack(step_losses).mean()
+                    loss.backward()
+                    torch.nn.utils.clip_grad_norm_(params, 2.0)
+                    opt.step()
+                except Exception as exc:
+                    if ledger is not None:
+                        ledger.record_retriever_backward_failure(
+                            f"{type(exc).__name__}:{exc}",
+                            arm_name=arm_name,
+                            peak_vram_gib=cur_vram_fn() if cur_vram_fn else 0.0,
+                        )
+                    raise
                 if ledger is not None:
-                    ledger.record_backward_completion(time.perf_counter() - tb, cur_vram_fn() if cur_vram_fn else 0.0)
+                    ledger.record_retriever_backward_completion(
+                        time.perf_counter() - tb,
+                        cur_vram_fn() if cur_vram_fn else 0.0,
+                    )
                 ep_losses.append(float(loss.item()))
+            if ledger is not None:
+                ledger.save()
             loss_history.append(round(float(np.mean(ep_losses)), 6) if ep_losses else 0.0)
 
         payload = {

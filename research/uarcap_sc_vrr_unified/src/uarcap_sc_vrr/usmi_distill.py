@@ -1189,6 +1189,7 @@ def run_unified_sc_vrr_train_and_eval(
 
         spec = SC_VRR_ARM_SPECS[arm]
         ckpt_p = ckpt_dir / f"{arm}.pt"
+        inprog_p = ckpt_dir / f"{arm}_inprogress.pt"
         model = SCVRRRetrieverTorch(embed_dim=embed_dim, rank=rank, k_max=max(7, k_max), spec=spec).to(dev_t)
         if ckpt_p.exists():
             saved = safe_torch_load(ckpt_p, map_location=str(dev_t))
@@ -1201,6 +1202,11 @@ def run_unified_sc_vrr_train_and_eval(
                 model.eval()
                 trained_sc_vrr[arm] = model
                 arm_summaries[arm] = saved.get("summary", model.export_summary())
+                if inprog_p.exists():
+                    try:
+                        inprog_p.unlink()
+                    except OSError:
+                        pass
                 continue
 
         torch.manual_seed(int(seed))
@@ -1209,8 +1215,52 @@ def run_unified_sc_vrr_train_and_eval(
         opt = torch.optim.Adam(model.parameters(), lr=float(lr), weight_decay=1e-4)
         step_key = "steps_u_idf" if arm == "sc_vrr_u_idf" else "steps_u_smi"
         loss_hist: list[float] = []
+        start_ep = 0
+        arm_bwd_steps = 0
+
+        if inprog_p.exists():
+            ip = safe_torch_load(inprog_p, map_location=str(dev_t))
+            if (
+                ip.get("schema_version") == "uarcap_sc_vrr_inprogress_v1"
+                and ip.get("cache_compat_salt") == SC_VRR_U_SMI_CACHE_SALT
+                and ip.get("arm_name") == arm
+                and int(ip.get("total_epochs", -1)) == int(epochs)
+            ):
+                model.load_state_dict(ip["state_dict"])
+                opt.load_state_dict(ip["optimizer_state_dict"])
+                if ip.get("torch_rng_state") is not None:
+                    torch.set_rng_state(ip["torch_rng_state"].cpu())
+                if ip.get("numpy_rng_state") is not None:
+                    ns = ip["numpy_rng_state"]
+                    np.random.set_state((ns[0], np.asarray(ns[1], dtype=np.uint32), int(ns[2]), int(ns[3]), float(ns[4])))
+                start_ep = int(ip.get("completed_epochs", 0))
+                loss_hist = list(ip.get("loss_history", []))
+                arm_bwd_steps = int(ip.get("retriever_backward_steps_completed", 0))
+
+        def _save_sc_vrr_inprogress(completed_ep: int) -> None:
+            ns = np.random.get_state()
+            ip_tmp = inprog_p.with_suffix(".pt.tmp")
+            torch.save(
+                {
+                    "schema_version": "uarcap_sc_vrr_inprogress_v1",
+                    "protocol_revision": SC_VRR_PROTOCOL_REVISION,
+                    "cache_compat_salt": SC_VRR_U_SMI_CACHE_SALT,
+                    "arm_name": arm,
+                    "completed_epochs": int(completed_ep),
+                    "total_epochs": int(epochs),
+                    "state_dict": model.state_dict(),
+                    "optimizer_state_dict": opt.state_dict(),
+                    "torch_rng_state": torch.get_rng_state().cpu(),
+                    "numpy_rng_state": [ns[0], ns[1].tolist(), int(ns[2]), int(ns[3]), float(ns[4])],
+                    "loss_history": list(loss_hist),
+                    "retriever_backward_steps_completed": int(arm_bwd_steps),
+                },
+                ip_tmp,
+            )
+            ip_tmp.replace(inprog_p)
+
         model.train()
-        for _ep in range(int(epochs)):
+        for ep_idx in range(start_ep, int(epochs)):
             ep_l: list[float] = []
             for rec in teacher_records:
                 q = train_q_by_vid[rec["video_id"]]
@@ -1234,17 +1284,39 @@ def run_unified_sc_vrr_train_and_eval(
                     p_hub,
                     teacher_seq,
                 )
-                loss.backward()
-                torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
-                opt.step()
-                model.clamp_nonnegative_penalties_()
+                if ledger is not None:
+                    ledger.reserve_retriever_backward_step(arm_name=arm, current_vram_gib=_cur_cuda_vram_gib())
+                tb = time.perf_counter()
+                try:
+                    loss.backward()
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
+                    opt.step()
+                    model.clamp_nonnegative_penalties_()
+                except Exception as exc:
+                    if ledger is not None:
+                        ledger.record_retriever_backward_failure(
+                            f"{type(exc).__name__}:{exc}",
+                            arm_name=arm,
+                            peak_vram_gib=_cur_cuda_vram_gib(),
+                        )
+                    _save_sc_vrr_inprogress(ep_idx)
+                    raise
+                dt_bwd = time.perf_counter() - tb
+                arm_bwd_steps += 1
+                if ledger is not None:
+                    ledger.record_retriever_backward_completion(dt_bwd, _cur_cuda_vram_gib())
                 ep_l.append(float(loss.item()))
             loss_hist.append(round(float(np.mean(ep_l)), 6) if ep_l else 0.0)
+            _save_sc_vrr_inprogress(ep_idx + 1)
+            if ledger is not None:
+                ledger.save()
 
         model.eval()
         summary = model.export_summary()
         summary["teacher_signal"] = step_key
         summary["epochs"] = int(epochs)
+        summary["retriever_backward_steps"] = int(arm_bwd_steps)
+        summary["llm_backward_steps"] = 0
         summary["train_sec"] = round(time.perf_counter() - t_tr, 4)
         summary["loss_history"] = loss_hist
         tmp_p = ckpt_p.with_suffix(".pt.tmp")
@@ -1260,6 +1332,11 @@ def run_unified_sc_vrr_train_and_eval(
             tmp_p,
         )
         tmp_p.replace(ckpt_p)
+        if inprog_p.exists():
+            try:
+                inprog_p.unlink()
+            except OSError:
+                pass
         trained_sc_vrr[arm] = model
         arm_summaries[arm] = summary
 

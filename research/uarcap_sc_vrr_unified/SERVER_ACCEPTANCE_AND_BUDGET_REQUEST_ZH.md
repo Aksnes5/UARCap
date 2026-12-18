@@ -13,15 +13,15 @@
 > 说明：基于 `6ca0eb36` 预检结果，分支 1（`118c483f`）的 `vv-abg-compat-check` 已在真实 A6000 上完成唯一一次独立安全复验（`passed=true`，`20s` 已记账，无需重复跑）。本收尾分支基于 `bb34febf` 补齐 `v5_sc_vrss_fixed` 真实模型接入、Gate 0R 7 维持久化 5-beam 缓存、`server_asset_paths_from_handoff.json` 键名（`E_videoufo_ids_path`）及 S4 `ISOLATION_VERIFIED` 回执兼容。
 
 ```bash
-# 1. 拉取本收尾修复分支到独立只读/隔离工作树（绝不触碰旧 V5 / V4.2 工作区！）
+# 1. 拉取本账本修复分支到独立只读/隔离工作树（绝不触碰旧 V5 / V4.2 工作区！）
 REPO=/home/bn/videoufo_research/sc_vrr_unified_workspace/repo   # 或服务器本地 bare/clone 路径
 git -C "$REPO" fetch origin
-git -C "$REPO" worktree add /home/bn/videoufo_research/sc_vrr_closure_workspace \
-  origin/antigravity/uarcap-sc-vrr-unified-closure-20261219
+git -C "$REPO" worktree add /home/bn/videoufo_research/sc_vrr_bwd_fix_workspace \
+  origin/antigravity/uarcap-sc-vrr-backward-ledger-fix-20261219
 
 PY=/home/bn/uarcap_v3_runtime/venv_preflight/bin/python
 export V5_VICUNA_TOKENIZER_DIR=/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3
-W=/home/bn/videoufo_research/sc_vrr_closure_workspace
+W=/home/bn/videoufo_research/sc_vrr_bwd_fix_workspace
 
 # 2. 低负载零 GPU 完整回归测试（含全部 8 臂端到端训练/断点续跑/评估 + 7 维 5-beam 缓存拒混 + 真实 Vicuna tokenizer）
 CUDA_VISIBLE_DEVICES="" nice -n 19 ionice -c 3 $PY -m pytest -v \
@@ -61,7 +61,8 @@ $PY "$VRR_CLI" gate1b-patch-residual-probe --server-config "$CFG" --isolation-re
 #   (1) 恰好 64 个独立来源 (1-video-per-source)；(2) 每视频 8 组互异候选集；
 #   (3) 真实有限 X-CLIP 分数；(4) 零 dev/donor 来源泄漏。
 $PY "$V5_CLI" issue-gpu-auth --gate build_gate0_cohort \
-  --max-wall-seconds 900 --max-beam5-decodes 0 --max-u-idf-passes 0 --max-backward-steps 0 \
+  --max-wall-seconds 900 --max-beam5-decodes 0 --max-u-idf-passes 0 \
+  --max-backward-steps 0 --max-retriever-backward-steps 0 \
   --output-json "$RUN_VRR/auth_cohort.json"
 $PY "$V5_CLI" build-gate0-cohort --server-config "$CFG" --isolation-receipt "$ISO" \
   --n-sources 64 --allow-small-cohort --output-json "$RUN_VRR/gate0r_cohort_64.json" \
@@ -70,7 +71,8 @@ $PY "$V5_CLI" build-gate0-cohort --server-config "$CFG" --isolation-receipt "$IS
 # Step C-2 (~15–20 分钟): Gate 0R 真实 5-beam 判别（512 次 5-beam + 576 次含空基线预热 U-SMI）
 # 所有 5-beam 预测与 CIDEr 持久化写入 $SHARED_B5（7 维身份键），严格防止不兼容复用！
 $PY "$V5_CLI" issue-gpu-auth --gate gate0r_proxy_discriminate \
-  --max-wall-seconds 1780 --max-beam5-decodes 512 --max-u-idf-passes 640 --max-backward-steps 0 \
+  --max-wall-seconds 1780 --max-beam5-decodes 512 --max-u-idf-passes 640 \
+  --max-backward-steps 0 --max-retriever-backward-steps 0 \
   --output-json "$RUN_VRR/auth_gate0r.json"
 $PY "$VRR_CLI" gate0r-proxy-discriminate --server-config "$CFG" \
   --cohort-json "$RUN_VRR/gate0r_cohort_64.json" --output-dir "$RUN_VRR/gate0r" \
@@ -85,10 +87,17 @@ $PY "$VRR_CLI" gate0r-proxy-discriminate --server-config "$CFG" \
 #   orig_xclip_topk, qb_norm_hubness, qb_norm_mmr,
 #   equal_param_global_adapter_wres0, text_only_setr_wres0,
 #   v5_sc_vrss_fixed, sc_vrr_u_idf, sc_vrr_u_smi
-# 满矩阵上限：5-beam=16,500（覆盖 8×4×2×256=16,384 零去重最坏情形），U-SMI=46,500（覆盖 512×89 零重叠最坏情形）
-# 注意：--max-backward-steps 0 严格保证零 7B LLM 反向传播（仅检索器轻量适配器训练）。
+# 满矩阵上限：
+#   - 5-beam = 16,500（覆盖 8×4×2×256 = 16,384 零去重最坏情形）
+#   - U-SMI = 46,500（覆盖 512×89 零重叠最坏情形）
+#   - 冻结 7B LLM 反向传播严格为 0（--max-backward-steps 0 -> max_llm_backward_steps=0）
+#   - 轻量检索器/查询适配器独立可审核反向预算（--max-retriever-backward-steps 20480）：
+#       * 4 组 SC-VRR/等参对照臂 × 512 训练源 × 8 epochs = 16,384 步
+#       * 1 组 v5_sc_vrss_fixed 臂 × 512 训练源 × 8 epochs =  4,096 步
+#       * 冻结训练规模精确合计 = 20,480 步（两类计数器完全隔离，禁止混用！）
 $PY "$V5_CLI" issue-gpu-auth --gate sc_vrr_unified_shootout \
-  --max-wall-seconds 25200 --max-beam5-decodes 16500 --max-u-idf-passes 46500 --max-backward-steps 0 \
+  --max-wall-seconds 25200 --max-beam5-decodes 16500 --max-u-idf-passes 46500 \
+  --max-backward-steps 0 --max-retriever-backward-steps 20480 \
   --output-json "$RUN_VRR/auth_unified_dev.json"
 
 $PY "$VRR_CLI" train-and-eval-unified --server-config "$CFG" --isolation-receipt "$ISO" \

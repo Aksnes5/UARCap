@@ -184,6 +184,7 @@ def train_or_load_v5_sc_vrss_fixed_arm(
     checkpoints_dir.mkdir(parents=True, exist_ok=True)
     ckpt_p = checkpoints_dir / "v5_sc_vrss_fixed.pt"
     meta_p = checkpoints_dir / "v5_sc_vrss_fixed_meta.json"
+    inprog_p = checkpoints_dir / "v5_sc_vrss_fixed_inprogress.pt"
 
     if ckpt_p.exists() and meta_p.exists():
         meta = read_json(meta_p)
@@ -200,6 +201,11 @@ def train_or_load_v5_sc_vrss_fixed_arm(
                 and saved.get("v5_cache_compat_salt") == V5_CACHE_COMPAT_SALT
                 and saved.get("cache_compat_salt") == SC_VRR_U_SMI_CACHE_SALT
             ):
+                if inprog_p.exists():
+                    try:
+                        inprog_p.unlink()
+                    except OSError:
+                        pass
                 return {"checkpoint": saved, "summary": meta["summary"], "resumed": True}
 
     first_q = next(iter(train_queries_by_vid.values()))
@@ -237,11 +243,59 @@ def train_or_load_v5_sc_vrss_fixed_arm(
     n_trainable = sum(p.numel() for p in params if p.requires_grad)
     opt = torch.optim.AdamW(params, lr=float(lr), weight_decay=1e-4)
 
+    loss_history: list[float] = []
+    start_ep = 0
+    arm_bwd_steps = 0
+
+    if inprog_p.exists():
+        ip = safe_torch_load(inprog_p, map_location=str(dev))
+        if (
+            ip.get("schema_version") == "uarcap_v5_sc_vrss_fixed_inprogress_v1"
+            and ip.get("v5_cache_compat_salt") == V5_CACHE_COMPAT_SALT
+            and ip.get("cache_compat_salt") == SC_VRR_U_SMI_CACHE_SALT
+            and int(ip.get("total_epochs", -1)) == int(epochs)
+        ):
+            stage1.load_state_dict(ip["stage1_state_dict"])
+            selector.load_state_dict(ip["selector_state_dict"])
+            opt.load_state_dict(ip["optimizer_state_dict"])
+            if ip.get("torch_rng_state") is not None:
+                torch.set_rng_state(ip["torch_rng_state"].cpu())
+            if ip.get("numpy_rng_state") is not None:
+                ns = ip["numpy_rng_state"]
+                np.random.set_state((ns[0], np.asarray(ns[1], dtype=np.uint32), int(ns[2]), int(ns[3]), float(ns[4])))
+            start_ep = int(ip.get("completed_epochs", 0))
+            loss_history = list(ip.get("loss_history", []))
+            arm_bwd_steps = int(ip.get("retriever_backward_steps_completed", 0))
+
+    def _save_v5_inprogress(completed_ep: int) -> None:
+        ns = np.random.get_state()
+        ip_tmp = inprog_p.with_suffix(".pt.tmp")
+        torch.save(
+            {
+                "schema_version": "uarcap_v5_sc_vrss_fixed_inprogress_v1",
+                "protocol_revision": SC_VRR_PROTOCOL_REVISION,
+                "v5_validity_revision": V5_VALIDITY_REVISION,
+                "v5_cache_compat_salt": V5_CACHE_COMPAT_SALT,
+                "cache_compat_salt": SC_VRR_U_SMI_CACHE_SALT,
+                "arm_name": "v5_sc_vrss_fixed",
+                "completed_epochs": int(completed_ep),
+                "total_epochs": int(epochs),
+                "stage1_state_dict": stage1.state_dict(),
+                "selector_state_dict": selector.state_dict(),
+                "optimizer_state_dict": opt.state_dict(),
+                "torch_rng_state": torch.get_rng_state().cpu(),
+                "numpy_rng_state": [ns[0], ns[1].tolist(), int(ns[2]), int(ns[3]), float(ns[4])],
+                "loss_history": list(loss_history),
+                "retriever_backward_steps_completed": int(arm_bwd_steps),
+            },
+            ip_tmp,
+        )
+        ip_tmp.replace(inprog_p)
+
     stage1.train()
     selector.train()
-    loss_history: list[float] = []
 
-    for _ep in range(int(epochs)):
+    for ep_idx in range(start_ep, int(epochs)):
         ep_losses: list[float] = []
         for rec in teacher_records:
             vid = str(rec["video_id"])
@@ -302,11 +356,32 @@ def train_or_load_v5_sc_vrss_fixed_arm(
             if not step_losses:
                 continue
             loss = torch.stack(step_losses).mean()
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(params, 2.0)
-            opt.step()
+            vram_now = cur_vram_fn() if cur_vram_fn else 0.0
+            if ledger is not None:
+                ledger.reserve_retriever_backward_step(arm_name="v5_sc_vrss_fixed", current_vram_gib=vram_now)
+            tb = time.perf_counter()
+            try:
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(params, 2.0)
+                opt.step()
+            except Exception as exc:
+                if ledger is not None:
+                    ledger.record_retriever_backward_failure(
+                        f"{type(exc).__name__}:{exc}",
+                        arm_name="v5_sc_vrss_fixed",
+                        peak_vram_gib=cur_vram_fn() if cur_vram_fn else 0.0,
+                    )
+                _save_v5_inprogress(ep_idx)
+                raise
+            dt_bwd = time.perf_counter() - tb
+            arm_bwd_steps += 1
+            if ledger is not None:
+                ledger.record_retriever_backward_completion(dt_bwd, cur_vram_fn() if cur_vram_fn else 0.0)
             ep_losses.append(float(loss.item()))
         loss_history.append(round(float(np.mean(ep_losses)), 6) if ep_losses else 0.0)
+        _save_v5_inprogress(ep_idx + 1)
+        if ledger is not None:
+            ledger.save()
 
     stage1.eval()
     selector.eval()
@@ -322,6 +397,8 @@ def train_or_load_v5_sc_vrss_fixed_arm(
         "stage1_hub_weight": round(float(stage1.hub_weight.detach().item()), 6),
         "weights_summary": selector.export_weights_summary(),
         "epochs": int(epochs),
+        "retriever_backward_steps": int(arm_bwd_steps),
+        "llm_backward_steps": 0,
         "train_sec": train_sec,
         "loss_history": loss_history,
     }
@@ -344,6 +421,11 @@ def train_or_load_v5_sc_vrss_fixed_arm(
     tmp_p = ckpt_p.with_suffix(".pt.tmp")
     torch.save(ckpt_payload, tmp_p)
     tmp_p.replace(ckpt_p)
+    if inprog_p.exists():
+        try:
+            inprog_p.unlink()
+        except OSError:
+            pass
 
     meta = {
         "schema_version": V5_UNIFIED_ARM_META_SCHEMA,

@@ -11,6 +11,7 @@ Per P1 approval:
 from __future__ import annotations
 
 import math
+import time
 from typing import Any, Callable, Sequence
 
 import numpy as np
@@ -22,6 +23,7 @@ from .protocol import ensure_v5_validity_src_on_path
 from .sc_vrr_model import SCVRRRetrieverTorch
 
 ensure_v5_validity_src_on_path()
+from uarcap_next_gen.gpu_ledger import PersistentGPUBudgetLedger  # noqa: E402
 from uarcap_next_gen.vv_abg_torch import VVABGAttentionContext  # noqa: E402
 
 
@@ -234,8 +236,11 @@ class RLOOLiteCalibrator:
         reward_fn: Callable[[Sequence[int]], float],
         k: int = 5,
         grad_clip: float = 1.0,
+        ledger: PersistentGPUBudgetLedger | None = None,
+        cur_vram_fn: Callable[[], float] | None = None,
+        arm_name: str = "rloo_lite",
     ) -> dict[str, Any]:
-        """Execute ONE 2-sample RLOO gradient step for a single video."""
+        """Execute ONE 2-sample RLOO gradient step for a single video (with optional retriever-backward ledger)."""
         self.model.eval()
         pi1 = self.model.sample_slate_from_pool(
             q_global, I_patches, pool_embs, pool_hubness_z, k=k, tau=self.tau, generator=self.rng
@@ -263,10 +268,29 @@ class RLOOLiteCalibrator:
         lp1 = self.model.log_prob_slate(q_global, I_patches, pool_embs, pool_hubness_z, pi1, tau=self.tau)
         lp2 = self.model.log_prob_slate(q_global, I_patches, pool_embs, pool_hubness_z, pi2, tau=self.tau)
         surrogate_loss = -0.5 * float(diff) * (lp1 - lp2)
-        surrogate_loss.backward()
-        gnorm = float(torch.nn.utils.clip_grad_norm_(self.model.parameters(), float(grad_clip)).item())
-        self.opt.step()
-        self.model.clamp_nonnegative_penalties_()
+        vram_now = cur_vram_fn() if cur_vram_fn else 0.0
+        if ledger is not None:
+            ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)
+        tb = time.perf_counter()
+        try:
+            surrogate_loss.backward()
+            gnorm = float(torch.nn.utils.clip_grad_norm_(self.model.parameters(), float(grad_clip)).item())
+            self.opt.step()
+            self.model.clamp_nonnegative_penalties_()
+        except Exception as exc:
+            if ledger is not None:
+                ledger.record_retriever_backward_failure(
+                    f"{type(exc).__name__}:{exc}",
+                    arm_name=arm_name,
+                    peak_vram_gib=cur_vram_fn() if cur_vram_fn else 0.0,
+                )
+            raise
+        if ledger is not None:
+            ledger.record_retriever_backward_completion(
+                time.perf_counter() - tb,
+                cur_vram_fn() if cur_vram_fn else 0.0,
+                flush=True,
+            )
         return {
             "pi1": pi1,
             "pi2": pi2,

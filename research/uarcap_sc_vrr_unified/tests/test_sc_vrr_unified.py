@@ -751,6 +751,7 @@ def test_full_8_arm_e2e_training_checkpoint_resume_eval_and_v5_sc_vrss_real_fide
         max_beam5_decodes=500,
         max_u_idf_passes=500,
         max_backward_steps=0,
+        max_retriever_backward_steps=40,  # Exact: 5 learned arms * 4 train videos * 2 epochs = 40
     )
     ledger = PersistentGPUBudgetLedger.from_authorization(tmp_path / "ledger_8arm.json", auth)
     b5_ident = Beam5CacheIdentity(
@@ -828,11 +829,23 @@ def test_full_8_arm_e2e_training_checkpoint_resume_eval_and_v5_sc_vrss_real_fide
     assert len(rec1["arm_summaries"]["v5_sc_vrss_fixed"]["loss_history"]) == 2
     assert all(np.isfinite(x) for x in rec1["arm_summaries"]["v5_sc_vrss_fixed"]["loss_history"])
 
-    # Verify ledger tracked physical decodes, U-SMI passes, and ZERO LLM backward steps
+    # Verify ledger tracked physical decodes, U-SMI passes, ZERO LLM backward steps,
+    # and EXACT separated lightweight retriever backward steps (5 learned arms * 4 train * 2 epochs = 40)!
     snap = rec1["budget_ledger_snapshot"]
     assert snap["counts"]["physical_beam5_decodes"] == gen_calls["n"] > 0
     assert snap["counts"]["physical_u_idf_passes"] > 0
     assert snap["counts"]["physical_backward_steps"] == 0
+    assert snap["counts"]["physical_llm_backward_steps"] == 0
+    assert snap["timings_sec"]["cumulative_llm_backward_gpu_sec"] == 0.0
+    assert snap["counts"]["physical_retriever_backward_steps"] == 40
+    assert snap["timings_sec"]["cumulative_retriever_backward_gpu_sec"] > 0.0
+    assert snap["retriever_backward_by_arm"] == {
+        "equal_param_global_adapter_wres0": 8,
+        "text_only_setr_wres0": 8,
+        "v5_sc_vrss_fixed": 8,
+        "sc_vrr_u_idf": 8,
+        "sc_vrr_u_smi": 8,
+    }
 
     # Verify exact checkpoint & eval cache RESUME: zero new physical decodes or U-SMI passes!
     def _forbid_gen(vid: str, caps: list[str], refs: list[str]) -> tuple[str, float]:
@@ -1047,3 +1060,278 @@ def test_gate0r_persistent_beam5_cache_strict_7axis_isolation_and_64source_guard
         videoufo_brief_ids_path=brief_p,
     )
     assert iso_chk["verified"] is True and iso_chk["n_compliant_active_rows"] == 2
+
+
+def test_separated_llm_vs_retriever_backward_caps_vram_exception_and_epoch_resume(tmp_path: Path) -> None:
+    """Verify strict separation of LLM vs retriever backward ledgers, VRAM caps, exception flush,
+    mid-epoch atomic resume (optimizer + RNG state), RLOO-Lite accounting, and CLI issue-gpu-auth.
+    """
+    import torch.nn.functional as F
+    from typing import Sequence
+    from uarcap_next_gen.gpu_ledger import (
+        PersistentGPUBudgetLedger,
+        create_gate_authorization_payload,
+        load_and_verify_gpu_authorization,
+    )
+    from uarcap_next_gen.server_loaders import safe_torch_load
+    from uarcap_sc_vrr.optional_extensions import RLOOLiteCalibrator
+    from uarcap_sc_vrr.sc_vrr_model import SCVRRRetrieverTorch
+    from uarcap_sc_vrr.xclip_features import MultiAspectVisualQuery
+
+    # 1. Fail-closed separation: LLM cap=100 MUST NOT authorize retriever backward (cap=0), and vice versa!
+    auth_llm_only = create_gate_authorization_payload(
+        authorized_gate="test_sep",
+        max_wall_seconds=600.0,
+        max_beam5_decodes=10,
+        max_u_idf_passes=10,
+        max_backward_steps=100,
+        max_retriever_backward_steps=0,
+        max_vram_gib=10.0,
+    )
+    led_llm_only = PersistentGPUBudgetLedger.from_authorization(tmp_path / "led_llm_only.json", auth_llm_only)
+    with pytest.raises(RuntimeError, match="physical_retriever_backward_steps"):
+        led_llm_only.reserve_retriever_backward_step(arm_name="sc_vrr_u_smi")
+    assert led_llm_only.snapshot()["counts"]["physical_llm_backward_steps"] == 0
+
+    auth_ret_only = create_gate_authorization_payload(
+        authorized_gate="test_sep",
+        max_wall_seconds=600.0,
+        max_beam5_decodes=10,
+        max_u_idf_passes=10,
+        max_backward_steps=0,
+        max_retriever_backward_steps=10,
+        max_vram_gib=10.0,
+    )
+    led_ret_only = PersistentGPUBudgetLedger.from_authorization(tmp_path / "led_ret_only.json", auth_ret_only)
+    with pytest.raises(RuntimeError, match="physical_llm_backward_steps"):
+        led_ret_only.reserve_llm_backward_step()
+    with pytest.raises(RuntimeError, match="physical_llm_backward_steps"):
+        led_ret_only.reserve_backward_step()
+    assert led_ret_only.snapshot()["counts"]["physical_retriever_backward_steps"] == 0
+
+    # 2. Pre-step & post-step VRAM ceiling check + atomic exception flush
+    with pytest.raises(RuntimeError, match="peak VRAM"):
+        led_ret_only.reserve_retriever_backward_step(arm_name="sc_vrr_u_smi", current_vram_gib=12.5)
+    disk_after_vram = read_json(tmp_path / "led_ret_only.json")
+    assert disk_after_vram["peak_cuda_vram_gib"] == 12.5
+
+    led_fail = PersistentGPUBudgetLedger.from_authorization(tmp_path / "led_fail.json", auth_ret_only)
+    led_fail.reserve_retriever_backward_step(arm_name="sc_vrr_u_smi", current_vram_gib=4.0)
+    led_fail.record_retriever_backward_failure("SimulatedCUDAOutOfMemory", arm_name="sc_vrr_u_smi", peak_vram_gib=8.2)
+    disk_fail = read_json(tmp_path / "led_fail.json")
+    assert disk_fail["counts"]["retriever_backward_failures"] == 1
+    assert disk_fail["counts"]["physical_retriever_backward_steps"] == 1
+    assert disk_fail["counts"]["physical_llm_backward_steps"] == 0
+
+    # 3. RLOO-Lite retriever backward accounting: tie skips consume 0, non-tie consumes 1, cap stops cleanly!
+    torch.manual_seed(7)
+    rloo_model = SCVRRRetrieverTorch(embed_dim=16, rank=4, k_max=3)
+    cal = RLOOLiteCalibrator(rloo_model, lr=1e-2, tau=0.2, seed=11)
+    q_g = F.normalize(torch.randn(16), dim=-1)
+    I_p = F.normalize(torch.randn(4, 16), dim=-1)
+    pool_e = F.normalize(torch.randn(12, 16), dim=-1)
+    pool_h = torch.zeros(12)
+    rloo_auth = create_gate_authorization_payload(
+        authorized_gate="rloo_test",
+        max_wall_seconds=600.0,
+        max_beam5_decodes=10,
+        max_u_idf_passes=10,
+        max_backward_steps=0,
+        max_retriever_backward_steps=1,
+    )
+    rloo_led = PersistentGPUBudgetLedger.from_authorization(tmp_path / "led_rloo.json", rloo_auth)
+
+    # Constant reward -> skipped_tie -> 0 retriever backward steps!
+    res_tie = cal.step_video(
+        q_global=q_g, I_patches=I_p, pool_embs=pool_e, pool_hubness_z=pool_h,
+        reward_fn=lambda pi: 1.0, k=3, ledger=rloo_led,
+    )
+    assert res_tie["skipped_tie"] is True
+    assert rloo_led.snapshot()["counts"]["physical_retriever_backward_steps"] == 0
+
+    # Non-constant reward -> consumes exactly 1 retriever backward step, 0 LLM backward!
+    call_idx = {"i": 0}
+    def _varying_reward(pi: Sequence[int]) -> float:
+        call_idx["i"] += 1
+        return float(call_idx["i"]) * 0.5 + 0.01 * sum(pi)
+
+    res_step = cal.step_video(
+        q_global=q_g, I_patches=I_p, pool_embs=pool_e, pool_hubness_z=pool_h,
+        reward_fn=_varying_reward, k=3, ledger=rloo_led,
+    )
+    assert res_step["skipped_tie"] is False
+    snap_rloo = rloo_led.snapshot()
+    assert snap_rloo["counts"]["physical_retriever_backward_steps"] == 1
+    assert snap_rloo["counts"]["physical_llm_backward_steps"] == 0
+    assert snap_rloo["retriever_backward_by_arm"]["rloo_lite"] == 1
+    # 2nd non-tie step hits max_retriever_backward_steps=1 -> BUDGET_STOP!
+    with pytest.raises(RuntimeError, match="physical_retriever_backward_steps"):
+        cal.step_video(
+            q_global=q_g, I_patches=I_p, pool_embs=pool_e, pool_hubness_z=pool_h,
+            reward_fn=_varying_reward, k=3, ledger=rloo_led,
+        )
+
+    # 4. Mid-training epoch interruption & exact optimizer/RNG checkpoint resume in unified runner!
+    rng = np.random.default_rng(777)
+    D, N = 16, 40
+    E = rng.standard_normal((N, D)).astype(np.float32)
+    E /= np.maximum(np.linalg.norm(E, axis=1, keepdims=True), 1e-8)
+    caps_all = [f"a dog runs on grass clip {i}" for i in range(N)]
+    srcs_all = [f"donor_{i}" for i in range(N)]
+    nested = {"10k": np.arange(0, 20, dtype=np.int64), "full_isolated": np.arange(0, N, dtype=np.int64)}
+    train_qs = [
+        MultiAspectVisualQuery(
+            video_id=f"video{300+i}",
+            source_id=f"tr_{i}",
+            q_global=F.normalize(torch.tensor(rng.standard_normal(D), dtype=torch.float32), dim=-1),
+            I_patches=F.normalize(torch.tensor(rng.standard_normal((4, D)), dtype=torch.float32), dim=-1),
+            feature_mode="spatial_196",
+        )
+        for i in range(3)
+    ]
+    dev_qs = [
+        MultiAspectVisualQuery(
+            video_id=f"video{400+i}",
+            source_id=f"dv_{i}",
+            q_global=F.normalize(torch.tensor(rng.standard_normal(D), dtype=torch.float32), dim=-1),
+            I_patches=F.normalize(torch.tensor(rng.standard_normal((4, D)), dtype=torch.float32), dim=-1),
+            feature_mode="spatial_196",
+        )
+        for i in range(2)
+    ]
+    refs_all = {q.video_id: ["a dog runs on grass", "a small dog jumps"] for q in train_qs + dev_qs}
+    tok = _TinySPTokenizer()
+    llama = _tiny_llama(num_layers=2)
+    idf = TrainingCorpusIDF.fit_from_training_references(refs_all, [q.video_id for q in train_qs])
+    builder = EVCapPromptBuilder(tok, llama.model.embed_tokens)
+    scorer = USMIGenerationUtilityScorer(llama, tok, idf, builder, cache_dir=tmp_path / "usmi_res")
+    vis_map = {q.video_id: torch.randn(1, 2, 64) for q in train_qs + dev_qs}
+    xclip_cond = XCLIPStage2Conditioner(_MiniExactXCLIP(d=D, num_heads=4), device="cpu")
+
+    # Cap at 3 retriever backward steps (1 full epoch of 3 train videos for sc_vrr_u_smi, then BUDGET_STOP on epoch 2!)
+    auth_cut = create_gate_authorization_payload(
+        authorized_gate="sc_vrr_resume_test",
+        max_wall_seconds=600.0,
+        max_beam5_decodes=100,
+        max_u_idf_passes=300,
+        max_backward_steps=0,
+        max_retriever_backward_steps=3,
+    )
+    led_cut = PersistentGPUBudgetLedger.from_authorization(tmp_path / "led_cut.json", auth_cut)
+    out_res = tmp_path / "unified_resume_run"
+    with pytest.raises(RuntimeError, match="physical_retriever_backward_steps"):
+        run_unified_sc_vrr_train_and_eval(
+            train_queries=train_qs,
+            dev_queries=dev_qs,
+            references_by_vid=refs_all,
+            E_source=E,
+            nested_scale_rows=nested,
+            caption_lookup_fn=lambda r: caps_all[r],
+            clip_source_lookup_fn=lambda r: srcs_all[r],
+            utility_scorer=scorer,
+            get_visual_embeds_fn=lambda v: vis_map[v],
+            generate_and_cider_fn=lambda v, c, r: ("a dog runs", 70.0),
+            output_dir=out_res,
+            xclip_cond=xclip_cond,
+            small_scale_key="10k",
+            large_scale_key="full_isolated",
+            k_values=(2,),
+            arms=("sc_vrr_u_smi", "v5_sc_vrss_fixed"),
+            rank=4,
+            epochs=2,
+            pool_m_small=5,
+            pool_m_large=8,
+            pool_m_patch=4,
+            max_pool_size=12,
+            eval_pool_size=16,
+            n_step_scored_cands=4,
+            chunk_size=16,
+            n_boot=100,
+            ledger=led_cut,
+        )
+
+    # Confirm in-progress epoch checkpoint saved with optimizer + RNG state!
+    inprog_p = out_res / "checkpoints" / "sc_vrr_u_smi_inprogress.pt"
+    assert inprog_p.exists()
+    ip_obj = safe_torch_load(inprog_p, map_location="cpu")
+    assert ip_obj["completed_epochs"] == 1
+    assert "optimizer_state_dict" in ip_obj and "torch_rng_state" in ip_obj and "numpy_rng_state" in ip_obj
+    assert read_json(tmp_path / "led_cut.json")["counts"]["physical_retriever_backward_steps"] == 3
+
+    # Authorize remaining steps (3 left for sc_vrr_u_smi epoch 2 + 6 for v5_sc_vrss_fixed = 9 new steps!)
+    auth_cont = create_gate_authorization_payload(
+        authorized_gate="sc_vrr_resume_cont",
+        max_wall_seconds=600.0,
+        max_beam5_decodes=100,
+        max_u_idf_passes=300,
+        max_backward_steps=0,
+        max_retriever_backward_steps=9,
+    )
+    led_cont = PersistentGPUBudgetLedger.from_authorization(tmp_path / "led_cont.json", auth_cont)
+    rec_done = run_unified_sc_vrr_train_and_eval(
+        train_queries=train_qs,
+        dev_queries=dev_qs,
+        references_by_vid=refs_all,
+        E_source=E,
+        nested_scale_rows=nested,
+        caption_lookup_fn=lambda r: caps_all[r],
+        clip_source_lookup_fn=lambda r: srcs_all[r],
+        utility_scorer=scorer,
+        get_visual_embeds_fn=lambda v: vis_map[v],
+        generate_and_cider_fn=lambda v, c, r: ("a dog runs", 70.0),
+        output_dir=out_res,
+        xclip_cond=xclip_cond,
+        small_scale_key="10k",
+        large_scale_key="full_isolated",
+        k_values=(2,),
+        arms=("sc_vrr_u_smi", "v5_sc_vrss_fixed"),
+        rank=4,
+        epochs=2,
+        pool_m_small=5,
+        pool_m_large=8,
+        pool_m_patch=4,
+        max_pool_size=12,
+        eval_pool_size=16,
+        n_step_scored_cands=4,
+        chunk_size=16,
+        n_boot=100,
+        ledger=led_cont,
+    )
+    assert not inprog_p.exists()  # cleaned up after final checkpoint!
+    snap_cont = rec_done["budget_ledger_snapshot"]
+    # Exactly 3 resumed steps for sc_vrr_u_smi (epoch 2 ONLY!) + 6 steps for v5_sc_vrss_fixed = 9!
+    assert snap_cont["counts"]["physical_llm_backward_steps"] == 0
+    assert snap_cont["counts"]["physical_retriever_backward_steps"] == 9
+    assert snap_cont["retriever_backward_by_arm"] == {"sc_vrr_u_smi": 3, "v5_sc_vrss_fixed": 6}
+
+    # 5. CLI `issue-gpu-auth` writes separated caps cleanly and `load_and_verify_gpu_authorization` parses them!
+    v5_cli = RESEARCH_ROOT / "uarcap_next_gen_pytorch" / "scripts" / "uarcap_next_gen_cli.py"
+    auth_cli_p = tmp_path / "auth_cli_20480.json"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(v5_cli),
+            "issue-gpu-auth",
+            "--gate",
+            "sc_vrr_unified_shootout",
+            "--max-wall-seconds",
+            "25200",
+            "--max-beam5-decodes",
+            "16500",
+            "--max-u-idf-passes",
+            "46500",
+            "--max-backward-steps",
+            "0",
+            "--max-retriever-backward-steps",
+            "20480",
+            "--output-json",
+            str(auth_cli_p),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    loaded_auth = load_and_verify_gpu_authorization(auth_cli_p, expected_gate="sc_vrr_unified_shootout")
+    assert loaded_auth["limits"]["max_backward_steps"] == 0
+    assert loaded_auth["limits"]["max_llm_backward_steps"] == 0
+    assert loaded_auth["limits"]["max_retriever_backward_steps"] == 20480
