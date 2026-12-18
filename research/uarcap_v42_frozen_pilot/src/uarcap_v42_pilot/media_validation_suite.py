@@ -868,15 +868,17 @@ def run_automatic_scientific_validation(
     # Shuffled-frame order stress test (reported separately)
     order_stress = evaluate_shuffled_frame_order_stress_test(all_orig_views, seed=VALIDATION_SEED)
 
+    tc = get_media_toolchain_versions()
     all_passed = len(failed_gates) == 0
     report = {
-        "schema_version": "uarcap_v42_pdq_scientific_validation_v1",
+        "schema_version": "uarcap_v42_pdq_scientific_validation_v2",
         "generated_at_utc": utc_now_iso(),
         "status": "VALIDATION_PASS" if all_passed else "VALIDATION_FAILED_HOLD",
         "all_gates_passed": all_passed,
         "failed_gates": failed_gates,
         "threshold_note": "All validation thresholds are pre-specified admission gates from Codex addendum 9d583c91, NOT a corpus-wide false-negative guarantee. No threshold auto-tuning or sample filtering is permitted.",
-        "toolchain": get_media_toolchain_versions(),
+        "toolchain": tc,
+        "toolchain_digest": sha256_json(tc),
         "cohorts": {
             "main_count": len(main_cohort),
             "subclip_count": len(sub_cohort),
@@ -891,3 +893,86 @@ def run_automatic_scientific_validation(
     }
     atomic_write_json(out_dir / "PDQ_VALIDATION_REPORT.json", report)
     return report
+
+
+def verify_validation_report_strict(
+    report: Mapping[str, Any],
+    *,
+    require_full_protocol_scale: bool = True,
+    expected_toolchain_digest: str | None = None,
+) -> dict[str, Any]:
+    """D04 strict independent re-verification of a PDQ scientific validation report.
+
+    Re-checks every single Codex gate & denominator (200/200, >=190/200 wide, >=180/200 narrow,
+    <=1/10000 strong neg, <=10/10000 isolated neg, 10000 alarm proxy, shuffled stress >0,
+    toolchain digest). Refuses any shrunk/partial validation when `require_full_protocol_scale=True`!
+    """
+    violations: list[str] = []
+    if report.get("status") != "VALIDATION_PASS" or not bool(report.get("all_gates_passed")):
+        violations.append(f"REPORT_STATUS_NOT_PASS:{report.get('status')}")
+    if report.get("failed_gates"):
+        violations.append(f"REPORT_HAS_FAILED_GATES:{report.get('failed_gates')}")
+
+    if expected_toolchain_digest is not None:
+        rep_tc = report.get("toolchain_digest") or sha256_json(report.get("toolchain", {}))
+        if str(rep_tc) != str(expected_toolchain_digest):
+            violations.append(f"TOOLCHAIN_DIGEST_MISMATCH:{rep_tc}!={expected_toolchain_digest}")
+
+    cohorts = report.get("cohorts", {})
+    if require_full_protocol_scale:
+        if int(cohorts.get("main_count", 0)) != 200:
+            violations.append(f"MAIN_COHORT_DENOM_MISMATCH:{cohorts.get('main_count')}!=200")
+        if int(cohorts.get("subclip_count", 0)) != 200:
+            violations.append(f"SUBCLIP_COHORT_DENOM_MISMATCH:{cohorts.get('subclip_count')}!=200")
+
+    tfs = report.get("positive_transforms", {})
+    req_tfs = ALL_POSITIVE_TRANSFORMS if require_full_protocol_scale else tuple(tfs.keys())
+    if not req_tfs:
+        violations.append("NO_POSITIVE_TRANSFORMS_PRESENT")
+    for tf_name in req_tfs:
+        if tf_name not in tfs:
+            violations.append(f"MISSING_TRANSFORM:{tf_name}")
+            continue
+        tr = tfs[tf_name]
+        denom = int(tr.get("denominator", 0))
+        if denom <= 0:
+            violations.append(f"ZERO_DENOM:{tf_name}")
+            continue
+        if require_full_protocol_scale and denom != 200:
+            violations.append(f"SHRUNK_DENOM:{tf_name}:{denom}!=200")
+        if tf_name == "byte_copy":
+            if int(tr.get("byte_exact_hits", -1)) != denom:
+                violations.append(f"BYTE_COPY_NOT_100PCT:{tr.get('byte_exact_hits')}/{denom}")
+        w_iso = int(tr.get("wide_path", {}).get("isolated_total", 0))
+        n_iso = int(tr.get("narrow_path", {}).get("isolated_total", 0))
+        if (float(w_iso) / float(denom)) < GATE_WIDE_ISOLATION_MIN - 1e-12:
+            violations.append(f"WIDE_GATE_FAILED:{tf_name}:{w_iso}/{denom}")
+        if (float(n_iso) / float(denom)) < GATE_NARROW_ISOLATION_MIN - 1e-12:
+            violations.append(f"NARROW_GATE_FAILED:{tf_name}:{n_iso}/{denom}")
+
+    sneg = report.get("synthetic_true_negatives", {})
+    n_sn = int(sneg.get("n_pairs", 0))
+    if n_sn <= 0 or (require_full_protocol_scale and n_sn != 10_000):
+        violations.append(f"SYNTH_NEG_PAIRS_MISMATCH:{n_sn}")
+    else:
+        for pk in ("wide_path", "narrow_path"):
+            st = int(sneg.get(pk, {}).get("strong", n_sn))
+            iso = int(sneg.get(pk, {}).get("isolated_total", n_sn))
+            if (float(st) / float(n_sn)) > GATE_SYNTH_NEG_STRONG_MAX + 1e-12:
+                violations.append(f"SYNTH_NEG_STRONG_EXCEEDED:{pk}:{st}/{n_sn}")
+            if (float(iso) / float(n_sn)) > GATE_SYNTH_NEG_ISOLATED_MAX + 1e-12:
+                violations.append(f"SYNTH_NEG_ISOLATED_EXCEEDED:{pk}:{iso}/{n_sn}")
+
+    alarm = report.get("real_cross_source_alarm_proxy", {})
+    if require_full_protocol_scale and int(alarm.get("n_pairs_evaluated", 0)) != 10_000:
+        violations.append(f"REAL_ALARM_PROXY_MISMATCH:{alarm.get('n_pairs_evaluated')}!=10000")
+
+    shuf = report.get("shuffled_frame_order_stress_test", {})
+    if int(shuf.get("n_clips_tested", 0)) <= 0:
+        violations.append("SHUFFLED_ORDER_STRESS_MISSING_OR_EMPTY")
+
+    return {
+        "verified": len(violations) == 0,
+        "require_full_protocol_scale": bool(require_full_protocol_scale),
+        "violations": violations,
+    }

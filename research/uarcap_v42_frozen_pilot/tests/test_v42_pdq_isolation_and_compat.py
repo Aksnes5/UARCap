@@ -632,12 +632,12 @@ def test_cli_4_new_pdq_subcommands_end_to_end(tmp_path: Path) -> None:
     val_out = json.loads(p_val.stdout)
     assert val_out["status"] == "VALIDATION_PASS" and val_out["all_gates_passed"] is True
 
-    # 4. run-pdq-isolation -> exact + wide/narrow MIH + temporal + closure + 42-A
+    # 4. run-pdq-isolation -> exact + wide/narrow streaming MIH + temporal + closure + 42-A
     p_iso = subprocess.run(
         [
             sys.executable, str(CLI_SCRIPT), "run-pdq-isolation",
             "--work-dir", str(wd), "--media-manifest-json", str(manifest),
-            "--target-small", "1", "--target-large", "3",
+            "--target-small", "1", "--target-large", "3", "--allow-unit-test-scale",
         ],
         capture_output=True, text=True, check=False,
     )

@@ -1448,6 +1448,7 @@ def op_benchmark_fingerprints(
             "gpu_used": False,
             "v3_touched": False,
             "code_version": CODE_VERSION_TAG,
+            "work_dir": str(wd.resolve()),
             "frozen_protocol_sha256": proto_ok["decision_sha256"],
             "isolation_addendum_sha256": proto_ok["addendum_sha256"],
             "pdq_backend_mode": pdq_backend_mode,
@@ -1560,6 +1561,7 @@ def op_extract_fingerprints(
             "gpu_used": False,
             "v3_touched": False,
             "code_version": CODE_VERSION_TAG,
+            "work_dir": str(wd.resolve()),
             "frozen_protocol_sha256": proto_ok["decision_sha256"],
             "isolation_addendum_sha256": proto_ok["addendum_sha256"],
             "pdq_backend_mode": pdq_backend_mode,
@@ -1617,9 +1619,11 @@ def op_validate_fingerprints(
 
     receipt = _seal_receipt(
         {
-            "schema_version": "uarcap_v42_validate_fingerprints_receipt_v1",
+            "schema_version": "uarcap_v42_validate_fingerprints_receipt_v2",
             "generated_at_utc": utc_now_iso(),
             "status": report["status"],
+            "execution_scope": "production" if is_full_protocol_scale else "fixture_test_only",
+            "production_eligible": bool(is_full_protocol_scale and report["all_gates_passed"]),
             "all_gates_passed": bool(report["all_gates_passed"]),
             "full_protocol_scale": bool(is_full_protocol_scale),
             "failed_gates": report["failed_gates"],
@@ -1627,7 +1631,9 @@ def op_validate_fingerprints(
             "gpu_used": False,
             "v3_touched": False,
             "code_version": CODE_VERSION_TAG,
+            "work_dir": str(wd.resolve()),
             "frozen_protocol_sha256": binding.decision_sha256,
+            "toolchain_digest": report.get("toolchain_digest"),
             "media_manifest_sha256": sha256_file(media_manifest_json),
             "report_path": str((val_dir / "PDQ_VALIDATION_REPORT.json").resolve()),
             "report_sha256": sha256_file(val_dir / "PDQ_VALIDATION_REPORT.json"),
@@ -1638,7 +1644,7 @@ def op_validate_fingerprints(
 
 
 # ---------------------------------------------------------------------------
-# Entry 11: run-pdq-isolation (Full MIH + Temporal + Closure + Quarantine + 42-A Feasibility)
+# Entry 11: run-pdq-isolation (D04 Strict Gates + D05 Streaming SQLite MIH/Closure)
 # ---------------------------------------------------------------------------
 
 def op_run_pdq_isolation(
@@ -1648,38 +1654,98 @@ def op_run_pdq_isolation(
     shard_dir: str | Path | None = None,
     target_small: int = 100_000,
     target_large: int = 500_000,
-    msvd_manifest_verified: bool = False,
+    msvd_manifest_json: str | Path | None = None,
     require_validation_pass: bool = True,
+    allow_unit_test_scale: bool = False,
+    db_chunk_frames: int = 2_000_000,
+    max_wall_seconds: float | None = None,
     brute_force_sample_size: int = 64,
 ) -> dict[str, Any]:
-    """Execute complete PDQ near-duplicate MIH indexing, temporal verification, transitive closure & 42-A audit."""
+    """Execute complete D04/D05 PDQ near-duplicate streaming MIH indexing, temporal verification, closure & 42-A feasibility.
+
+    Production mode (`allow_unit_test_scale=False`):
+    - REJECTS skipping validation, shrunk validation scale, shrunk 100K/500K targets, empty brute-force queries,
+      or unverified/forged validation receipts.
+    - NEVER accepts a bare boolean self-report for MSVD; requires actual `msvd_manifest_json` file audit.
+    """
+    from .closure_store import run_sharded_streaming_pdq_isolation
+    from .cpu_budget import PersistentCPUBudget
     from .media_near_dup_index import (
         build_42a_closure_chain,
         build_narrow_mih_index,
         build_wide_mih_index,
-        run_pdq_isolation_closure,
         verify_mih_recall_against_brute_force,
     )
     from .media_pdq_fingerprint import load_fingerprint_shards
+    from .media_validation_suite import verify_validation_report_strict
+    from .protocol import verify_frozen_protocols_raw_bytes
 
     wd = Path(work_dir)
     wd.mkdir(parents=True, exist_ok=True)
-    binding = load_frozen_protocol()
+    proto_ok = verify_frozen_protocols_raw_bytes()
+    manifest_sha = sha256_file(media_manifest_json)
+    production_mode = not bool(allow_unit_test_scale)
 
+    blockers: list[str] = []
+
+    if production_mode:
+        if not require_validation_pass:
+            raise GateBlockedError("PRODUCTION_GATE_VIOLATION: cannot skip automatic scientific validation in production mode.")
+        if int(target_small) != 100_000 or int(target_large) != 500_000:
+            raise GateBlockedError(
+                f"PRODUCTION_GATE_VIOLATION: shrunk chain targets ({target_small}, {target_large}) forbidden in production mode."
+            )
+
+    # D04: Cryptographically verify sealed validation receipt + underlying report + manifest binding!
     val_receipt_path = _receipt_path(wd, "receipt_validate_fingerprints.json")
     val_passed = False
     val_full_scale = False
+    val_violations: list[str] = []
     if val_receipt_path.exists():
-        vr = read_json(val_receipt_path)
-        val_passed = bool(vr.get("all_gates_passed")) and vr.get("status") == "VALIDATION_PASS"
+        try:
+            vr = verify_sealed_receipt(wd, "receipt_validate_fingerprints.json", gate_label="PDQ_VALIDATION")
+        except Exception as exc:
+            vr = read_json(val_receipt_path)
+            val_violations.append(f"VALIDATION_RECEIPT_SEAL_INVALID:{exc}")
+        if str(vr.get("media_manifest_sha256")) != manifest_sha:
+            val_violations.append("VALIDATION_RECEIPT_MANIFEST_SHA_MISMATCH")
+        rep_p = Path(str(vr.get("report_path", "")))
+        if not rep_p.exists() or sha256_file(rep_p) != str(vr.get("report_sha256")):
+            val_violations.append("VALIDATION_REPORT_MISSING_OR_SHA_MISMATCH")
+        else:
+            rep_obj = read_json(rep_p)
+            chk = verify_validation_report_strict(rep_obj, require_full_protocol_scale=production_mode)
+            if not chk["verified"]:
+                val_violations.extend(chk["violations"])
         val_full_scale = bool(vr.get("full_protocol_scale"))
+        val_passed = (len(val_violations) == 0) and bool(vr.get("all_gates_passed")) and (vr.get("status") == "VALIDATION_PASS")
+    else:
+        val_violations.append("VALIDATION_RECEIPT_MISSING")
+
+    if require_validation_pass and not val_passed:
+        blockers.append(f"AUTOMATIC_SCIENTIFIC_VALIDATION_NOT_PASSED:{val_violations}")
+
+    # Real MSVD manifest verification (NEVER bare boolean self-report!)
+    msvd_manifest_verified = False
+    msvd_manifest_sha = None
+    if msvd_manifest_json is not None:
+        mp = Path(msvd_manifest_json)
+        if not mp.exists():
+            blockers.append(f"MSVD_MANIFEST_NOT_FOUND:{mp}")
+        else:
+            msvd_manifest_sha = sha256_file(mp)
+            msvd_recs = _normalize_media_manifest_records(read_json(mp))
+            msvd_ids = {str(r["clip_id"]) for r in msvd_recs if r.get("clip_id")}
+            if not msvd_ids:
+                blockers.append("MSVD_MANIFEST_EMPTY")
+            else:
+                msvd_manifest_verified = True
 
     sd = Path(shard_dir) if shard_dir else (wd / "pdq_campaign" / "shards")
     loaded = load_fingerprint_shards(sd)
     manifest_clips = _normalize_media_manifest_records(read_json(media_manifest_json))
     manifest_by_id = {str(c["clip_id"]): c for c in manifest_clips}
 
-    # Merge loaded shard records with authoritative roles from manifest; any manifest clip missing from shards -> UNCHECKED!
     shard_by_id: dict[str, tuple[int, dict[str, Any]]] = {}
     for idx, cmeta in enumerate(loaded["clips"]):
         shard_by_id[str(cmeta["clip_id"])] = (idx, cmeta)
@@ -1730,8 +1796,8 @@ def op_run_pdq_isolation(
     all_pts = np.concatenate(pts_parts, axis=0) if pts_parts else np.zeros((0,), dtype=np.float32)
     clip_offsets = np.asarray(offsets, dtype=np.int64)
 
-    # Brute-force MIH recall self-audit on deterministic sample of frames
-    n_fr_total = all_orig.shape[0]
+    # D04: Non-empty brute-force MIH recall self-audit (zero-query sample MUST FAIL, never pass!)
+    n_fr_total = int(all_orig.shape[0])
     bf_n = min(int(brute_force_sample_size), n_fr_total)
     if bf_n > 0:
         sample_fids = np.linspace(0, n_fr_total - 1, bf_n, dtype=np.int64)
@@ -1742,17 +1808,22 @@ def op_run_pdq_isolation(
         bf_wide = verify_mih_recall_against_brute_force(build_wide_mih_index(sample_db, sample_f2c), all_orig[sample_fids])
         bf_narrow = verify_mih_recall_against_brute_force(build_narrow_mih_index(sample_db, sample_f2c), all_orig[sample_fids])
     else:
-        bf_wide = {"passed_100pct_recall": True, "recall": 1.0, "n_queries": 0}
-        bf_narrow = {"passed_100pct_recall": True, "recall": 1.0, "n_queries": 0}
+        bf_wide = {"passed_100pct_recall": False, "recall": 0.0, "n_queries": 0}
+        bf_narrow = {"passed_100pct_recall": False, "recall": 0.0, "n_queries": 0}
+        blockers.append("EMPTY_BRUTE_FORCE_RECALL_AUDIT:zero_indexed_frames")
 
-    closure = run_pdq_isolation_closure(
+    cpu_budget = PersistentCPUBudget(wd / "pdq_campaign" / "cpu_budget_ledger.json", max_wall_seconds=max_wall_seconds)
+    closure = run_sharded_streaming_pdq_isolation(
         merged_clips,
         orig_hashes=all_orig,
         mirror_hashes=all_mir,
         pts=all_pts,
         clip_offsets=clip_offsets,
+        store_db_path=wd / "pdq_isolation_store.sqlite",
+        db_chunk_frames=db_chunk_frames,
         include_narrow_donor_index=True,
         msvd_manifest_verified=msvd_manifest_verified,
+        cpu_budget=cpu_budget,
     )
     chain_feas = build_42a_closure_chain(
         closure,
@@ -1760,9 +1831,6 @@ def op_run_pdq_isolation(
         target_large=target_large,
     )
 
-    blockers: list[str] = []
-    if require_validation_pass and not val_passed:
-        blockers.append("AUTOMATIC_SCIENTIFIC_VALIDATION_NOT_PASSED")
     if closure["counts"]["anchor_fp_pass_rate"] < 1.0:
         blockers.append(
             f"PROTECTED_ANCHOR_FP_PASS_RATE_BELOW_100PCT:{closure['counts']['anchor_fp_ok']}/{closure['counts']['anchor_total']}"
@@ -1789,20 +1857,27 @@ def op_run_pdq_isolation(
 
     receipt = _seal_receipt(
         {
-            "schema_version": "uarcap_v42_pdq_isolation_receipt_v1",
+            "schema_version": "uarcap_v42_pdq_isolation_receipt_v2",
             "generated_at_utc": utc_now_iso(),
             "status": status,
+            "execution_scope": "production" if production_mode else "fixture_test_only",
+            "production_eligible": bool(production_mode and status == STATUS_ISOLATION_VERIFIED),
             "blockers": blockers,
             "validation_passed": val_passed,
             "validation_full_protocol_scale": val_full_scale,
+            "validation_violations": val_violations,
             "msvd_manifest_verified": bool(msvd_manifest_verified),
+            "msvd_manifest_sha256": msvd_manifest_sha,
             "outside_4h_pilot_clock": True,
             "gpu_used": False,
             "v3_touched": False,
             "code_version": CODE_VERSION_TAG,
-            "frozen_protocol_sha256": binding.decision_sha256,
-            "media_manifest_sha256": sha256_file(media_manifest_json),
+            "work_dir": str(wd.resolve()),
+            "frozen_protocol_sha256": proto_ok["decision_sha256"],
+            "isolation_addendum_sha256": proto_ok["addendum_sha256"],
+            "media_manifest_sha256": manifest_sha,
             "counts": closure["counts"],
+            "capacity_model": closure.get("capacity_model"),
             "mih_100pct_recall_verified": bool(bf_wide["passed_100pct_recall"] and bf_narrow["passed_100pct_recall"]),
             "chain_feasible": bool(chain_feas["feasible"]),
             "chain_strict_nesting_verified": bool(chain_feas["strict_nesting_verified"]),
@@ -1811,4 +1886,107 @@ def op_run_pdq_isolation(
         }
     )
     atomic_write_json(_receipt_path(wd, "receipt_pdq_isolation.json"), receipt)
+    return receipt
+
+
+# ---------------------------------------------------------------------------
+# Entry 12 (D06): build-formal-from-pdq (Starts 4h Continuous Clock + Single Authoritative Path!)
+# ---------------------------------------------------------------------------
+
+def op_build_formal_from_pdq_closure(
+    *,
+    work_dir: str | Path,
+    donor_rows: Sequence[Mapping[str, Any]] | None = None,
+    e_ids: Sequence[str] | None = None,
+    e_matrix: np.ndarray | None = None,
+    server_paths_json: str | Path | None = None,
+    n_pilot_sources: int = N_PILOT_SOURCES,
+    n_calibration_sources: int = N_CALIBRATION_SOURCES,
+    target_small: int = 100_000,
+    target_large: int = 500_000,
+    require_production_receipt: bool = True,
+) -> dict[str, Any]:
+    """D06 + S5: Start continuous 4h budget clock BEFORE re-verifying sealed PDQ bundle, then build 128+8 & 100K->500K.
+
+    Writes `receipt_cohort_chain.json` + `artifacts/frozen_cohort_128_plus_8.json` + `artifacts/nested_chain_full.json`
+    with cryptographic parent link to `receipt_pdq_isolation.json` (zero bypass to stale legacy isolation!).
+    """
+    from .cohort_chain import build_formal_cohort_and_chain_from_pdq_closure
+
+    wd = Path(work_dir)
+    wd.mkdir(parents=True, exist_ok=True)
+
+    # S5 / D09: Continuous 4-hour clock starts BEFORE formal isolation bundle re-verification!
+    ledger = ContinuousBudgetLedger(_receipt_path(wd, "pilot_budget_ledger.json"))
+    ledger.check_hard_limits(stage="formal_pdq_bundle_reverify_start")
+    ledger.record_stage_event("formal_pdq_bundle_reverify_start", {"require_production_receipt": require_production_receipt})
+
+    pdq_r = verify_sealed_receipt(wd, "receipt_pdq_isolation.json", gate_label="FORMAL_FROM_PDQ")
+
+    full_path = Path(str(pdq_r.get("full_closure_path", "")))
+    if not full_path.exists() or sha256_file(full_path) != str(pdq_r.get("full_closure_sha256")):
+        raise GateBlockedError("DATA_ISOLATION_BLOCKED: pdq_isolation_closure_full.json missing or SHA256 mismatch.")
+    full_obj = read_json(full_path)
+    pdq_closure = full_obj["closure"]
+
+    if donor_rows is None or e_ids is None:
+        cfg_path = Path(server_paths_json) if server_paths_json else default_server_paths_config()
+        cfg = read_json(cfg_path)
+        ft = cfg["features"]
+        donor_rows = load_videoufo_csv_streaming(ft["videoufo_csv_path"])
+        e_ids = [ln.strip() for ln in Path(ft["E_videoufo_ids_path"]).read_text(encoding="utf-8").splitlines() if ln.strip()]
+
+    built = build_formal_cohort_and_chain_from_pdq_closure(
+        pdq_receipt=pdq_r,
+        pdq_closure=pdq_closure,
+        donor_rows=donor_rows,
+        e_ids=e_ids,
+        e_matrix=e_matrix,
+        n_pilot_sources=n_pilot_sources,
+        n_calibration_sources=n_calibration_sources,
+        target_small=target_small,
+        target_large=target_large,
+        require_production_receipt=require_production_receipt,
+    )
+
+    art_dir = wd / "artifacts"
+    art_dir.mkdir(parents=True, exist_ok=True)
+    cohort_path = art_dir / "frozen_cohort_128_plus_8.json"
+    chain_full_path = art_dir / "nested_chain_full.json"
+    chain_sum_path = art_dir / "nested_chain_summary.json"
+
+    atomic_write_json(cohort_path, built["cohort"])
+    atomic_write_json(chain_full_path, built["chain"])
+    chain_summary = {
+        k: v
+        for k, v in built["chain"].items()
+        if k not in {"small_clip_ids", "large_clip_ids", "small_unique_texts", "large_unique_texts", "small_membership_mask"}
+    }
+    atomic_write_json(chain_sum_path, chain_summary)
+
+    receipt = _seal_receipt(
+        {
+            "schema_version": "uarcap_v42_cohort_chain_receipt_v3_from_pdq",
+            "generated_at_utc": utc_now_iso(),
+            "status": "BUILT_VERIFIED",
+            "execution_scope": "production" if require_production_receipt else "fixture_test_only",
+            "production_eligible": bool(require_production_receipt),
+            "code_version": CODE_VERSION_TAG,
+            "work_dir": str(wd.resolve()),
+            "frozen_protocol_sha256": FROZEN_DECISION_SHA256,
+            "parent_pdq_receipt_sha256": pdq_r["receipt_sha256"],
+            "isolation_audit_sha256": pdq_r["full_closure_sha256"],
+            "cohort_sha256": built["cohort"]["cohort_sha256"],
+            "chain_sha256": built["chain"]["chain_sha256"],
+            "n_pilot_sources": built["cohort"]["n_pilot_sources"],
+            "n_calibration_sources": built["cohort"]["n_calibration_sources"],
+            "small_n_clips": built["chain"]["small_n_clips"],
+            "large_n_clips": built["chain"]["large_n_clips"],
+            "strict_nesting_verified": built["chain"]["strict_nesting_verified"],
+            "inside_4h_continuous_clock": True,
+            "budget_elapsed_seconds": round(ledger.elapsed_seconds(), 4),
+        }
+    )
+    atomic_write_json(_receipt_path(wd, "receipt_cohort_chain.json"), receipt)
+    ledger.record_stage_event("formal_cohort_chain_from_pdq_done", {"chain_sha256": receipt["chain_sha256"]})
     return receipt

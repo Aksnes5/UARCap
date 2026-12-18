@@ -395,3 +395,247 @@ def build_compliant_nested_chain(
         embedding_equivalence_verified=embedding_eq_verified,
         chain_sha256=chain_sha,
     )
+
+
+# ---------------------------------------------------------------------------
+# D06: Single Authoritative Path from Sealed PDQ Closure -> Formal 128+8 & 100K->500K Chain
+# ---------------------------------------------------------------------------
+
+def build_formal_cohort_and_chain_from_pdq_closure(
+    *,
+    pdq_receipt: Mapping[str, Any],
+    pdq_closure: Mapping[str, Any],
+    donor_rows: Sequence[Mapping[str, Any]],
+    e_ids: Sequence[str],
+    e_matrix: np.ndarray | None = None,
+    n_pilot_sources: int = N_PILOT_SOURCES,
+    n_calibration_sources: int = N_CALIBRATION_SOURCES,
+    target_small: int = 100_000,
+    target_large: int = 500_000,
+    require_production_receipt: bool = True,
+) -> dict[str, Any]:
+    """D06: Build formal `128+8` cohort AND strict `100K -> 500K` nested chain directly from sealed PDQ closure.
+
+    - Refuses any non-VERIFIED closure, incomplete anchor coverage (`< 100%`), unexhausted closure,
+      missing brute-force MIH 100% recall, or fixture-only receipt when `require_production_receipt=True`.
+    - Selects clean `train_512` components (zero eval/suspect overlap) by ascending `SHA256('V4|'+comp_id)`,
+      picking video with smallest video-id hash per component; selects mutually exclusive calibration components.
+    - Rebuilds exact `100K -> 500K` chain via `build_42a_closure_chain` (whole-component atomic admission,
+      byte-identical dedup keeping smallest `clip_id` while preserving all sources), aligns every admitted
+      `clip_id` strictly against `donor_rows` and `e_ids` (rejecting ANY CSV/E misalignment!), deduplicates
+      canonical texts preserving first-seen nested order, and asserts strict small ⊆ large nesting!
+    """
+    from .media_near_dup_index import build_42a_closure_chain
+
+    if pdq_receipt.get("status") != STATUS_ISOLATION_VERIFIED:
+        raise RuntimeError(
+            f"DATA_ISOLATION_BLOCKED: PDQ isolation receipt status={pdq_receipt.get('status')}, blockers={pdq_receipt.get('blockers')}"
+        )
+    if require_production_receipt:
+        if pdq_receipt.get("execution_scope") != "production" or not bool(pdq_receipt.get("production_eligible")):
+            raise RuntimeError(
+                "DATA_ISOLATION_BLOCKED: refusing fixture_test_only PDQ isolation receipt in production cohort/chain build."
+            )
+    if not bool(pdq_closure.get("closure_exhausted")):
+        raise RuntimeError("DATA_ISOLATION_BLOCKED: PDQ closure_exhausted is False.")
+    if float(pdq_closure.get("counts", {}).get("anchor_fp_pass_rate", 0.0)) < 1.0:
+        raise RuntimeError("DATA_ISOLATION_BLOCKED: protected anchor fingerprint pass rate < 100%.")
+    if not bool(pdq_receipt.get("mih_100pct_recall_verified")):
+        raise RuntimeError("DATA_ISOLATION_BLOCKED: MIH 100% brute-force recall not verified.")
+
+    # 1. Verify exact CSV -> E row alignment before touching any donor row!
+    donor_by_clip: dict[str, dict[str, Any]] = {}
+    for idx, row in enumerate(donor_rows):
+        cid = str(row["clip_id"])
+        erow = int(row.get("row_idx", idx))
+        if erow < 0 or erow >= len(e_ids) or str(e_ids[erow]) != cid:
+            raise RuntimeError(
+                f"ENGINEERING_STOP: CSV_E_ROW_MISALIGNMENT: clip_id={cid}, e_row={erow}, "
+                f"e_ids[e_row]={e_ids[erow] if 0 <= erow < len(e_ids) else 'OOB'}"
+            )
+        donor_by_clip[cid] = {
+            "clip_id": cid,
+            "brief_caption": str(row["brief_caption"]),
+            "e_row": erow,
+        }
+
+    # 2. Build clean 128 pilot + 8 calibration + remaining_train_sources from PDQ closure components
+    clip_map = {str(c["clip_id"]): c for c in pdq_closure["clips"]}
+    prohibited_eval_vids = sorted(
+        {
+            str(c["clip_id"])
+            for c in pdq_closure["clips"]
+            if bool(set(c.get("roles", [])) & {"msrvtt_val", "msrvtt_test", "internal_probe96", "internal_dev300", "internal_replication300", "msvd_eval"})
+        }
+    )
+
+    clean_train_comps: list[dict[str, Any]] = []
+    for comp in pdq_closure["components"]:
+        roles_u = set(comp.get("roles_union", []))
+        if not (roles_u & {"msrvtt_train", "internal_train512"}):
+            continue
+        mems = [clip_map[cid] for cid in comp["member_clip_ids"] if cid in clip_map]
+        # Eval overrides train: reject if ANY member is prohibited (eval/suspect/unchecked/unknown)
+        if any(bool(m.get("prohibited_for_pilot_query_or_calibration", True)) for m in mems):
+            continue
+        train_vids = sorted(
+            [m["clip_id"] for m in mems if bool(set(m.get("roles", [])) & {"msrvtt_train", "internal_train512"})],
+            key=lambda v: (sha256_text(v), v),
+        )
+        if not train_vids:
+            continue
+        comp_key = str(comp["component_id"])
+        in_train512 = "internal_train512" in roles_u
+        clean_train_comps.append(
+            {
+                "canonical_component_key": comp_key,
+                "rank_hash": cohort_source_rank_hash(comp_key),
+                "representative_video_id": train_vids[0],
+                "all_video_ids": train_vids,
+                "in_train512": in_train512,
+                "canonical_sources": list(comp.get("canonical_sources", [])),
+            }
+        )
+
+    # Pilot sources come from clean train_512 (or clean train if train_512 absent in unit fixture)
+    pilot_pool = [c for c in clean_train_comps if c["in_train512"]] or list(clean_train_comps)
+    pilot_pool.sort(key=lambda c: (c["rank_hash"], c["canonical_component_key"]))
+    if len(pilot_pool) < int(n_pilot_sources):
+        raise RuntimeError(
+            f"DATA_ISOLATION_BLOCKED: insufficient clean train components for pilot ({len(pilot_pool)} < {n_pilot_sources})"
+        )
+    pilot_selected = pilot_pool[: int(n_pilot_sources)]
+    pilot_keys = {c["canonical_component_key"] for c in pilot_selected}
+
+    # Calibration sources: mutually exclusive remaining clean train components ordered by V4 rank hash
+    calib_pool = [c for c in clean_train_comps if c["canonical_component_key"] not in pilot_keys]
+    calib_pool.sort(key=lambda c: (c["rank_hash"], c["canonical_component_key"]))
+    if len(calib_pool) < int(n_calibration_sources):
+        raise RuntimeError(
+            f"DATA_ISOLATION_BLOCKED: insufficient clean remaining components for calibration ({len(calib_pool)} < {n_calibration_sources})"
+        )
+    calib_selected = calib_pool[: int(n_calibration_sources)]
+    calib_keys = {c["canonical_component_key"] for c in calib_selected}
+    remaining_train = [c for c in calib_pool if c["canonical_component_key"] not in calib_keys]
+
+    # Mutual exclusivity check
+    assert not (pilot_keys & calib_keys)
+    assert not (pilot_keys & {c["canonical_component_key"] for c in remaining_train})
+
+    # 3. Rebuild formal 42-A 100K -> 500K component-atomic chain from THE SAME PDQ closure!
+    clip_to_row = {cid: d["e_row"] for cid, d in donor_by_clip.items()}
+    clip_to_cap = {cid: d["brief_caption"] for cid, d in donor_by_clip.items()}
+    chain_42a = build_42a_closure_chain(
+        pdq_closure,
+        target_small=target_small,
+        target_large=target_large,
+        clip_to_row_idx=clip_to_row,
+        clip_to_caption=clip_to_cap,
+    )
+    if not chain_42a["feasible"] or not chain_42a["strict_nesting_verified"]:
+        raise RuntimeError(
+            f"DATA_ISOLATION_BLOCKED: formal 42-A chain infeasible or nesting failed: "
+            f"feasible={chain_42a['feasible']}, nesting={chain_42a['strict_nesting_verified']}"
+        )
+
+    # Verify 100% of admitted clips have OK fingerprints and exist in aligned CSV/E
+    small_clips = list(chain_42a["small"]["clip_ids"])
+    large_clips = list(chain_42a["large"]["clip_ids"])
+    if large_clips[: len(small_clips)] != small_clips:
+        raise RuntimeError("INTEGRITY_HOLD: small_clips is not an exact prefix of large_clips!")
+    for cid in large_clips:
+        if cid not in clip_map or clip_map[cid].get("fingerprint_status") != "OK" or not clip_map[cid].get("eligible_for_42a_chain"):
+            raise RuntimeError(f"INTEGRITY_HOLD: non-compliant clip admitted into 42-A chain: {cid}")
+        if cid not in donor_by_clip:
+            raise RuntimeError(f"ENGINEERING_STOP: admitted clip {cid} missing from donor CSV/E alignment table")
+
+    # Canonical text deduplication preserving exact first-seen order along nested prefix
+    def _dedup_level(cids: Sequence[str]) -> list[dict[str, Any]]:
+        groups: dict[str, list[dict[str, Any]]] = {}
+        for cid in cids:
+            d = donor_by_clip[cid]
+            txt = d["brief_caption"]
+            if txt not in groups:
+                groups[txt] = []
+            groups[txt].append(
+                {
+                    "clip_id": cid,
+                    "canonical_source": clip_map[cid]["canonical_source_key"],
+                    "e_row": d["e_row"],
+                }
+            )
+        out_u: list[dict[str, Any]] = []
+        for txt, mems in groups.items():
+            rep_row = int(mems[0]["e_row"])
+            if e_matrix is not None and len(mems) > 1:
+                base_vec = e_matrix[rep_row]
+                for m in mems[1:]:
+                    if not np.allclose(base_vec, e_matrix[int(m["e_row"])], atol=1e-4, rtol=1e-4):
+                        raise RuntimeError(f"INTEGRITY_HOLD: identical caption text has mismatched E rows: {mems[0]} vs {m}")
+            out_u.append(
+                {
+                    "text_id": sha256_text(txt),
+                    "text": txt,
+                    "rep_e_row": rep_row,
+                    "member_clip_ids": [m["clip_id"] for m in mems],
+                    "member_sources": sorted({str(m["canonical_source"]) for m in mems if m.get("canonical_source")}),
+                }
+            )
+        return out_u
+
+    small_unique = _dedup_level(small_clips)
+    large_unique = _dedup_level(large_clips)
+    small_tids = [u["text_id"] for u in small_unique]
+    large_tids = [u["text_id"] for u in large_unique]
+    if large_tids[: len(small_tids)] != small_tids:
+        raise RuntimeError("INTEGRITY_HOLD: small unique texts are not an exact prefix of large unique texts!")
+
+    small_tid_set = set(small_tids)
+    small_mask = [u["text_id"] in small_tid_set for u in large_unique]
+
+    cohort_payload = {
+        "schema_version": "uarcap_v42_formal_cohort_from_pdq_v1",
+        "parent_pdq_receipt_sha256": pdq_receipt.get("receipt_sha256"),
+        "parent_closure_sha256": pdq_receipt.get("full_closure_sha256"),
+        "pilot_sources": pilot_selected,
+        "calibration_sources": calib_selected,
+        "remaining_train_sources": remaining_train,
+        "prohibited_eval_video_ids": prohibited_eval_vids,
+        "n_pilot_sources": len(pilot_selected),
+        "n_calibration_sources": len(calib_selected),
+        "n_remaining_train_sources": len(remaining_train),
+    }
+    cohort_payload["cohort_sha256"] = sha256_json(cohort_payload)
+
+    chain_payload = {
+        "schema_version": "uarcap_v42_formal_42a_chain_from_pdq_v1",
+        "parent_pdq_receipt_sha256": pdq_receipt.get("receipt_sha256"),
+        "parent_closure_sha256": pdq_receipt.get("full_closure_sha256"),
+        "target_small": int(target_small),
+        "target_large": int(target_large),
+        "small_n_clips": len(small_clips),
+        "large_n_clips": len(large_clips),
+        "small_overshoot": int(chain_42a["small"]["overshoot"]),
+        "large_overshoot": int(chain_42a["large"]["overshoot"]),
+        "small_n_components": int(chain_42a["small"]["n_components"]),
+        "large_n_components": int(chain_42a["large"]["n_components"]),
+        "small_n_unique_texts": len(small_unique),
+        "large_n_unique_texts": len(large_unique),
+        "strict_nesting_verified": True,
+        "relative_order_verified": True,
+        "small_clip_ids": small_clips,
+        "large_clip_ids": large_clips,
+        "small_unique_texts": small_unique,
+        "large_unique_texts": large_unique,
+        "small_membership_mask": small_mask,
+    }
+    chain_payload["chain_sha256"] = sha256_json(
+        {
+            "parent_pdq_receipt_sha256": pdq_receipt.get("receipt_sha256"),
+            "small_clip_ids": small_clips,
+            "large_clip_ids": large_clips,
+            "small_tids": small_tids,
+            "large_tids": large_tids,
+        }
+    )
+    return {"cohort": cohort_payload, "chain": chain_payload}

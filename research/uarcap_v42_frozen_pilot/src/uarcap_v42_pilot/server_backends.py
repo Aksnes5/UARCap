@@ -135,6 +135,25 @@ class ContinuousBudgetLedger:
     def elapsed_seconds(self) -> float:
         return max(0.0, float(self.wall_clock_fn()) - float(self._state["clock_started_epoch"]))
 
+    def check_hard_limits(self, stage: str = "stage") -> None:
+        el = self.elapsed_seconds()
+        if el > float(self.max_elapsed_seconds):
+            raise RuntimeError(
+                f"ENGINEERING_STOP: continuous 4h clock exceeded at {stage}: {el:.2f}s > {self.max_elapsed_seconds}s"
+            )
+        if self.peak_allocated_gib > float(self.max_allocated_gib):
+            raise RuntimeError(
+                f"ENGINEERING_STOP: peak GPU memory exceeded at {stage}: {self.peak_allocated_gib:.2f}GiB > {self.max_allocated_gib}GiB"
+            )
+        if self.physical_attempts > int(self.max_physical_attempts):
+            raise RuntimeError(
+                f"ENGINEERING_STOP: physical attempts exceeded at {stage}: {self.physical_attempts} > {self.max_physical_attempts}"
+            )
+        if self.logical_generations > int(self.max_logical_generations):
+            raise RuntimeError(
+                f"ENGINEERING_STOP: logical generations exceeded at {stage}: {self.logical_generations} > {self.max_logical_generations}"
+            )
+
     def record_stage_event(self, stage: str, detail: Mapping[str, Any] | None = None) -> None:
         self._state["stage_events"].append(
             {

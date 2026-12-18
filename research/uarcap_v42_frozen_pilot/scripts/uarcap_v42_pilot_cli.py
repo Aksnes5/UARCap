@@ -28,6 +28,7 @@ from uarcap_v42_pilot.server_ops import (
     GateBlockedError,
     op_benchmark_fingerprints,
     op_build_cohort_chain,
+    op_build_formal_from_pdq_closure,
     op_collect_results,
     op_extract_fingerprints,
     op_gpu_acceptance,
@@ -161,16 +162,29 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_rpdq = sub.add_parser(
         "run-pdq-isolation",
-        help="Run exact + wide/narrow MIH + temporal verification + transitive closure + 42-A feasibility audit",
+        help="Run exact + wide/narrow streaming MIH + temporal verification + transitive closure + 42-A feasibility audit",
     )
     p_rpdq.add_argument("--work-dir", required=True)
     p_rpdq.add_argument("--media-manifest-json", required=True)
     p_rpdq.add_argument("--shard-dir", default=None)
     p_rpdq.add_argument("--target-small", type=int, default=100000)
     p_rpdq.add_argument("--target-large", type=int, default=500000)
-    p_rpdq.add_argument("--msvd-manifest-verified", action="store_true")
+    p_rpdq.add_argument("--msvd-manifest-json", default=None)
     p_rpdq.add_argument("--skip-validation-gate-for-unit-test", action="store_true")
+    p_rpdq.add_argument("--allow-unit-test-scale", action="store_true", help="Test-only flag; never emits production_eligible=true")
+    p_rpdq.add_argument("--db-chunk-frames", type=int, default=2000000)
+    p_rpdq.add_argument("--max-wall-seconds", type=float, default=None)
     p_rpdq.add_argument("--brute-force-sample-size", type=int, default=64)
+
+    p_bfp_pdq = sub.add_parser(
+        "build-formal-from-pdq",
+        help="D06+S5: Start 4h continuous clock, re-verify sealed PDQ closure, and build formal 128+8 & 100K->500K chain",
+    )
+    p_bfp_pdq.add_argument("--work-dir", required=True)
+    p_bfp_pdq.add_argument("--server-paths-json", default=None)
+    p_bfp_pdq.add_argument("--target-small", type=int, default=100000)
+    p_bfp_pdq.add_argument("--target-large", type=int, default=500000)
+    p_bfp_pdq.add_argument("--allow-unit-test-scale", action="store_true")
 
     return p
 
@@ -329,12 +343,26 @@ def main(argv: list[str] | None = None) -> int:
                 shard_dir=args.shard_dir,
                 target_small=int(args.target_small),
                 target_large=int(args.target_large),
-                msvd_manifest_verified=bool(args.msvd_manifest_verified),
+                msvd_manifest_json=args.msvd_manifest_json,
                 require_validation_pass=not bool(args.skip_validation_gate_for_unit_test),
+                allow_unit_test_scale=bool(args.allow_unit_test_scale),
+                db_chunk_frames=int(args.db_chunk_frames),
+                max_wall_seconds=args.max_wall_seconds,
                 brute_force_sample_size=int(args.brute_force_sample_size),
             )
             _print_json(res)
             return 0 if res.get("status") == STATUS_ISOLATION_VERIFIED else 2
+
+        if args.command == "build-formal-from-pdq":
+            res = op_build_formal_from_pdq_closure(
+                work_dir=args.work_dir,
+                server_paths_json=args.server_paths_json,
+                target_small=int(args.target_small),
+                target_large=int(args.target_large),
+                require_production_receipt=not bool(args.allow_unit_test_scale),
+            )
+            _print_json(res)
+            return 0
 
     except GateBlockedError as exc:
         _print_json({"status": "GATE_BLOCKED", "error": str(exc)})
