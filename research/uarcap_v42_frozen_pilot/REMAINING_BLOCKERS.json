@@ -1,56 +1,48 @@
 {
-  "schema_version": "uarcap_v42_remaining_blockers_v3",
-  "generated_at_utc": "2026-12-16T01:31:00Z",
+  "schema_version": "uarcap_v42_remaining_blockers_v4_20261218",
+  "generated_at_utc": "2026-12-18T05:47:00Z",
+  "base_commit": "8824a066e0a41d27fa6ae301a2e6f57988d6a761",
+  "development_plan_commit": "e16437fd0b5e13973f3bf56c18e94ae85bcd0038",
   "bound_frozen_decision_sha256": "0b76d93474c496a8263a8b3c9d88267d81bf8464eafff45ee60a64d9ec3d3363",
   "bound_isolation_addendum_sha256": "8986a607492c679c2502494be9691d11ace627786f77acd6b808aca08ca44539",
-  "bound_server_cpu_prep_commit": "db8c33ceca63a92b70da3f96d2db1eeb07320d01",
   "current_status": "DATA_ISOLATION_BLOCKED",
   "cpu_campaign_authorized": false,
   "execution_authorized": false,
-  "resolved_in_laptop_development": [
-    "Merged all 5 fixes from SERVER_COMPATIBILITY_FIXES.diff (models/mit.py 64-char SHA256, search.py max_len/end_of_sentences, splits_videos schema, real EVCap constructor & transformers 4.46 compat, server-verified generator freeze config).",
-    "Implemented real Meta ThreatExchange PDQ256 fingerprinter + PTS-aligned single-threaded CPU decoding + 8 Hz low-quality resample + compact resumable sharded storage + 60s read-only old-V3 watcher.",
-    "Implemented exact Wide (6x26+4x25, r=2, <=29) & Narrow (8x32, r=1, <=15) CSR MIH indices (100% brute-force verified recall), exact monotonic temporal alignment DP, Strong/Suspect/Closure/Quarantine engine, and 42-A component-atomic nested chain.",
-    "Implemented automatic scientific validation suite (200 stratified + 200 subclip + 8 ffmpeg transforms + 10,000 procedural true negatives + 10,000 real alarm proxy + shuffle stress test + Wilson 95% CIs + fail-closed gates).",
-    "Implemented verified tiered Q-Former cache resolver (`resolve_verified_qformer_cache_path`) with shape/finite/non-zero guards.",
-    "Exposed all 4 new real CLI subcommands (`benchmark-fingerprints`, `extract-fingerprints`, `validate-fingerprints`, `run-pdq-isolation`) with fail-closed CPU authorization gate."
-  ],
-  "remaining_server_blockers": [
-    {
-      "id": "B1",
-      "category": "SERVER_CPU_MEDIA_ISOLATION_EXECUTION",
-      "status": "BLOCKED_PENDING_SERVER_CPU_RUN",
-      "description": "Server must run 1024-clip benchmark (`benchmark-fingerprints`), receive explicit `--authorize-cpu-campaign` cap approval, pass automatic scientific validation (`validate-fingerprints`), extract all 1,101,712 clip PDQ256+SHA256 fingerprints (`extract-fingerprints`), and pass full closure (`run-pdq-isolation`)."
-    },
-    {
-      "id": "B2",
-      "category": "SERVER_GENERATOR_GPU_EQUIVALENCE",
-      "status": "BLOCKED_PENDING_GPU_VERIFY",
-      "description": "Server CPU freeze `original_production_v3_beam5` (`generator_config_freeze_server_verified.json`) has `gpu_verified=false`; live GPU equivalence against V3 production captions must pass inside G4."
-    },
-    {
-      "id": "B3",
-      "category": "SERVER_QFORMER_CACHE_LIVE_EQUIVALENCE",
-      "status": "CODE_READY_PENDING_G5_GPU_CHECK",
-      "description": "Tiered Q-Former cache path resolver is merged and offline-tested; live numerical equivalence against EVCap Q-Former forward pass must still be verified on A6000 in G5."
-    },
-    {
-      "id": "B4_B6",
-      "category": "SERVER_GPU_ACCEPTANCE_G1_G7",
-      "status": "BLOCKED_UNTIL_B1_AND_AUTH",
-      "description": "G1-G7 GPU acceptance (`gpu-acceptance`) has not been executed on the RTX A6000 server."
-    },
-    {
-      "id": "B5",
-      "category": "REGISTERED_MSVD_MANIFEST_SCOPE",
-      "status": "UNVERIFIED_UNTIL_MANIFEST_AUDITED",
-      "description": "MSVD-scope isolation pass cannot be issued until the authoritative MSVD media manifest is audited per-clip."
-    },
-    {
-      "id": "B7",
-      "category": "FINAL_EXECUTION_AUTHORIZATION",
-      "status": "UNAUTHORIZED",
-      "description": "`cpu_campaign_authorized=false` and `execution_authorized=false`; explicit user sign-off required before full CPU campaign and before 4-hour GPU pilot execution."
-    }
-  ]
+  "training_authorized": false,
+  "d12_status": "DEFERRED_NOT_IMPLEMENTED",
+  "status_breakdown_four_columns": {
+    "windows_local_cpu_passed": [
+      "D01: Raw-byte frozen protocol verification, SHA256SUMS release manifest verification, strict fixture_test_only vs production scope isolation (`test_release_contract.py`).",
+      "D02: Locked cross-platform Meta PDQ256 backend (`numpy_locked`), deterministic RGB goldens, rotation/SAR/VFR PTS tie-break, bounded-memory two-pass streaming PyAV decode, byte-SHA256/source/roles/toolchain cache invalidation (`test_pdq_goldens.py`).",
+      "D03: Persistent cumulative CPU budget across restarts, per-clip decode timeout, S0 Old-V3 terminal-sealed vs active vs unknown read-only state machine (`test_cpu_guard.py`).",
+      "D04: Exact full-scale validation gate verifier (189/190, 179/180, 1/10000, 10/10000 boundaries), non-empty brute-force recall audit, production rejection of skip/shrunk targets & bare MSVD booleans (`test_validation_gate.py`).",
+      "D05: Bounded-memory SQLite-externalized sharded MIH + incremental streaming closure, 100% brute-force recall on ultra-hot buckets & 15/16/29/30 boundaries, crash/resume bit-for-bit equivalence (`test_mih_streaming.py`).",
+      "D06: Unified formal 128+8 & 100K->500K builder consuming sealed PDQ closure inside continuous 4h clock, CSV/E alignment check, multi-source text dedup (`test_pdq_to_cohort.py`).",
+      "D07: Official PTB-tokenized frozen training-DF CIDEr x 100 scorer contract (fails closed without real pycocoevalcap in production), upstream training-only reference strict anti-leakage check, explicit q/I missing-row check (`test_production_scoring.py`).",
+      "D08: Independent numerical acceptance oracles G1-G7 + B2/B3 (non-aligned >=257 chunk tail, zero & non-zero U/V 3-direction central FD, q analytical vs FD, bad-cache fallback, zero fake PASS when server B2/B3 refs missing) (`test_acceptance_oracles.py`).",
+      "D09: Counterfactual 4-arm cost replay (cold, pre-stored b with seeded b key, no reuse, shared pipeline total, R bears no b, per-row VJP isolation, unidentifiable cost detection, first-8 pending one-time reserve) (`test_budget_replay.py`).",
+      "D10: Independent offline pilot decision replay (fixed N=128, single-draw identity, 32/31 coverage & 80% prior-match boundaries, PCG64 421217 cluster bootstrap, drop-top-5, paired v*cost CIs, local bidirectional cross-eval with tie=keep, 5-way verdict) (`test_decision_replay.py`).",
+      "D11: Non-executable CPU fake-data limited-training contract (`TRAINING_EXECUTION_ENABLED=False`, I/R tie->I selector, 32+16 source exclusivity, dual multiplier & step 4/8 rollback, cache flush) (`test_training_contract.py`).",
+      "All 67/67 offline pytest tests pass on Windows CPU (Python 3.11.9, NumPy 2.3.5, PyAV 18.1.0, FFmpeg 9.0.2; torch/pycocoevalcap/pdqhash absent on laptop)."
+    ],
+    "linux_server_cpu_pending": [
+      "S0: Verify old V3 48-task whitelist terminal sealing or explicit low-priority overlap approval.",
+      "S1: Run `verify-release` on Ubuntu server to verify exact Linux SHA256SUMS, Python/PyAV/FFmpeg versions, and bit-exact Windows<->Linux PDQ goldens.",
+      "S2: Run standalone 1024-clip duration-quartile `benchmark-fingerprints` with explicit `--max-wall-seconds` and S0 V3 state files; report measured throughput & 73*F disk/RSS projection before requesting full CPU campaign authorization.",
+      "S3: After separate approval, run full 200+200 + 8-transform + 10k-neg `validate-fingerprints`, then full 1,101,712-clip `extract-fingerprints --authorize-cpu-campaign`.",
+      "S4: Run full SQLite streaming `run-pdq-isolation` (including real MSVD manifest audit if MSVD scope is required) and verify offline 128+8 & 100K->500K feasibility.",
+      "D07 Linux verification: Instantiate real Java `pycocoevalcap.tokenizer.ptbtokenizer.PTBTokenizer` + `CiderScorer` on server training-only references and confirm max_abs_diff <= 1e-6."
+    ],
+    "server_gpu_unauthorized_pending": [
+      "S5 (B2/B3/B4/B6): Formal 4-hour continuous clock `build-formal-from-pdq` -> `validate-assets` -> `gpu-acceptance --authorize-gpu-acceptance` (G1-G7 + B2 production beam-5 caption equivalence + B3 live Q-Former `[16,32,768]` numerical equivalence).",
+      "S6 (B7): Independent `--authorize-frozen-pilot` authorization for 128-source / 1,792-generation pilot under 14,400s / 42 GiB hard caps.",
+      "D12: Deferred; real limited training executor must NOT be implemented or authorized unless the frozen 128-source pilot achieves `PILOT_PASS` and receives separate approval."
+    ],
+    "scientific_results_unknown": [
+      "Real 1,101,712-clip VideoUFO + 10,000 MSR-VTT near-duplicate leakage rate and post-closure 42-A compliant donor counts.",
+      "Whether P+T achieves statistically lower gradient second moment and strictly lower v*cost than U, I, and R on real 128 training sources.",
+      "Whether blind q-probe achieves >= +0.5 CIDEr over original 500K and strictly beats simple Top-256 on both reference halves.",
+      "Whether any pilot variance gain transfers to actual training updates or hard Top-5 deployed caption quality."
+    ]
+  }
 }

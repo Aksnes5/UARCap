@@ -884,9 +884,12 @@ def run_frozen_pilot_execution(
                 else:
                     probe_top5 = [int(i) for i in rank_large[:SLATE_K]]
 
-                # Group 2: Freeze T and U strictly BEFORE sampling pi and pi2
-                t_tbl0 = time.perf_counter()
+                # Group 2: Freeze T and U strictly BEFORE sampling pi and pi2 (timed separately for D09!)
+                t_T0 = time.perf_counter()
                 T_info = build_true_competition_involution_T(rank_small, rank_large, k=SLATE_K)
+                T_tbl_wall_sec = time.perf_counter() - t_T0
+
+                t_U0 = time.perf_counter()
                 U_info = build_matched_placebo_involution_U(
                     canonical_source_key=skey,
                     T_info=T_info,
@@ -897,23 +900,41 @@ def run_frozen_pilot_execution(
                     tau=tau,
                     k=SLATE_K,
                 )
-                tbl_wall_sec = time.perf_counter() - t_tbl0
+                U_tbl_wall_sec = time.perf_counter() - t_U0
+                tbl_wall_sec = T_tbl_wall_sec + U_tbl_wall_sec
 
+                t_samp0 = time.perf_counter()
                 rng_pi, seed_pi = make_pcg64_rng(SEED_PI, skey, "pl_pi", 0)
                 rng_pi2, seed_pi2 = make_pcg64_rng(SEED_PI2, skey, "pl_pi2", 0)
                 pi_slate, _, _ = sample_pl_without_replacement(scores_large, tau, rng_pi, k=SLATE_K)
                 pi2_slate, _, _ = sample_pl_without_replacement(scores_large, tau, rng_pi2, k=SLATE_K)
                 T_pi_slate = T_info["T"].apply(pi_slate)
                 U_pi_slate = U_info["U"].apply(pi_slate)
+                sampling_wall_sec = time.perf_counter() - t_samp0
 
                 t_grad0 = time.perf_counter()
+                shared_tail_vjp_sec = 0.0
+                per_row_vjp_sec: dict[int, float] = {}
 
                 def _vjp_x(w_x: np.ndarray) -> np.ndarray:
-                    return retrieval_backend.vjp_s(src, w_x / float(tau))
+                    nonlocal shared_tail_vjp_sec
+                    nz = np.flatnonzero(w_x)
+                    tv0 = time.perf_counter()
+                    out_g = retrieval_backend.vjp_s(src, w_x / float(tau))
+                    dt = time.perf_counter() - tv0
+                    if nz.size == 1:
+                        per_row_vjp_sec[int(nz[0])] = per_row_vjp_sec.get(int(nz[0]), 0.0) + dt
+                    else:
+                        shared_tail_vjp_sec += dt
+                    return out_g
 
                 slates_4 = [pi_slate, T_pi_slate, U_pi_slate, pi2_slate]
                 grad_bundle = compute_shared_tail_exact_gradients(scores_large, slates_4, tau, _vjp_x)
                 grad_wall_sec = time.perf_counter() - t_grad0
+                # Ensure every row in slates_4 has an entry (e.g. if empty/zero weight)
+                for sl in slates_4:
+                    for r_idx in sl:
+                        per_row_vjp_sec.setdefault(int(r_idx), 0.0)
 
                 q_ctrl_grads = compute_q_adapter_analytical_gradients(
                     scores_large, z_large, q_unit, V_factor, slates_4, tau
@@ -990,6 +1011,13 @@ def run_frozen_pilot_execution(
                         "T_pi_slate": T_pi_slate,
                         "U_pi_slate": U_pi_slate,
                         "pi2_slate": pi2_slate,
+                        "seed_pi": seed_pi,
+                        "seed_pi2": seed_pi2,
+                        "T_tbl_wall_sec": T_tbl_wall_sec,
+                        "U_tbl_wall_sec": U_tbl_wall_sec,
+                        "sampling_wall_sec": sampling_wall_sec,
+                        "shared_tail_vjp_sec": shared_tail_vjp_sec,
+                        "per_row_vjp_sec": per_row_vjp_sec,
                         "seed_pi": seed_pi,
                         "seed_pi2": seed_pi2,
                         "grad_bundle": grad_bundle,
@@ -1145,44 +1173,49 @@ def run_frozen_pilot_execution(
                     and (abs(changed_slots_T - changed_slots_U) <= 1)
                 )
 
-                def _arm_decode_cost(slot_keys: Sequence[str], metric: str) -> float:
-                    seen_eff: set[str] = set()
-                    total = 0.0
-                    for sk in slot_keys:
-                        ek = slot_outputs[sk]["effective_input_identity_key"]
-                        if ek not in seen_eff:
-                            seen_eff.add(ek)
-                            total += float(slot_outputs[sk][metric])
-                    return total
+                # D09: Counterfactual 4-arm cost replay (cold, pre-stored b with seeded b key, no reuse, shared pipeline total)
+                from .cost_replay import replay_four_arm_costs
 
-                base_overhead_gpu = float(plan["scan_gpu_sec"]) + float(plan["grad_wall_sec"])
-                base_overhead_wall = float(plan["scan_wall_sec"]) + float(plan["grad_wall_sec"])
-                tbl_overhead = float(plan["tbl_wall_sec"])
+                arm_slates_map = {
+                    "T": [plan["pi_slate"], plan["T_pi_slate"]],
+                    "U": [plan["pi_slate"], plan["U_pi_slate"]],
+                    "I": [plan["pi_slate"], plan["pi2_slate"]],
+                    "R": [plan["pi_slate"], plan["pi2_slate"]],
+                }
+                cost_rep = replay_four_arm_costs(
+                    scan_gpu_sec=float(plan["scan_gpu_sec"]),
+                    scan_wall_sec=float(plan["scan_wall_sec"]),
+                    shared_tail_vjp_gpu_sec=float(plan["shared_tail_vjp_sec"]),
+                    shared_tail_vjp_wall_sec=float(plan["shared_tail_vjp_sec"]),
+                    per_row_vjp_gpu_sec=plan["per_row_vjp_sec"],
+                    per_row_vjp_wall_sec=plan["per_row_vjp_sec"],
+                    sampling_wall_sec=float(plan["sampling_wall_sec"]),
+                    T_table_wall_sec=float(plan["T_tbl_wall_sec"]),
+                    U_table_wall_sec=float(plan["U_tbl_wall_sec"]),
+                    scoring_wall_sec_per_slot=0.0,
+                    io_wall_sec=0.0,
+                    gpu_sync_wall_sec=0.0,
+                    arm_slates=arm_slates_map,
+                    slot_outputs=slot_outputs,
+                )
+                arm_gpu_cold = cost_rep["cold_cache_gpu"]
+                arm_wall_cold = cost_rep["cold_cache_wall"]
+                arm_gpu_pre = cost_rep["prestored_b_gpu"]
+                arm_wall_pre = cost_rep["prestored_b_wall"]
 
-                arm_gpu_cold = {
-                    "T": base_overhead_gpu + _arm_decode_cost(["full_500k_orig", "est_pi", "est_Tpi"], "first_decode_gpu_sec"),
-                    "U": base_overhead_gpu + _arm_decode_cost(["full_500k_orig", "est_pi", "est_Upi"], "first_decode_gpu_sec"),
-                    "I": base_overhead_gpu + _arm_decode_cost(["full_500k_orig", "est_pi", "est_pi2"], "first_decode_gpu_sec"),
-                    "R": base_overhead_gpu + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_gpu_sec"),
-                }
-                arm_wall_cold = {
-                    "T": base_overhead_wall + tbl_overhead + _arm_decode_cost(["full_500k_orig", "est_pi", "est_Tpi"], "first_decode_wall_sec"),
-                    "U": base_overhead_wall + tbl_overhead + _arm_decode_cost(["full_500k_orig", "est_pi", "est_Upi"], "first_decode_wall_sec"),
-                    "I": base_overhead_wall + _arm_decode_cost(["full_500k_orig", "est_pi", "est_pi2"], "first_decode_wall_sec"),
-                    "R": base_overhead_wall + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_wall_sec"),
-                }
-                arm_gpu_pre = {
-                    "T": base_overhead_gpu + _arm_decode_cost(["est_pi", "est_Tpi"], "first_decode_gpu_sec"),
-                    "U": base_overhead_gpu + _arm_decode_cost(["est_pi", "est_Upi"], "first_decode_gpu_sec"),
-                    "I": base_overhead_gpu + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_gpu_sec"),
-                    "R": base_overhead_gpu + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_gpu_sec"),
-                }
-                arm_wall_pre = {
-                    "T": base_overhead_wall + tbl_overhead + _arm_decode_cost(["est_pi", "est_Tpi"], "first_decode_wall_sec"),
-                    "U": base_overhead_wall + tbl_overhead + _arm_decode_cost(["est_pi", "est_Upi"], "first_decode_wall_sec"),
-                    "I": base_overhead_wall + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_wall_sec"),
-                    "R": base_overhead_wall + _arm_decode_cost(["est_pi", "est_pi2"], "first_decode_wall_sec"),
-                }
+                # D10: Single-draw algebraic identity verification fields: w*||H_pi||^2 + (1-w)*||H_Tpi||^2 - ||G_T||^2 == w*(1-w)*||H_pi - H_Tpi||^2
+                g0_std = np.asarray(gb.list_grads[0], dtype=np.float64)
+                g1_std = np.asarray(gb.list_grads[1], dtype=np.float64)
+                H_pi_s = (slot_outputs["est_pi"]["score_all"] - b_score) * g0_std
+                H_Tpi_s = (slot_outputs["est_Tpi"]["score_all"] - b_score) * g1_std
+                w_T_val = float(est_P["w_T"])
+                if T_inv.is_identity:
+                    id_lhs = 0.0
+                    id_rhs = 0.0
+                else:
+                    id_lhs = w_T_val * float(np.dot(H_pi_s, H_pi_s)) + (1.0 - w_T_val) * float(np.dot(H_Tpi_s, H_Tpi_s)) - float(est_P["norm2_T"])
+                    diff_H = H_pi_s - H_Tpi_s
+                    id_rhs = w_T_val * (1.0 - w_T_val) * float(np.dot(diff_H, diff_H))
 
                 orig_s = slot_outputs["full_500k_orig"]
                 simp_s = slot_outputs["full_500k_simple_rerank"]
@@ -1232,6 +1265,16 @@ def run_frozen_pilot_execution(
                         "arm_cost_wall_cold": arm_wall_cold,
                         "arm_cost_gpu_prestored_b": arm_gpu_pre,
                         "arm_cost_wall_prestored_b": arm_wall_pre,
+                        "arm_cost_gpu_no_reuse": cost_rep["no_reuse_gpu"],
+                        "arm_cost_wall_no_reuse": cost_rep["no_reuse_wall"],
+                        "actual_shared_pipeline_total": cost_rep["actual_shared_pipeline_total"],
+                        "cost_identifiable": bool(cost_rep["cost_identifiable"]),
+                        "tau": float(tau),
+                        "budget_B": int(budget_B),
+                        "seed_pi": str(plan["seed_pi"]),
+                        "seed_pi2": str(plan["seed_pi2"]),
+                        "single_draw_identity_lhs": float(id_lhs),
+                        "single_draw_identity_rhs": float(id_rhs),
                         "opportunity_comparable": opp_comp,
                         "probe_meta": plan["probe_meta"],
                         "probe_gain_over_orig": prb_s["score_all"] - orig_s["score_all"],
@@ -1248,13 +1291,16 @@ def run_frozen_pilot_execution(
             if hasattr(generation_backend, "release"):
                 generation_backend.release()
 
-            # STAGE A GATE: Check full end-to-end first-8 projection BEFORE touching remaining sources!
+            # STAGE A GATE: Check full end-to-end first-8 projection (including pending one-time stats/IO reserve!)
             if is_stage_a and n_sources > stage_a_n:
                 stage_a_elapsed = max(0.0, guard.elapsed_seconds() - batch_t0)
+                n_rem_batches = max(1, int(math.ceil((n_sources - stage_a_n) / max(1, int(batch_size)))))
+                pending_oneshot = min(300.0, 5.0 * n_rem_batches + 15.0) if execution_mode == "production_gpu" else 0.0
                 guard.check_first8_projection(
                     completed_sources=stage_a_n,
                     total_sources=n_sources,
                     first8_elapsed_seconds=stage_a_elapsed,
+                    pending_oneshot_seconds=pending_oneshot,
                 )
 
     except IntegrityViolationError as exc:
