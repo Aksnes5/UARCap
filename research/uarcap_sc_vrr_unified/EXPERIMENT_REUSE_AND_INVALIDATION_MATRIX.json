@@ -1,0 +1,55 @@
+{
+  "schema_version": "uarcap_unified_experiment_reuse_matrix_v1",
+  "generated_at_date": "2026-12-18",
+  "v5_validity_fix_commit": "118c483f2f9ceeb2f93e56a798e12ace97f64bd1",
+  "items": [
+    {
+      "asset_or_experiment": "V4.2 S3a/S4 CPU PDQ256+SHA256 Media Isolation & Nested Chains (running at 4962084e)",
+      "status": "REUSE_MANDATORY",
+      "gpu_hours_saved": "0 GPU-h (saves ~50 CPU-h)",
+      "reason": "100% scientifically valid media-duplication isolation shared by V4.2, Fixed V5, and SC-VRR. Do NOT interrupt or recompute."
+    },
+    {
+      "asset_or_experiment": "Server static assets: E_videoufo [1091712,512], q/I train_split1683 [1683,512]/[1683,196,512], Q-Former [16,32,768] caches, references.json, SOURCE_SPLIT_MANIFEST.json",
+      "status": "REUSE_DIRECT",
+      "gpu_hours_saved": "~4.0 GPU-h",
+      "reason": "Verified runtime in 4120a77e (V5_ASSET_AUDIT_RUNTIME.json) with zero non-finite/zero rows."
+    },
+    {
+      "asset_or_experiment": "V3 48-task final historical baselines (0b1cf7e5: 5 nested chains A-E, QFES F1-F5, P6, P7 MSVD, P8A/P8B)",
+      "status": "REUSE_AS_MOTIVATION_AND_HISTORICAL_REF_ONLY",
+      "gpu_hours_saved": "233.09 GPU-h (NEVER repeat!)",
+      "reason": "Fully completed & verified for Section 2 Motivation; note paper main Table 1 runs fresh media-isolated Orig/QB-Norm/SC-VRR on identical isolated chains."
+    },
+    {
+      "asset_or_experiment": "V4.2 Frozen 128-Source Pilot (4h authorized)",
+      "status": "KEEP_UNCHANGED_RUN_AS_SCHEDULED",
+      "gpu_hours_saved": "N/A (already authorized)",
+      "reason": "Scientifically valid empirical variance test of G_T vs G_I vs G_R; do NOT interrupt or modify."
+    },
+    {
+      "asset_or_experiment": "Pre-fix V5 (be12c083 / 280a9510) U-IDF caches, Gate 0-3 receipts, or VV-ABG checkpoints",
+      "status": "INVALIDATE_AND_MUST_RECOMPUTE",
+      "gpu_hours_saved": "0 (none formally run yet on GPU; only non-formal compat probe ran in 4120a77e)",
+      "reason": "Corrupted by V5-S1 (+6 spurious ▁ tokens), V5-S2 (25.3% 2-hop suffix leak), and V5-S3 (missing end_sym='\\n' + 0.52x subword denominator distortion). Blocked automatically by cache_compat_salt v2."
+    },
+    {
+      "asset_or_experiment": "Pre-fix V5 non-formal VV_ABG_COMPAT_RECEIPT.json (4120a77e, passed=false due to 1e-4 FP16 threshold)",
+      "status": "MUST_RERUN_ON_BRANCH1_118c483f",
+      "gpu_hours_saved": "0 (takes ~1 min GPU)",
+      "reason": "Must verify q_abs >= ret_end 0-leakage, zero-init short-circuit, baseline-calibrated FP16 TF==KV parity, and real production search.py:beam_search."
+    },
+    {
+      "asset_or_experiment": "Fixed V5 (118c483f) Gate 0 real 5-beam CIDEr decodes (if run before SC-VRR Gate 0R)",
+      "status": "REUSE_5BEAM_DECODES_ONLY_ACROSS_FIXED_V5_AND_GATE0R",
+      "gpu_hours_saved": "~0.35 GPU-h",
+      "reason": "Production EVCap 5-beam caption outputs & PTB CIDEr scores depend ONLY on (video_id, captions) with fixed single-string prompt; U-IDF (v2) and U-SMI (v1) can score the exact same 5-beam decoded cohort without regenerating captions!"
+    },
+    {
+      "asset_or_experiment": "Fixed V5 (118c483f) U-IDF cache vs SC-VRR U-SMI (+ H_risk) cache",
+      "status": "SEPARATE_CACHE_SALTS_NO_CROSS_REUSE",
+      "gpu_hours_saved": "U-IDF scalar identical; U-SMI adds zero-cost H_risk in its own u_smi_cache_v1 dir",
+      "reason": "Strict P0.7 isolation: U-IDF uses v5_validity_fixed_v2_single_p_after_word_chain_eos_ret_end; U-SMI uses sc_vrr_u_smi_v1_word_chain_eos_hrisk_20261218."
+    }
+  ]
+}

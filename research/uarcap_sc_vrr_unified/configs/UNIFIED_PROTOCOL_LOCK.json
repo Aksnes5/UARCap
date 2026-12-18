@@ -1,0 +1,77 @@
+{
+  "schema_version": "uarcap_sc_vrr_unified_protocol_lock_v1",
+  "protocol_revision": "sc_vrr_unified_v1_20261218",
+  "v5_validity_base_commit": "118c483f2f9ceeb2f93e56a798e12ace97f64bd1",
+  "audit_provenance_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
+  "v42_isolation_contract": "REUSE_V42_S3A_MEDIA_ISOLATION_NEVER_MODIFY_V42_FROZEN_OR_INTERRUPT_SERVER",
+  "primary_method": {
+    "name": "SC-VRR + EC-MULD (Pure Retriever, Zero Generator Gate)",
+    "generator_side_gate_default": false,
+    "optional_extensions_require_explicit_opt_in": ["IA-VBG", "RLOO-Lite"]
+  },
+  "cache_compatibility_salts": {
+    "v5_validity_fixed_u_idf": "v5_validity_fixed_v2_single_p_after_word_chain_eos_ret_end",
+    "sc_vrr_u_idf_only": "v5_validity_fixed_v2_single_p_after_word_chain_eos_ret_end",
+    "sc_vrr_u_smi": "sc_vrr_u_smi_v1_word_chain_eos_hrisk_20261218"
+  },
+  "unified_splits_and_sealing": {
+    "strictly_sealed_forbidden_video_id_min": 7010,
+    "strictly_sealed_splits": ["test2690", "test2990", "msvd670_test"],
+    "train_split": "train_512 (512 sources, 709 videos, 100% faithful_v2 q/I & Q-Former verified)",
+    "dev_split": "split1683_minus_train512 (strictly disjoint sources, >=256 videos)",
+    "training_idf_corpus_split": "train_512_only",
+    "ref_query_bank_split": "train_512_only_zero_dev_test_access",
+    "nested_corpus_scales": ["10k", "100k", "500k", "full_isolated"],
+    "requires_v42_s3a_media_isolation_receipt": true
+  },
+  "frozen_generator_and_eval": {
+    "prompt_template_exact": "<Video><VideoHere></Video> \nSimilar videos show \n{}.\nThis video shows\n",
+    "target_end_sym": "\n",
+    "beam_width": 5,
+    "max_new_tokens": 32,
+    "single_decode_at_deployment": true,
+    "official_scorer": "pycocoevalcap_ptb_cider_train512_idf"
+  },
+  "same_pool_equal_compute_baselines": [
+    "orig_xclip_topk",
+    "qb_norm_hubness",
+    "qb_norm_mmr",
+    "equal_param_global_adapter_wres0",
+    "text_only_setr_wres0",
+    "v5_sc_vrss_fixed",
+    "sc_vrr_u_idf",
+    "sc_vrr_u_smi"
+  ],
+  "discriminating_gates": {
+    "gate0r_proxy_discriminate": {
+      "n_videos": 64,
+      "n_expansion_slates_per_video": 8,
+      "pass_min_spearman_rho": 0.25,
+      "strong_pass_spearman_rho": 0.35,
+      "kill_all_proxies_below_rho": 0.15,
+      "compare_proxies": ["unweighted_nll", "v5_fixed_u_idf", "new_u_smi_hrisk", "raw_xclip"]
+    },
+    "gate1b_patch_residual_probe": {
+      "n_dev_videos": 128,
+      "pool_size_M": 128,
+      "pass_min_oracle_recall_lift_over_global_q": 0.02,
+      "fallback_if_spatial_I_weak": "evaluate_16frame_temporal_residual_F_temp"
+    },
+    "gate2_unified_shootout": {
+      "bootstrap_resamples": 10000,
+      "bootstrap_cluster_unit": "source_id",
+      "small_corpus_10k_retention_min_delta": -0.15,
+      "full_k5_min_gain_vs_orig": 0.50,
+      "full_k7_min_gain_vs_orig": 0.80,
+      "require_positive_did_scaling_contribution": true,
+      "require_beat_qb_norm_and_equal_param_wres0": true,
+      "require_ci95_excludes_zero_on_full": true
+    },
+    "optional_gate3_ia_vbg": {
+      "enabled_by_default": false,
+      "must_beat_uniform_ret_bias_1param_min_delta": 0.30,
+      "must_degrade_under_visual_swap_min_drop": 0.20,
+      "clean_10k_retention_min_delta": -0.15
+    }
+  }
+}
