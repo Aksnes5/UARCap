@@ -1,0 +1,324 @@
+{
+  "schema": "uarcap.research_plan.20261218",
+  "base": "8824a066e0a41d27fa6ae301a2e6f57988d6a761",
+  "root": "research/uarcap_v42_frozen_pilot/",
+  "path_rule": "无目录的 py 文件相对 src/uarcap_v42_pilot，其他相对 root。均为拟议路径。",
+  "frozen": {
+    "parent": "1c42fe44fc86b7182aff144f4a84c0080066e52a",
+    "isolation": "9d583c91f669c0e80c4b7883c630a4bcbd4dbc35",
+    "cpu_campaign_authorized": false,
+    "execution_authorized": false,
+    "training_authorized": false,
+    "current_status": "DATA_ISOLATION_BLOCKED",
+    "logical_max": 1792,
+    "physical_max": 1792,
+    "seconds_max": 14400,
+    "gib_max": 42,
+    "full_denominator": true,
+    "sources": 128,
+    "calibration": 8,
+    "clip_targets": [
+      100000,
+      500000
+    ]
+  },
+  "order": "按优先级推进，依赖完成即可并行。server_test 为未来现场验收要求，不是本轮执行授权。",
+  "tasks": [
+    {
+      "id": "D01",
+      "priority": "P0-CPU",
+      "goal": "锁定可复现交付",
+      "phase": "现在",
+      "depends_on": [],
+      "purpose": "防止测试凭据污染正式结果",
+      "files": [
+        "protocol.py",
+        "server_ops.py",
+        "scripts/uarcap_v42_pilot_cli.py",
+        "tests/test_release_contract.py"
+      ],
+      "input": "代码树、两份只读协议、依赖锁",
+      "output": "带父 SHA、环境和文件哈希的发布清单",
+      "algorithm": "比较原始字节，隔离 fixture 与 production 的存储、状态和导入路径",
+      "reuse": "load_frozen_protocol、SHA256SUMS、现有42测",
+      "unit_test": "篡改一字节、替换测试回执、无授权均拒绝",
+      "server_test": "Linux 只读核 Git 对象和 SHA256，导入生产依赖",
+      "accept": "51项旧清单可核对，新清单完整，原测试及新增测试全过",
+      "stop": "依赖漂移或生产门能用夹具打开就拒绝发布"
+    },
+    {
+      "id": "D02",
+      "priority": "P0-CPU",
+      "goal": "PDQ 后端与续跑一致性",
+      "phase": "测速前",
+      "depends_on": [
+        "D01"
+      ],
+      "purpose": "保证跨系统、跨断点的同片同指纹",
+      "files": [
+        "media_pdq_fingerprint.py",
+        "tests/test_pdq_goldens.py"
+      ],
+      "input": "无标注固定 RGB/PTS、文件、工具哈希",
+      "output": "金样、逐片指纹、分片索引、失效清单",
+      "algorithm": "锁 PDQ 实现及大端位序，按 PTS 最近帧与冻结质量规则采样。流式或两遍取样限制峰值。缓存绑定当前媒体字节、源、镜像、版本和分片校验，冲突重建关联边",
+      "reuse": "compute_pdq256_orig_and_mirror、原 PyAV 与 NPZ 格式",
+      "unit_test": "非对称镜像、旋转、SAR、VFR、同大小同时间改字节、坏分片、重复 ID、长片",
+      "server_test": "Linux 与 Windows 同一金样和同一解码输入逐项对照，核质量和采样 PTS",
+      "accept": "原图镜像各256位、质量、有效帧和阈值判决一致，恢复与一次执行等价",
+      "stop": "不一致禁混用或静默换端，暂停测速"
+    },
+    {
+      "id": "D03",
+      "priority": "P0-CPU",
+      "goal": "CPU 预算与 V3 终态",
+      "phase": "测速前",
+      "depends_on": [
+        "D01"
+      ],
+      "purpose": "防止无限运行及误停旧任务",
+      "files": [
+        "media_pdq_fingerprint.py",
+        "server_ops.py",
+        "scripts/uarcap_v42_pilot_cli.py",
+        "cpu_budget.py",
+        "tests/test_cpu_guard.py"
+      ],
+      "input": "只读白名单、封存回执、心跳、锁、磁盘、授权时长",
+      "output": "状态机、剩余时间、暂停原因和可恢复游标",
+      "algorithm": "持久截止时间覆盖子进程、验证、提取和闭包，恢复取更小剩余额。每60秒或更早查共享 I/O，终态规则见路线图",
+      "reuse": "OldV3HealthWatcher、atomic_io、max_wall_seconds",
+      "unit_test": "假时钟跨重启、慢单片、满盘、陈旧活动、正常退出后旧心跳、伪终态",
+      "server_test": "用实际 V3 回执副本离线重放，Linux 验证低优先级及自进程截止",
+      "accept": "授权边界不可刷新，日志含秒数和暂停点，不写 V3",
+      "stop": "未知状态、超限、争用即停本作业"
+    },
+    {
+      "id": "D04",
+      "priority": "P0-CPU",
+      "goal": "自动验收与全量门禁",
+      "phase": "验证前",
+      "depends_on": [
+        "D02",
+        "D03"
+      ],
+      "purpose": "阻断缩尺或失配验证被误认合格",
+      "files": [
+        "media_validation_suite.py",
+        "server_ops.py",
+        "tests/test_validation_gate.py"
+      ],
+      "input": "原始清单、基准测速回执、冻结变换、工具身份",
+      "output": "验证报告、分层分母、Wilson 区间及封印",
+      "algorithm": "复核每类200、10000合成负对与10000报警代理，绑定清单和全规模。校验失败不补样。提取入口验授权与实测预算",
+      "reuse": "select_validation_cohorts、run_automatic_scientific_validation",
+      "unit_test": "189/190、179/180边界，空查询、伪回执、错版本、少一片、跳过开关",
+      "server_test": "Linux 真实200+200，仅授权阶段执行，核解码失败计入分母",
+      "accept": "路线图全部门同时满足且生产拒绝任何缩尺",
+      "stop": "VALIDATION_FAILED_HOLD，禁调阈值重筛"
+    },
+    {
+      "id": "D05",
+      "priority": "P0-CPU",
+      "goal": "分片精确索引与闭包",
+      "phase": "闭包前",
+      "depends_on": [
+        "D02",
+        "D03"
+      ],
+      "purpose": "保住完整召回并限制峰值",
+      "files": [
+        "media_near_dup_index.py",
+        "server_ops.py",
+        "closure_store.py",
+        "tests/test_mih_streaming.py"
+      ],
+      "input": "分片、角色、字节与来源键、资源上限",
+      "output": "边表、分量、疑似传播、计数、峰值与断点",
+      "algorithm": "外排桶与无向对，分片查询取全并集，沿用时间验证。强边并查集、疑似单列、增量队列耗尽。记录每阶段内存/磁盘及吞吐",
+      "reuse": "CompactMIHIndex、verify_candidate_pair_temporal、原小图作为参照",
+      "unit_test": "距离15/16/29/30、超热桶、跨片桥、反向、分量后合并、断点重放",
+      "server_test": "测速样本分片与暴力对照，实测热桶放大和边表落盘；全量再查固定帧",
+      "accept": "半径内召回100%，候选、边、隔离状态、42-A前缀与小图参照完全一致",
+      "stop": "任何漏边、超限、缺片或未耗尽均阻塞，不限流丢候选"
+    },
+    {
+      "id": "D06",
+      "priority": "P0-CPU",
+      "goal": "隔离至正式建链的唯一通路",
+      "phase": "闭包封存前",
+      "depends_on": [
+        "D04",
+        "D05"
+      ],
+      "purpose": "保证训练实际读取已审计的供体",
+      "files": [
+        "data_isolation.py",
+        "cohort_chain.py",
+        "server_ops.py",
+        "tests/test_pdq_to_cohort.py"
+      ],
+      "input": "完整清单、MSVD 登记、闭包封印、CSV/E、训练来源",
+      "output": "带父哈希的审计包、正式128+8清单、两库逐行映射与掩码",
+      "algorithm": "先做可行性，正式复核起钟后按强分量最早42-A和整组越界规则建链。重算全覆盖、排除表和严格包含。所有后继入口验证同一父包",
+      "reuse": "build_42a_closure_chain、verify_sealed_receipt、cohort_chain 归并器",
+      "unit_test": "多源同文、跨评估污染、同字节多ID、缺锚点、错E行、断链与旧回执",
+      "server_test": "服务器离线核清单与可行性，正式时钟内从冻结包实建并复核每行",
+      "accept": "无旧入口旁路，锚点及入库片段100%核验，128+8互斥，合法两级前缀与相对次序一致",
+      "stop": "DATA_ISOLATION_BLOCKED，禁补人、换种子或缩库"
+    },
+    {
+      "id": "D07",
+      "priority": "P0-PILOT",
+      "goal": "生产评分器与资产接口",
+      "phase": "现在并行",
+      "depends_on": [
+        "D01"
+      ],
+      "purpose": "排除错误奖励与测试参考泄漏",
+      "files": [
+        "server_backends.py",
+        "server_ops.py",
+        "frozen_ptb_scorer.py",
+        "tests/test_production_scoring.py"
+      ],
+      "input": "训练白名单、官方PTB、冻结DF、样例字幕、真实依赖签名",
+      "output": "可复算全参考/分半奖励与IDF哈希、缺行报告",
+      "algorithm": "真实导入并按签名调用，PTB一次分词，训练域DF冻结，逐视频官方底层CIDEr乘100一次。q均值及IDF按授权来源显式校验",
+      "reuse": "官方 eval_adapter、RealServerPTBCIDErScorer 接口、Q-Former resolver",
+      "unit_test": "缩写、标点、重复词、空输出、单视频、分半、批次置换、非法来源、缺行",
+      "server_test": "Linux 真包在非评估夹具与同DF官方参照交叉算，正式训练来源打分在钟内",
+      "accept": "构造和批单均无异常，同DF逐条×100绝对误差≤1e−6（工程回归容差），无静默降级",
+      "stop": "接口、DF、尺度或访问域不符即冻结，禁用正则代理"
+    },
+    {
+      "id": "D08",
+      "priority": "P0-PILOT",
+      "goal": "G1–G7 独立数值参照",
+      "phase": "GPU 验收前",
+      "depends_on": [
+        "D07"
+      ],
+      "purpose": "避免自比较掩盖梯度、模板与缓存错误",
+      "files": [
+        "server_backends.py",
+        "xclip_differentiable.py",
+        "exact_pl_gradient.py",
+        "generator_interface.py",
+        "tests/test_acceptance_oracles.py"
+      ],
+      "input": "冻结权重、真实张量契约、切片、τ、模型输入",
+      "output": "G1–G7逐项实测与误差上界",
+      "algorithm": "执行路线图独立参照，核对全库分块、尾部与稀疏行、q解析、实际嵌入、Q-Former数值和生产搜索配置",
+      "reuse": "TorchXCLIPConditionedWrapper、shared tail、EVCap 原接口",
+      "unit_test": "枚举小库概率和梯度、并列极端值、非零因子、假成功G6、错误缓存",
+      "server_test": "获批 A6000 上按原计划阈值测试，禁止额外解码",
+      "accept": "G1–G7 证据完整且现场达标，CPU 替身不可签 GPU PASS",
+      "stop": "缓存不等价仅允许精确重放，直接路径不合格则工程停止"
+    },
+    {
+      "id": "D09",
+      "priority": "P0-PILOT",
+      "goal": "连续总账和四臂成本",
+      "phase": "正式复核前",
+      "depends_on": [
+        "D01",
+        "D03"
+      ],
+      "purpose": "使同预算效率结论可识别",
+      "files": [
+        "server_backends.py",
+        "server_ops.py",
+        "pilot_runner.py",
+        "cost_replay.py",
+        "tests/test_budget_replay.py"
+      ],
+      "input": "阶段、算子事件、键、时钟、峰值、尝试记录",
+      "output": "持久总账、各臂独立成本、前8预测与停止回执",
+      "algorithm": "正式复核前起钟，逐阶段同步记录。有序回放各臂需要的扫描、表、尾部和稀疏行，预存b预置键。成本不可拆分则未识别",
+      "reuse": "ContinuousBudgetLedger、PilotResourceGuard、双身份缓存",
+      "unit_test": "重启不清零、失败占次、同键回退、R无b、VJP峰值、统计超时、一次性工作非零",
+      "server_test": "首8真实来源原位对账，登记GPU事件和端到端I/O，不重解码",
+      "accept": "时间/峰值/双计数不越界，可闭合实际流水线和反事实独立账",
+      "stop": "超限工程停止，成本不可归属禁止宣称胜出"
+    },
+    {
+      "id": "D10",
+      "priority": "P0-PILOT",
+      "goal": "结果重放与判决",
+      "phase": "正式复核前",
+      "depends_on": [
+        "D07",
+        "D09"
+      ],
+      "purpose": "让机制结论和机会门可独立复算",
+      "files": [
+        "pilot_runner.py",
+        "server_ops.py",
+        "pilot_replay.py",
+        "tests/test_decision_replay.py"
+      ],
+      "input": "128来源槽位、表、种子、原始与有效键、概率、奖励、梯度及费用",
+      "output": "来源账、分半交叉评估、成本区间、原判决和理由",
+      "algorithm": "重放四估计、单抽恒等式、同一索引簇重抽、去五源、局部交叉选评，盲探针不能按收益挑选",
+      "reuse": "evaluate_pilot_decision、compute_four_estimators、split_reference_halves",
+      "unit_test": "32/31、80%边界、负v、跨零、恒等、局部无动作、回退同键、日志缺失",
+      "server_test": "用真实封存账离线重放，先导统计在总时钟内，不加生成",
+      "accept": "判决与独立重算一致，未抽项无标签，主分母恒为128，明确未识别与资源未过",
+      "stop": "记录不足或重放不符即 INTEGRITY_HOLD"
+    },
+    {
+      "id": "D11",
+      "priority": "P1",
+      "goal": "有限训练通用夹具",
+      "phase": "可提前，仅CPU假数据",
+      "depends_on": [
+        "D01"
+      ],
+      "purpose": "缩短先导通过后的准备时间",
+      "files": [
+        "training_contract.py",
+        "tests/test_training_contract.py"
+      ],
+      "input": "伪造门结果、虚拟分量、四臂梯度",
+      "output": "无执行能力的计划、监控表和检查点结构",
+      "algorithm": "按规格选择I/R，四臂8步批4，模拟乘子投影与4/8步回退，跨权重清缓存",
+      "reuse": "协议、因子、种子和账本结构",
+      "unit_test": "I/R平局、约束违背、泄漏、步数越界、错误恢复",
+      "server_test": "本期只测生产结构空载反序列化，不读真实训练源",
+      "accept": "默认不可执行，无GPU与训练副作用",
+      "stop": "不得为了接口假设真实臂胜者或提前选源"
+    },
+    {
+      "id": "D12",
+      "priority": "DEFERRED",
+      "goal": "有限训练执行器",
+      "phase": "仅先导通过且另批后设计",
+      "depends_on": [
+        "D06",
+        "D08",
+        "D10",
+        "D11"
+      ],
+      "purpose": "检验方差收益能否传给部署",
+      "files": [
+        "limited_training.py",
+        "training_monitor.py",
+        "tests/test_limited_training.py"
+      ],
+      "input": "PILOT_PASS、独立授权与额度、训练和监控隔离包",
+      "output": "固定4/8步检查点、两库随机与硬点差、成本及回退",
+      "algorithm": "按方法规格执行冻结小训练。另批前明确小库随机对照采样和实际账本，禁超参搜索",
+      "reuse": "D11、精确反传、训练域评分与成本回放",
+      "unit_test": "每步重算、训练监控互斥、同初始化、数值异常与回退",
+      "server_test": "授权后32新训练源、16独立监控源，不接最终测试",
+      "accept": "仅终点同成本硬点胜原法与普通训练且小库保护满足才可申请扩大",
+      "stop": "无独立批准不得实现真实入口。数值异常、小库损失或终点无增益停止推进"
+    }
+  ],
+  "evidence_heads": {
+    "reserve": "ecf2babbfba146858709ddc047b1ddaa69a0ba88",
+    "pilot": "8824a066e0a41d27fa6ae301a2e6f57988d6a761"
+  },
+  "reserve_utc": "2026-12-18T05:09:23Z"
+}
