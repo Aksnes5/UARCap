@@ -431,6 +431,17 @@ class UIDFReferenceScorer:
                 in_len = int(in_ids.shape[1])
                 full_attn = torch.ones((bsz, prompt_len + in_len), dtype=torch.long, device=dev)
                 kv_batch = _repeat_past_key_values(prompt_kv, bsz)
+                # Compatibility fix (Linux server transformers 4.46.0): HF LlamaModel returns a legacy
+                # tuple from prefill when past_key_values was None, but its forward rejects a raw tuple
+                # when use_cache=False. Convert legacy tuple to DynamicCache only for HF PreTrainedModel
+                # (custom evcap_external legacy modeling_llama.py keeps tuple KV cache unchanged).
+                if isinstance(kv_batch, tuple) and type(self.llama_model).__module__.startswith("transformers."):
+                    try:
+                        from transformers.cache_utils import DynamicCache
+                        if hasattr(DynamicCache, "from_legacy_cache"):
+                            kv_batch = DynamicCache.from_legacy_cache(kv_batch)
+                    except Exception:
+                        pass
                 cont_out = self.llama_model(
                     input_ids=in_ids,
                     attention_mask=full_attn,

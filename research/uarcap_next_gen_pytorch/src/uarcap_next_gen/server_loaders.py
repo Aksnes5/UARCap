@@ -116,6 +116,9 @@ def load_real_xclip_model(
     old_cwd = os.getcwd()
     try:
         os.chdir(repo_str)
+        # Compatibility fix (Linux server X-CLIP package): preload `clip` before `models.xclip_all`
+        # to avoid circular import models.xclip_all -> models.mit -> clip -> models.xclip -> models.mit.
+        import clip as _xclip_clip_pkg  # noqa: F401  # type: ignore
         from models import xclip_all as xclip  # type: ignore
 
         sd = safe_torch_load(ckpt_p, map_location="cpu")["model"]
