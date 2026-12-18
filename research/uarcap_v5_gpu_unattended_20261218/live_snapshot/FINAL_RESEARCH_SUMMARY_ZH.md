@@ -1,7 +1,7 @@
 # UARCap V4.2 + 修复版 V5 + 统一纯检索器 SC-VRR/EC-MULD 无人值守科研总结（中文）
 
-- 生成时间（UTC）：`2026-12-18T17:11:52Z`
-- 总编排状态：`WAIT_S4_FINAL_ISOLATION_FOR_V42_PRIORITY`；阶段=`WAIT_CPU_ISOLATION`；terminal=`False`；revision=`18`
+- 生成时间（UTC）：`2026-12-18T18:38:09Z`
+- 总编排状态：`STOPPED_CPU_ISOLATION_NOT_VERIFIED`；阶段=`WAIT_CPU_ISOLATION`；terminal=`False`；revision=`20`
 - 168小时窗口截止（未延长）：`2026-12-25T13:39:52Z`
 - V4.2 正式先导 verdict：`NOT_AVAILABLE`（优先执行）
 - 修复版 V5 base：`118c483f...`；最新 closure SC-VRR：`56520e99...`（替代 `bb34febf`）；旧 V5：`BLOCKED_OLD_V5_ARCHIVED_NEVER_USE`（归档、禁止自动启动）
