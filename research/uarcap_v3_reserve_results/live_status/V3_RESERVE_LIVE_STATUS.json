@@ -1,6 +1,6 @@
 {
  "schema_version": "uarcap_v3_reserve_live_status_v1",
- "generated_at_utc": "2026-12-18T11:57:43Z",
+ "generated_at_utc": "2026-12-18T12:12:56Z",
  "task_scope": "SELECTIVE_RESERVE_44_FORMAL_PLUS_4_PREP",
  "authorized_task_ids": [
   "p4b__chain_d_videoufo_100k__original__k5",
@@ -54,9 +54,8 @@
  ],
  "authorized_task_count": 48,
  "authorized_task_states": {
-  "COMPLETE_VERIFIED": 46,
-  "RUNNING": 1,
-  "READY": 1
+  "COMPLETE_VERIFIED": 47,
+  "RUNNING": 1
  },
  "authorized_tasks": [
   {
@@ -162,9 +161,9 @@
   {
    "task_id": "p4b__chain_e_videoufo_500k__original__k5",
    "phase": "P4B",
-   "state": "RUNNING",
+   "state": "COMPLETE_VERIFIED",
    "scientific_outcome": null,
-   "actual_gpu_hours": 0.0,
+   "actual_gpu_hours": 1.458387,
    "est_gpu_hours": 1.375,
    "blocked_reason": null,
    "failure_reason": null
@@ -172,7 +171,7 @@
   {
    "task_id": "p4b__chain_e_videoufo_500k__original__k7",
    "phase": "P4B",
-   "state": "READY",
+   "state": "RUNNING",
    "scientific_outcome": null,
    "actual_gpu_hours": 0.0,
    "est_gpu_hours": 1.375,
@@ -545,53 +544,53 @@
  "overall_state_counts": {
   "BLOCKED_BY_ASSET": 5,
   "BLOCKED_BY_DEPENDENCY": 9,
-  "COMPLETE_VERIFIED": 186,
+  "COMPLETE_VERIFIED": 187,
   "FAILED": 4,
   "PENDING": 2,
-  "READY": 42,
+  "READY": 41,
   "RUNNING": 1,
   "SCIENTIFIC_FAIL": 0,
   "SKIPPED_VALIDATED": 0
  },
  "dag_verdict": "IN_PROGRESS",
- "actual_gpu_hours_total": 229.7765,
- "actual_gpu_hours_authorized_tasks": 68.7368,
- "authorized_remaining_est_gpu_hours": 2.75,
+ "actual_gpu_hours_total": 231.2349,
+ "actual_gpu_hours_authorized_tasks": 70.1952,
+ "authorized_remaining_est_gpu_hours": 1.375,
  "worker_pid": 2414430,
  "worker_alive": true,
  "current_running_tasks": [
-  "p4b__chain_e_videoufo_500k__original__k5"
+  "p4b__chain_e_videoufo_500k__original__k7"
  ],
  "heartbeat": {
-  "epoch": 1797595047.8561764,
-  "last_image_id": "datasets/MSRVTT-v2/videos/video9754.mp4",
+  "epoch": 1797595955.7665453,
+  "last_image_id": "datasets/MSRVTT-v2/videos/video7204.mp4",
   "pid": 2414430,
-  "samples_done": 2745,
-  "task_id": "p4b__chain_e_videoufo_500k__original__k5",
+  "samples_done": 195,
+  "task_id": "p4b__chain_e_videoufo_500k__original__k7",
   "total_samples": 2990,
-  "utc": "2026-12-18T11:57:27.856181+00:00",
+  "utc": "2026-12-18T12:12:35.766549+00:00",
   "worker_activity": "GPU_INFERENCE_ACTIVE"
  },
  "gpu": {
   "util_pct": 100.0,
-  "mem_used_mb": 19426.0,
+  "mem_used_mb": 20048.0,
   "mem_total_mb": 49140.0
  },
  "watchdog": {
-  "utc": "2026-12-18T11:56:09.943224+00:00",
+  "utc": "2026-12-18T12:07:09.946674+00:00",
   "health_status": "ACTIVE_GPU_INFERENCE",
   "recommended_action": "HEALTHY_NO_INTERVENTION",
   "worker_pid": 2414430,
   "worker_alive": true,
-  "active_task_id": "p4b__chain_e_videoufo_500k__original__k5",
+  "active_task_id": "p4b__chain_e_videoufo_500k__original__k7",
   "heartbeat_activity": "GPU_INFERENCE_ACTIVE",
-  "heartbeat_samples_done": 2700,
+  "heartbeat_samples_done": 45,
   "cpu_progress": true,
   "gpu": {
    "available": true,
    "gpu_util_pct": 100.0,
    "mem_total_mb": 49140.0,
-   "mem_used_mb": 19426.0
+   "mem_used_mb": 19440.0
   }
  },
  "asset_blocked_tasks": [
@@ -905,6 +904,35 @@
      "ROUGE_L": 0.65703,
      "METEOR": 0.324543,
      "Bleu_4": 0.482046,
+     "evaluator": "official_pycocoevalcap"
+    }
+   }
+  },
+  "p4b__chain_e_videoufo_500k__original__k5": {
+   "evaluator": "official_pycocoevalcap",
+   "splits": {
+    "dev300": {
+     "n_queries": 300,
+     "CIDEr_x100": 65.0846,
+     "ROUGE_L": 0.639945,
+     "METEOR": 0.317371,
+     "Bleu_4": 0.461994,
+     "evaluator": "official_pycocoevalcap"
+    },
+    "test2690": {
+     "n_queries": 2690,
+     "CIDEr_x100": 70.7481,
+     "ROUGE_L": 0.663401,
+     "METEOR": 0.325856,
+     "Bleu_4": 0.488624,
+     "evaluator": "official_pycocoevalcap"
+    },
+    "test2990": {
+     "n_queries": 2990,
+     "CIDEr_x100": 69.8449,
+     "ROUGE_L": 0.661048,
+     "METEOR": 0.324995,
+     "Bleu_4": 0.485971,
      "evaluator": "official_pycocoevalcap"
     }
    }
