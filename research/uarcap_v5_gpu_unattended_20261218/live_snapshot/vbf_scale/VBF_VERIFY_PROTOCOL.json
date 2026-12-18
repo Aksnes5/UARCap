@@ -1,0 +1,65 @@
+{
+  "schema_version": "uarcap_vbf_scale_protocol_verification_v1",
+  "verified_utc": "2026-12-18T18:37:22Z",
+  "status": "PROTOCOL_VERIFIED",
+  "method_name": "VBF-Scale (SR-Net + U-VBF + VBF-Decode)",
+  "sr_net_trainable_params": 32775,
+  "sr_net_default_summary": {
+    "config": {
+      "embed_dim": 512,
+      "rank": 32,
+      "dpp_eps": 0.05,
+      "init_alpha_h": 0.15,
+      "init_alpha_rho": 0.08,
+      "init_alpha_len": 0.08,
+      "init_alpha_cov": 0.25,
+      "init_alpha_dpp": 0.2,
+      "use_query_adapter": true,
+      "use_temporal_coverage": true,
+      "use_dpp_diversity": true,
+      "use_length_calibration": true
+    },
+    "n_trainable_params": 32775,
+    "alpha_q": 1.0,
+    "alpha_h": 0.15,
+    "alpha_rho": 0.08,
+    "alpha_len": 0.08,
+    "alpha_cov": 0.25,
+    "alpha_dpp": 0.2,
+    "temp": 0.1,
+    "adapter_B_fro_norm": 0.0
+  },
+  "vbf_decode_default_config": {
+    "tau_v": 0.5,
+    "kappa_v": 1.0,
+    "eta_neg": 0.8,
+    "eos_max_drop": 0.0,
+    "plausibility_alpha": 0.0,
+    "num_beams": 5,
+    "max_new_tokens": 20,
+    "length_penalty": 1.0,
+    "disabled_passthrough": false
+  },
+  "u_vbf_cache_schema": "u_vbf_cache_v1",
+  "u_vbf_cache_salt": "vbf_scale_u_vbf_eos_calibrated_v1_20261219",
+  "frozen_llm_backward_policy": "STRICTLY_ZERO_ALWAYS",
+  "recommended_gate_budgets": {
+    "gate_vbf0_probe": {
+      "max_wall_seconds": 1800.0,
+      "max_beam5_decodes": 128,
+      "max_u_idf_passes": 0,
+      "max_llm_backward_steps": 0,
+      "max_retriever_backward_steps": 0,
+      "max_vram_gib": 42.0
+    },
+    "vbf_scale_dev_shootout_512train_256dev": {
+      "max_wall_seconds": 18000.0,
+      "max_beam5_decodes": 2560,
+      "max_u_idf_passes": 16384,
+      "max_llm_backward_steps": 0,
+      "max_retriever_backward_steps": 4096,
+      "max_vram_gib": 42.0
+    }
+  },
+  "v42_ptb_scorer_resolved": true
+}

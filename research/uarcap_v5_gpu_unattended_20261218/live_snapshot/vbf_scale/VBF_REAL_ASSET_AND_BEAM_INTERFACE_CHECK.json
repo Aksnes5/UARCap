@@ -1,0 +1,81 @@
+{
+  "schema_version": "uarcap_vbf_real_asset_and_prod_beam_interface_check_v1",
+  "checked_utc": "2026-12-18T18:40:38Z",
+  "gpu_used": false,
+  "device": "cpu",
+  "assets": {
+    "repo_root": {
+      "path": "/home/bn/videoufo_research/evcap_external",
+      "exists": true
+    },
+    "model_file_path": {
+      "path": "/home/bn/videoufo_research/evcap_external/models/old/evcap_fix_video_llama_xclip_msrvtt_smallcap_quality.py",
+      "exists": true
+    },
+    "search_file_path": {
+      "path": "/home/bn/videoufo_research/evcap_external/search.py",
+      "exists": true
+    },
+    "checkpoint_path": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/old/train_evcap_msrvtt_quality/train_evcap_top7_bs1_prompt.pt",
+      "exists": true
+    },
+    "vicuna_dir": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
+      "exists": true
+    },
+    "production_prompt_file_path": {
+      "path": "/home/bn/uarcap_original_baseline_deploy/prompts/prompt_evcap_msrvtt_detail_smallcap.txt",
+      "exists": true
+    },
+    "scorer_dir": {
+      "path": "/home/bn/uarcap_original_baseline_deploy/evaluation",
+      "exists": true
+    },
+    "checkpoint_sha256_match": true,
+    "model_file_sha256_match": true
+  },
+  "real_loader": {
+    "succeeded": true,
+    "load_seconds_cpu": 11.0,
+    "model_class": "EVCap",
+    "llama_model_class": "LlamaForCausalLM",
+    "tokenizer_class": "LlamaTokenizer",
+    "tokenizer_vocab_size": 32000,
+    "tokenizer_is_fast": false,
+    "beam_fn_module": "search",
+    "beam_fn_name": "beam_search",
+    "beam_fn_is_production_search": true,
+    "beam_fn_signature": "(prompts: Optional[str] = None, tokens: Optional[torch.Tensor] = None, embeddings: Optional[torch.Tensor] = None, temperature=1.0, max_len: int = 32, beam_width: int = 5, length_penalty: float = 1.0, end_of_sentences: List = ['\\n', '.', ' .'], tokenizer: transformers.models.gpt2.tokenization_gpt2.GPT2Tokenizer = None, model: transformers.models.gpt2.modeling_gpt2.GPT2LMHeadModel = None) -> List[str]",
+    "beam_defaults": {
+      "beam_width": 5,
+      "max_len": 32,
+      "end_of_sentences": [
+        "\n",
+        ".",
+        " ."
+      ]
+    }
+  },
+  "vbf_decoder_interface": {
+    "callable": true,
+    "signature": "(llama_model: 'torch.nn.Module', tokenizer: 'Any', *, prompt_embeds_vs: 'torch.Tensor', prompt_embeds_v0: 'torch.Tensor', prompt_embeds_m0: 'torch.Tensor', cfg: 'VBFDecodeConfig | None' = None, end_sym: 'str' = '\\n', record_token_traces: 'bool' = False) -> 'dict[str, Any]'",
+    "default_config": {
+      "tau_v": 0.5,
+      "kappa_v": 1.0,
+      "eta_neg": 0.8,
+      "eos_max_drop": 0.0,
+      "plausibility_alpha": 0.0,
+      "num_beams": 5,
+      "max_new_tokens": 20,
+      "length_penalty": 1.0,
+      "disabled_passthrough": false
+    },
+    "disabled_passthrough_bit_identical_test": "PASS in test_vbf_scale.py[eager/sdpa]"
+  },
+  "real_eager_sdpa_vicuna_tests": {
+    "passed": 2,
+    "test": "test_real_llama_vicuna_uvbf_scorer_and_vbf_beam_search[eager,sdpa]"
+  },
+  "status": "PASS"
+}

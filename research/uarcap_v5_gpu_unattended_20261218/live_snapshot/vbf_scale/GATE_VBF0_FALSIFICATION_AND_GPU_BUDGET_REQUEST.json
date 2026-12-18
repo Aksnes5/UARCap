@@ -1,0 +1,181 @@
+{
+  "schema_version": "uarcap_vbf_scale_gate_vbf0_falsification_and_budget_request_v1",
+  "generated_at_utc": "2026-12-18T18:41:00Z",
+  "branch": "antigravity/uarcap-open-research-vbf-scale-20261219",
+  "authorized_sha": "11aea8a872ff9be73883199a1123ddbd079c908c",
+  "git_head": "11aea8a872ff9be73883199a1123ddbd079c908c",
+  "workspace_repo": "/home/bn/videoufo_research/vbf_scale_workspace/repo",
+  "deployment_status": "PREDEPLOYED_AND_ZERO_GPU_VERIFIED_AWAITING_EXPLICIT_GPU_AUTHORIZATION",
+  "linux_tests": {
+    "passed": 9,
+    "summary": "9 passed, 1 warning in 3.81s",
+    "log": "/home/bn/videoufo_research/vbf_scale_workspace/logs/pytest_vbf_full.log",
+    "test_file": "research/uarcap_open_research_vbf_scale_20261219/tests/test_vbf_scale.py"
+  },
+  "verify_protocol": {
+    "status": "PROTOCOL_VERIFIED",
+    "sr_net_trainable_params": 32775,
+    "u_vbf_cache_schema": "u_vbf_cache_v1",
+    "u_vbf_cache_salt": "vbf_scale_u_vbf_eos_calibrated_v1_20261219",
+    "frozen_llm_backward_policy": "STRICTLY_ZERO_ALWAYS",
+    "path": "/home/bn/videoufo_research/vbf_scale_workspace/logs/VBF_VERIFY_PROTOCOL.json"
+  },
+  "real_assets_and_beam_interface": {
+    "schema_version": "uarcap_vbf_real_asset_and_prod_beam_interface_check_v1",
+    "checked_utc": "2026-12-18T18:40:38Z",
+    "gpu_used": false,
+    "device": "cpu",
+    "assets": {
+      "repo_root": {
+        "path": "/home/bn/videoufo_research/evcap_external",
+        "exists": true
+      },
+      "model_file_path": {
+        "path": "/home/bn/videoufo_research/evcap_external/models/old/evcap_fix_video_llama_xclip_msrvtt_smallcap_quality.py",
+        "exists": true
+      },
+      "search_file_path": {
+        "path": "/home/bn/videoufo_research/evcap_external/search.py",
+        "exists": true
+      },
+      "checkpoint_path": {
+        "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/old/train_evcap_msrvtt_quality/train_evcap_top7_bs1_prompt.pt",
+        "exists": true
+      },
+      "vicuna_dir": {
+        "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
+        "exists": true
+      },
+      "production_prompt_file_path": {
+        "path": "/home/bn/uarcap_original_baseline_deploy/prompts/prompt_evcap_msrvtt_detail_smallcap.txt",
+        "exists": true
+      },
+      "scorer_dir": {
+        "path": "/home/bn/uarcap_original_baseline_deploy/evaluation",
+        "exists": true
+      },
+      "checkpoint_sha256_match": true,
+      "model_file_sha256_match": true
+    },
+    "real_loader": {
+      "succeeded": true,
+      "load_seconds_cpu": 11.0,
+      "model_class": "EVCap",
+      "llama_model_class": "LlamaForCausalLM",
+      "tokenizer_class": "LlamaTokenizer",
+      "tokenizer_vocab_size": 32000,
+      "tokenizer_is_fast": false,
+      "beam_fn_module": "search",
+      "beam_fn_name": "beam_search",
+      "beam_fn_is_production_search": true,
+      "beam_fn_signature": "(prompts: Optional[str] = None, tokens: Optional[torch.Tensor] = None, embeddings: Optional[torch.Tensor] = None, temperature=1.0, max_len: int = 32, beam_width: int = 5, length_penalty: float = 1.0, end_of_sentences: List = ['\\n', '.', ' .'], tokenizer: transformers.models.gpt2.tokenization_gpt2.GPT2Tokenizer = None, model: transformers.models.gpt2.modeling_gpt2.GPT2LMHeadModel = None) -> List[str]",
+      "beam_defaults": {
+        "beam_width": 5,
+        "max_len": 32,
+        "end_of_sentences": [
+          "\n",
+          ".",
+          " ."
+        ]
+      }
+    },
+    "vbf_decoder_interface": {
+      "callable": true,
+      "signature": "(llama_model: 'torch.nn.Module', tokenizer: 'Any', *, prompt_embeds_vs: 'torch.Tensor', prompt_embeds_v0: 'torch.Tensor', prompt_embeds_m0: 'torch.Tensor', cfg: 'VBFDecodeConfig | None' = None, end_sym: 'str' = '\\n', record_token_traces: 'bool' = False) -> 'dict[str, Any]'",
+      "default_config": {
+        "tau_v": 0.5,
+        "kappa_v": 1.0,
+        "eta_neg": 0.8,
+        "eos_max_drop": 0.0,
+        "plausibility_alpha": 0.0,
+        "num_beams": 5,
+        "max_new_tokens": 20,
+        "length_penalty": 1.0,
+        "disabled_passthrough": false
+      },
+      "disabled_passthrough_bit_identical_test": "PASS in test_vbf_scale.py[eager/sdpa]"
+    },
+    "real_eager_sdpa_vicuna_tests": {
+      "passed": 2,
+      "test": "test_real_llama_vicuna_uvbf_scorer_and_vbf_beam_search[eager,sdpa]"
+    },
+    "status": "PASS"
+  },
+  "method_audit": {
+    "visual_bayes_factor": {
+      "formula": "VBF_t(w)=ell_{v,empty}(w)-ell_{v_mean,empty}(w), g_vis=sigmoid((VBF_t-tau_v)/kappa_v)",
+      "visual_prior": "in-distribution mean visual embedding strictly over train_512 only (avoid OOD zero/noise)",
+      "code_file": "src/uarcap_vbf_scale/vbf_decoder.py",
+      "counterexample_test": "test_vbf_decode_counterexample_beats_naive_blind_cad_and_protects_eos PASS"
+    },
+    "terminator_constraint": {
+      "formula": "For w in {newline, </s>}: tilde_Delta_ret=max(Delta_ret, -delta_eos); default eos_max_drop=0.0; non-EOS positive gated by g_vis, negative scaled by eta_neg",
+      "code_file": "src/uarcap_vbf_scale/vbf_decoder.py",
+      "evidence": "eager/sdpa real Llama beam test & counterexample EOS lock PASS"
+    },
+    "submodularity_conditions": {
+      "objective": "F_theta(S)=sum_{i in S} r^+(i)+alpha_cov*Phi_cov(weighted facility location)+alpha_dpp/2*logdet(I+eps^-1 E_S E_S^T)",
+      "conditions": "nonnegative mod terms; nonnegative coverage weights/utilities; positive definite kernel; alpha_cov/alpha_dpp>0 via softplus; r^+ nonnegative; anchor facility-location + log-det are monotone submodular; fixed candidate set C",
+      "caveat": "Approximation guarantee applies to per-query maximization of F_theta on fixed candidate set; constrained non-monotone query/candidate additions are not covered. Greedy selection maximizes marginal gain; theorem 1 numerically checked on 50 random subsets in test_sr_net_schur_logdet_exact_and_submodularity_theorem PASS. DPP Schur complement exact <1e-10."
+    },
+    "training_source_isolation": {
+      "split": "train_512 only for SR-Net/U-VBF training and mean visual prior; dev_256 source-disjoint; strictly sealed test video IDs >=7010 blocked by assert_not_sealed_video_ids",
+      "evidence": "test_end_to_end_gate_vbf0_factorial_ledger_and_mid_epoch_resume verifies sealed video7010 rejection, source leakage blocking, separated ledger LLM backward==0/Retriever backward==6, mid-epoch BUDGET_STOP resume PASS"
+    },
+    "real_gpu_cost": {
+      "doc_expected_duration_minutes": 15,
+      "doc_expected_seconds": 900,
+      "requested_hard_wall_cap_seconds": 1800,
+      "requested_hard_wall_cap_minutes": 30,
+      "distinction": "15 min is the document estimate of expected runtime for Gate VBF-0; 30 min is the requested hard authorization wall cap (2x safety margin). Request issues cap=1800s; expected consumption remains ~15 min.",
+      "beam5_decodes_expected": 128,
+      "beam5_cap": 128,
+      "u_idf_passes_cap": 0,
+      "llm_backward_cap": 0,
+      "retriever_backward_cap": 0,
+      "max_vram_gib": 42.0,
+      "estimated_vram_gib_during_compat": "~15.64 GiB observed in prior EVCap/Vicuna FP16 load; <=42 GiB cap",
+      "gpu_not_authorized_not_started": true
+    }
+  },
+  "gate_vbf0_minimal_falsification": {
+    "gate_name": "gate_vbf0_probe",
+    "status": "READY_TO_REQUEST_NOT_AUTHORIZED_NOT_RUN",
+    "hypothesis": "On real frozen EVCap+Vicuna-7B, token-level visual Bayes factor VBF(w) separates retrieved-caption tokens supported by reference content from zero-reference intrusions on dev_64 VideoUFO FULL k=7; zero-training VBF-Decode shortens verbose captions and improves CIDEr.",
+    "probe_scope": {
+      "n_videos": 64,
+      "split": "dev_64 source-isolated subset of dev_256 (no sealed test IDs >=7010)",
+      "corpus_scale": "VideoUFO FULL k=7 retrieved captions under frozen production pipeline",
+      "train_mean_visual_sources": "strictly train_512 only",
+      "model": "real EVCap+Vicuna-7B-v1.3 FP16, production prompt, official PTB CIDEr",
+      "retrieval_cost_note": "Gate VBF-0 manifest requires pre-generated dev_64 FULL k=7 retrieved captions; generating them is part of authorized protocol if not already cached; do not reuse incompatible caches,"
+    },
+    "hard_falsification_gate": {
+      "kill_vbf_decode_if_all": [
+        "token-level VBF AUROC < 0.65",
+        "VBF-Decode paired CIDEr delta <= 0.0",
+        "no reduction in zero-reference intrusion rate"
+      ],
+      "stage1_precondition": "AUROC >= 0.70 OR paired dev_64 CIDEr gain >= +0.30",
+      "action_if_killed": "Immediately reject VBF-Decode, retain only pure-retriever SR-Net study, do not proceed to generator-side extension"
+    },
+    "required_inputs_pending": [
+      "probe_manifest_json (train_vids_for_mean_visual from train_512; 64 dev probe_items with retrieved_captions and references)",
+      "references_json",
+      "QFormer visual cache paths",
+      "iso/source provenance for dev_64; no sealed test IDs"
+    ],
+    "proposed_gpu_command_template": {
+      "issue_auth": "python3 research/uarcap_open_research_vbf_scale_20261219/scripts/uarcap_vbf_scale_cli.py issue-auth --gate gate_vbf0_probe --out-file /home/bn/videoufo_research/vbf_scale_runs/auth_gate_vbf0.json --max-wall-seconds 1800 --max-beam5-decodes 128 --max-u-idf-passes 0 --max-llm-backward-steps 0 --max-retriever-backward-steps 0 --max-vram-gib 42.0 --notes \"Gate VBF-0 15-min expected / 30-min hard cap zero-training probe\"",
+      "probe": "python3 research/uarcap_open_research_vbf_scale_20261219/scripts/uarcap_vbf_scale_cli.py gate-vbf0-probe --authorize-gpu --auth-token-file /home/bn/videoufo_research/vbf_scale_runs/auth_gate_vbf0.json --budget-ledger /home/bn/videoufo_research/vbf_scale_runs/ledger_gate_vbf0.json --gpu-lock-path /home/bn/videoufo_research/gpu.lock --evcap-repo-root ... --evcap-checkpoint ... --vicuna-dir ... --qformer-cache-dir ... --references-json ... --probe-manifest-json ... --output-dir /home/bn/videoufo_research/vbf_scale_runs/gate_vbf0 --device cuda:0 --num-beams 5 --max-new-tokens 20",
+      "not_executed_reason": "No independent GPU authorization yet; V4.2/unified authorized stages have priority; gpu.lock must be free; do not run on CPU/GPU until explicit approval."
+    }
+  },
+  "priority_and_lock_policy": {
+    "does_not_preempt_v42_or_unified": true,
+    "must_wait_gpu_idle_and_explicit_authorization": true,
+    "gpu_lock": "/home/bn/videoufo_research/gpu.lock",
+    "preserve_168h_window_deadline": "2026-12-25T13:39:52Z"
+  },
+  "overall_status": "VBF_SCALE_PREDEPLOYED_VERIFIED_GPU_REQUEST_READY_NOT_AUTHORIZED"
+}

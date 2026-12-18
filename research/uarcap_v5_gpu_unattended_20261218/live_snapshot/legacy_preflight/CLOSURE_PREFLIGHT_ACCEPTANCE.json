@@ -1,0 +1,237 @@
+{
+  "schema_version": "uarcap_sc_vrr_closure_deploy_preflight_acceptance_v1",
+  "checked_utc": "2026-12-18T17:08:49Z",
+  "git_head": "56520e99487410ff74c620139f962f45292d9c22",
+  "branch": "antigravity/uarcap-sc-vrr-unified-closure-20261219",
+  "authorized_sha": "56520e99487410ff74c620139f962f45292d9c22",
+  "pytest_33": {
+    "rc": 0,
+    "summary": "33 passed, 1 warning in 12.20s",
+    "log": "/home/bn/videoufo_research/sc_vrr_closure_workspace/logs/pytest_closure_full.log",
+    "new_tests": [
+      "test_full_8_arm_e2e_training_checkpoint_resume_eval_and_v5_sc_vrss_real_fidelity",
+      "test_gate0r_persistent_beam5_cache_strict_7axis_isolation_and_64source_guard"
+    ],
+    "real_vicuna_tokenizer_test_in_log": true
+  },
+  "verify_protocol": {
+    "rc": 0,
+    "log": "/home/bn/videoufo_research/sc_vrr_closure_workspace/logs/verify_protocol.log",
+    "protocol_revision": "sc_vrr_unified_v1_20261218",
+    "u_smi_cache_salt": "sc_vrr_u_smi_v1_word_chain_eos_hrisk_20261218",
+    "v5_cache_compat_salt": "v5_validity_fixed_v2_single_p_after_word_chain_eos_ret_end",
+    "all_required_arms_supported": true,
+    "cli_default_arms": [
+      "orig_xclip_topk",
+      "qb_norm_hubness",
+      "qb_norm_mmr",
+      "equal_param_global_adapter_wres0",
+      "text_only_setr_wres0",
+      "v5_sc_vrss_fixed",
+      "sc_vrr_u_idf",
+      "sc_vrr_u_smi"
+    ],
+    "learned_supported_in_code": [
+      "equal_param_global_adapter_wres0",
+      "sc_vrr_u_idf",
+      "sc_vrr_u_smi",
+      "text_only_setr_wres0",
+      "v5_sc_vrss_fixed"
+    ],
+    "locked_baselines": [
+      "orig_xclip_topk",
+      "qb_norm_hubness",
+      "qb_norm_mmr",
+      "equal_param_global_adapter_wres0",
+      "text_only_setr_wres0",
+      "v5_sc_vrss_fixed",
+      "sc_vrr_u_idf",
+      "sc_vrr_u_smi"
+    ]
+  },
+  "shared_beam5_cache": {
+    "schema": "uarcap_prod_beam5_gen_cache_v1",
+    "class": "PersistentBeam5GenerationCache",
+    "identity_axes": [
+      "model_ckpt+code+tokenizer+dtype",
+      "prompt_template+tokenization_mode",
+      "ordered_captions",
+      "beam_width/max_len/end_sym/decode_seed/autocast/search_impl",
+      "references_sha256+n_refs",
+      "scorer_protocol+official_ptb+idf_df+idf_corpus_ids",
+      "validity_cache_compat_salt"
+    ],
+    "gate0r_cli_arg": "--shared-beam5-cache-dir",
+    "phase2_cli_arg": "--shared-beam5-cache-dir",
+    "persistent_atomic": true,
+    "cross_stage_same_identity_builder": "build_server_beam5_cache_identity",
+    "test_passed": "test_gate0r_persistent_beam5_cache_strict_7axis_isolation_and_64source_guard"
+  },
+  "real_v5_arm": {
+    "arm_name": "v5_sc_vrss_fixed",
+    "implementation_file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+    "uses_real_fixed_v5_modules": [
+      "MultiAspectQueryAdapterTorch",
+      "XCLIPStage2Conditioner",
+      "VisualResidualSetSelectorTorch",
+      "risk_averse_listwise_kl_torch"
+    ],
+    "teacher_signal": "steps_u_idf (no H_risk/U-SMI)",
+    "in_SC_VRR_ARM_SPECS": true,
+    "in_cli_default_arms": true,
+    "fidelity_test_passed": true
+  },
+  "asset_paths": {
+    "server_config": "/home/bn/videoufo_research/sc_vrr_closure_workspace/repo/research/uarcap_v42_frozen_pilot/configs/server_asset_paths_from_handoff.json",
+    "server_config_sha256": "f32f48c5adc86aebd8ff6d5a19471b4be77d5ba139e309f729b22397d2845129",
+    "brief_ids_keys_in_config": [
+      "E_videoufo_ids_path"
+    ],
+    "brief_ids_key_used": "E_videoufo_ids_path",
+    "brief_ids_path": "/home/bn/videoufo_research/embeddings/videoufo_brief_ids.txt",
+    "brief_ids_count": 1091712,
+    "E_videoufo_shape": [
+      1091712,
+      512
+    ],
+    "q_shape": [
+      1683,
+      512
+    ],
+    "I_shape": [
+      1683,
+      196,
+      512
+    ],
+    "ids_count": 1683,
+    "train_512_count": 709,
+    "source_split_manifest_exists": true,
+    "references_json_exists": true,
+    "videoufo_csv_exists": true,
+    "qformer_primary_exists": true,
+    "qformer_fallback_exists": true,
+    "evcap_assets_exist": {
+      "repo_root": true,
+      "search_file_path": true,
+      "checkpoint_path": true,
+      "vicuna_dir": true,
+      "production_prompt_file_path": true,
+      "scorer_dir": true
+    },
+    "real_vicuna_tokenizer": {
+      "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
+      "vocab_size": 32000,
+      "class": "LlamaTokenizer"
+    },
+    "closure_v5_asset_audit": {
+      "path": "/home/bn/videoufo_research/sc_vrr_closure_workspace/logs/closure_v5_asset_audit.json",
+      "gate0_ready": true,
+      "gate1_ready": true,
+      "gate2_3_paper_lock_ready": false,
+      "blockers_gate0": [],
+      "blockers_gate1": [],
+      "blockers_gate2_3": [
+        "E_msrvtt_10k_static_text_fp16",
+        "media_near_dup_graph_and_compliant_donor_chain"
+      ]
+    }
+  },
+  "isolation_receipt_interface": {
+    "allowed_verdicts": [
+      "COMPLETE_VERIFIED",
+      "DATA_ISOLATION_PASS",
+      "ISOLATION_PASS",
+      "ISOLATION_VERIFIED",
+      "MEDIA_ISOLATION_PASS",
+      "PASS"
+    ],
+    "verifier": "uarcap_next_gen.cohort_builder.verify_media_isolation_and_e_row_mapping",
+    "temp_interface_checks": {
+      "DATA_ISOLATION_PASS": {
+        "verified": true,
+        "verdict": "DATA_ISOLATION_PASS",
+        "n_compliant_rows": 2
+      },
+      "ISOLATION_VERIFIED": {
+        "verified": true,
+        "verdict": "ISOLATION_VERIFIED",
+        "n_compliant_rows": 2
+      }
+    },
+    "server_side_s4_receipt_pending": true,
+    "bridge_expected_verdict": "DATA_ISOLATION_PASS bridge accepted; ISOLATION_VERIFIED newly accepted"
+  },
+  "backward_budget_audit": {
+    "status": "LEAK_CONFIRMED_GPU_RETRIEVER_BACKWARD_NOT_RECORDED_IN_LEDGER",
+    "summary": "loss.backward() 在统一训练中被实际调用，但未调用 ledger.reserve_backward_step / record_backward_completion；ledger 的 physical_backward_steps 与 cumulative_backward_gpu_sec 不会增加；max_backward_steps=0 因未挂钩而不会拦截这些检索器/V5臂轻量适配器反向计算。",
+    "backward_sites": [
+      {
+        "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+        "line": 1237,
+        "text": "loss.backward()",
+        "indent": 16
+      },
+      {
+        "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+        "line": 305,
+        "text": "loss.backward()",
+        "indent": 12
+      },
+      {
+        "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+        "line": 266,
+        "text": "surrogate_loss.backward()",
+        "indent": 8
+      }
+    ],
+    "closure_ledger_backward_hook_calls": [],
+    "usmi_distill_ledger_call_lines": [
+      649,
+      653,
+      659,
+      661,
+      668,
+      683,
+      698,
+      701,
+      725,
+      804,
+      805,
+      1061,
+      1071,
+      1075,
+      1080,
+      1082,
+      1089,
+      1151,
+      1267,
+      1321,
+      1340,
+      1351,
+      1354,
+      1369,
+      1482,
+      1483
+    ],
+    "v5_arm_ledger_call_lines": [
+      142
+    ],
+    "ledger_semantics": "uarcap_next_gen/gpu_ledger.py reserve_backward_step enforces max_backward_steps and increments physical_backward_steps; record_backward_completion adds cumulative_backward_gpu_sec. Fixed V5 gates/optional extensions call these, but unified SC-VRR train path and v5_sc_vrss_fixed train loop do not.",
+    "expected_full_phase2_unrecorded_backward_calls": {
+      "sc_vrr_and_control_arms": 16384,
+      "v5_sc_vrss_fixed_arm": 4096,
+      "total": 20480,
+      "assumptions": "4 non-v5 learnable arms + v5_sc_vrss_fixed = 5 learnable arms; 512 canonical train videos/sources; epochs=8; one loss.backward per video per epoch. Optional RLOO-Lite opt-in not authorized/not included."
+    },
+    "zero_7b_llm_backward_note": "文档称 max_backward_steps=0 意为零7B LLM反向（仅轻量检索器适配器训练）；但代码未将统一检索器/V5臂反向次数/时间计入账本；需轻薄本定向修复（明确并授权记录轻量反向预算或挂钩ledger；不得服务器擅自绕过/放宽）。",
+    "server_mitigation": "未修改研究算法或预算；未将max_backward_steps调大；V4.2优先与Phase1合法阶段保持；编排器Phase2预检标记backward账本缺口并等待定向修复/授权，不静默删臂/缩样本。"
+  },
+  "raw_manifest_evidence": {
+    "pytest_log_sha256": "10f7fc8fc54658f00074a408e6d7a900022ff227e4241d2cecc2eecf45b23c9c",
+    "verify_protocol_sha256": "17801fc171116e47bc57f7bbe8de3ad676a6e9200d6fcbe7ccae84e1e76181a4",
+    "package_manifest_sc": "/home/bn/videoufo_research/sc_vrr_closure_workspace/logs/PACKAGE_sc_vrr_closure_SHA256SUMS.txt",
+    "package_manifest_sc_sha256": "0368a19236fc12ce35a62fef892ba6e1e4bf0cb6ef54e4355619148be2816493",
+    "package_manifest_v5_in_closure_sha256": "00ea455f89fb610870789564abf861f444fcb9337cc38a8b693fe358dd2c70b0"
+  },
+  "overall_preflight_status": "PASS_WITH_CONFIRMED_BACKWARD_LEDGER_GAP_REPORTED"
+}

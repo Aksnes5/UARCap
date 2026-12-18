@@ -1,12 +1,12 @@
 {
   "schema_version": "uarcap_v42_unified_gpu_live_progress_v3",
-  "generated_at_utc": "2026-12-18T18:38:11Z",
+  "generated_at_utc": "2026-12-18T18:41:11Z",
   "host": {
-    "disk_free_gib": 1574.09,
+    "disk_free_gib": 1574.08,
     "loadavg": [
-      "3.51",
-      "6.20",
-      "4.32"
+      "1.45",
+      "3.96",
+      "3.77"
     ]
   },
   "current_stage": "WAIT_CPU_ISOLATION",
@@ -517,7 +517,7 @@
     }
   },
   "gpu": {
-    "gpu_csv": "NVIDIA RTX A6000, 0, 33, 49140, 36, 26.15",
+    "gpu_csv": "NVIDIA RTX A6000, 0, 33, 49140, 36, 26.55",
     "compute_apps_csv": ""
   },
   "cpu_pipeline": {
@@ -527,24 +527,24 @@
       "updated_at_utc": "2026-12-18T18:37:44Z"
     },
     "live_progress": {
-      "generated_at_utc": "2026-12-18T18:37:47Z",
+      "generated_at_utc": "2026-12-18T18:40:47Z",
       "current_stage": "S3a",
       "overall_status": "STOPPED_S3A_SCIENTIFIC_GATE_FAILED",
       "extract_progress": {},
       "system": {
-        "iowait_pct": 0.017,
-        "cpu_busy_pct": 3.837,
-        "mem_available_gib": 89.53,
+        "iowait_pct": 0.008,
+        "cpu_busy_pct": 2.048,
+        "mem_available_gib": 89.38,
         "loadavg": [
-          "4.32",
-          "6.53",
-          "4.38"
+          "1.42",
+          "4.13",
+          "3.82"
         ],
-        "disk_free_gib": 1574.09,
+        "disk_free_gib": 1574.08,
         "disk_rates_mb_s": {
           "nvme0n1": {
-            "read_mb_s": 0.099,
-            "write_mb_s": 0.158
+            "read_mb_s": 0.003,
+            "write_mb_s": 0.083
           },
           "sda": {
             "read_mb_s": 0.0,
@@ -554,7 +554,7 @@
         "disk_cumulative_since_monitor_start_gib": {
           "nvme0n1": {
             "read": 0.549,
-            "write": 9.501
+            "write": 9.53
           },
           "sda": {
             "read": 0.396,

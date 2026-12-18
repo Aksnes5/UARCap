@@ -1,0 +1,24 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.8, pytest-8.1.1, pluggy-1.5.0 -- /home/bn/uarcap_v3_runtime/venv_preflight/bin/python
+cachedir: .pytest_cache
+rootdir: /home/bn/videoufo_research/vbf_scale_workspace/repo/research/uarcap_open_research_vbf_scale_20261219/tests
+plugins: anyio-4.9.0
+collecting ... collected 9 items
+
+../../../../../home/bn/videoufo_research/vbf_scale_workspace/repo/research/uarcap_open_research_vbf_scale_20261219/tests/test_vbf_scale.py::test_sr_net_schur_logdet_exact_and_submodularity_theorem PASSED [ 11%]
+../../../../../home/bn/videoufo_research/vbf_scale_workspace/repo/research/uarcap_open_research_vbf_scale_20261219/tests/test_vbf_scale.py::test_sr_net_dpp_beats_pairwise_mmr_on_subspace_redundancy PASSED [ 22%]
+../../../../../home/bn/videoufo_research/vbf_scale_workspace/repo/research/uarcap_open_research_vbf_scale_20261219/tests/test_vbf_scale.py::test_sr_net_zero_init_chunked_parity_and_gradients PASSED [ 33%]
+../../../../../home/bn/videoufo_research/vbf_scale_workspace/repo/research/uarcap_open_research_vbf_scale_20261219/tests/test_vbf_scale.py::test_vbf_decode_counterexample_beats_naive_blind_cad_and_protects_eos PASSED [ 44%]
+../../../../../home/bn/videoufo_research/vbf_scale_workspace/repo/research/uarcap_open_research_vbf_scale_20261219/tests/test_vbf_scale.py::test_vbf_token_auroc_exactness_and_ties PASSED [ 55%]
+../../../../../home/bn/videoufo_research/vbf_scale_workspace/repo/research/uarcap_open_research_vbf_scale_20261219/tests/test_vbf_scale.py::test_real_llama_vicuna_uvbf_scorer_and_vbf_beam_search[eager] PASSED [ 66%]
+../../../../../home/bn/videoufo_research/vbf_scale_workspace/repo/research/uarcap_open_research_vbf_scale_20261219/tests/test_vbf_scale.py::test_real_llama_vicuna_uvbf_scorer_and_vbf_beam_search[sdpa] PASSED [ 77%]
+../../../../../home/bn/videoufo_research/vbf_scale_workspace/repo/research/uarcap_open_research_vbf_scale_20261219/tests/test_vbf_scale.py::test_end_to_end_gate_vbf0_factorial_ledger_and_mid_epoch_resume PASSED [ 88%]
+../../../../../home/bn/videoufo_research/vbf_scale_workspace/repo/research/uarcap_open_research_vbf_scale_20261219/tests/test_vbf_scale.py::test_controlled_cpu_corpus_scaling_stress_benchmark PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../../../home/bn/anaconda3/envs/videollama2/lib/python3.10/site-packages/transformers/utils/hub.py:128
+  /home/bn/anaconda3/envs/videollama2/lib/python3.10/site-packages/transformers/utils/hub.py:128: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+========================= 9 passed, 1 warning in 3.81s =========================

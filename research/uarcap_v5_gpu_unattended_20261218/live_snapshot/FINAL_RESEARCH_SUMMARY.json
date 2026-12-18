@@ -1,12 +1,12 @@
 {
   "schema_version": "uarcap_v42_unified_final_research_summary_v3_closure",
-  "generated_at_utc": "2026-12-18T18:38:09Z",
+  "generated_at_utc": "2026-12-18T18:41:32Z",
   "orchestrator": {
     "current_stage": "WAIT_CPU_ISOLATION",
     "overall_status": "STOPPED_CPU_ISOLATION_NOT_VERIFIED",
     "pipeline_phase": "WAIT_S4_FINAL_ISOLATION_FOR_V42_THEN_UNIFIED",
-    "terminal": false,
-    "revision": 20,
+    "terminal": true,
+    "revision": 29,
     "unified_plan_execution_status": "WAIT_S4_FINAL_ISOLATION_AND_V42_PRIORITY",
     "v5_legacy_formal_block_active": true,
     "v5_legacy_formal_status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
@@ -27,8 +27,8 @@
       "reason": "Old V5 be12c083/280a9510 caches/checkpoints/compat receipts preserved archived and MUST NOT be used as release basis; old V5 formal stages permanently blocked from auto-start.",
       "v4_2_formal_authorization_preserved": true,
       "fixed_v5_base_sha": "118c483f2f9ceeb2f93e56a798e12ace97f64bd1",
-      "sc_vrr_branch_sha": "56520e99487410ff74c620139f962f45292d9c22",
-      "sc_vrr_branch": "antigravity/uarcap-sc-vrr-unified-closure-20261219",
+      "sc_vrr_branch_sha": "12755337e5a80f30d83fec3a5ee6b4c5c1962869",
+      "sc_vrr_branch": "antigravity/uarcap-sc-vrr-backward-ledger-fix-20261219",
       "fixed_v5_and_sc_vrr_use_separate_new_run_dirs": true
     },
     "fixed_v5_deployment": {
@@ -38,35 +38,35 @@
       "base_workspace_head": "118c483f2f9ceeb2f93e56a798e12ace97f64bd1",
       "vv_abg_compat_receipt_base_sha": "118c483f2f9ceeb2f93e56a798e12ace97f64bd1",
       "vv_abg_compat_recheck_not_repeated_in_closure": true,
-      "unified_package_branch": "antigravity/uarcap-sc-vrr-unified-closure-20261219",
-      "unified_package_sha": "56520e99487410ff74c620139f962f45292d9c22",
-      "workspace_repo": "/home/bn/videoufo_research/sc_vrr_closure_workspace/repo",
-      "package_dir": "/home/bn/videoufo_research/sc_vrr_closure_workspace/repo/research/uarcap_next_gen_pytorch",
-      "git_head": "56520e99487410ff74c620139f962f45292d9c22",
+      "unified_package_branch": "antigravity/uarcap-sc-vrr-backward-ledger-fix-20261219",
+      "unified_package_sha": "12755337e5a80f30d83fec3a5ee6b4c5c1962869",
+      "workspace_repo": "/home/bn/videoufo_research/sc_vrr_backward_fix_workspace/repo",
+      "package_dir": "/home/bn/videoufo_research/sc_vrr_backward_fix_workspace/repo/research/uarcap_next_gen_pytorch",
+      "git_head": "12755337e5a80f30d83fec3a5ee6b4c5c1962869",
       "git_head_matches": true,
       "preflight_artifact_present": true,
-      "preflight_artifact_path": "/home/bn/videoufo_research/gpu_unattended_20261218/CLOSURE_PREFLIGHT_ACCEPTANCE.json",
+      "preflight_artifact_path": "/home/bn/videoufo_research/gpu_unattended_20261218/BACKWARD_FIX_PREFLIGHT_ACCEPTANCE.json",
       "run_dir": "/home/bn/videoufo_research/next_gen_runs_v2_validity_fixed"
     },
     "sc_vrr_deployment": {
-      "branch": "antigravity/uarcap-sc-vrr-unified-closure-20261219",
-      "authorized_sha": "56520e99487410ff74c620139f962f45292d9c22",
-      "workspace_repo": "/home/bn/videoufo_research/sc_vrr_closure_workspace/repo",
-      "package_dir": "/home/bn/videoufo_research/sc_vrr_closure_workspace/repo/research/uarcap_sc_vrr_unified",
-      "git_head": "56520e99487410ff74c620139f962f45292d9c22",
+      "branch": "antigravity/uarcap-sc-vrr-backward-ledger-fix-20261219",
+      "authorized_sha": "12755337e5a80f30d83fec3a5ee6b4c5c1962869",
+      "workspace_repo": "/home/bn/videoufo_research/sc_vrr_backward_fix_workspace/repo",
+      "package_dir": "/home/bn/videoufo_research/sc_vrr_backward_fix_workspace/repo/research/uarcap_sc_vrr_unified",
+      "git_head": "12755337e5a80f30d83fec3a5ee6b4c5c1962869",
       "git_head_matches": true,
       "preflight_artifact_present": true,
       "run_dir": "/home/bn/videoufo_research/sc_vrr_runs_v1",
-      "previous_sc_vrr_branch_archived": "antigravity/uarcap-sc-vrr-unified-20261218",
-      "previous_sc_vrr_sha_archived": "bb34febf96d3b8b871ae2ea84951b3afa3518401",
-      "previous_sc_vrr_workspace_untouched": "/home/bn/videoufo_research/sc_vrr_unified_workspace/repo",
+      "previous_sc_vrr_branch_archived": "antigravity/uarcap-sc-vrr-unified-closure-20261219",
+      "previous_sc_vrr_sha_archived": "56520e99487410ff74c620139f962f45292d9c22",
+      "previous_sc_vrr_workspace_untouched": "/home/bn/videoufo_research/sc_vrr_closure_workspace/repo",
       "replaced_previous_sc_vrr_version": true,
       "shared_beam5_cache_dir": "/home/bn/videoufo_research/sc_vrr_runs_v1/shared_beam5_gen_cache"
     },
     "new_deliverables_preflight": {
-      "artifact_path": "/home/bn/videoufo_research/gpu_unattended_20261218/CLOSURE_PREFLIGHT_ACCEPTANCE.json",
-      "artifact_sha256": "ae74ea4e8dab0ae3c836a4cdddd8768d48704bede467e5b9ecd9f53f32ad09be",
-      "overall_preflight_status": "PASS_WITH_CONFIRMED_BACKWARD_LEDGER_GAP_REPORTED",
+      "artifact_path": "/home/bn/videoufo_research/gpu_unattended_20261218/BACKWARD_FIX_PREFLIGHT_ACCEPTANCE.json",
+      "artifact_sha256": "5769941761520b40514847cec9fbe95c55b98722f90adeb9f918f5d917e73974",
+      "overall_preflight_status": null,
       "pytest_33": {
         "rc": 0,
         "summary": "33 passed, 1 warning in 12.20s",
@@ -77,12 +77,318 @@
         ],
         "real_vicuna_tokenizer_test_in_log": true
       },
+      "tests_34": {
+        "rc": 0,
+        "summary": "34 passed, 1 warning in 12.70s",
+        "log": "/home/bn/videoufo_research/sc_vrr_runs_v1/preflight/pytest_backward_fix_full.log",
+        "new_test": "test_separated_llm_vs_retriever_backward_caps_vram_exception_and_epoch_resume",
+        "verified_scope": "independent LLM vs retriever backward caps; live VRAM exception handling; optimizer/RNG state; epoch checkpoint resume; real tokenizer/8-arm tests"
+      },
+      "backward_ledger": {
+        "status": "SEPARATED_RETRIEVER_BACKWARD_LEDGER_VERIFIED_HOOKS_PRESENT",
+        "backward_call_sites": [
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+            "line": 276,
+            "text": "surrogate_loss.backward()"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1291,
+            "text": "loss.backward()"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 364,
+            "text": "loss.backward()"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+            "line": 431,
+            "text": "loss.backward()"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+            "line": 535,
+            "text": "loss.backward()"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/vv_abg_torch.py",
+            "line": 490,
+            "text": "loss_idf_ce.backward()"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/vv_abg_torch.py",
+            "line": 524,
+            "text": "(float(lambda_kl) * loss_kl + float(lambda_sparsity) * loss_sp).backward()"
+          }
+        ],
+        "retriever_backward_hook_calls": [
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+            "line": 273,
+            "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+            "line": 282,
+            "text": "ledger.record_retriever_backward_failure("
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+            "line": 289,
+            "text": "ledger.record_retriever_backward_completion("
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1288,
+            "text": "ledger.reserve_retriever_backward_step(arm_name=arm, current_vram_gib=_cur_cuda_vram_gib())"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1297,
+            "text": "ledger.record_retriever_backward_failure("
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1307,
+            "text": "ledger.record_retriever_backward_completion(dt_bwd, _cur_cuda_vram_gib())"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 361,
+            "text": "ledger.reserve_retriever_backward_step(arm_name=\"v5_sc_vrss_fixed\", current_vram_gib=vram_now)"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 369,
+            "text": "ledger.record_retriever_backward_failure("
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 379,
+            "text": "ledger.record_retriever_backward_completion(dt_bwd, cur_vram_fn() if cur_vram_fn else 0.0)"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+            "line": 416,
+            "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+            "line": 436,
+            "text": "ledger.record_retriever_backward_failure("
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+            "line": 443,
+            "text": "ledger.record_retriever_backward_completion("
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+            "line": 478,
+            "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+            "line": 540,
+            "text": "ledger.record_retriever_backward_failure("
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+            "line": 547,
+            "text": "ledger.record_retriever_backward_completion("
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+            "line": 411,
+            "text": "def reserve_retriever_backward_step("
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+            "line": 432,
+            "text": "def record_retriever_backward_completion("
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+            "line": 447,
+            "text": "def record_retriever_backward_failure("
+          }
+        ],
+        "llm_backward_hook_calls": [
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate3_runner.py",
+            "line": 378,
+            "text": "ledger.reserve_backward_step()"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate3_runner.py",
+            "line": 407,
+            "text": "ledger.record_backward_completion(time.perf_counter() - tb, _vram())"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gates_runner.py",
+            "line": 914,
+            "text": "ledger.reserve_backward_step()"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gates_runner.py",
+            "line": 931,
+            "text": "ledger.record_backward_completion(time.perf_counter() - tw0, _vram())"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gates_runner.py",
+            "line": 940,
+            "text": "ledger.reserve_backward_step()"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gates_runner.py",
+            "line": 962,
+            "text": "ledger.record_backward_completion(time.perf_counter() - tw1, _vram())"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+            "line": 401,
+            "text": "def reserve_backward_step(self, *, current_vram_gib: float = 0.0) -> int:"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+            "line": 404,
+            "text": "def record_backward_completion(self, gpu_sec: float, peak_vram_gib: float = 0.0) -> None:"
+          }
+        ],
+        "optimizer_rng_resume_field_refs": [
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1192,
+            "text": "inprog_p = ckpt_dir / f\"{arm}_inprogress.pt\""
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1230,
+            "text": "opt.load_state_dict(ip[\"optimizer_state_dict\"])"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1231,
+            "text": "if ip.get(\"torch_rng_state\") is not None:"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1232,
+            "text": "torch.set_rng_state(ip[\"torch_rng_state\"].cpu())"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1233,
+            "text": "if ip.get(\"numpy_rng_state\") is not None:"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1234,
+            "text": "ns = ip[\"numpy_rng_state\"]"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1252,
+            "text": "\"optimizer_state_dict\": opt.state_dict(),"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1253,
+            "text": "\"torch_rng_state\": torch.get_rng_state().cpu(),"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1254,
+            "text": "\"numpy_rng_state\": [ns[0], ns[1].tolist(), int(ns[2]), int(ns[3]), float(ns[4])],"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 187,
+            "text": "inprog_p = checkpoints_dir / \"v5_sc_vrss_fixed_inprogress.pt\""
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 260,
+            "text": "opt.load_state_dict(ip[\"optimizer_state_dict\"])"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 261,
+            "text": "if ip.get(\"torch_rng_state\") is not None:"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 262,
+            "text": "torch.set_rng_state(ip[\"torch_rng_state\"].cpu())"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 263,
+            "text": "if ip.get(\"numpy_rng_state\") is not None:"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 264,
+            "text": "ns = ip[\"numpy_rng_state\"]"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 285,
+            "text": "\"optimizer_state_dict\": opt.state_dict(),"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 286,
+            "text": "\"torch_rng_state\": torch.get_rng_state().cpu(),"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 287,
+            "text": "\"numpy_rng_state\": [ns[0], ns[1].tolist(), int(ns[2]), int(ns[3]), float(ns[4])],"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate3_runner.py",
+            "line": 308,
+            "text": "opt.load_state_dict(saved[\"optimizer_state_dict\"])"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate3_runner.py",
+            "line": 434,
+            "text": "\"optimizer_state_dict\": opt.state_dict(),"
+          }
+        ],
+        "hooks_present_in_unified_and_v5_arm": true,
+        "llm_backward_cap": 0,
+        "retriever_backward_cap_full_phase2": 20480,
+        "vram_cap_gib": 42.0,
+        "full_phase2_budget_requested": {
+          "max_wall_seconds": 25200,
+          "max_beam5_decodes": 16500,
+          "max_u_idf_passes": 46500,
+          "max_llm_backward_steps": 0,
+          "max_retriever_backward_steps": 20480,
+          "max_vram_gib": 42.0
+        },
+        "retriever_step_accounting": {
+          "sc_vrr_and_control_arms": 16384,
+          "v5_sc_vrss_fixed_arm": 4096,
+          "total": 20480
+        },
+        "do_not_use_shrunk_doc_example": {
+          "forbidden_example_values": [
+            4096,
+            32768
+          ],
+          "note": "User explicitly requires full Phase2 caps 25200s / 16500 beam5 / 46500 utility forwards / 0 LLM backward / 20480 retriever backward / 42 GiB; do NOT use doc example shrunk 4,096/32,768 operator budgets."
+        },
+        "prevents_original_leak": "Each loss.backward() now preceded by ledger.reserve_retriever_backward_step; completion/failure recorded; physical_retriever_backward_steps and cumulative_retriever_backward_gpu_sec tracked separately from LLM backward; per-epoch inprogress checkpoint includes optimizer_state_dict, torch_rng_state, numpy_rng_state, completed_epochs and resumes from completed epoch.",
+        "blocking_phase2_backward_gap_resolved": true
+      },
       "verify_protocol": {
         "rc": 0,
-        "log": "/home/bn/videoufo_research/sc_vrr_closure_workspace/logs/verify_protocol.log",
-        "protocol_revision": "sc_vrr_unified_v1_20261218",
-        "u_smi_cache_salt": "sc_vrr_u_smi_v1_word_chain_eos_hrisk_20261218",
-        "v5_cache_compat_salt": "v5_validity_fixed_v2_single_p_after_word_chain_eos_ret_end",
+        "log": "/home/bn/videoufo_research/sc_vrr_runs_v1/preflight/BACKWARD_FIX_VERIFY_PROTOCOL_STDOUT.json",
         "all_required_arms_supported": true,
         "cli_default_arms": [
           "orig_xclip_topk",
@@ -94,23 +400,7 @@
           "sc_vrr_u_idf",
           "sc_vrr_u_smi"
         ],
-        "learned_supported_in_code": [
-          "equal_param_global_adapter_wres0",
-          "sc_vrr_u_idf",
-          "sc_vrr_u_smi",
-          "text_only_setr_wres0",
-          "v5_sc_vrss_fixed"
-        ],
-        "locked_baselines": [
-          "orig_xclip_topk",
-          "qb_norm_hubness",
-          "qb_norm_mmr",
-          "equal_param_global_adapter_wres0",
-          "text_only_setr_wres0",
-          "v5_sc_vrss_fixed",
-          "sc_vrr_u_idf",
-          "sc_vrr_u_smi"
-        ]
+        "beam5_cache_schema": "uarcap_prod_beam5_gen_cache_v1"
       },
       "shared_beam5_cache": {
         "schema": "uarcap_prod_beam5_gen_cache_v1",
@@ -225,73 +515,109 @@
         "bridge_expected_verdict": "DATA_ISOLATION_PASS bridge accepted; ISOLATION_VERIFIED newly accepted"
       },
       "backward_budget_audit": {
-        "status": "LEAK_CONFIRMED_GPU_RETRIEVER_BACKWARD_NOT_RECORDED_IN_LEDGER",
-        "summary": "loss.backward() 在统一训练中被实际调用，但未调用 ledger.reserve_backward_step / record_backward_completion；ledger 的 physical_backward_steps 与 cumulative_backward_gpu_sec 不会增加；max_backward_steps=0 因未挂钩而不会拦截这些检索器/V5臂轻量适配器反向计算。",
-        "backward_sites": [
+        "status": "RESOLVED_SEPARATED_RETRIEVER_BACKWARD_LEDGER_VERIFIED",
+        "ok": true,
+        "summary": "独立LLM backward=0 与 Retriever backward≤20480 双账本已实现并测试通过；每个统一检索器/V5臂 loss.backward() 前调用 reserve_retriever_backward_step 并记录 completion/failure；epoch进行中检查点保存 optimizer/torch RNG/numpy RNG 状态并可从 completed_epoch 恢复。",
+        "retriever_backward_cap": 20480,
+        "llm_backward_cap": 0,
+        "vram_cap_gib": 42.0,
+        "new_hook_calls": [
           {
-            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
-            "line": 1237,
-            "text": "loss.backward()",
-            "indent": 16
-          },
-          {
-            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
-            "line": 305,
-            "text": "loss.backward()",
-            "indent": 12
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+            "line": 273,
+            "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
           },
           {
             "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
-            "line": 266,
-            "text": "surrogate_loss.backward()",
-            "indent": 8
+            "line": 282,
+            "text": "ledger.record_retriever_backward_failure("
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+            "line": 289,
+            "text": "ledger.record_retriever_backward_completion("
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1288,
+            "text": "ledger.reserve_retriever_backward_step(arm_name=arm, current_vram_gib=_cur_cuda_vram_gib())"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1297,
+            "text": "ledger.record_retriever_backward_failure("
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1307,
+            "text": "ledger.record_retriever_backward_completion(dt_bwd, _cur_cuda_vram_gib())"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 361,
+            "text": "ledger.reserve_retriever_backward_step(arm_name=\"v5_sc_vrss_fixed\", current_vram_gib=vram_now)"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 369,
+            "text": "ledger.record_retriever_backward_failure("
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 379,
+            "text": "ledger.record_retriever_backward_completion(dt_bwd, cur_vram_fn() if cur_vram_fn else 0.0)"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+            "line": 416,
+            "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+            "line": 436,
+            "text": "ledger.record_retriever_backward_failure("
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+            "line": 443,
+            "text": "ledger.record_retriever_backward_completion("
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+            "line": 478,
+            "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+            "line": 540,
+            "text": "ledger.record_retriever_backward_failure("
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+            "line": 547,
+            "text": "ledger.record_retriever_backward_completion("
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+            "line": 411,
+            "text": "def reserve_retriever_backward_step("
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+            "line": 432,
+            "text": "def record_retriever_backward_completion("
+          },
+          {
+            "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+            "line": 447,
+            "text": "def record_retriever_backward_failure("
           }
         ],
-        "closure_ledger_backward_hook_calls": [],
-        "usmi_distill_ledger_call_lines": [
-          649,
-          653,
-          659,
-          661,
-          668,
-          683,
-          698,
-          701,
-          725,
-          804,
-          805,
-          1061,
-          1071,
-          1075,
-          1080,
-          1082,
-          1089,
-          1151,
-          1267,
-          1321,
-          1340,
-          1351,
-          1354,
-          1369,
-          1482,
-          1483
-        ],
-        "v5_arm_ledger_call_lines": [
-          142
-        ],
-        "ledger_semantics": "uarcap_next_gen/gpu_ledger.py reserve_backward_step enforces max_backward_steps and increments physical_backward_steps; record_backward_completion adds cumulative_backward_gpu_sec. Fixed V5 gates/optional extensions call these, but unified SC-VRR train path and v5_sc_vrss_fixed train loop do not.",
-        "expected_full_phase2_unrecorded_backward_calls": {
-          "sc_vrr_and_control_arms": 16384,
-          "v5_sc_vrss_fixed_arm": 4096,
-          "total": 20480,
-          "assumptions": "4 non-v5 learnable arms + v5_sc_vrss_fixed = 5 learnable arms; 512 canonical train videos/sources; epochs=8; one loss.backward per video per epoch. Optional RLOO-Lite opt-in not authorized/not included."
-        },
-        "zero_7b_llm_backward_note": "文档称 max_backward_steps=0 意为零7B LLM反向（仅轻量检索器适配器训练）；但代码未将统一检索器/V5臂反向次数/时间计入账本；需轻薄本定向修复（明确并授权记录轻量反向预算或挂钩ledger；不得服务器擅自绕过/放宽）。",
-        "server_mitigation": "未修改研究算法或预算；未将max_backward_steps调大；V4.2优先与Phase1合法阶段保持；编排器Phase2预检标记backward账本缺口并等待定向修复/授权，不静默删臂/缩样本。"
+        "do_not_use_shrunk_doc_example": "Do not use 4,096/32,768 doc example; full Phase2 caps 25200s/16500/46500/0/20480/42GiB enforced."
       }
     },
     "unified_plan_authorization": {
-      "updated_plan": "closure branch 56520e99: fixed-V5 unified copy + SC-VRR/EC-MULD 8-arm closure; shared persistent beam5 cache",
+      "updated_plan": "backward-ledger-fix branch 12755337: fixed-V5 unified copy + SC-VRR/EC-MULD 8-arm closure; separated retriever backward ledger 20480; shared persistent beam5 cache",
       "old_v5_auto_start_forbidden": true,
       "old_v5_evidence_preserved_archived_only": true,
       "v42_cpu_pipeline_untouched": true,
@@ -310,6 +636,7 @@
       "phase2_max_beam5_decodes": 16500,
       "phase2_max_u_idf_passes": 46500,
       "phase2_max_backward_steps_llm": 0,
+      "phase2_max_retriever_backward_steps": 20480,
       "phase2_conditional_only_if_phase1_all_frozen_gates_pass": true,
       "phase2_required_arms": [
         "orig_xclip_topk",
@@ -323,46 +650,193 @@
       ],
       "phase2_no_arm_reduction_or_sample_shrink": true,
       "phase2_budget_exhaustion_policy": "On budget exhaust: preserve all progress/checkpoints/cache/ledger, pause, request renewal authorization; forbid silent arm/scale/k/dev-sample reduction; no global window extension.",
-      "phase2_preflight_blockers": [
-        "BACKWARD_LEDGER_ACCOUNTING_GAP:GPU_RETRIEVER_BACKWARD_NOT_RECORDED"
-      ],
+      "phase2_preflight_blockers": [],
       "backward_budget_audit": {
-        "ok": false,
-        "status": "LEAK_CONFIRMED_GPU_RETRIEVER_BACKWARD_NOT_RECORDED_IN_LEDGER",
+        "ok": true,
+        "status": "SEPARATED_RETRIEVER_BACKWARD_LEDGER_VERIFIED",
         "backward_sites": [
           {
             "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
-            "line": 1237,
+            "line": 1291,
             "text": "loss.backward()"
           },
           {
             "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
-            "line": 305,
+            "line": 364,
             "text": "loss.backward()"
           },
           {
             "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
-            "line": 266,
+            "line": 276,
             "text": "surrogate_loss.backward()"
           }
         ],
         "main_training_backward_sites_count": 2,
-        "ledger_backward_hook_calls_in_sc_vrr_package": [],
-        "main_training_ledger_backward_hook_calls_count": 0,
-        "ledger_backward_fields_in_sc_vrr_package": [],
-        "configured_auth_max_backward_steps": 0,
-        "expected_full_phase2_unrecorded_backward_calls": {
+        "retriever_backward_hook_calls": [
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+            "line": 273,
+            "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+            "line": 282,
+            "text": "ledger.record_retriever_backward_failure("
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+            "line": 289,
+            "text": "ledger.record_retriever_backward_completion("
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1288,
+            "text": "ledger.reserve_retriever_backward_step(arm_name=arm, current_vram_gib=_cur_cuda_vram_gib())"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1297,
+            "text": "ledger.record_retriever_backward_failure("
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1307,
+            "text": "ledger.record_retriever_backward_completion(dt_bwd, _cur_cuda_vram_gib())"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 361,
+            "text": "ledger.reserve_retriever_backward_step(arm_name=\"v5_sc_vrss_fixed\", current_vram_gib=vram_now)"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 369,
+            "text": "ledger.record_retriever_backward_failure("
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 379,
+            "text": "ledger.record_retriever_backward_completion(dt_bwd, cur_vram_fn() if cur_vram_fn else 0.0)"
+          }
+        ],
+        "main_training_ledger_backward_hook_calls_count": 6,
+        "llm_backward_hook_calls": [],
+        "optimizer_rng_resume_refs": [
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1192,
+            "text": "inprog_p = ckpt_dir / f\"{arm}_inprogress.pt\""
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1230,
+            "text": "opt.load_state_dict(ip[\"optimizer_state_dict\"])"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1231,
+            "text": "if ip.get(\"torch_rng_state\") is not None:"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1232,
+            "text": "torch.set_rng_state(ip[\"torch_rng_state\"].cpu())"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1233,
+            "text": "if ip.get(\"numpy_rng_state\") is not None:"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1234,
+            "text": "ns = ip[\"numpy_rng_state\"]"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1252,
+            "text": "\"optimizer_state_dict\": opt.state_dict(),"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1253,
+            "text": "\"torch_rng_state\": torch.get_rng_state().cpu(),"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1254,
+            "text": "\"numpy_rng_state\": [ns[0], ns[1].tolist(), int(ns[2]), int(ns[3]), float(ns[4])],"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 187,
+            "text": "inprog_p = checkpoints_dir / \"v5_sc_vrss_fixed_inprogress.pt\""
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 260,
+            "text": "opt.load_state_dict(ip[\"optimizer_state_dict\"])"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 261,
+            "text": "if ip.get(\"torch_rng_state\") is not None:"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 262,
+            "text": "torch.set_rng_state(ip[\"torch_rng_state\"].cpu())"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 263,
+            "text": "if ip.get(\"numpy_rng_state\") is not None:"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 264,
+            "text": "ns = ip[\"numpy_rng_state\"]"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 285,
+            "text": "\"optimizer_state_dict\": opt.state_dict(),"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 286,
+            "text": "\"torch_rng_state\": torch.get_rng_state().cpu(),"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 287,
+            "text": "\"numpy_rng_state\": [ns[0], ns[1].tolist(), int(ns[2]), int(ns[3]), float(ns[4])],"
+          }
+        ],
+        "hooks_present_in_unified_and_v5_arm": true,
+        "optimizer_and_rng_resume_fields_present": true,
+        "ledger_separated_fields_present": true,
+        "configured_auth_max_backward_steps_llm": 0,
+        "configured_auth_max_retriever_backward_steps": 20480,
+        "expected_full_phase2_retriever_backward_calls": {
           "sc_vrr_and_control_arms": 16384,
           "v5_sc_vrss_fixed_arm": 4096,
           "total": 20480
         },
-        "assumptions": "Full phase2: 5 learnable arms (sc_vrr_u_idf, sc_vrr_u_smi, equal_param_global_adapter_wres0, text_only_setr_wres0, v5_sc_vrss_fixed) x 8 epochs x 512 canonical train videos/sources; one loss.backward per video per epoch = 20,480 retriever/V5-adapter GPU backward calls. Optional RLOO-Lite not authorized/not included.",
-        "semantic_note": "Closure doc states max_backward_steps=0 means zero 7B LLM backward and only lightweight adapter training. However ledger tracks physical_backward_steps/cumulative_backward_gpu_sec and unified code never calls reserve_backward_step/record_backward_completion, so GPU retriever/adapter backward is not accounted and cap=0 does not intercept it.",
-        "lightweight_fix_required": true,
+        "full_phase2_budget": {
+          "max_wall_seconds": 25200.0,
+          "max_beam5_decodes": 16500,
+          "max_u_idf_passes": 46500,
+          "max_llm_backward_steps": 0,
+          "max_retriever_backward_steps": 20480,
+          "max_vram_gib": 42.0
+        },
+        "do_not_use_shrunk_doc_examples_4096_32768": true,
+        "lightweight_fix_required": false,
         "blocking_only_phase2": true,
         "does_not_block_v42_or_phase1": true,
         "server_code_or_budget_modified": false,
-        "audited_utc": "2026-12-18T17:11:34Z"
+        "audited_utc": "2026-12-18T18:41:32Z"
       },
       "shared_beam5_cache_schema": "uarcap_prod_beam5_gen_cache_v1",
       "no_rloo_lite_or_optional_fallback_auto": true,
@@ -378,8 +852,8 @@
       "old_v5_formal_stages_blocked_archived": true,
       "old_v5_audit_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
       "fixed_v5_base_sha": "118c483f2f9ceeb2f93e56a798e12ace97f64bd1",
-      "sc_vrr_closure_deployed_sha": "56520e99487410ff74c620139f962f45292d9c22",
-      "sc_vrr_previous_version_replaced_archived": "bb34febf96d3b8b871ae2ea84951b3afa3518401",
+      "sc_vrr_closure_deployed_sha": "12755337e5a80f30d83fec3a5ee6b4c5c1962869",
+      "sc_vrr_previous_version_replaced_archived": "56520e99487410ff74c620139f962f45292d9c22",
       "vv_abg_compat_v2_recheck_max_minutes": 10,
       "vv_abg_compat_v2_recheck_performed_once_early": true,
       "pytest_closure_33_passed": true,
@@ -388,7 +862,8 @@
       "phase2_beam5_cap": 16500,
       "phase2_u_idf_cap": 46500,
       "phase2_backward_steps_cap_llm": 0,
-      "backward_ledger_gap_reported": true,
+      "phase2_retriever_backward_steps_cap": 20480,
+      "backward_ledger_gap_reported": false,
       "no_rloo_lite_auto_fallback": true,
       "no_final_sealed_test_or_generator_extension": true,
       "global_window_hours": 168,
@@ -403,14 +878,15 @@
       "mechanism_actual_wall_seconds": 0.0,
       "mechanism_breakdown": {},
       "total_accounted_seconds": 20.0,
-      "last_updated_utc": "2026-12-18T17:11:34Z"
+      "last_updated_utc": "2026-12-18T18:41:32Z"
     },
     "phase2_gpu_wall_accounting": {
       "cap_seconds": 25200.0,
       "actual_wall_seconds": 0.0,
       "max_beam5_decodes": 16500,
       "max_u_idf_passes": 46500,
-      "max_backward_steps_llm": 0
+      "max_backward_steps_llm": 0,
+      "max_retriever_backward_steps": 20480
     },
     "phase1_result": null,
     "phase2_required_arm_check": {
@@ -452,42 +928,191 @@
       "all_required_supported": true
     },
     "phase2_backward_audit": {
-      "ok": false,
-      "status": "LEAK_CONFIRMED_GPU_RETRIEVER_BACKWARD_NOT_RECORDED_IN_LEDGER",
+      "ok": true,
+      "status": "SEPARATED_RETRIEVER_BACKWARD_LEDGER_VERIFIED",
       "backward_sites": [
         {
           "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
-          "line": 1237,
+          "line": 1291,
           "text": "loss.backward()"
         },
         {
           "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
-          "line": 305,
+          "line": 364,
           "text": "loss.backward()"
         },
         {
           "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
-          "line": 266,
+          "line": 276,
           "text": "surrogate_loss.backward()"
         }
       ],
       "main_training_backward_sites_count": 2,
-      "ledger_backward_hook_calls_in_sc_vrr_package": [],
-      "main_training_ledger_backward_hook_calls_count": 0,
-      "ledger_backward_fields_in_sc_vrr_package": [],
-      "configured_auth_max_backward_steps": 0,
-      "expected_full_phase2_unrecorded_backward_calls": {
+      "retriever_backward_hook_calls": [
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+          "line": 273,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+          "line": 282,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+          "line": 289,
+          "text": "ledger.record_retriever_backward_completion("
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1288,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=arm, current_vram_gib=_cur_cuda_vram_gib())"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1297,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1307,
+          "text": "ledger.record_retriever_backward_completion(dt_bwd, _cur_cuda_vram_gib())"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 361,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=\"v5_sc_vrss_fixed\", current_vram_gib=vram_now)"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 369,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 379,
+          "text": "ledger.record_retriever_backward_completion(dt_bwd, cur_vram_fn() if cur_vram_fn else 0.0)"
+        }
+      ],
+      "main_training_ledger_backward_hook_calls_count": 6,
+      "llm_backward_hook_calls": [],
+      "optimizer_rng_resume_refs": [
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1192,
+          "text": "inprog_p = ckpt_dir / f\"{arm}_inprogress.pt\""
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1230,
+          "text": "opt.load_state_dict(ip[\"optimizer_state_dict\"])"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1231,
+          "text": "if ip.get(\"torch_rng_state\") is not None:"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1232,
+          "text": "torch.set_rng_state(ip[\"torch_rng_state\"].cpu())"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1233,
+          "text": "if ip.get(\"numpy_rng_state\") is not None:"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1234,
+          "text": "ns = ip[\"numpy_rng_state\"]"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1252,
+          "text": "\"optimizer_state_dict\": opt.state_dict(),"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1253,
+          "text": "\"torch_rng_state\": torch.get_rng_state().cpu(),"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1254,
+          "text": "\"numpy_rng_state\": [ns[0], ns[1].tolist(), int(ns[2]), int(ns[3]), float(ns[4])],"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 187,
+          "text": "inprog_p = checkpoints_dir / \"v5_sc_vrss_fixed_inprogress.pt\""
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 260,
+          "text": "opt.load_state_dict(ip[\"optimizer_state_dict\"])"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 261,
+          "text": "if ip.get(\"torch_rng_state\") is not None:"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 262,
+          "text": "torch.set_rng_state(ip[\"torch_rng_state\"].cpu())"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 263,
+          "text": "if ip.get(\"numpy_rng_state\") is not None:"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 264,
+          "text": "ns = ip[\"numpy_rng_state\"]"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 285,
+          "text": "\"optimizer_state_dict\": opt.state_dict(),"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 286,
+          "text": "\"torch_rng_state\": torch.get_rng_state().cpu(),"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 287,
+          "text": "\"numpy_rng_state\": [ns[0], ns[1].tolist(), int(ns[2]), int(ns[3]), float(ns[4])],"
+        }
+      ],
+      "hooks_present_in_unified_and_v5_arm": true,
+      "optimizer_and_rng_resume_fields_present": true,
+      "ledger_separated_fields_present": true,
+      "configured_auth_max_backward_steps_llm": 0,
+      "configured_auth_max_retriever_backward_steps": 20480,
+      "expected_full_phase2_retriever_backward_calls": {
         "sc_vrr_and_control_arms": 16384,
         "v5_sc_vrss_fixed_arm": 4096,
         "total": 20480
       },
-      "assumptions": "Full phase2: 5 learnable arms (sc_vrr_u_idf, sc_vrr_u_smi, equal_param_global_adapter_wres0, text_only_setr_wres0, v5_sc_vrss_fixed) x 8 epochs x 512 canonical train videos/sources; one loss.backward per video per epoch = 20,480 retriever/V5-adapter GPU backward calls. Optional RLOO-Lite not authorized/not included.",
-      "semantic_note": "Closure doc states max_backward_steps=0 means zero 7B LLM backward and only lightweight adapter training. However ledger tracks physical_backward_steps/cumulative_backward_gpu_sec and unified code never calls reserve_backward_step/record_backward_completion, so GPU retriever/adapter backward is not accounted and cap=0 does not intercept it.",
-      "lightweight_fix_required": true,
+      "full_phase2_budget": {
+        "max_wall_seconds": 25200.0,
+        "max_beam5_decodes": 16500,
+        "max_u_idf_passes": 46500,
+        "max_llm_backward_steps": 0,
+        "max_retriever_backward_steps": 20480,
+        "max_vram_gib": 42.0
+      },
+      "do_not_use_shrunk_doc_examples_4096_32768": true,
+      "lightweight_fix_required": false,
       "blocking_only_phase2": true,
       "does_not_block_v42_or_phase1": true,
       "server_code_or_budget_modified": false,
-      "audited_utc": "2026-12-18T17:11:34Z"
+      "audited_utc": "2026-12-18T18:41:32Z"
     },
     "phase2_gate_evaluation": null,
     "v42_isolation_preflight": null,
@@ -592,20 +1217,20 @@
       "PHASE1_GATE1B": {
         "status": "PENDING_S4_FINAL_ISOLATION_AND_V42_PRIORITY",
         "requires_s4_final_isolation_and_v42_priority": true,
-        "closure_version": "56520e99487410ff74c620139f962f45292d9c22"
+        "closure_version": "12755337e5a80f30d83fec3a5ee6b4c5c1962869"
       },
       "PHASE1_COHORT": {
         "status": "PENDING_S4_FINAL_ISOLATION_AND_V42_PRIORITY",
         "requires_s4_final_isolation_and_v42_priority": true,
-        "closure_version": "56520e99487410ff74c620139f962f45292d9c22"
+        "closure_version": "12755337e5a80f30d83fec3a5ee6b4c5c1962869"
       },
       "PHASE1_GATE0R": {
         "status": "PENDING_S4_FINAL_ISOLATION_AND_V42_PRIORITY",
         "requires_s4_final_isolation_and_v42_priority": true,
-        "closure_version": "56520e99487410ff74c620139f962f45292d9c22"
+        "closure_version": "12755337e5a80f30d83fec3a5ee6b4c5c1962869"
       },
       "PHASE2_UNIFIED_SHOOTOUT": {
-        "status": "PENDING_PHASE1_CONDITIONAL_APPROVAL_BLOCKED_BY_PREFLIGHT:BACKWARD_LEDGER_ACCOUNTING_GAP:GPU_RETRIEVER_BACKWARD_NOT_RECORDED",
+        "status": "PENDING_PHASE1_CONDITIONAL_APPROVAL",
         "requires_s4_final_isolation_and_v42_priority": true,
         "conditional_on_phase1_all_frozen_gates_pass": true,
         "cap_seconds": 25200.0,
@@ -647,54 +1272,201 @@
           "introspection_error": null,
           "all_required_supported": true
         },
-        "preflight_blocker": "BACKWARD_LEDGER_ACCOUNTING_GAP:GPU_RETRIEVER_BACKWARD_NOT_RECORDED",
         "required_max_beam5_decodes": 16500,
         "required_max_u_idf_passes": 46500,
         "required_max_backward_steps_llm": 0,
         "shared_beam5_cache_dir": "/home/bn/videoufo_research/sc_vrr_runs_v1/shared_beam5_gen_cache",
-        "closure_version": "56520e99487410ff74c620139f962f45292d9c22",
+        "closure_version": "12755337e5a80f30d83fec3a5ee6b4c5c1962869",
         "no_arm_reduction_or_sample_shrink": true,
         "preflight_backward_audit": {
-          "ok": false,
-          "status": "LEAK_CONFIRMED_GPU_RETRIEVER_BACKWARD_NOT_RECORDED_IN_LEDGER",
+          "ok": true,
+          "status": "SEPARATED_RETRIEVER_BACKWARD_LEDGER_VERIFIED",
           "backward_sites": [
             {
               "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
-              "line": 1237,
+              "line": 1291,
               "text": "loss.backward()"
             },
             {
               "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
-              "line": 305,
+              "line": 364,
               "text": "loss.backward()"
             },
             {
               "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
-              "line": 266,
+              "line": 276,
               "text": "surrogate_loss.backward()"
             }
           ],
           "main_training_backward_sites_count": 2,
-          "ledger_backward_hook_calls_in_sc_vrr_package": [],
-          "main_training_ledger_backward_hook_calls_count": 0,
-          "ledger_backward_fields_in_sc_vrr_package": [],
-          "configured_auth_max_backward_steps": 0,
-          "expected_full_phase2_unrecorded_backward_calls": {
+          "retriever_backward_hook_calls": [
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+              "line": 273,
+              "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+              "line": 282,
+              "text": "ledger.record_retriever_backward_failure("
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+              "line": 289,
+              "text": "ledger.record_retriever_backward_completion("
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+              "line": 1288,
+              "text": "ledger.reserve_retriever_backward_step(arm_name=arm, current_vram_gib=_cur_cuda_vram_gib())"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+              "line": 1297,
+              "text": "ledger.record_retriever_backward_failure("
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+              "line": 1307,
+              "text": "ledger.record_retriever_backward_completion(dt_bwd, _cur_cuda_vram_gib())"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+              "line": 361,
+              "text": "ledger.reserve_retriever_backward_step(arm_name=\"v5_sc_vrss_fixed\", current_vram_gib=vram_now)"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+              "line": 369,
+              "text": "ledger.record_retriever_backward_failure("
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+              "line": 379,
+              "text": "ledger.record_retriever_backward_completion(dt_bwd, cur_vram_fn() if cur_vram_fn else 0.0)"
+            }
+          ],
+          "main_training_ledger_backward_hook_calls_count": 6,
+          "llm_backward_hook_calls": [],
+          "optimizer_rng_resume_refs": [
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+              "line": 1192,
+              "text": "inprog_p = ckpt_dir / f\"{arm}_inprogress.pt\""
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+              "line": 1230,
+              "text": "opt.load_state_dict(ip[\"optimizer_state_dict\"])"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+              "line": 1231,
+              "text": "if ip.get(\"torch_rng_state\") is not None:"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+              "line": 1232,
+              "text": "torch.set_rng_state(ip[\"torch_rng_state\"].cpu())"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+              "line": 1233,
+              "text": "if ip.get(\"numpy_rng_state\") is not None:"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+              "line": 1234,
+              "text": "ns = ip[\"numpy_rng_state\"]"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+              "line": 1252,
+              "text": "\"optimizer_state_dict\": opt.state_dict(),"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+              "line": 1253,
+              "text": "\"torch_rng_state\": torch.get_rng_state().cpu(),"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+              "line": 1254,
+              "text": "\"numpy_rng_state\": [ns[0], ns[1].tolist(), int(ns[2]), int(ns[3]), float(ns[4])],"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+              "line": 187,
+              "text": "inprog_p = checkpoints_dir / \"v5_sc_vrss_fixed_inprogress.pt\""
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+              "line": 260,
+              "text": "opt.load_state_dict(ip[\"optimizer_state_dict\"])"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+              "line": 261,
+              "text": "if ip.get(\"torch_rng_state\") is not None:"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+              "line": 262,
+              "text": "torch.set_rng_state(ip[\"torch_rng_state\"].cpu())"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+              "line": 263,
+              "text": "if ip.get(\"numpy_rng_state\") is not None:"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+              "line": 264,
+              "text": "ns = ip[\"numpy_rng_state\"]"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+              "line": 285,
+              "text": "\"optimizer_state_dict\": opt.state_dict(),"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+              "line": 286,
+              "text": "\"torch_rng_state\": torch.get_rng_state().cpu(),"
+            },
+            {
+              "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+              "line": 287,
+              "text": "\"numpy_rng_state\": [ns[0], ns[1].tolist(), int(ns[2]), int(ns[3]), float(ns[4])],"
+            }
+          ],
+          "hooks_present_in_unified_and_v5_arm": true,
+          "optimizer_and_rng_resume_fields_present": true,
+          "ledger_separated_fields_present": true,
+          "configured_auth_max_backward_steps_llm": 0,
+          "configured_auth_max_retriever_backward_steps": 20480,
+          "expected_full_phase2_retriever_backward_calls": {
             "sc_vrr_and_control_arms": 16384,
             "v5_sc_vrss_fixed_arm": 4096,
             "total": 20480
           },
-          "assumptions": "Full phase2: 5 learnable arms (sc_vrr_u_idf, sc_vrr_u_smi, equal_param_global_adapter_wres0, text_only_setr_wres0, v5_sc_vrss_fixed) x 8 epochs x 512 canonical train videos/sources; one loss.backward per video per epoch = 20,480 retriever/V5-adapter GPU backward calls. Optional RLOO-Lite not authorized/not included.",
-          "semantic_note": "Closure doc states max_backward_steps=0 means zero 7B LLM backward and only lightweight adapter training. However ledger tracks physical_backward_steps/cumulative_backward_gpu_sec and unified code never calls reserve_backward_step/record_backward_completion, so GPU retriever/adapter backward is not accounted and cap=0 does not intercept it.",
-          "lightweight_fix_required": true,
+          "full_phase2_budget": {
+            "max_wall_seconds": 25200.0,
+            "max_beam5_decodes": 16500,
+            "max_u_idf_passes": 46500,
+            "max_llm_backward_steps": 0,
+            "max_retriever_backward_steps": 20480,
+            "max_vram_gib": 42.0
+          },
+          "do_not_use_shrunk_doc_examples_4096_32768": true,
+          "lightweight_fix_required": false,
           "blocking_only_phase2": true,
           "does_not_block_v42_or_phase1": true,
           "server_code_or_budget_modified": false,
-          "audited_utc": "2026-12-18T17:11:34Z"
+          "audited_utc": "2026-12-18T18:41:32Z"
         },
-        "preflight_blockers": [
-          "BACKWARD_LEDGER_ACCOUNTING_GAP:GPU_RETRIEVER_BACKWARD_NOT_RECORDED"
-        ]
+        "preflight_blockers": [],
+        "required_max_retriever_backward_steps": 20480
       }
     }
   },
@@ -703,63 +1475,23 @@
     "receipt": {},
     "pilot_summary": {}
   },
-  "fixed_v5_deployment_preflight": {
-    "branch": "antigravity/uarcap-v5-validity-fixes-20261218",
-    "authorized_sha": "118c483f2f9ceeb2f93e56a798e12ace97f64bd1",
-    "workspace_repo": "/home/bn/videoufo_research/v5_fixed_workspace/repo",
-    "git_head": "118c483f2f9ceeb2f93e56a798e12ace97f64bd1",
-    "git_head_matches": true,
-    "package_file_count": 23,
-    "package_manifest_path": "/home/bn/videoufo_research/next_gen_runs_v2_validity_fixed/preflight/PACKAGE_FILE_SHA256SUMS.txt",
-    "package_manifest_sha256": "3dc0750417edc0cb1dc8f782565b8b6c04edccc7d8f0bbc6d399c6d3e2ef2e45",
-    "pytest_command": "CUDA_VISIBLE_DEVICES=\"\" V5_VICUNA_TOKENIZER_DIR=/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3 nice -n 19 ionice -c 3 python -m pytest -q tests/test_pytorch_models_and_gates.py",
-    "pytest_rc": 0,
-    "pytest_summary": "25 passed in 8.11s",
-    "pytest_log": "/home/bn/videoufo_research/next_gen_runs_v2_validity_fixed/preflight/pytest_fixed_v5.log",
-    "real_vicuna_tokenizer_env": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
-    "real_tokenizer_vocab_size": 32000,
-    "real_tokenizer_test_included_and_not_skipped": true,
-    "protocol_lock_schema": "uarcap_next_gen_protocol_lock_v2_validity_fixed",
-    "validity_revision": "v5_validity_fixed_v2_20261218",
-    "cache_compat_salt": "v5_validity_fixed_v2_single_p_after_word_chain_eos_ret_end",
-    "protocol_prompt_sha256": null,
-    "asset_audit": {
-      "path": "/home/bn/videoufo_research/next_gen_runs_v2_validity_fixed/preflight/ASSET_AUDIT_RUNTIME.json",
-      "sha256": "fdb10415b494b4ace93c09f82eb498c1b7cba53b304803bd25bb3333fe0bd854",
-      "gate0_ready": true,
-      "gate1_ready": true,
-      "gate2_3_paper_lock_ready": false,
-      "blockers_gate0": [],
-      "blockers_gate1": [],
-      "blockers_gate2_3": [
-        "E_msrvtt_10k_static_text_fp16",
-        "media_near_dup_graph_and_compliant_donor_chain"
-      ],
-      "note": "gate2_3_paper_lock_ready=false due legacy E_msrvtt_10k static missing + media isolation pending; new unified VV compat/SC-VRR uses verified E_videoufo path; no protocol relaxation."
-    }
-  },
+  "fixed_v5_deployment_preflight": {},
   "sc_vrr_deployment_preflight": {
-    "schema_version": "uarcap_sc_vrr_closure_deploy_preflight_acceptance_v1",
-    "checked_utc": "2026-12-18T17:08:49Z",
-    "git_head": "56520e99487410ff74c620139f962f45292d9c22",
-    "branch": "antigravity/uarcap-sc-vrr-unified-closure-20261219",
-    "authorized_sha": "56520e99487410ff74c620139f962f45292d9c22",
-    "pytest_33": {
+    "schema_version": "uarcap_sc_vrr_backward_fix_preflight_acceptance_v1",
+    "checked_utc": "2026-12-18T18:39:16Z",
+    "branch": "antigravity/uarcap-sc-vrr-backward-ledger-fix-20261219",
+    "authorized_sha": "12755337e5a80f30d83fec3a5ee6b4c5c1962869",
+    "git_head": "12755337e5a80f30d83fec3a5ee6b4c5c1962869",
+    "tests_34": {
       "rc": 0,
-      "summary": "33 passed, 1 warning in 12.20s",
-      "log": "/home/bn/videoufo_research/sc_vrr_closure_workspace/logs/pytest_closure_full.log",
-      "new_tests": [
-        "test_full_8_arm_e2e_training_checkpoint_resume_eval_and_v5_sc_vrss_real_fidelity",
-        "test_gate0r_persistent_beam5_cache_strict_7axis_isolation_and_64source_guard"
-      ],
-      "real_vicuna_tokenizer_test_in_log": true
+      "summary": "34 passed, 1 warning in 12.70s",
+      "log": "/home/bn/videoufo_research/sc_vrr_runs_v1/preflight/pytest_backward_fix_full.log",
+      "new_test": "test_separated_llm_vs_retriever_backward_caps_vram_exception_and_epoch_resume",
+      "verified_scope": "independent LLM vs retriever backward caps; live VRAM exception handling; optimizer/RNG state; epoch checkpoint resume; real tokenizer/8-arm tests"
     },
     "verify_protocol": {
       "rc": 0,
-      "log": "/home/bn/videoufo_research/sc_vrr_closure_workspace/logs/verify_protocol.log",
-      "protocol_revision": "sc_vrr_unified_v1_20261218",
-      "u_smi_cache_salt": "sc_vrr_u_smi_v1_word_chain_eos_hrisk_20261218",
-      "v5_cache_compat_salt": "v5_validity_fixed_v2_single_p_after_word_chain_eos_ret_end",
+      "log": "/home/bn/videoufo_research/sc_vrr_runs_v1/preflight/BACKWARD_FIX_VERIFY_PROTOCOL_STDOUT.json",
       "all_required_arms_supported": true,
       "cli_default_arms": [
         "orig_xclip_topk",
@@ -771,23 +1503,313 @@
         "sc_vrr_u_idf",
         "sc_vrr_u_smi"
       ],
-      "learned_supported_in_code": [
-        "equal_param_global_adapter_wres0",
-        "sc_vrr_u_idf",
-        "sc_vrr_u_smi",
-        "text_only_setr_wres0",
-        "v5_sc_vrss_fixed"
+      "beam5_cache_schema": "uarcap_prod_beam5_gen_cache_v1"
+    },
+    "backward_ledger": {
+      "status": "SEPARATED_RETRIEVER_BACKWARD_LEDGER_VERIFIED_HOOKS_PRESENT",
+      "backward_call_sites": [
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+          "line": 276,
+          "text": "surrogate_loss.backward()"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1291,
+          "text": "loss.backward()"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 364,
+          "text": "loss.backward()"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 431,
+          "text": "loss.backward()"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 535,
+          "text": "loss.backward()"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/vv_abg_torch.py",
+          "line": 490,
+          "text": "loss_idf_ce.backward()"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/vv_abg_torch.py",
+          "line": 524,
+          "text": "(float(lambda_kl) * loss_kl + float(lambda_sparsity) * loss_sp).backward()"
+        }
       ],
-      "locked_baselines": [
-        "orig_xclip_topk",
-        "qb_norm_hubness",
-        "qb_norm_mmr",
-        "equal_param_global_adapter_wres0",
-        "text_only_setr_wres0",
-        "v5_sc_vrss_fixed",
-        "sc_vrr_u_idf",
-        "sc_vrr_u_smi"
-      ]
+      "retriever_backward_hook_calls": [
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+          "line": 273,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+          "line": 282,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+          "line": 289,
+          "text": "ledger.record_retriever_backward_completion("
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1288,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=arm, current_vram_gib=_cur_cuda_vram_gib())"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1297,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1307,
+          "text": "ledger.record_retriever_backward_completion(dt_bwd, _cur_cuda_vram_gib())"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 361,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=\"v5_sc_vrss_fixed\", current_vram_gib=vram_now)"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 369,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 379,
+          "text": "ledger.record_retriever_backward_completion(dt_bwd, cur_vram_fn() if cur_vram_fn else 0.0)"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 416,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 436,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 443,
+          "text": "ledger.record_retriever_backward_completion("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 478,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 540,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 547,
+          "text": "ledger.record_retriever_backward_completion("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+          "line": 411,
+          "text": "def reserve_retriever_backward_step("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+          "line": 432,
+          "text": "def record_retriever_backward_completion("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+          "line": 447,
+          "text": "def record_retriever_backward_failure("
+        }
+      ],
+      "llm_backward_hook_calls": [
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate3_runner.py",
+          "line": 378,
+          "text": "ledger.reserve_backward_step()"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate3_runner.py",
+          "line": 407,
+          "text": "ledger.record_backward_completion(time.perf_counter() - tb, _vram())"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gates_runner.py",
+          "line": 914,
+          "text": "ledger.reserve_backward_step()"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gates_runner.py",
+          "line": 931,
+          "text": "ledger.record_backward_completion(time.perf_counter() - tw0, _vram())"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gates_runner.py",
+          "line": 940,
+          "text": "ledger.reserve_backward_step()"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gates_runner.py",
+          "line": 962,
+          "text": "ledger.record_backward_completion(time.perf_counter() - tw1, _vram())"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+          "line": 401,
+          "text": "def reserve_backward_step(self, *, current_vram_gib: float = 0.0) -> int:"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+          "line": 404,
+          "text": "def record_backward_completion(self, gpu_sec: float, peak_vram_gib: float = 0.0) -> None:"
+        }
+      ],
+      "optimizer_rng_resume_field_refs": [
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1192,
+          "text": "inprog_p = ckpt_dir / f\"{arm}_inprogress.pt\""
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1230,
+          "text": "opt.load_state_dict(ip[\"optimizer_state_dict\"])"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1231,
+          "text": "if ip.get(\"torch_rng_state\") is not None:"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1232,
+          "text": "torch.set_rng_state(ip[\"torch_rng_state\"].cpu())"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1233,
+          "text": "if ip.get(\"numpy_rng_state\") is not None:"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1234,
+          "text": "ns = ip[\"numpy_rng_state\"]"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1252,
+          "text": "\"optimizer_state_dict\": opt.state_dict(),"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1253,
+          "text": "\"torch_rng_state\": torch.get_rng_state().cpu(),"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1254,
+          "text": "\"numpy_rng_state\": [ns[0], ns[1].tolist(), int(ns[2]), int(ns[3]), float(ns[4])],"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 187,
+          "text": "inprog_p = checkpoints_dir / \"v5_sc_vrss_fixed_inprogress.pt\""
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 260,
+          "text": "opt.load_state_dict(ip[\"optimizer_state_dict\"])"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 261,
+          "text": "if ip.get(\"torch_rng_state\") is not None:"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 262,
+          "text": "torch.set_rng_state(ip[\"torch_rng_state\"].cpu())"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 263,
+          "text": "if ip.get(\"numpy_rng_state\") is not None:"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 264,
+          "text": "ns = ip[\"numpy_rng_state\"]"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 285,
+          "text": "\"optimizer_state_dict\": opt.state_dict(),"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 286,
+          "text": "\"torch_rng_state\": torch.get_rng_state().cpu(),"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 287,
+          "text": "\"numpy_rng_state\": [ns[0], ns[1].tolist(), int(ns[2]), int(ns[3]), float(ns[4])],"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate3_runner.py",
+          "line": 308,
+          "text": "opt.load_state_dict(saved[\"optimizer_state_dict\"])"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate3_runner.py",
+          "line": 434,
+          "text": "\"optimizer_state_dict\": opt.state_dict(),"
+        }
+      ],
+      "hooks_present_in_unified_and_v5_arm": true,
+      "llm_backward_cap": 0,
+      "retriever_backward_cap_full_phase2": 20480,
+      "vram_cap_gib": 42.0,
+      "full_phase2_budget_requested": {
+        "max_wall_seconds": 25200,
+        "max_beam5_decodes": 16500,
+        "max_u_idf_passes": 46500,
+        "max_llm_backward_steps": 0,
+        "max_retriever_backward_steps": 20480,
+        "max_vram_gib": 42.0
+      },
+      "retriever_step_accounting": {
+        "sc_vrr_and_control_arms": 16384,
+        "v5_sc_vrss_fixed_arm": 4096,
+        "total": 20480
+      },
+      "do_not_use_shrunk_doc_example": {
+        "forbidden_example_values": [
+          4096,
+          32768
+        ],
+        "note": "User explicitly requires full Phase2 caps 25200s / 16500 beam5 / 46500 utility forwards / 0 LLM backward / 20480 retriever backward / 42 GiB; do NOT use doc example shrunk 4,096/32,768 operator budgets."
+      },
+      "prevents_original_leak": "Each loss.backward() now preceded by ledger.reserve_retriever_backward_step; completion/failure recorded; physical_retriever_backward_steps and cumulative_retriever_backward_gpu_sec tracked separately from LLM backward; per-epoch inprogress checkpoint includes optimizer_state_dict, torch_rng_state, numpy_rng_state, completed_epochs and resumes from completed epoch.",
+      "blocking_phase2_backward_gap_resolved": true
+    },
+    "raw_manifest": {
+      "pytest_sha256": "7f86216e5b97c6b2a093d572f315a72afab382eff3b21f119a8ee23bcc29be09",
+      "verify_protocol_sha256": "17801fc171116e47bc57f7bbe8de3ad676a6e9200d6fcbe7ccae84e1e76181a4"
     },
     "shared_beam5_cache": {
       "schema": "uarcap_prod_beam5_gen_cache_v1",
@@ -901,79 +1923,125 @@
       "server_side_s4_receipt_pending": true,
       "bridge_expected_verdict": "DATA_ISOLATION_PASS bridge accepted; ISOLATION_VERIFIED newly accepted"
     },
+    "pytest_33": {
+      "rc": 0,
+      "summary": "33 passed, 1 warning in 12.20s",
+      "log": "/home/bn/videoufo_research/sc_vrr_closure_workspace/logs/pytest_closure_full.log",
+      "new_tests": [
+        "test_full_8_arm_e2e_training_checkpoint_resume_eval_and_v5_sc_vrss_real_fidelity",
+        "test_gate0r_persistent_beam5_cache_strict_7axis_isolation_and_64source_guard"
+      ],
+      "real_vicuna_tokenizer_test_in_log": true
+    },
     "backward_budget_audit": {
-      "status": "LEAK_CONFIRMED_GPU_RETRIEVER_BACKWARD_NOT_RECORDED_IN_LEDGER",
-      "summary": "loss.backward() 在统一训练中被实际调用，但未调用 ledger.reserve_backward_step / record_backward_completion；ledger 的 physical_backward_steps 与 cumulative_backward_gpu_sec 不会增加；max_backward_steps=0 因未挂钩而不会拦截这些检索器/V5臂轻量适配器反向计算。",
-      "backward_sites": [
+      "status": "RESOLVED_SEPARATED_RETRIEVER_BACKWARD_LEDGER_VERIFIED",
+      "ok": true,
+      "summary": "独立LLM backward=0 与 Retriever backward≤20480 双账本已实现并测试通过；每个统一检索器/V5臂 loss.backward() 前调用 reserve_retriever_backward_step 并记录 completion/failure；epoch进行中检查点保存 optimizer/torch RNG/numpy RNG 状态并可从 completed_epoch 恢复。",
+      "retriever_backward_cap": 20480,
+      "llm_backward_cap": 0,
+      "vram_cap_gib": 42.0,
+      "new_hook_calls": [
         {
-          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
-          "line": 1237,
-          "text": "loss.backward()",
-          "indent": 16
-        },
-        {
-          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
-          "line": 305,
-          "text": "loss.backward()",
-          "indent": 12
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+          "line": 273,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
         },
         {
           "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
-          "line": 266,
-          "text": "surrogate_loss.backward()",
-          "indent": 8
+          "line": 282,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+          "line": 289,
+          "text": "ledger.record_retriever_backward_completion("
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1288,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=arm, current_vram_gib=_cur_cuda_vram_gib())"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1297,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1307,
+          "text": "ledger.record_retriever_backward_completion(dt_bwd, _cur_cuda_vram_gib())"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 361,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=\"v5_sc_vrss_fixed\", current_vram_gib=vram_now)"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 369,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 379,
+          "text": "ledger.record_retriever_backward_completion(dt_bwd, cur_vram_fn() if cur_vram_fn else 0.0)"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 416,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 436,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 443,
+          "text": "ledger.record_retriever_backward_completion("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 478,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 540,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 547,
+          "text": "ledger.record_retriever_backward_completion("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+          "line": 411,
+          "text": "def reserve_retriever_backward_step("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+          "line": 432,
+          "text": "def record_retriever_backward_completion("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+          "line": 447,
+          "text": "def record_retriever_backward_failure("
         }
       ],
-      "closure_ledger_backward_hook_calls": [],
-      "usmi_distill_ledger_call_lines": [
-        649,
-        653,
-        659,
-        661,
-        668,
-        683,
-        698,
-        701,
-        725,
-        804,
-        805,
-        1061,
-        1071,
-        1075,
-        1080,
-        1082,
-        1089,
-        1151,
-        1267,
-        1321,
-        1340,
-        1351,
-        1354,
-        1369,
-        1482,
-        1483
-      ],
-      "v5_arm_ledger_call_lines": [
-        142
-      ],
-      "ledger_semantics": "uarcap_next_gen/gpu_ledger.py reserve_backward_step enforces max_backward_steps and increments physical_backward_steps; record_backward_completion adds cumulative_backward_gpu_sec. Fixed V5 gates/optional extensions call these, but unified SC-VRR train path and v5_sc_vrss_fixed train loop do not.",
-      "expected_full_phase2_unrecorded_backward_calls": {
-        "sc_vrr_and_control_arms": 16384,
-        "v5_sc_vrss_fixed_arm": 4096,
-        "total": 20480,
-        "assumptions": "4 non-v5 learnable arms + v5_sc_vrss_fixed = 5 learnable arms; 512 canonical train videos/sources; epochs=8; one loss.backward per video per epoch. Optional RLOO-Lite opt-in not authorized/not included."
-      },
-      "zero_7b_llm_backward_note": "文档称 max_backward_steps=0 意为零7B LLM反向（仅轻量检索器适配器训练）；但代码未将统一检索器/V5臂反向次数/时间计入账本；需轻薄本定向修复（明确并授权记录轻量反向预算或挂钩ledger；不得服务器擅自绕过/放宽）。",
-      "server_mitigation": "未修改研究算法或预算；未将max_backward_steps调大；V4.2优先与Phase1合法阶段保持；编排器Phase2预检标记backward账本缺口并等待定向修复/授权，不静默删臂/缩样本。"
+      "do_not_use_shrunk_doc_example": "Do not use 4,096/32,768 doc example; full Phase2 caps 25200s/16500/46500/0/20480/42GiB enforced."
     },
-    "raw_manifest_evidence": {
-      "pytest_log_sha256": "10f7fc8fc54658f00074a408e6d7a900022ff227e4241d2cecc2eecf45b23c9c",
-      "verify_protocol_sha256": "17801fc171116e47bc57f7bbe8de3ad676a6e9200d6fcbe7ccae84e1e76181a4",
-      "package_manifest_sc": "/home/bn/videoufo_research/sc_vrr_closure_workspace/logs/PACKAGE_sc_vrr_closure_SHA256SUMS.txt",
-      "package_manifest_sc_sha256": "0368a19236fc12ce35a62fef892ba6e1e4bf0cb6ef54e4355619148be2816493",
-      "package_manifest_v5_in_closure_sha256": "00ea455f89fb610870789564abf861f444fcb9337cc38a8b693fe358dd2c70b0"
-    },
-    "overall_preflight_status": "PASS_WITH_CONFIRMED_BACKWARD_LEDGER_GAP_REPORTED"
+    "backward_fix_deployment": {
+      "branch": "antigravity/uarcap-sc-vrr-backward-ledger-fix-20261219",
+      "authorized_sha": "12755337e5a80f30d83fec3a5ee6b4c5c1962869",
+      "workspace_repo": "/home/bn/videoufo_research/sc_vrr_backward_fix_workspace/repo",
+      "previous_closure_branch": "antigravity/uarcap-sc-vrr-unified-closure-20261219",
+      "previous_closure_sha": "56520e99487410ff74c620139f962f45292d9c22",
+      "previous_closure_workspace_untouched": "/home/bn/videoufo_research/sc_vrr_closure_workspace/repo"
+    }
   },
   "vv_abg_compat_v2": {
     "receipt": {
@@ -1183,19 +2251,312 @@
       "ledger_elapsed_within_600s": true
     }
   },
-  "legacy_v5_archive": {
-    "old_v5_formal_block_active": true,
-    "old_v5_status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
-    "old_v5_audit_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
-    "old_v5_workspace": "/home/bn/videoufo_research/v5_pytorch_workspace/repo/research/uarcap_next_gen_pytorch (untouched)",
-    "old_v5_run_dir": "/home/bn/videoufo_research/next_gen_runs",
-    "old_v5_run_files_preserved": [],
-    "old_v5_early_compat_receipt_path": "/home/bn/videoufo_research/v5_pytorch_runs/gpu_compat_early/vv_abg_compat/VV_ABG_COMPAT_RECEIPT.json",
-    "old_v5_early_compat_sha256": "d9117f59c321a51454f0c5f785f19be63db41e13aad9e8ada1082f6d7f401600",
-    "old_v5_early_compat_sha_matches_original": true,
-    "old_v5_early_compat_passed": false,
-    "not_used_as_release_basis": true,
-    "note": "Old V5 caches/checkpoints/compat receipts archived and unchanged; fixed V5 and SC-VRR use new run dirs next_gen_runs_v2_validity_fixed / sc_vrr_runs_v1 and new salts."
+  "legacy_v5_archive": {},
+  "v42_cpu_state": {
+    "schema_version": "uarcap_v42_exec_pipeline_state_v1",
+    "pid": 2347404,
+    "started_at_utc": "2026-12-18T13:39:52Z",
+    "approved_caps_seconds": {
+      "S3a": 28800,
+      "S3b": 172800,
+      "S4": 172800,
+      "total_cpu_cap_seconds": 374400,
+      "window_seconds": 604800
+    },
+    "stages": {
+      "S3a": {
+        "status": "FAILED_SCIENTIFIC_GATE",
+        "attempt": 2,
+        "started_at_utc": "2026-12-18T18:33:17Z",
+        "wall_cap_seconds": 11465,
+        "command": [
+          "nice",
+          "-n",
+          "19",
+          "ionice",
+          "-c",
+          "3",
+          "/home/bn/uarcap_v3_runtime/venv_preflight/bin/python",
+          "/home/bn/videoufo_research/v42_s3a_accel_workspace/repo/research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py",
+          "validate-fingerprints",
+          "--work-dir",
+          "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "--media-manifest-json",
+          "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json",
+          "--per-quartile",
+          "50",
+          "--subclip-count",
+          "200",
+          "--n-synth-neg-pairs",
+          "10000",
+          "--n-real-alarm-pairs",
+          "10000",
+          "--workers",
+          "16",
+          "--max-wall-seconds",
+          "28800",
+          "--inherit-prior-wall-seconds",
+          "17334.582",
+          "--prior-s3a-state-json",
+          "/home/bn/videoufo_research/v42_s3a_accel_workspace/logs/OLD_S3A_STOP_SNAPSHOT.json",
+          "--long-tail-warn-sec",
+          "30"
+        ],
+        "log_path": "/home/bn/videoufo_research/v42_hardening_runs/logs/v42_s3a_validate_fingerprints.log",
+        "pid": 2347423,
+        "exit_code": 2,
+        "timed_out": false,
+        "finished_at_utc": "2026-12-18T18:37:43Z",
+        "elapsed_seconds": 266.27,
+        "receipt_status": "VALIDATION_FAILED_HOLD",
+        "receipt_check": {
+          "verified": false,
+          "full_protocol_scale": true,
+          "violations": [
+            "VALIDATION_RECEIPT_NOT_PRODUCTION_ELIGIBLE",
+            "REPORT_STATUS_NOT_PASS:VALIDATION_FAILED_HOLD",
+            "REPORT_HAS_FAILED_GATES:['wide_center_crop_90_resize:6/200', 'narrow_center_crop_90_resize:5/200', 'wide_speed_0_9x:188/200', 'wide_subclip_5s_at_25pct:174/200', 'narrow_subclip_5s_at_25pct:164/200']",
+            "TOOLCHAIN_DIGEST_MISMATCH:fed19701f260019ba55cb0b5c64bbc6cfec735bbce4e44b576605bed81259475!=c905e6696c945965959b3aea5c493bfc7c8f09f332efc2157f4468c602b59efe",
+            "WIDE_GATE_FAILED:center_crop_90_resize:6/200",
+            "NARROW_GATE_FAILED:center_crop_90_resize:5/200",
+            "WIDE_GATE_FAILED:speed_0_9x:188/200",
+            "WIDE_GATE_FAILED:subclip_5s_at_25pct:174/200",
+            "NARROW_GATE_FAILED:subclip_5s_at_25pct:164/200",
+            "VALIDATION_RECEIPT_STATUS_NOT_PASS:VALIDATION_FAILED_HOLD"
+          ],
+          "receipt_sha256": "caf7ae25a720a62eddd1b3b65e39c232bcf8540d7ba41227f6fd28161ebf4475",
+          "report_sha256": "86b4b2125cf226c16dae63c364301e86104256393508ed50a90709fcda448cad",
+          "status": "VALIDATION_FAILED_HOLD",
+          "production_eligible": false,
+          "failed_gates": [
+            "wide_center_crop_90_resize:6/200",
+            "narrow_center_crop_90_resize:5/200",
+            "wide_speed_0_9x:188/200",
+            "wide_subclip_5s_at_25pct:174/200",
+            "narrow_subclip_5s_at_25pct:164/200"
+          ],
+          "toolchain_digest": "fed19701f260019ba55cb0b5c64bbc6cfec735bbce4e44b576605bed81259475"
+        }
+      }
+    },
+    "revision": 12,
+    "events": [
+      {
+        "utc": "2026-12-18T13:39:52Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-18T13:39:53Z",
+        "stage": "S3a",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 28800
+        }
+      },
+      {
+        "utc": "2026-12-18T13:39:53Z",
+        "stage": "S3a",
+        "event": "stage_command_start",
+        "detail": {
+          "attempt": 1,
+          "wall_cap_seconds": 28800
+        }
+      },
+      {
+        "utc": "2026-12-18T18:33:17Z",
+        "stage": "S3a",
+        "event": "switch_to_accelerated_implementation",
+        "detail": {
+          "from": "old single-thread hardening workspace",
+          "to_branch": "antigravity/uarcap-v42-s3a-accel-20261219",
+          "to_sha": "ba9a1425a252cb23c6d38f947a32562e324086c5",
+          "inherited_prior_wall_seconds": 17334.582,
+          "cap_seconds_unchanged": 28800,
+          "remaining_budget_seconds": 11465.42,
+          "workers": 16,
+          "reason": "S3a exact acceleration authorized by user; old S3a safely stopped"
+        }
+      },
+      {
+        "utc": "2026-12-18T18:33:17Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-18T18:33:17Z",
+        "stage": "S3a",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 28800,
+          "inherited_prior_wall_seconds": 17334.582,
+          "remaining_budget_seconds": 11465.42,
+          "workers": 16,
+          "accel_branch": "antigravity/uarcap-v42-s3a-accel-20261219",
+          "accel_sha": "ba9a1425a252cb23c6d38f947a32562e324086c5",
+          "prior_snapshot": "/home/bn/videoufo_research/v42_s3a_accel_workspace/logs/OLD_S3A_STOP_SNAPSHOT.json"
+        }
+      },
+      {
+        "utc": "2026-12-18T18:33:17Z",
+        "stage": "S3a",
+        "event": "stage_command_start",
+        "detail": {
+          "attempt": 2,
+          "wall_cap_seconds": 11465
+        }
+      },
+      {
+        "utc": "2026-12-18T18:37:43Z",
+        "stage": "S3a",
+        "event": "stage_command_exit",
+        "detail": {
+          "attempt": 2,
+          "exit_code": 2,
+          "timed_out": false,
+          "elapsed_seconds": 266.27
+        }
+      },
+      {
+        "utc": "2026-12-18T18:37:44Z",
+        "stage": "S3a",
+        "event": "stage_failed",
+        "detail": {
+          "receipt_check": {
+            "verified": false,
+            "full_protocol_scale": true,
+            "violations": [
+              "VALIDATION_RECEIPT_NOT_PRODUCTION_ELIGIBLE",
+              "REPORT_STATUS_NOT_PASS:VALIDATION_FAILED_HOLD",
+              "REPORT_HAS_FAILED_GATES:['wide_center_crop_90_resize:6/200', 'narrow_center_crop_90_resize:5/200', 'wide_speed_0_9x:188/200', 'wide_subclip_5s_at_25pct:174/200', 'narrow_subclip_5s_at_25pct:164/200']",
+              "TOOLCHAIN_DIGEST_MISMATCH:fed19701f260019ba55cb0b5c64bbc6cfec735bbce4e44b576605bed81259475!=c905e6696c945965959b3aea5c493bfc7c8f09f332efc2157f4468c602b59efe",
+              "WIDE_GATE_FAILED:center_crop_90_resize:6/200",
+              "NARROW_GATE_FAILED:center_crop_90_resize:5/200",
+              "WIDE_GATE_FAILED:speed_0_9x:188/200",
+              "WIDE_GATE_FAILED:subclip_5s_at_25pct:174/200",
+              "NARROW_GATE_FAILED:subclip_5s_at_25pct:164/200",
+              "VALIDATION_RECEIPT_STATUS_NOT_PASS:VALIDATION_FAILED_HOLD"
+            ],
+            "receipt_sha256": "caf7ae25a720a62eddd1b3b65e39c232bcf8540d7ba41227f6fd28161ebf4475",
+            "report_sha256": "86b4b2125cf226c16dae63c364301e86104256393508ed50a90709fcda448cad",
+            "status": "VALIDATION_FAILED_HOLD",
+            "production_eligible": false,
+            "failed_gates": [
+              "wide_center_crop_90_resize:6/200",
+              "narrow_center_crop_90_resize:5/200",
+              "wide_speed_0_9x:188/200",
+              "wide_subclip_5s_at_25pct:174/200",
+              "narrow_subclip_5s_at_25pct:164/200"
+            ],
+            "toolchain_digest": "fed19701f260019ba55cb0b5c64bbc6cfec735bbce4e44b576605bed81259475"
+          },
+          "receipt_status": "VALIDATION_FAILED_HOLD"
+        }
+      },
+      {
+        "utc": "2026-12-18T18:37:44Z",
+        "stage": "pipeline",
+        "event": "pipeline_stop",
+        "detail": {
+          "overall_status": "STOPPED_S3A_SCIENTIFIC_GATE_FAILED"
+        }
+      }
+    ],
+    "overall_status": "STOPPED_S3A_SCIENTIFIC_GATE_FAILED",
+    "approved_by_user": true,
+    "approval_summary": {
+      "approval_text": "formal V4.2 CPU fingerprint/isolation unattended task approved based on fb966ce/9139e8f8",
+      "caps_hours": {
+        "S3a": 8,
+        "S3b": 48,
+        "S4": 48,
+        "total_cpu": 104,
+        "window": 168
+      },
+      "allow_active_v3_overlap": true,
+      "auto_chain": true,
+      "auto_push_interval_hours": 6,
+      "gpu_authorized": false,
+      "old_v3_only_original_48_seal": true,
+      "no_cap_reset_no_cap_increase": true
+    },
+    "updated_at_utc": "2026-12-18T18:37:44Z",
+    "current_stage": "S3a",
+    "s3a_prior_consumed_wall_seconds": 17334.582,
+    "s3a_selected_workers": 16,
+    "s3a_accel_branch": "antigravity/uarcap-v42-s3a-accel-20261219",
+    "s3a_accel_sha": "ba9a1425a252cb23c6d38f947a32562e324086c5",
+    "s3a_budget_policy": "inherit_prior_consumed_wall_never_reset_8h_cap",
+    "s3a_legacy_recovery_policy": "reuse_only_cryptographically_verified_shards_or_sealed_checkpoints_never_unsealed_temp_media",
+    "s3a_old_run_archive": {
+      "attempt": 1,
+      "status_before_switch": "RUNNING_S3A_single_thread_old_implementation",
+      "consumed_wall_seconds_at_stop": 17334.582,
+      "stage_started_at_utc": "2026-12-18T13:39:53Z",
+      "stopped_at_utc": "2026-12-18T18:28:37Z",
+      "old_namespace_dirs": [
+        "byte_copy",
+        "h264_crf28_aac",
+        "scale_240p_15fps"
+      ],
+      "snapshot_path": "/home/bn/videoufo_research/v42_s3a_accel_workspace/logs/OLD_S3A_STOP_SNAPSHOT.json"
+    },
+    "s3a_worker_selection": {
+      "selected_workers": 16,
+      "benchmark": "worker_sweep/S3A_ACCEL_BENCHMARK.json",
+      "utilizes_idle_CPU": true,
+      "not_default_single_thread": true
+    }
+  },
+  "s3a_validation_report_summary": {
+    "status": "VALIDATION_FAILED_HOLD",
+    "all_gates_passed": false,
+    "failed_gates": [
+      "wide_center_crop_90_resize:6/200",
+      "narrow_center_crop_90_resize:5/200",
+      "wide_speed_0_9x:188/200",
+      "wide_subclip_5s_at_25pct:174/200",
+      "narrow_subclip_5s_at_25pct:164/200"
+    ],
+    "generated_at_utc": "2026-12-18T18:37:42Z"
+  },
+  "s3a_accel_run_audit": {
+    "scientific_status": "VALIDATION_FAILED_HOLD_SCIENTIFIC_GATE_NOT_MET",
+    "budget": {
+      "cap_seconds": 28800,
+      "inherited_prior_seconds": 17334.582,
+      "cumulative_combined_seconds": 17595.1709,
+      "remaining_seconds": 11204.83,
+      "budget_not_reset": true,
+      "renewal_needed_due_to_budget": false
+    },
+    "speedup_measured": {
+      "end_to_end_old_consumed_incomplete_17334s_vs_new_complete_260.5s_ratio": 66.53,
+      "w16_vs_w1_speedup": 5.09,
+      "slowest_real_transform_task_seconds": 37.3358,
+      "real_extreme_clip_observation": "Long real 214s clip tkchSNod5I8.2 speed_0_9x task completed in 37.34s total (temporal alignment 24.50s); h264 pass for all 200 main clips completed within new run (max h264 task 17.25s), vs old run stalled >65min on h264 before eventually finishing pass in ~2h20m. All 1600 real transform tasks + 343 originals + 10k synthetic + 10k alarm + 342 shuffle completed in session 260.5s."
+    },
+    "legacy_recovery": {
+      "reused_from_verified_campaign_shards": 0,
+      "reused_from_sealed_orig_checkpoints": 0,
+      "rejected_shard_records": [],
+      "unverifiable_legacy_temp_media_count": 0,
+      "note": "Old RAM-only byte_copy/h264 completion counts were never sealed to disk and cannot be legally reused; 1024 benchmark campaign shards are for S3b and do not overlap validation original cohort; 0 verified legacy validation artifacts reused; new sealed checkpoints created for all 343 originals + 1600 transforms + 3 phase checks.",
+      "checkpoints_on_disk": {
+        "orig": 343,
+        "transforms": 1600,
+        "phases": 3
+      }
+    },
+    "pipeline_stop_status": "STOPPED_S3A_SCIENTIFIC_GATE_FAILED"
   },
   "phase1": {
     "gate1b_receipt": {},
@@ -1203,17 +2564,17 @@
     "gate1b_stage": {
       "status": "PENDING_S4_FINAL_ISOLATION_AND_V42_PRIORITY",
       "requires_s4_final_isolation_and_v42_priority": true,
-      "closure_version": "56520e99487410ff74c620139f962f45292d9c22"
+      "closure_version": "12755337e5a80f30d83fec3a5ee6b4c5c1962869"
     },
     "cohort_stage": {
       "status": "PENDING_S4_FINAL_ISOLATION_AND_V42_PRIORITY",
       "requires_s4_final_isolation_and_v42_priority": true,
-      "closure_version": "56520e99487410ff74c620139f962f45292d9c22"
+      "closure_version": "12755337e5a80f30d83fec3a5ee6b4c5c1962869"
     },
     "gate0r_stage": {
       "status": "PENDING_S4_FINAL_ISOLATION_AND_V42_PRIORITY",
       "requires_s4_final_isolation_and_v42_priority": true,
-      "closure_version": "56520e99487410ff74c620139f962f45292d9c22"
+      "closure_version": "12755337e5a80f30d83fec3a5ee6b4c5c1962869"
     },
     "cohort_ledger": {},
     "gate0r_ledger": {},
@@ -1224,7 +2585,7 @@
       "mechanism_actual_wall_seconds": 0.0,
       "mechanism_breakdown": {},
       "total_accounted_seconds": 20.0,
-      "last_updated_utc": "2026-12-18T17:11:34Z"
+      "last_updated_utc": "2026-12-18T18:41:32Z"
     },
     "result": {}
   },
@@ -1232,7 +2593,7 @@
     "receipt": {},
     "ledger": {},
     "stage": {
-      "status": "PENDING_PHASE1_CONDITIONAL_APPROVAL_BLOCKED_BY_PREFLIGHT:BACKWARD_LEDGER_ACCOUNTING_GAP:GPU_RETRIEVER_BACKWARD_NOT_RECORDED",
+      "status": "PENDING_PHASE1_CONDITIONAL_APPROVAL",
       "requires_s4_final_isolation_and_v42_priority": true,
       "conditional_on_phase1_all_frozen_gates_pass": true,
       "cap_seconds": 25200.0,
@@ -1274,61 +2635,209 @@
         "introspection_error": null,
         "all_required_supported": true
       },
-      "preflight_blocker": "BACKWARD_LEDGER_ACCOUNTING_GAP:GPU_RETRIEVER_BACKWARD_NOT_RECORDED",
       "required_max_beam5_decodes": 16500,
       "required_max_u_idf_passes": 46500,
       "required_max_backward_steps_llm": 0,
       "shared_beam5_cache_dir": "/home/bn/videoufo_research/sc_vrr_runs_v1/shared_beam5_gen_cache",
-      "closure_version": "56520e99487410ff74c620139f962f45292d9c22",
+      "closure_version": "12755337e5a80f30d83fec3a5ee6b4c5c1962869",
       "no_arm_reduction_or_sample_shrink": true,
       "preflight_backward_audit": {
-        "ok": false,
-        "status": "LEAK_CONFIRMED_GPU_RETRIEVER_BACKWARD_NOT_RECORDED_IN_LEDGER",
+        "ok": true,
+        "status": "SEPARATED_RETRIEVER_BACKWARD_LEDGER_VERIFIED",
         "backward_sites": [
           {
             "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
-            "line": 1237,
+            "line": 1291,
             "text": "loss.backward()"
           },
           {
             "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
-            "line": 305,
+            "line": 364,
             "text": "loss.backward()"
           },
           {
             "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
-            "line": 266,
+            "line": 276,
             "text": "surrogate_loss.backward()"
           }
         ],
         "main_training_backward_sites_count": 2,
-        "ledger_backward_hook_calls_in_sc_vrr_package": [],
-        "main_training_ledger_backward_hook_calls_count": 0,
-        "ledger_backward_fields_in_sc_vrr_package": [],
-        "configured_auth_max_backward_steps": 0,
-        "expected_full_phase2_unrecorded_backward_calls": {
+        "retriever_backward_hook_calls": [
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+            "line": 273,
+            "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+            "line": 282,
+            "text": "ledger.record_retriever_backward_failure("
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+            "line": 289,
+            "text": "ledger.record_retriever_backward_completion("
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1288,
+            "text": "ledger.reserve_retriever_backward_step(arm_name=arm, current_vram_gib=_cur_cuda_vram_gib())"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1297,
+            "text": "ledger.record_retriever_backward_failure("
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1307,
+            "text": "ledger.record_retriever_backward_completion(dt_bwd, _cur_cuda_vram_gib())"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 361,
+            "text": "ledger.reserve_retriever_backward_step(arm_name=\"v5_sc_vrss_fixed\", current_vram_gib=vram_now)"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 369,
+            "text": "ledger.record_retriever_backward_failure("
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 379,
+            "text": "ledger.record_retriever_backward_completion(dt_bwd, cur_vram_fn() if cur_vram_fn else 0.0)"
+          }
+        ],
+        "main_training_ledger_backward_hook_calls_count": 6,
+        "llm_backward_hook_calls": [],
+        "optimizer_rng_resume_refs": [
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1192,
+            "text": "inprog_p = ckpt_dir / f\"{arm}_inprogress.pt\""
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1230,
+            "text": "opt.load_state_dict(ip[\"optimizer_state_dict\"])"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1231,
+            "text": "if ip.get(\"torch_rng_state\") is not None:"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1232,
+            "text": "torch.set_rng_state(ip[\"torch_rng_state\"].cpu())"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1233,
+            "text": "if ip.get(\"numpy_rng_state\") is not None:"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1234,
+            "text": "ns = ip[\"numpy_rng_state\"]"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1252,
+            "text": "\"optimizer_state_dict\": opt.state_dict(),"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1253,
+            "text": "\"torch_rng_state\": torch.get_rng_state().cpu(),"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+            "line": 1254,
+            "text": "\"numpy_rng_state\": [ns[0], ns[1].tolist(), int(ns[2]), int(ns[3]), float(ns[4])],"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 187,
+            "text": "inprog_p = checkpoints_dir / \"v5_sc_vrss_fixed_inprogress.pt\""
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 260,
+            "text": "opt.load_state_dict(ip[\"optimizer_state_dict\"])"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 261,
+            "text": "if ip.get(\"torch_rng_state\") is not None:"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 262,
+            "text": "torch.set_rng_state(ip[\"torch_rng_state\"].cpu())"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 263,
+            "text": "if ip.get(\"numpy_rng_state\") is not None:"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 264,
+            "text": "ns = ip[\"numpy_rng_state\"]"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 285,
+            "text": "\"optimizer_state_dict\": opt.state_dict(),"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 286,
+            "text": "\"torch_rng_state\": torch.get_rng_state().cpu(),"
+          },
+          {
+            "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+            "line": 287,
+            "text": "\"numpy_rng_state\": [ns[0], ns[1].tolist(), int(ns[2]), int(ns[3]), float(ns[4])],"
+          }
+        ],
+        "hooks_present_in_unified_and_v5_arm": true,
+        "optimizer_and_rng_resume_fields_present": true,
+        "ledger_separated_fields_present": true,
+        "configured_auth_max_backward_steps_llm": 0,
+        "configured_auth_max_retriever_backward_steps": 20480,
+        "expected_full_phase2_retriever_backward_calls": {
           "sc_vrr_and_control_arms": 16384,
           "v5_sc_vrss_fixed_arm": 4096,
           "total": 20480
         },
-        "assumptions": "Full phase2: 5 learnable arms (sc_vrr_u_idf, sc_vrr_u_smi, equal_param_global_adapter_wres0, text_only_setr_wres0, v5_sc_vrss_fixed) x 8 epochs x 512 canonical train videos/sources; one loss.backward per video per epoch = 20,480 retriever/V5-adapter GPU backward calls. Optional RLOO-Lite not authorized/not included.",
-        "semantic_note": "Closure doc states max_backward_steps=0 means zero 7B LLM backward and only lightweight adapter training. However ledger tracks physical_backward_steps/cumulative_backward_gpu_sec and unified code never calls reserve_backward_step/record_backward_completion, so GPU retriever/adapter backward is not accounted and cap=0 does not intercept it.",
-        "lightweight_fix_required": true,
+        "full_phase2_budget": {
+          "max_wall_seconds": 25200.0,
+          "max_beam5_decodes": 16500,
+          "max_u_idf_passes": 46500,
+          "max_llm_backward_steps": 0,
+          "max_retriever_backward_steps": 20480,
+          "max_vram_gib": 42.0
+        },
+        "do_not_use_shrunk_doc_examples_4096_32768": true,
+        "lightweight_fix_required": false,
         "blocking_only_phase2": true,
         "does_not_block_v42_or_phase1": true,
         "server_code_or_budget_modified": false,
-        "audited_utc": "2026-12-18T17:11:34Z"
+        "audited_utc": "2026-12-18T18:41:32Z"
       },
-      "preflight_blockers": [
-        "BACKWARD_LEDGER_ACCOUNTING_GAP:GPU_RETRIEVER_BACKWARD_NOT_RECORDED"
-      ]
+      "preflight_blockers": [],
+      "required_max_retriever_backward_steps": 20480
     },
     "accounting": {
       "cap_seconds": 25200.0,
       "actual_wall_seconds": 0.0,
       "max_beam5_decodes": 16500,
       "max_u_idf_passes": 46500,
-      "max_backward_steps_llm": 0
+      "max_backward_steps_llm": 0,
+      "max_retriever_backward_steps": 20480
     },
     "gate_evaluation": null,
     "required_arm_check": {
@@ -1370,123 +2879,116 @@
       "all_required_supported": true
     },
     "backward_budget_audit": {
-      "status": "LEAK_CONFIRMED_GPU_RETRIEVER_BACKWARD_NOT_RECORDED_IN_LEDGER",
-      "summary": "loss.backward() 在统一训练中被实际调用，但未调用 ledger.reserve_backward_step / record_backward_completion；ledger 的 physical_backward_steps 与 cumulative_backward_gpu_sec 不会增加；max_backward_steps=0 因未挂钩而不会拦截这些检索器/V5臂轻量适配器反向计算。",
-      "backward_sites": [
+      "status": "RESOLVED_SEPARATED_RETRIEVER_BACKWARD_LEDGER_VERIFIED",
+      "ok": true,
+      "summary": "独立LLM backward=0 与 Retriever backward≤20480 双账本已实现并测试通过；每个统一检索器/V5臂 loss.backward() 前调用 reserve_retriever_backward_step 并记录 completion/failure；epoch进行中检查点保存 optimizer/torch RNG/numpy RNG 状态并可从 completed_epoch 恢复。",
+      "retriever_backward_cap": 20480,
+      "llm_backward_cap": 0,
+      "vram_cap_gib": 42.0,
+      "new_hook_calls": [
         {
-          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
-          "line": 1237,
-          "text": "loss.backward()",
-          "indent": 16
-        },
-        {
-          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
-          "line": 305,
-          "text": "loss.backward()",
-          "indent": 12
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+          "line": 273,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
         },
         {
           "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
-          "line": 266,
-          "text": "surrogate_loss.backward()",
-          "indent": 8
+          "line": 282,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py",
+          "line": 289,
+          "text": "ledger.record_retriever_backward_completion("
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1288,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=arm, current_vram_gib=_cur_cuda_vram_gib())"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1297,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py",
+          "line": 1307,
+          "text": "ledger.record_retriever_backward_completion(dt_bwd, _cur_cuda_vram_gib())"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 361,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=\"v5_sc_vrss_fixed\", current_vram_gib=vram_now)"
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 369,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py",
+          "line": 379,
+          "text": "ledger.record_retriever_backward_completion(dt_bwd, cur_vram_fn() if cur_vram_fn else 0.0)"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 416,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 436,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 443,
+          "text": "ledger.record_retriever_backward_completion("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 478,
+          "text": "ledger.reserve_retriever_backward_step(arm_name=arm_name, current_vram_gib=vram_now)"
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 540,
+          "text": "ledger.record_retriever_backward_failure("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gate2_runner.py",
+          "line": 547,
+          "text": "ledger.record_retriever_backward_completion("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+          "line": 411,
+          "text": "def reserve_retriever_backward_step("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+          "line": 432,
+          "text": "def record_retriever_backward_completion("
+        },
+        {
+          "file": "research/uarcap_next_gen_pytorch/src/uarcap_next_gen/gpu_ledger.py",
+          "line": 447,
+          "text": "def record_retriever_backward_failure("
         }
       ],
-      "closure_ledger_backward_hook_calls": [],
-      "usmi_distill_ledger_call_lines": [
-        649,
-        653,
-        659,
-        661,
-        668,
-        683,
-        698,
-        701,
-        725,
-        804,
-        805,
-        1061,
-        1071,
-        1075,
-        1080,
-        1082,
-        1089,
-        1151,
-        1267,
-        1321,
-        1340,
-        1351,
-        1354,
-        1369,
-        1482,
-        1483
-      ],
-      "v5_arm_ledger_call_lines": [
-        142
-      ],
-      "ledger_semantics": "uarcap_next_gen/gpu_ledger.py reserve_backward_step enforces max_backward_steps and increments physical_backward_steps; record_backward_completion adds cumulative_backward_gpu_sec. Fixed V5 gates/optional extensions call these, but unified SC-VRR train path and v5_sc_vrss_fixed train loop do not.",
-      "expected_full_phase2_unrecorded_backward_calls": {
-        "sc_vrr_and_control_arms": 16384,
-        "v5_sc_vrss_fixed_arm": 4096,
-        "total": 20480,
-        "assumptions": "4 non-v5 learnable arms + v5_sc_vrss_fixed = 5 learnable arms; 512 canonical train videos/sources; epochs=8; one loss.backward per video per epoch. Optional RLOO-Lite opt-in not authorized/not included."
-      },
-      "zero_7b_llm_backward_note": "文档称 max_backward_steps=0 意为零7B LLM反向（仅轻量检索器适配器训练）；但代码未将统一检索器/V5臂反向次数/时间计入账本；需轻薄本定向修复（明确并授权记录轻量反向预算或挂钩ledger；不得服务器擅自绕过/放宽）。",
-      "server_mitigation": "未修改研究算法或预算；未将max_backward_steps调大；V4.2优先与Phase1合法阶段保持；编排器Phase2预检标记backward账本缺口并等待定向修复/授权，不静默删臂/缩样本。"
+      "do_not_use_shrunk_doc_example": "Do not use 4,096/32,768 doc example; full Phase2 caps 25200s/16500/46500/0/20480/42GiB enforced."
     },
-    "preflight_findings": {
-      "phase2_fixed_v5_baseline_missing_in_code": {
-        "severity": "CRITICAL_FOR_PHASE2_CONDITIONAL_APPROVAL",
-        "required_by_user": "Phase 2 must include fixed V5, SC-VRR and all predefined strong baselines on same data/pool/generator/eval.",
-        "protocol_lock_baselines": [
-          "orig_xclip_topk",
-          "qb_norm_hubness",
-          "qb_norm_mmr",
-          "equal_param_global_adapter_wres0",
-          "text_only_setr_wres0",
-          "v5_sc_vrss_fixed",
-          "sc_vrr_u_idf",
-          "sc_vrr_u_smi"
-        ],
-        "zero_param_supported": [
-          "orig_xclip_topk",
-          "qb_norm_hubness",
-          "qb_norm_mmr"
-        ],
-        "learned_supported_in_code": [
-          "equal_param_global_adapter_wres0",
-          "sc_vrr_u_idf",
-          "sc_vrr_u_smi",
-          "text_only_setr_wres0"
-        ],
-        "required_learned_missing_from_SC_VRR_ARM_SPECS": [
-          "v5_sc_vrss_fixed"
-        ],
-        "cli_default_missing_arms": [
-          "v5_sc_vrss_fixed"
-        ],
-        "effect": "train-and-eval-unified skips arms not in SC_VRR_ARM_SPECS at training then indexes trained_models[arm] at evaluation -> KeyError; CLI default 7 arms silently omits v5_sc_vrss_fixed. Cannot satisfy user phase-2 comparison on authorized SHA bb34febf without lightweight-branch patch/research decision.",
-        "server_mitigation": "No server algorithm code modified. Orchestrator preflight detects and blocks phase-2 start with report; no automatic substitution of 7-arm run or other fallback."
-      },
-      "cohort_64_flag_omitted_in_doc": {
-        "severity": "OPERATIONAL_DOC_OMISSION",
-        "finding": "Fixed V5 build-gate0-cohort validates full protocol size 128 unless --allow-small-cohort; SC-VRR Gate0R protocol requires 64 videos. Step C doc command omits --allow-small-cohort.",
-        "planned_invocation": "Pass CLI documented flag --allow-small-cohort with --n-sources 64; validation still enforces 64 unique sources, 8 distinct candidate sets, zero source leakage; no protocol threshold modified; Gate0R frozen gate rho>=0.25 unchanged."
-      },
-      "gate0r_5beam_cache_not_persisted": {
-        "severity": "OBSERVATION",
-        "finding": "run_gate0r_proxy_discrimination evaluates 512 real 5-beam CIDEr values once across proxies but does not persist per-slate predictions/CIDEr to a cross-run cache; fixed V5 Gate0 is not executed in unified plan; phase-2 slate_gen_cache persists within its own output dir. Cross-stage reuse of Gate0R 5-beam decodes is not implemented in delivered code."
-      }
-    }
+    "preflight_findings": {}
   },
   "answers": {
     "v42_caption_gain": "V4.2 正式先导 verdict=NOT_AVAILABLE；reasons=None。 尚无真实GPU先导结果，不能判断V4.2是否能提高字幕生成性能；V4.2保持最高执行优先级。",
-    "new_deliverables_deployment_preflight": "最新收口版本已部署到独立工作区 /home/bn/videoufo_research/sc_vrr_closure_workspace/repo，分支 antigravity/uarcap-sc-vrr-unified-closure-20261219，SHA 56520e99487410ff74c620139f962f45292d9c22，git head核验=True；Linux低负载CPU回归 33 passed, 1 warning in 12.20s（共33项，含新增真实8臂端到端训练/断点续跑/评估、v5_sc_vrss_fixed真实模型一致性、7维5-beam缓存拒混、真实Vicuna tokenizer测试）；verify-protocol=OK，all_required_arms_supported=True，CLI默认8臂=['orig_xclip_topk', 'qb_norm_hubness', 'qb_norm_mmr', 'equal_param_global_adapter_wres0', 'text_only_setr_wres0', 'v5_sc_vrss_fixed', 'sc_vrr_u_idf', 'sc_vrr_u_smi']；真实V5臂 v5_sc_vrss_fixed 使用真实MultiAspectQueryAdapter/XCLIPStage2Conditioner/VisualResidualSetSelector/risk_averse_listwise_kl，in_SC_VRR_ARM_SPECS=True，in_cli_default_arms=True；共享5-beam缓存 schema=uarcap_prod_beam5_gen_cache_v1，7维严格身份键（模型/提示/有序候选/beam配置/参考字幕/scorer协议/validity salt），Gate0R与Phase2共用 --shared-beam5-cache-dir=/home/bn/videoufo_research/sc_vrr_runs_v1/shared_beam5_gen_cache，跨阶段命中与不兼容拒混测试通过；资产路径：server config 使用 E_videoufo_ids_path，brief_ids=1091712、E=[1091712, 512]、q=[1683, 512]、I=[1683, 196, 512]、train_512=709，EVCap/Vicuna/PTB/QFormer路径均存在，真实tokenizer vocab=32000；隔离回执接口校验 DATA_ISOLATION_PASS 与 ISOLATION_VERIFIED 均可通过 verify_media_isolation_and_e_row_mapping，临时接口测试={'DATA_ISOLATION_PASS': {'verified': True, 'verdict': 'DATA_ISOLATION_PASS', 'n_compliant_rows': 2}, 'ISOLATION_VERIFIED': {'verified': True, 'verdict': 'ISOLATION_VERIFIED', 'n_compliant_rows': 2}}，服务器S4回执仍待CPU流水线完成后提供。修复版V5基础分支仍为118c483f；统一方案使用closure内V5副本（包含brief_ids键解析及ISOLATION_VERIFIED兼容修复）；旧SC-VRR bb34febf已被替换并保留归档，旧V5归档且禁止自动启动。",
+    "new_deliverables_deployment_preflight": "最新收口版本已部署到独立工作区 /home/bn/videoufo_research/sc_vrr_closure_workspace/repo，分支 antigravity/uarcap-sc-vrr-backward-ledger-fix-20261219，SHA 12755337e5a80f30d83fec3a5ee6b4c5c1962869，git head核验=True；Linux低负载CPU回归 34 passed, 1 warning in 12.70s（最新 backward-ledger-fix 共34项，含分离LLM/Retriever反向账本、优化器/RNG/断点恢复、真实8臂端到端训练/评估、7维5-beam缓存、真实Vicuna tokenizer测试）；verify-protocol=OK，all_required_arms_supported=True，CLI默认8臂=['orig_xclip_topk', 'qb_norm_hubness', 'qb_norm_mmr', 'equal_param_global_adapter_wres0', 'text_only_setr_wres0', 'v5_sc_vrss_fixed', 'sc_vrr_u_idf', 'sc_vrr_u_smi']；真实V5臂 v5_sc_vrss_fixed 使用真实MultiAspectQueryAdapter/XCLIPStage2Conditioner/VisualResidualSetSelector/risk_averse_listwise_kl，in_SC_VRR_ARM_SPECS=True，in_cli_default_arms=True；共享5-beam缓存 schema=uarcap_prod_beam5_gen_cache_v1，7维严格身份键（模型/提示/有序候选/beam配置/参考字幕/scorer协议/validity salt），Gate0R与Phase2共用 --shared-beam5-cache-dir=/home/bn/videoufo_research/sc_vrr_runs_v1/shared_beam5_gen_cache，跨阶段命中与不兼容拒混测试通过；资产路径：server config 使用 E_videoufo_ids_path，brief_ids=1091712、E=[1091712, 512]、q=[1683, 512]、I=[1683, 196, 512]、train_512=709，EVCap/Vicuna/PTB/QFormer路径均存在，真实tokenizer vocab=32000；隔离回执接口校验 DATA_ISOLATION_PASS 与 ISOLATION_VERIFIED 均可通过 verify_media_isolation_and_e_row_mapping，临时接口测试={'DATA_ISOLATION_PASS': {'verified': True, 'verdict': 'DATA_ISOLATION_PASS', 'n_compliant_rows': 2}, 'ISOLATION_VERIFIED': {'verified': True, 'verdict': 'ISOLATION_VERIFIED', 'n_compliant_rows': 2}}，服务器S4回执仍待CPU流水线完成后提供。修复版V5基础分支仍为118c483f；统一方案已由 backward-ledger-fix 12755337 替换 closure 56520e99，保留全部8臂及共享beam5缓存；旧SC-VRR版本工作区均保留归档，旧V5归档且禁止自动启动。",
     "vv_abg_compat_v2_independent_verification": "修复版 VV-ABG 在GPU空闲时已完成唯一一次独立安全接口复验（新目录 /home/bn/videoufo_research/next_gen_runs_v2_validity_fixed/vv_abg_compat_v2，非旧V5回执），status=PASS_INDEPENDENT_VERIFIED，official_passed=True。验证要点：真实生产 evcap_external/search.py:beam_search 已使用=True；零初始化偏差 bias=0.0, forward=0.0, KV=0.0，short-circuit=True，两套beam零初始化完全一致 prod_beam=True, hf_beam=True；激活门控下相对于原始模型的FP16 logits最大偏差 active_changed_logits_max_abs=1.3125（有限且已实测）；激活门控 TF-vs-KV 最大偏差=0.0234375，原始未挂钩模型FP16基线偏差=0.0234375，两者相等（比值1.0），说明激活并行度不差于原始FP16数值底噪；代码门限=0.0903125仅作为官方门限，独立校验要求 active<=baseline+0.001 亦通过，并非仅凭放宽容差签发。实际耗时：外部20秒、ledger 18.6471秒，峰值显存 15.637816905975342 GiB；即使该门控失败也不阻断纯检索器路线（nonblocking=True）。",
-    "legacy_v5_archive_block": "旧版 V5（be12c083/280a9510）正式阶段已硬阻塞并归档，状态 BLOCKED_OLD_V5_ARCHIVED_NEVER_USE，绝不自动启动；旧工作区/旧缓存/旧检查点/旧失败兼容回执全部保留且未修改（旧回执SHA256 d9117f59c321a51454f0c5f785f19be63db41e13aad9e8ada1082f6d7f401600 与原始一致=True，passed=false），仅作归档证据，不作为修复版或新统一方案的放行依据；修复版/新统一全部写入全新目录 next_gen_runs_v2_validity_fixed 与 sc_vrr_runs_v1 并使用新盐。",
+    "legacy_v5_archive_block": "旧版 V5（be12c083/280a9510）正式阶段已硬阻塞并归档，状态 BLOCKED_OLD_V5_ARCHIVED_NEVER_USE，绝不自动启动；旧工作区/旧缓存/旧检查点/旧失败兼容回执全部保留且未修改（旧回执SHA256 None 与原始一致=None，passed=false），仅作归档证据，不作为修复版或新统一方案的放行依据；修复版/新统一全部写入全新目录 next_gen_runs_v2_validity_fixed 与 sc_vrr_runs_v1 并使用新盐。",
     "phase1_mechanism_discrimination": "第一阶段机制判别状态：Gate1b verdict=None（lift=None，阈值 None）；Gate0R verdict=None（mean_within_video_spearman=None，阈值 None，recommended=None）。当前阶段状态=PENDING_S4_FINAL_ISOLATION_AND_V42_PRIORITY；GPU墙钟记账：累计上限 2700.0秒（0.75h，保守含早期VV复验20秒），已记账总计 20.0 秒，机制子任务实际 0.0 秒，breakdown={}；子任务外部/授权上限均按剩余预算收紧，确保累计实际不超限。真实成本记录：Gate1b 无LLM生成，外部耗时 None 秒（候选检索/前向在GPU外测墙钟内）；cohort64 ledger elapsed=None秒 counts=None；Gate0R 真实生产5-beam生成/字幕前向/候选检索 ledger elapsed=None秒 counts=None timings=None，峰值显存=None GiB。若Gate1b或Gate0R门禁未达到，已配置立即停止相应训练/不运行下游、不自动切换RLOO-Lite或其他备用方案；Gate0R代理指标只用于机制判别，绝不当作真实字幕性能提升。",
-    "phase2_unified_comparison_and_gap": "第二阶段尚未产出真实dev字幕对决回执。最新closure版本已补齐修复版V5真实实验臂 v5_sc_vrss_fixed（SC_VRR_ARM_SPECS=['equal_param_global_adapter_wres0', 'sc_vrr_u_idf', 'sc_vrr_u_smi', 'text_only_setr_wres0', 'v5_sc_vrss_fixed'], missing=[], CLI默认全部8臂=['orig_xclip_topk', 'qb_norm_hubness', 'qb_norm_mmr', 'equal_param_global_adapter_wres0', 'text_only_setr_wres0', 'v5_sc_vrss_fixed', 'sc_vrr_u_idf', 'sc_vrr_u_smi']）；当前Phase2阶段状态=PENDING_PHASE1_CONDITIONAL_APPROVAL_BLOCKED_BY_PREFLIGHT:BACKWARD_LEDGER_ACCOUNTING_GAP:GPU_RETRIEVER_BACKWARD_NOT_RECORDED，预检阻塞=['BACKWARD_LEDGER_ACCOUNTING_GAP:GPU_RETRIEVER_BACKWARD_NOT_RECORDED']。当前剩余阻塞为backward账本记账缺口：backward预算审计：status=LEAK_CONFIRMED_GPU_RETRIEVER_BACKWARD_NOT_RECORDED_IN_LEDGER，ok=False；训练代码中实际存在 .backward() 调用 [{'file': 'research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py', 'line': 1237, 'text': 'loss.backward()', 'indent': 16}, {'file': 'research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py', 'line': 305, 'text': 'loss.backward()', 'indent': 12}, {'file': 'research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py', 'line': 266, 'text': 'surrogate_loss.backward()', 'indent': 8}]；SC-VRR包内调用 ledger.reserve_backward_step/record_backward_completion 的次数=0，统一训练文件内hook调用数=0；配置的max_backward_steps=0不拦截这些未挂钩的GPU检索器/V5臂轻量适配器反向计算，ledger的physical_backward_steps/cumulative_backward_gpu_sec不会增加；完整Phase2预计未记账反向调用={'sc_vrr_and_control_arms': 16384, 'v5_sc_vrss_fixed_arm': 4096, 'total': 20480, 'assumptions': '4 non-v5 learnable arms + v5_sc_vrss_fixed = 5 learnable arms; 512 canonical train videos/sources; epochs=8; one loss.backward per video per epoch. Optional RLOO-Lite opt-in not authorized/not included.'}（4个SC-VRR/等参臂+1个v5_sc_vrss_fixed臂，各512训练源×8 epoch；可选RLOO未授权未计）。按用户要求：已立即报告并交由轻薄本定向修复；未在服务器修改研究算法、未调大max_backward_steps、未绕过预算；该问题仅标记为Phase2预检阻塞，不影响V4.2正式先导和Phase1（Gate1b/cohort64/Gate0R）等已合法授权阶段。 一旦轻薄本定向修复backward账本（且Phase1全部门禁通过、7h/16500/46500上限配置有效），编排器将使用同一共享持久化beam5缓存执行完整8臂×4规模(10k/100k/500k/full_isolated)×k=5,7×256 dev视频训练与对照；禁止减少臂/规模/k/视频数，预算耗尽则保留全部进度并提出续跑申请，不自动延长168h总窗口。",
-    "backward_budget_audit": "backward预算审计：status=LEAK_CONFIRMED_GPU_RETRIEVER_BACKWARD_NOT_RECORDED_IN_LEDGER，ok=False；训练代码中实际存在 .backward() 调用 [{'file': 'research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/usmi_distill.py', 'line': 1237, 'text': 'loss.backward()', 'indent': 16}, {'file': 'research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/v5_sc_vrss_arm.py', 'line': 305, 'text': 'loss.backward()', 'indent': 12}, {'file': 'research/uarcap_sc_vrr_unified/src/uarcap_sc_vrr/optional_extensions.py', 'line': 266, 'text': 'surrogate_loss.backward()', 'indent': 8}]；SC-VRR包内调用 ledger.reserve_backward_step/record_backward_completion 的次数=0，统一训练文件内hook调用数=0；配置的max_backward_steps=0不拦截这些未挂钩的GPU检索器/V5臂轻量适配器反向计算，ledger的physical_backward_steps/cumulative_backward_gpu_sec不会增加；完整Phase2预计未记账反向调用={'sc_vrr_and_control_arms': 16384, 'v5_sc_vrss_fixed_arm': 4096, 'total': 20480, 'assumptions': '4 non-v5 learnable arms + v5_sc_vrss_fixed = 5 learnable arms; 512 canonical train videos/sources; epochs=8; one loss.backward per video per epoch. Optional RLOO-Lite opt-in not authorized/not included.'}（4个SC-VRR/等参臂+1个v5_sc_vrss_fixed臂，各512训练源×8 epoch；可选RLOO未授权未计）。按用户要求：已立即报告并交由轻薄本定向修复；未在服务器修改研究算法、未调大max_backward_steps、未绕过预算；该问题仅标记为Phase2预检阻塞，不影响V4.2正式先导和Phase1（Gate1b/cohort64/Gate0R）等已合法授权阶段。",
+    "phase2_unified_comparison_and_gap": "第二阶段尚未产出真实dev字幕对决回执。最新closure版本已补齐修复版V5真实实验臂 v5_sc_vrss_fixed（SC_VRR_ARM_SPECS=['equal_param_global_adapter_wres0', 'sc_vrr_u_idf', 'sc_vrr_u_smi', 'text_only_setr_wres0', 'v5_sc_vrss_fixed'], missing=[], CLI默认全部8臂=['orig_xclip_topk', 'qb_norm_hubness', 'qb_norm_mmr', 'equal_param_global_adapter_wres0', 'text_only_setr_wres0', 'v5_sc_vrss_fixed', 'sc_vrr_u_idf', 'sc_vrr_u_smi']）；当前Phase2阶段状态=PENDING_PHASE1_CONDITIONAL_APPROVAL，预检阻塞=[]。backward预算审计已由分支12755337定向修复：status=RESOLVED_SEPARATED_RETRIEVER_BACKWARD_LEDGER_VERIFIED，ok=True；LLM backward cap=0 与 Retriever backward cap=20480 完全分离；统一训练与v5_sc_vrss_fixed臂的loss.backward()均在reserve_retriever_backward_step后执行并记录completion/failure；SC-VRR完成进度检查点保存optimizer_state_dict、torch_rng_state、numpy_rng_state及completed_epoch。34项Linux测试全部通过；全量Phase2预算严格保持：墙钟25200s、beam5 16500、效用前向46500、LLM backward 0、Retriever backward 20480、显存42GiB；未采用文档中缩小的4096/32768示例。注意：V4.2 S3a科学验收门禁失败导致当前CPU流水线停止，因此S3b/S4及GPU阶段暂未启动；需先解决S3a科学门禁。 待Phase1全部门禁通过后，编排器将使用同一共享持久化beam5缓存执行完整8臂×4规模(10k/100k/500k/full_isolated)×k=5,7×256 dev视频训练与对照；禁止减少臂/规模/k/视频数，预算耗尽则保留全部进度并提出续跑申请，不自动延长168h总窗口。",
+    "backward_budget_audit": "backward预算审计已由分支12755337定向修复：status=RESOLVED_SEPARATED_RETRIEVER_BACKWARD_LEDGER_VERIFIED，ok=True；LLM backward cap=0 与 Retriever backward cap=20480 完全分离；统一训练与v5_sc_vrss_fixed臂的loss.backward()均在reserve_retriever_backward_step后执行并记录completion/failure；SC-VRR完成进度检查点保存optimizer_state_dict、torch_rng_state、numpy_rng_state及completed_epoch。34项Linux测试全部通过；全量Phase2预算严格保持：墙钟25200s、beam5 16500、效用前向46500、LLM backward 0、Retriever backward 20480、显存42GiB；未采用文档中缩小的4096/32768示例。注意：V4.2 S3a科学验收门禁失败导致当前CPU流水线停止，因此S3b/S4及GPU阶段暂未启动；需先解决S3a科学门禁。",
     "phase2_real_caption_metrics_four_pillars": "尚无第二阶段真实字幕提升/大库优势/扩库收益差分/小库保持率及配对置信区间结果；Gate0R的Spearman/代理分数和VV兼容数值均不是字幕质量结论，不能用来声称真实字幕提升或扩库持续收益。待backward账本定向修复与Phase1通过后完成完整8臂统一dev对决再汇总。",
     "final_sealed_test_and_generator_extension": "最终封存测试（test2690/test2990、零样本MSVD test670、P6）及任何生成器侧扩展（IA-VBG/RLOO-Lite/其他）均未授权、未自动执行；等待科研决策。",
     "u_idf_guides_retriever": "由修复版/统一方案机制判别与第二阶段实际门禁决定；尚未有第二阶段真实结果，不能仅凭旧V5或代理分数下结论。",
