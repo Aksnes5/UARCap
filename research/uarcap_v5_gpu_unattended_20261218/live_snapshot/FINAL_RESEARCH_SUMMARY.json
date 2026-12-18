@@ -1,12 +1,12 @@
 {
   "schema_version": "uarcap_v42_unified_final_research_summary_v3_closure",
-  "generated_at_utc": "2026-12-18T18:41:32Z",
+  "generated_at_utc": "2026-12-18T21:22:40Z",
   "orchestrator": {
     "current_stage": "WAIT_CPU_ISOLATION",
     "overall_status": "STOPPED_CPU_ISOLATION_NOT_VERIFIED",
     "pipeline_phase": "WAIT_S4_FINAL_ISOLATION_FOR_V42_THEN_UNIFIED",
     "terminal": true,
-    "revision": 29,
+    "revision": 35,
     "unified_plan_execution_status": "WAIT_S4_FINAL_ISOLATION_AND_V42_PRIORITY",
     "v5_legacy_formal_block_active": true,
     "v5_legacy_formal_status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
@@ -836,7 +836,7 @@
         "blocking_only_phase2": true,
         "does_not_block_v42_or_phase1": true,
         "server_code_or_budget_modified": false,
-        "audited_utc": "2026-12-18T18:41:32Z"
+        "audited_utc": "2026-12-18T21:21:44Z"
       },
       "shared_beam5_cache_schema": "uarcap_prod_beam5_gen_cache_v1",
       "no_rloo_lite_or_optional_fallback_auto": true,
@@ -878,7 +878,7 @@
       "mechanism_actual_wall_seconds": 0.0,
       "mechanism_breakdown": {},
       "total_accounted_seconds": 20.0,
-      "last_updated_utc": "2026-12-18T18:41:32Z"
+      "last_updated_utc": "2026-12-18T21:21:44Z"
     },
     "phase2_gpu_wall_accounting": {
       "cap_seconds": 25200.0,
@@ -1112,7 +1112,7 @@
       "blocking_only_phase2": true,
       "does_not_block_v42_or_phase1": true,
       "server_code_or_budget_modified": false,
-      "audited_utc": "2026-12-18T18:41:32Z"
+      "audited_utc": "2026-12-18T21:21:44Z"
     },
     "phase2_gate_evaluation": null,
     "v42_isolation_preflight": null,
@@ -1463,7 +1463,7 @@
           "blocking_only_phase2": true,
           "does_not_block_v42_or_phase1": true,
           "server_code_or_budget_modified": false,
-          "audited_utc": "2026-12-18T18:41:32Z"
+          "audited_utc": "2026-12-18T21:21:44Z"
         },
         "preflight_blockers": [],
         "required_max_retriever_backward_steps": 20480
@@ -2253,7 +2253,7 @@
   },
   "legacy_v5_archive": {},
   "v42_cpu_state": {
-    "schema_version": "uarcap_v42_exec_pipeline_state_v1",
+    "schema_version": "uarcap_v42_exec_pipeline_state_v2_pdqx",
     "pid": 2347404,
     "started_at_utc": "2026-12-18T13:39:52Z",
     "approved_caps_seconds": {
@@ -2265,7 +2265,7 @@
     },
     "stages": {
       "S3a": {
-        "status": "FAILED_SCIENTIFIC_GATE",
+        "status": "FAILED_SCIENTIFIC_GATE_PDQX_V2",
         "attempt": 2,
         "started_at_utc": "2026-12-18T18:33:17Z",
         "wall_cap_seconds": 11465,
@@ -2336,10 +2336,18 @@
             "narrow_subclip_5s_at_25pct:164/200"
           ],
           "toolchain_digest": "fed19701f260019ba55cb0b5c64bbc6cfec735bbce4e44b576605bed81259475"
-        }
+        },
+        "protocol": "v2_pdqx",
+        "receipt_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_validate_fingerprints_v2_pdqx.json",
+        "report_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/PDQ_VALIDATION_REPORT.json",
+        "failed_gates": [
+          "wide_center_crop_90_resize:185/200"
+        ],
+        "session_wall_seconds": 1094.8917,
+        "workers": 16
       }
     },
-    "revision": 12,
+    "revision": 13,
     "events": [
       {
         "utc": "2026-12-18T13:39:52Z",
@@ -2468,9 +2476,29 @@
         "detail": {
           "overall_status": "STOPPED_S3A_SCIENTIFIC_GATE_FAILED"
         }
+      },
+      {
+        "utc": "2026-12-18T21:21:29Z",
+        "stage": "S3a",
+        "event": "pdqx_v2_scientific_gate_failed",
+        "detail": {
+          "protocol": "v2_pdqx",
+          "branch": "antigravity/uarcap-v42-pdqx-isolation-20261219",
+          "sha": "d710a85d42d97960d7f50aedca0b8435a6f08f18",
+          "failed_gates": [
+            "wide_center_crop_90_resize:185/200"
+          ],
+          "session_wall_seconds": 1094.8917,
+          "budget_inherited": 17595.1709,
+          "budget_cumulative": 18690.114,
+          "remaining": 10109.886,
+          "stopped_subsequent_stages": true,
+          "no_threshold_change": true,
+          "v1_failure_archive_preserved": true
+        }
       }
     ],
-    "overall_status": "STOPPED_S3A_SCIENTIFIC_GATE_FAILED",
+    "overall_status": "STOPPED_S3A_PDQX_V2_SCIENTIFIC_GATE_FAILED",
     "approved_by_user": true,
     "approval_summary": {
       "approval_text": "formal V4.2 CPU fingerprint/isolation unattended task approved based on fb966ce/9139e8f8",
@@ -2488,7 +2516,7 @@
       "old_v3_only_original_48_seal": true,
       "no_cap_reset_no_cap_increase": true
     },
-    "updated_at_utc": "2026-12-18T18:37:44Z",
+    "updated_at_utc": "2026-12-18T21:21:29Z",
     "current_stage": "S3a",
     "s3a_prior_consumed_wall_seconds": 17334.582,
     "s3a_selected_workers": 16,
@@ -2514,49 +2542,45 @@
       "benchmark": "worker_sweep/S3A_ACCEL_BENCHMARK.json",
       "utilizes_idle_CPU": true,
       "not_default_single_thread": true
+    },
+    "isolation_protocol": "v2_pdqx",
+    "pdqx_v2_branch": "antigravity/uarcap-v42-pdqx-isolation-20261219",
+    "pdqx_v2_sha": "d710a85d42d97960d7f50aedca0b8435a6f08f18",
+    "pdqx_v2_s3a_result": {
+      "status": "VALIDATION_FAILED_HOLD",
+      "failed_gates": [
+        "wide_center_crop_90_resize:185/200"
+      ],
+      "workers": 16,
+      "session_wall_seconds": 1094.8917,
+      "budget_cumulative_wall_seconds": 18690.114,
+      "remaining_wall_seconds": 10109.886,
+      "receipt_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_validate_fingerprints_v2_pdqx.json",
+      "report_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/PDQ_VALIDATION_REPORT.json",
+      "archive_v1_receipt_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_validate_fingerprints_v1_failed_archive.json",
+      "v1_failure_preserved": true
     }
   },
   "s3a_validation_report_summary": {
     "status": "VALIDATION_FAILED_HOLD",
     "all_gates_passed": false,
     "failed_gates": [
-      "wide_center_crop_90_resize:6/200",
-      "narrow_center_crop_90_resize:5/200",
-      "wide_speed_0_9x:188/200",
-      "wide_subclip_5s_at_25pct:174/200",
-      "narrow_subclip_5s_at_25pct:164/200"
+      "wide_center_crop_90_resize:185/200"
     ],
-    "generated_at_utc": "2026-12-18T18:37:42Z"
+    "generated_at_utc": "2026-12-18T21:20:00Z",
+    "isolation_protocol": "v2_pdqx",
+    "cohort_seed_prefix": "iso42-validation-v2|"
   },
   "s3a_accel_run_audit": {
-    "scientific_status": "VALIDATION_FAILED_HOLD_SCIENTIFIC_GATE_NOT_MET",
     "budget": {
-      "cap_seconds": 28800,
-      "inherited_prior_seconds": 17334.582,
-      "cumulative_combined_seconds": 17595.1709,
-      "remaining_seconds": 11204.83,
+      "cap_seconds": 28800.0,
+      "inherited_prior_seconds": 17595.1709,
+      "inherited_source": "direct_field:cumulative_wall_seconds",
+      "cumulative_wall_seconds": 18690.114,
+      "remaining_seconds": 10109.886,
       "budget_not_reset": true,
-      "renewal_needed_due_to_budget": false
-    },
-    "speedup_measured": {
-      "end_to_end_old_consumed_incomplete_17334s_vs_new_complete_260.5s_ratio": 66.53,
-      "w16_vs_w1_speedup": 5.09,
-      "slowest_real_transform_task_seconds": 37.3358,
-      "real_extreme_clip_observation": "Long real 214s clip tkchSNod5I8.2 speed_0_9x task completed in 37.34s total (temporal alignment 24.50s); h264 pass for all 200 main clips completed within new run (max h264 task 17.25s), vs old run stalled >65min on h264 before eventually finishing pass in ~2h20m. All 1600 real transform tasks + 343 originals + 10k synthetic + 10k alarm + 342 shuffle completed in session 260.5s."
-    },
-    "legacy_recovery": {
-      "reused_from_verified_campaign_shards": 0,
-      "reused_from_sealed_orig_checkpoints": 0,
-      "rejected_shard_records": [],
-      "unverifiable_legacy_temp_media_count": 0,
-      "note": "Old RAM-only byte_copy/h264 completion counts were never sealed to disk and cannot be legally reused; 1024 benchmark campaign shards are for S3b and do not overlap validation original cohort; 0 verified legacy validation artifacts reused; new sealed checkpoints created for all 343 originals + 1600 transforms + 3 phase checks.",
-      "checkpoints_on_disk": {
-        "orig": 343,
-        "transforms": 1600,
-        "phases": 3
-      }
-    },
-    "pipeline_stop_status": "STOPPED_S3A_SCIENTIFIC_GATE_FAILED"
+      "renewal_needed": false
+    }
   },
   "phase1": {
     "gate1b_receipt": {},
@@ -2585,7 +2609,7 @@
       "mechanism_actual_wall_seconds": 0.0,
       "mechanism_breakdown": {},
       "total_accounted_seconds": 20.0,
-      "last_updated_utc": "2026-12-18T18:41:32Z"
+      "last_updated_utc": "2026-12-18T21:21:44Z"
     },
     "result": {}
   },
@@ -2826,7 +2850,7 @@
         "blocking_only_phase2": true,
         "does_not_block_v42_or_phase1": true,
         "server_code_or_budget_modified": false,
-        "audited_utc": "2026-12-18T18:41:32Z"
+        "audited_utc": "2026-12-18T21:21:44Z"
       },
       "preflight_blockers": [],
       "required_max_retriever_backward_steps": 20480

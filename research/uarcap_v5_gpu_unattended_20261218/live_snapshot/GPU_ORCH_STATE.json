@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_v42_unified_gpu_orchestrator_state_v4",
-  "pid": 2358048,
+  "pid": 2498789,
   "created_at_utc": "2026-12-18T14:33:38Z",
   "stages": {
     "V5_COHORT": {
@@ -346,7 +346,7 @@
         "blocking_only_phase2": true,
         "does_not_block_v42_or_phase1": true,
         "server_code_or_budget_modified": false,
-        "audited_utc": "2026-12-18T18:41:32Z"
+        "audited_utc": "2026-12-18T21:21:44Z"
       },
       "preflight_blockers": [],
       "required_max_retriever_backward_steps": 20480
@@ -705,9 +705,79 @@
         "overall_status": "STOPPED_CPU_ISOLATION_NOT_VERIFIED",
         "terminal": true
       }
+    },
+    {
+      "utc": "2026-12-18T21:21:44Z",
+      "stage": "pipeline",
+      "event": "orchestrator_start",
+      "detail": {
+        "window_start_utc": "2026-12-18T13:39:52Z",
+        "deadline_epoch": 1798205992.0,
+        "closure_branch": "antigravity/uarcap-sc-vrr-backward-ledger-fix-20261219",
+        "sc_vrr_closure_sha": "12755337e5a80f30d83fec3a5ee6b4c5c1962869",
+        "fixed_v5_base_sha": "118c483f2f9ceeb2f93e56a798e12ace97f64bd1",
+        "old_v5_archived_blocked": true,
+        "phase1_cap_seconds": 2700.0,
+        "phase2_conditional_cap_seconds": 25200.0,
+        "phase2_beam5_cap": 16500,
+        "phase2_u_idf_cap": 46500,
+        "global_window_hours": 168
+      }
+    },
+    {
+      "utc": "2026-12-18T21:21:44Z",
+      "stage": "WAIT_CPU_ISOLATION",
+      "event": "wait_start",
+      "detail": {
+        "deadline_utc": "2026-12-25T13:39:52Z",
+        "requires": "S4 final receipt_pdq_isolation.json ISOLATION_VERIFIED + isolation_protocol=v2_pdqx + sealed full closure; S3a/S3b completion alone NOT sufficient",
+        "old_v5_block_status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
+        "v42_formal_authorization_preserved": true,
+        "new_unified_after_v42_priority": true,
+        "phase1_cap_seconds": 2700.0,
+        "phase2_conditional_cap_seconds": 25200.0
+      }
+    },
+    {
+      "utc": "2026-12-18T21:21:44Z",
+      "stage": "WAIT_CPU_ISOLATION",
+      "event": "cpu_status_change",
+      "detail": {
+        "overall_status": "STOPPED_S3A_PDQX_V2_SCIENTIFIC_GATE_FAILED",
+        "current_stage": "S3a",
+        "updated_at_utc": "2026-12-18T21:21:29Z"
+      }
+    },
+    {
+      "utc": "2026-12-18T21:21:44Z",
+      "stage": "WAIT_CPU_ISOLATION",
+      "event": "cpu_pipeline_terminal_without_isolation",
+      "detail": {
+        "cpu_status": "STOPPED_S3A_PDQX_V2_SCIENTIFIC_GATE_FAILED",
+        "requires_s4_final_not_s3a": true
+      }
+    },
+    {
+      "utc": "2026-12-18T21:21:44Z",
+      "stage": "FINAL_SUMMARY",
+      "event": "summary_built",
+      "detail": {
+        "rc": 0,
+        "stderr_tail": "",
+        "stdout_tail": "{\"status\": \"SUMMARY_WRITTEN\", \"v42\": \"NOT_AVAILABLE\", \"vv_abg_compat_v2\": \"PASS_INDEPENDENT_VERIFIED\", \"gate1b\": null, \"gate0r\": null, \"phase1\": \"PENDING\", \"phase2\": \"PENDING_PHASE1_CONDITIONAL_APPROVAL\", \"backward_audit\": \"RESOLVED_SEPARATED_RETRIEVER_BACKWARD_LEDGER_VERIFIED\", \"closure\": \"12755337e5a80f30d83fec3a5ee6b4c5c1962869\"}\n"
+      }
+    },
+    {
+      "utc": "2026-12-18T21:21:44Z",
+      "stage": "pipeline",
+      "event": "pipeline_stop",
+      "detail": {
+        "overall_status": "STOPPED_CPU_ISOLATION_NOT_VERIFIED",
+        "terminal": true
+      }
     }
   ],
-  "revision": 29,
+  "revision": 35,
   "terminal": true,
   "window_start_utc": "2026-12-18T13:39:52Z",
   "deadline_epoch": 1798205992.0,
@@ -737,13 +807,13 @@
     "no_extension": true,
     "old_v3_only_seal": true
   },
-  "updated_at_utc": "2026-12-18T18:41:32Z",
+  "updated_at_utc": "2026-12-18T21:21:44Z",
   "current_stage": "WAIT_CPU_ISOLATION",
   "overall_status": "STOPPED_CPU_ISOLATION_NOT_VERIFIED",
   "cpu_pipeline_status_snapshot": {
-    "overall_status": "STOPPED_S3A_SCIENTIFIC_GATE_FAILED",
+    "overall_status": "STOPPED_S3A_PDQX_V2_SCIENTIFIC_GATE_FAILED",
     "current_stage": "S3a",
-    "updated_at_utc": "2026-12-18T18:37:44Z"
+    "updated_at_utc": "2026-12-18T21:21:29Z"
   },
   "v5_formal_execution_status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
   "v5_block_active": true,
@@ -1400,7 +1470,7 @@
     "mechanism_actual_wall_seconds": 0.0,
     "mechanism_breakdown": {},
     "total_accounted_seconds": 20.0,
-    "last_updated_utc": "2026-12-18T18:41:32Z"
+    "last_updated_utc": "2026-12-18T21:21:44Z"
   },
   "phase2_gpu_wall_accounting": {
     "cap_seconds": 25200.0,
@@ -1630,7 +1700,7 @@
       "blocking_only_phase2": true,
       "does_not_block_v42_or_phase1": true,
       "server_code_or_budget_modified": false,
-      "audited_utc": "2026-12-18T18:41:32Z"
+      "audited_utc": "2026-12-18T21:21:44Z"
     },
     "shared_beam5_cache_schema": "uarcap_prod_beam5_gen_cache_v1",
     "no_rloo_lite_or_optional_fallback_auto": true,
@@ -1826,7 +1896,7 @@
     "blocking_only_phase2": true,
     "does_not_block_v42_or_phase1": true,
     "server_code_or_budget_modified": false,
-    "audited_utc": "2026-12-18T18:41:32Z"
+    "audited_utc": "2026-12-18T21:21:44Z"
   },
-  "completed_at_utc": "2026-12-18T18:41:32Z"
+  "completed_at_utc": "2026-12-18T21:21:44Z"
 }
