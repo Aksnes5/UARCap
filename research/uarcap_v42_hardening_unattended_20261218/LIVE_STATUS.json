@@ -1,0 +1,183 @@
+{
+  "schema_version": "uarcap_v42_hardening_live_status_v1",
+  "generated_at_utc": "2026-12-18T11:59:07Z",
+  "host": "bn",
+  "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+  "pipeline": {
+    "pid": 2023769,
+    "pid_alive": true,
+    "started_at_utc": "2026-12-18T11:59:04Z",
+    "updated_at_utc": "2026-12-18T11:59:04Z",
+    "revision": 4,
+    "current_stage": "S3a",
+    "overall_status": "RUNNING_S3A",
+    "approved_caps_seconds": {
+      "S3a": 14400,
+      "S3b": 259200,
+      "S4": 259200
+    },
+    "stages": {
+      "S3a": {
+        "status": "RUNNING",
+        "attempt": 1,
+        "started_at_utc": "2026-12-18T11:59:04Z",
+        "wall_cap_seconds": 14400,
+        "command": [
+          "nice",
+          "-n",
+          "19",
+          "ionice",
+          "-c",
+          "3",
+          "/home/bn/uarcap_v3_runtime/venv_preflight/bin/python",
+          "/home/bn/videoufo_research/v42_hardening_workspace/repo/research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py",
+          "validate-fingerprints",
+          "--work-dir",
+          "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "--media-manifest-json",
+          "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json",
+          "--per-quartile",
+          "50",
+          "--subclip-count",
+          "200",
+          "--n-synth-neg-pairs",
+          "10000",
+          "--n-real-alarm-pairs",
+          "10000"
+        ],
+        "log_path": "/home/bn/videoufo_research/v42_hardening_runs/logs/s3a_validate_fingerprints.log",
+        "pid": 2023770,
+        "exit_code": null,
+        "timed_out": false
+      }
+    },
+    "recent_events": [
+      {
+        "utc": "2026-12-18T11:59:04Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-18T11:59:04Z",
+        "stage": "S3a",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 14400
+        }
+      },
+      {
+        "utc": "2026-12-18T11:59:04Z",
+        "stage": "S3a",
+        "event": "stage_command_start",
+        "detail": {
+          "attempt": 1,
+          "wall_cap_seconds": 14400
+        }
+      }
+    ]
+  },
+  "progress": {
+    "n_shard_npz": 4,
+    "shard_npz_bytes": 2011576,
+    "latest_shard_mtime_epoch": 1797595017.9680178,
+    "extract_ledger": {
+      "phase": null,
+      "authorized_wall_seconds": null,
+      "cumulative_wall_seconds": null,
+      "cumulative_cpu_seconds": null,
+      "resumable_cursor": null,
+      "last_pause_reason": null,
+      "updated_at_utc": null,
+      "combined_cumulative_wall_seconds": null
+    },
+    "closure_ledger": {
+      "phase": null,
+      "authorized_wall_seconds": null,
+      "cumulative_wall_seconds": null,
+      "cumulative_cpu_seconds": null,
+      "resumable_cursor": null,
+      "last_pause_reason": null,
+      "updated_at_utc": null,
+      "combined_cumulative_wall_seconds": null
+    },
+    "validation_files_count": 0,
+    "validation_report_present": false,
+    "sqlite_db_bytes": 0,
+    "disk_free_gib": 1574.064,
+    "active_stage_log_tail": [
+      "CMD [\"nice\", \"-n\", \"19\", \"ionice\", \"-c\", \"3\", \"/home/bn/uarcap_v3_runtime/venv_preflight/bin/python\", \"/home/bn/videoufo_research/v42_hardening_workspace/repo/research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py\", \"validate-fingerprints\", \"--work-dir\", \"/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01\", \"--media-manifest-json\", \"/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json\", \"--per-quartile\", \"50\", \"--subclip-count\", \"200\", \"--n-synth-neg-pairs\", \"10000\", \"--n-real-alarm-pairs\", \"10000\"]"
+    ]
+  },
+  "old_v3_readonly": {
+    "heartbeat": {
+      "utc": "2026-12-18T11:58:47.493541+00:00",
+      "pid": 2414430,
+      "task_id": "p4b__chain_e_videoufo_500k__original__k5",
+      "samples_done": 2790,
+      "total_samples": 2990,
+      "worker_activity": "GPU_INFERENCE_ACTIVE"
+    },
+    "watchdog": {
+      "utc": "2026-12-18T11:56:09.943224+00:00",
+      "worker_alive": true,
+      "worker_pid": 2414430,
+      "health_status": "ACTIVE_GPU_INFERENCE",
+      "recommended_action": "HEALTHY_NO_INTERVENTION",
+      "actions_taken": [],
+      "heartbeat_age_seconds": null,
+      "heartbeat_age_sec": 2.7,
+      "active_task_id": "p4b__chain_e_videoufo_500k__original__k5",
+      "actual_completed_gpu_hours": 229.776,
+      "remaining_runnable_tasks": 45,
+      "remaining_runnable_est_gpu_hours": 56.38,
+      "gpu": {
+        "available": true,
+        "gpu_util_pct": 100.0,
+        "mem_total_mb": 49140.0,
+        "mem_used_mb": 19426.0
+      }
+    }
+  },
+  "uploaded_files": [
+    {
+      "rel": "receipts/receipt_benchmark_fingerprints.json",
+      "skipped": false,
+      "bytes": 3967,
+      "sha256": "2cd68edacc4fc222ea6b84baaf091872fdd82b943954f2c59710a36057d545b2"
+    },
+    {
+      "rel": "receipts/receipt_benchmark_shard_reuse_verification.json",
+      "skipped": false,
+      "bytes": 5575,
+      "sha256": "ea83fb33844020ae65cd73542041604ff5992e2f4015c4ef3ba7554b75198cd7"
+    },
+    {
+      "rel": "receipts/receipt_verify_release.json",
+      "skipped": false,
+      "bytes": 3572,
+      "sha256": "ed17ae8ac4102ad742a26efaa2d5a5b19e5c35dbdfece34e816ff65832a46fea"
+    },
+    {
+      "rel": "pdq_campaign/CAMPAIGN_SUMMARY_BENCHMARK.json",
+      "skipped": false,
+      "bytes": 2226,
+      "sha256": "5da89b51a6c1c4952e54d54e7cf3263278725c2be1beb82c0578a6921b7cb906"
+    },
+    {
+      "rel": "pdq_campaign/cpu_budget_benchmark_ledger.json",
+      "skipped": false,
+      "bytes": 673,
+      "sha256": "8bdbe9a3118d01d695c3056e3ea67a1af994fae054304fb35381b743290f0eaa"
+    },
+    {
+      "rel": "PIPELINE_EVENTS.jsonl",
+      "skipped": false,
+      "bytes": 516,
+      "sha256": "da8f4d6067399df74555269217f381fe7849a29ee274a195df8e2f5b465574bf"
+    }
+  ]
+}

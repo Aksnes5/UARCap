@@ -1,0 +1,67 @@
+{
+  "schema_version": "uarcap_v42_pdq_campaign_summary_v2",
+  "generated_at_utc": "2026-12-18T10:31:48Z",
+  "complete": true,
+  "stopped_reason": null,
+  "toolchain": {
+    "pdq_backend": "meta_threatexchange_pdq256_v1:numpy_exact_meta_cpp_port",
+    "pdq_algorithm_version": "meta_threatexchange_pdq256_v1",
+    "ffmpeg_bin": null,
+    "ffmpeg_version": "missing",
+    "pyav_version": "11.0.0",
+    "decode_threads": 1,
+    "hwaccel": "disabled_cpu_only",
+    "pdq_backend_mode": "numpy_locked"
+  },
+  "toolchain_digest": "a17199dba91580d45ee93ff96461266fb671c63a069fd5edde48bc7c9c5ef678",
+  "n_requested": 1024,
+  "duplicate_manifest_ids_skipped": [],
+  "n_processed_new": 1024,
+  "n_resumed_cached": 0,
+  "n_invalidated_rebuilt": 0,
+  "invalidation_records": [],
+  "n_ok": 1014,
+  "n_unchecked": 10,
+  "n_valid_frames_total": 27416,
+  "n_shards_total": 4,
+  "wall_seconds": 166.1873,
+  "cpu_seconds": 166.1048,
+  "bytes_read": 834430552,
+  "disk_mb_per_sec": 4.788,
+  "per_clip_wall_timing": {
+    "p50_sec": 0.0722,
+    "p95_sec": 0.5817,
+    "max_sec": 3.0646
+  },
+  "projection": {
+    "target_clips": 1101712,
+    "measured_wall_sec_per_clip": 0.162292,
+    "projected_total_wall_hours_single_process": 49.666,
+    "projected_total_frames": 29496617,
+    "projected_raw_array_bytes_per_frame": 73,
+    "projected_compact_shard_gib": 2.005
+  },
+  "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_campaign/cpu_budget_benchmark_ledger.json",
+  "cpu_budget_snapshot": {
+    "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+    "phase": "benchmark",
+    "created_at_utc": "2026-12-18T10:29:02Z",
+    "authorized_wall_seconds": 7200.0,
+    "cumulative_wall_seconds": 166.2025,
+    "cumulative_cpu_seconds": 166.1068,
+    "prior_ledgers": [],
+    "prior_cumulative_wall_seconds": 0,
+    "prior_cumulative_cpu_seconds": 0,
+    "combined_cumulative_wall_seconds": 166.2025,
+    "combined_cumulative_cpu_seconds": 166.1068,
+    "resume_count": 0,
+    "last_pause_reason": null,
+    "resumable_cursor": {
+      "last_completed_idx": 1023,
+      "shards_written": 4
+    },
+    "stage_events": [],
+    "updated_at_utc": "2026-12-18T10:31:48Z",
+    "remaining_wall_seconds": 7033.7975
+  }
+}
