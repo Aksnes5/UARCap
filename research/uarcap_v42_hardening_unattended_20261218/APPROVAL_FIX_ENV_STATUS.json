@@ -1,0 +1,78 @@
+{
+  "schema_version": "uarcap_v42_hardening_approval_fix_env_status_v1",
+  "generated_at_utc": "2026-12-18T11:58:43Z",
+  "user_approval": {
+    "approved": true,
+    "approved_scope": "V4.2 subsequent CPU research tasks; 168h unattended window; auto-chain S3a->S3b->S4 after gates; periodic auto-push every 6h; old V3 only original 48 tasks then seal; GPU pilot separate approval",
+    "quotas": {
+      "S3a_validate_fingerprints_hours": 4,
+      "S3b_extract_fingerprints_hours": 72,
+      "S4_run_pdq_isolation_hours": 72
+    },
+    "gpu_pilot_authorized": false
+  },
+  "laptop_merge_delivery": {
+    "branch": "bn/uarcap-v42-hardening-server-fixes-20261218",
+    "commit_sha": "85e5b357e06ce42d47e93f4d70ab2e0252095b96",
+    "base_commit": "e4a9d8cb71f86d6caecaac05f928c68412a0e289",
+    "changes": [
+      "PyAV 11 VideoFrame.duration compatibility fallback",
+      "n_decode_errors/all_decodes_failed summary accounting",
+      "fail-closed FAILED_NO_VALID_FINGERPRINTS status when all attempted clips yield zero valid fingerprints",
+      "regression test file test_hardening_server_fixes.py",
+      "updated package SHA256SUMS.txt (76 files)"
+    ]
+  },
+  "linux_environment": {
+    "tools_dir": "/home/bn/uarcap_v42_tools/bin",
+    "ffmpeg": {
+      "symlink_target": "/home/bn/anaconda3/envs/videollama2/lib/python3.10/site-packages/imageio_ffmpeg/binaries/ffmpeg-linux64-v4.2.2",
+      "version": "4.2.2-static",
+      "sha256": "700073daef5c23bbcb18c2eae60553a454a5221ec19b4a88c8c367a664671a7c",
+      "filters_verified": [
+        "crop",
+        "hflip",
+        "scale",
+        "fps",
+        "setpts"
+      ],
+      "encoders_verified": [
+        "libx264",
+        "aac"
+      ]
+    },
+    "ffprobe": {
+      "symlink_target": "/home/bn/.trae-cn-server/bin/stable-8a263afe89fedaf37754434bce2da8109fd94922-debian10/bin/ffprobe",
+      "version": "6.1.1",
+      "sha256": "20515d45a86f7464b3f4fe7a31f849d76e95569bce375a9310a88dea20ce7781"
+    },
+    "regression_tests": "74 passed in 25.32s (with tools PATH); 8 real ffmpeg transforms pass"
+  },
+  "fixed_release_verification": {
+    "status": "RELEASE_VERIFIED",
+    "production_eligible": true,
+    "files_verified": 76,
+    "pdq_goldens_all_passed": true,
+    "receipt_sha256_field": "7dcc9a2d3ae246f18710b2c27ef3dab5bf36a0fbf57deb2e1def53d6661c1f3f",
+    "sha256sums_sha256": "aa4345a219ffea33a496f46c6c4a3844ac763a56d8b54f69e2d7eed907e0bde7"
+  },
+  "benchmark_shard_reuse_verification": {
+    "status": "VERIFIED_IDENTICAL_AND_REUSABLE",
+    "n_compared_clips": 1024,
+    "n_ok_old": 1014,
+    "n_ok_new": 1014,
+    "mismatch_count": 0,
+    "promoted": true,
+    "old_toolchain_digest": "a17199dba91580d45ee93ff96461266fb671c63a069fd5edde48bc7c9c5ef678",
+    "new_toolchain_digest": "d91e8fc6155a0391d805c24a9855f4308da30c828c8223871f7b0528c430e950",
+    "wall_sec": 179.63,
+    "note": "Adding Linux ffmpeg changed toolchain metadata digest; all 1024 clips were re-fingerprinted under new toolchain and compared: 0 mismatches, 1014 OK both; new verified shards promoted to active cache and originals archived locally."
+  },
+  "unattended_pipeline": {
+    "script": "/home/bn/videoufo_research/v42_hardening_runs/scripts/unattended_v42_pipeline.py",
+    "auto_chain": "S3a -> S3b -> S4 automatically on clean gate pass",
+    "state_file": "/home/bn/videoufo_research/v42_hardening_runs/unattended_state.json",
+    "pusher": "/home/bn/videoufo_research/v42_hardening_runs/scripts/unattended_live_pusher.py",
+    "push_interval_hours": 6
+  }
+}
