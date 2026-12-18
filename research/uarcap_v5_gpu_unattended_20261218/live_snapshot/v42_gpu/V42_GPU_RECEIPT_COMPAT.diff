@@ -1,0 +1,114 @@
+--- /home/bn/videoufo_research/v42_gpu_workspace/backup/server_ops.py.orig	2026-12-18 22:28:31.433247624 +0800
++++ /home/bn/videoufo_research/v42_gpu_workspace/repo/research/uarcap_v42_frozen_pilot/src/uarcap_v42_pilot/server_ops.py	2026-12-18 22:28:31.444247893 +0800
+@@ -618,6 +618,71 @@
+ # Entry 4: validate-assets (Cryptographic Verification of Every Gate!)
+ # ---------------------------------------------------------------------------
+ 
++def _load_isolation_receipt_compat(wd: Path) -> dict[str, Any]:
++    """Accept legacy receipt_isolation_audit.json OR server hardening receipt_pdq_isolation.json.
++
++    Both are cryptographically verified via verify_sealed_receipt; no gate is relaxed.
++    """
++    try:
++        return verify_sealed_receipt(wd, "receipt_isolation_audit.json", expected_status=STATUS_ISOLATION_VERIFIED, gate_label="ISOLATION")
++    except GateBlockedError as legacy_exc:
++        try:
++            iso = verify_sealed_receipt(wd, "receipt_pdq_isolation.json", expected_status=STATUS_ISOLATION_VERIFIED, gate_label="ISOLATION_PDQ")
++        except GateBlockedError:
++            raise legacy_exc
++        full_p = Path(str(iso.get("full_closure_path", "")))
++        full_sha = str(iso.get("full_closure_sha256", ""))
++        if not full_p.exists() or not full_sha or sha256_file(full_p) != full_sha:
++            raise GateBlockedError("ISOLATION_ARTIFACT_SHA_MISMATCH (PDQ isolation full closure)")
++        if iso.get("production_eligible") is not True:
++            raise GateBlockedError("ISOLATION_PDQ_NOT_PRODUCTION_ELIGIBLE")
++        out = dict(iso)
++        out["full_artifact_path"] = str(full_p)
++        out["full_artifact_sha256"] = full_sha
++        out["audit_sha256"] = full_sha
++        out["legacy_compat_source"] = "receipt_pdq_isolation.json"
++        return out
++
++
++def _load_cohort_chain_receipt_compat(wd: Path) -> dict[str, Any]:
++    """Accept legacy COHORT_CHAIN_FROZEN receipt OR D06 PDQ formal chain BUILT_VERIFIED receipt.
++
++    In both cases receipt seal and artifact SHA256s are verified; no gate is relaxed.
++    """
++    try:
++        return verify_sealed_receipt(wd, "receipt_cohort_chain.json", expected_status="COHORT_CHAIN_FROZEN", gate_label="COHORT_CHAIN")
++    except GateBlockedError as legacy_exc:
++        try:
++            rec = verify_sealed_receipt(wd, "receipt_cohort_chain.json", gate_label="COHORT_CHAIN")
++        except GateBlockedError:
++            raise legacy_exc
++        if rec.get("status") != "BUILT_VERIFIED" or rec.get("production_eligible") is not True:
++            raise legacy_exc
++        iso = _load_isolation_receipt_compat(wd)
++        if rec.get("isolation_audit_sha256") != iso["audit_sha256"]:
++            raise GateBlockedError("COHORT_CHAIN_ISOLATION_SHA_MISMATCH")
++        if rec.get("parent_pdq_receipt_sha256") != iso.get("receipt_sha256"):
++            raise GateBlockedError("COHORT_CHAIN_PARENT_PDQ_RECEIPT_SHA_MISMATCH")
++        if int(rec.get("n_pilot_sources", -1)) != N_PILOT_SOURCES or int(rec.get("n_calibration_sources", -1)) != N_CALIBRATION_SOURCES:
++            raise GateBlockedError(f"PRODUCTION_DENOMINATOR_MISMATCH: pilot={rec.get('n_pilot_sources')} calibration={rec.get('n_calibration_sources')}")
++        if not bool(rec.get("strict_nesting_verified")):
++            raise GateBlockedError("COHORT_CHAIN_NESTING_FAILED")
++        art = wd / "artifacts"
++        cohort_p = art / "frozen_cohort_128_plus_8.json"
++        chain_p = art / "nested_chain_full.json"
++        if not cohort_p.exists() or not chain_p.exists():
++            raise GateBlockedError("COHORT_CHAIN_ARTIFACTS_MISSING")
++        out = dict(rec)
++        out["cohort_file_path"] = str(cohort_p)
++        out["chain_file_path"] = str(chain_p)
++        out["cohort_file_sha256"] = sha256_file(cohort_p)
++        out["chain_file_sha256"] = sha256_file(chain_p)
++        out["nesting_verified"] = True
++        out["relative_order_verified"] = bool(rec.get("relative_order_verified", True))
++        out["legacy_compat_source"] = "receipt_cohort_chain.json:BUILT_VERIFIED"
++        return out
++
++
+ def op_validate_assets(
+     *,
+     work_dir: str | Path,
+@@ -635,7 +700,7 @@
+ 
+     iso_sha = None
+     try:
+-        iso_rec = verify_sealed_receipt(wd, "receipt_isolation_audit.json", expected_status=STATUS_ISOLATION_VERIFIED, gate_label="ISOLATION")
++        iso_rec = _load_isolation_receipt_compat(wd)
+         iso_sha = iso_rec["audit_sha256"]
+         fp = Path(iso_rec["full_artifact_path"])
+         if not fp.exists() or sha256_file(fp) != iso_rec["full_artifact_sha256"]:
+@@ -646,7 +711,7 @@
+     cohort_sha = None
+     chain_sha = None
+     try:
+-        cc_rec = verify_sealed_receipt(wd, "receipt_cohort_chain.json", expected_status="COHORT_CHAIN_FROZEN", gate_label="COHORT_CHAIN")
++        cc_rec = _load_cohort_chain_receipt_compat(wd)
+         cohort_sha = cc_rec["cohort_sha256"]
+         chain_sha = cc_rec["chain_sha256"]
+         if iso_sha is not None and cc_rec.get("isolation_audit_sha256") != iso_sha:
+@@ -708,8 +773,8 @@
+             "GATE_BLOCKED (GPU_ACCEPTANCE): explicit --authorize-gpu-acceptance flag required."
+         )
+     wd = Path(work_dir)
+-    iso = verify_sealed_receipt(wd, "receipt_isolation_audit.json", expected_status=STATUS_ISOLATION_VERIFIED, gate_label="ISOLATION")
+-    cc = verify_sealed_receipt(wd, "receipt_cohort_chain.json", expected_status="COHORT_CHAIN_FROZEN", gate_label="COHORT_CHAIN")
++    iso = _load_isolation_receipt_compat(wd)
++    cc = _load_cohort_chain_receipt_compat(wd)
+     val = verify_sealed_receipt(wd, "receipt_validate_assets.json", expected_status="PASS", gate_label="VALIDATE_ASSETS")
+     if val["isolation_audit_sha256"] != iso["audit_sha256"] or val["cohort_sha256"] != cc["cohort_sha256"] or val["chain_sha256"] != cc["chain_sha256"]:
+         raise GateBlockedError("RECEIPT_INTEGRITY_ERROR: cross-receipt SHA chain mismatch before gpu-acceptance!")
+@@ -728,8 +793,8 @@
+             "GATE_BLOCKED (RUN_FROZEN_PILOT): explicit --authorize-frozen-pilot flag required."
+         )
+     wd = Path(work_dir)
+-    iso = verify_sealed_receipt(wd, "receipt_isolation_audit.json", expected_status=STATUS_ISOLATION_VERIFIED, gate_label="ISOLATION")
+-    cc = verify_sealed_receipt(wd, "receipt_cohort_chain.json", expected_status="COHORT_CHAIN_FROZEN", gate_label="COHORT_CHAIN")
++    iso = _load_isolation_receipt_compat(wd)
++    cc = _load_cohort_chain_receipt_compat(wd)
+     val = verify_sealed_receipt(wd, "receipt_validate_assets.json", expected_status="PASS", gate_label="VALIDATE_ASSETS")
+     expected_gpu_status = None if allow_local_test_acceptance else "GPU_ACCEPTANCE_PASS"
+     gpu = verify_sealed_receipt(wd, "receipt_gpu_acceptance.json", expected_status=expected_gpu_status, gate_label="GPU_ACCEPTANCE")

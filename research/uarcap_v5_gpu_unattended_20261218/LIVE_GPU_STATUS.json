@@ -1,6 +1,6 @@
 {
-  "schema_version": "uarcap_v42_v5_gpu_unattended_live_status_v1",
-  "generated_at_utc": "2026-12-18T14:53:23Z",
+  "schema_version": "uarcap_v42_unified_gpu_unattended_live_status_v2",
+  "generated_at_utc": "2026-12-18T15:53:01Z",
   "host": "bn",
   "pipeline": {
     "schema_version": "uarcap_v42_v5_gpu_orchestrator_state_v1",
@@ -161,14 +161,181 @@
     "pipeline_phase": "WAIT_CPU_ISOLATION_FOR_V42",
     "pipeline_halted_stage_wording": "V5_FORMAL_BLOCKED_CPU_WAIT_AND_V42_AUTHORIZED"
   },
-  "live_progress": {},
-  "pusher_pid": 2166543,
+  "live_progress": {
+    "schema_version": "uarcap_v42_v5_gpu_live_progress_v1",
+    "generated_at_utc": "2026-12-18T15:52:31Z",
+    "host": {
+      "disk_free_gib": 1574.09,
+      "loadavg": [
+        "2.33",
+        "2.33",
+        "2.28"
+      ]
+    },
+    "current_stage": "WAIT_CPU_ISOLATION",
+    "overall_status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+    "orchestrator_pid": 2166536,
+    "orchestrator_alive": true,
+    "active_stage_pid": null,
+    "active_stage_alive": false,
+    "active_stage_elapsed_seconds": null,
+    "stages": {
+      "V5_COHORT": {
+        "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE"
+      },
+      "V5_GATE0": {
+        "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE"
+      },
+      "V5_GATE1": {
+        "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE"
+      },
+      "V5_VV_COMPAT": {
+        "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE"
+      },
+      "V5_GATE2": {
+        "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE"
+      },
+      "V5_GATE3": {
+        "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE"
+      }
+    },
+    "v42_gpu": {
+      "pilot_budget_ledger": {
+        "stage_events": null,
+        "elapsed_seconds": null,
+        "max_elapsed_seconds": null,
+        "physical_generation_attempts": null,
+        "logical_generations": null,
+        "peak_gpu_gib": null,
+        "created_utc": null,
+        "updated_utc": null
+      },
+      "pilot_decision_summary": {},
+      "receipts": {}
+    },
+    "v5": {
+      "ledgers": {},
+      "receipts": {}
+    },
+    "gpu": {
+      "gpu_csv": "NVIDIA RTX A6000, 0, 33, 49140, 36, 26.19",
+      "compute_apps_csv": ""
+    },
+    "cpu_pipeline": {
+      "exec_state": {
+        "current_stage": "S3a",
+        "overall_status": "RUNNING_S3A",
+        "updated_at_utc": "2026-12-18T13:39:53Z"
+      },
+      "live_progress": {
+        "generated_at_utc": "2026-12-18T15:52:04Z",
+        "current_stage": "S3a",
+        "overall_status": "RUNNING_S3A",
+        "extract_progress": {},
+        "system": {
+          "iowait_pct": 0.019,
+          "cpu_busy_pct": 3.937,
+          "mem_available_gib": 87.31,
+          "loadavg": [
+            "2.41",
+            "2.35",
+            "2.28"
+          ],
+          "disk_free_gib": 1574.09,
+          "disk_rates_mb_s": {
+            "nvme0n1": {
+              "read_mb_s": 0.035,
+              "write_mb_s": 0.122
+            },
+            "sda": {
+              "read_mb_s": 0.0,
+              "write_mb_s": 0.0
+            }
+          },
+          "disk_cumulative_since_monitor_start_gib": {
+            "nvme0n1": {
+              "read": 0.267,
+              "write": 4.341
+            },
+            "sda": {
+              "read": 0.396,
+              "write": 0.0
+            }
+          }
+        },
+        "old_v3_readonly": {
+          "heartbeat": {
+            "utc": "2026-12-18T13:56:36.501983+00:00",
+            "pid": 2414430,
+            "task_id": null,
+            "samples_done": null,
+            "total_samples": null,
+            "worker_activity": "RESEARCH_HOLD"
+          },
+          "watchdog": {
+            "utc": "2026-12-18T15:47:09.932968+00:00",
+            "worker_alive": false,
+            "worker_pid": 2414430,
+            "health_status": "AUTHORIZED_RESEARCH_HOLD",
+            "recommended_action": "RESEARCH_HOLD_NO_RESTART",
+            "actions_taken": [
+              "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
+            ],
+            "heartbeat_age_sec": 6633.4,
+            "actual_completed_gpu_hours": 233.087,
+            "remaining_runnable_tasks": 43,
+            "remaining_runnable_est_gpu_hours": 53.62,
+            "gpu": {
+              "available": true,
+              "gpu_util_pct": 0.0,
+              "mem_total_mb": 49140.0,
+              "mem_used_mb": 36.0
+            }
+          }
+        }
+      }
+    },
+    "old_v3": {
+      "watchdog": {
+        "utc": "2026-12-18T15:52:10.089032+00:00",
+        "research_hold_active": true,
+        "health_status": "AUTHORIZED_RESEARCH_HOLD",
+        "recommended_action": "RESEARCH_HOLD_NO_RESTART",
+        "worker_alive": false
+      }
+    },
+    "v5_formal_execution_status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+    "v5_block_active": true,
+    "v5_block": {
+      "active": true,
+      "status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "audit_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
+      "blocked_stages": [
+        "V5_COHORT",
+        "V5_GATE0",
+        "V5_GATE1",
+        "V5_VV_COMPAT",
+        "V5_GATE2",
+        "V5_GATE3"
+      ],
+      "reason": "independent V5 scientific self-audit identified V5-S1/S2/S3 validity defects; old V5 formal stages blocked; V4.2 4h authorization preserved; awaiting patched V5 and independent acceptance",
+      "v4_2_formal_authorization_preserved": true
+    }
+  },
+  "pusher_pid": 2214370,
+  "branch_policy": "fixed V5 118c483f + SC-VRR bb34febf new run dirs; old V5 archived/blocked never release basis",
   "uploaded_files": [
     {
       "rel": "GPU_ORCH_STATE.json",
       "skipped": false,
       "bytes": 5184,
       "sha256": "47c74eb1a9585cb2b4e4a6f43a64b86bcd48f6acf5bb76de94b522bb7c9e1bd6"
+    },
+    {
+      "rel": "gpu_live_progress.json",
+      "skipped": false,
+      "bytes": 4511,
+      "sha256": "e470a2f7123e0009b6cd2724a28019588646f71f8b414fec15ab6c5301d138f5"
     },
     {
       "rel": "GPU_ORCH_EVENTS.jsonl",
@@ -179,92 +346,164 @@
     {
       "rel": "GPU_PUSH_HISTORY.jsonl",
       "skipped": false,
-      "bytes": 355,
-      "sha256": "ee51a3c05d0c10684dd9ea6b7387021ba0ddf01330164016f0f3d132f80d57ea"
+      "bytes": 724,
+      "sha256": "ce10a79f62582093a6519fd1fd42fe0efd12187b3ddb50ad9749f61408c4061d"
     },
     {
-      "rel": "V5_FORMAL_EXECUTION_BLOCK.json",
+      "rel": "legacy_v5_archive/V5_FORMAL_EXECUTION_BLOCK.json",
       "skipped": false,
       "bytes": 955,
       "sha256": "c845d1a14e78efc8f327b694f0561e777926769a76960c62dc1d599d782155c2"
     },
     {
-      "rel": "verification/V5_CODE_VERIFICATION.json",
+      "rel": "FINAL_RESEARCH_SUMMARY_ZH.md",
       "skipped": false,
-      "bytes": 6439,
-      "sha256": "b791b47e9eec7ef0139fdcf65ebdca0416fcba39fc4ae7ba5aada9a98d5b29c5"
+      "bytes": 8657,
+      "sha256": "f07e45e794e46ed6867d239b92d89187c0bccc59ee167a5804e104183a39a2e0"
     },
     {
-      "rel": "verification/V5_CLI_ENTRY_CHECK.json",
+      "rel": "FINAL_RESEARCH_SUMMARY.json",
       "skipped": false,
-      "bytes": 757,
-      "sha256": "5b1af31e7b4c8d9b7cbe6a7a9924752eb8de779bf87f2bcdc65cef2bc0592c0f"
+      "bytes": 23773,
+      "sha256": "f665525929a7931c7434f841826b3f9c041b8b96d97983f531018a70e9cb543c"
     },
     {
-      "rel": "verification/V5_ASSET_AUDIT_RUNTIME.json",
+      "rel": "NEW_DELIVERABLES_PREFLIGHT_ACCEPTANCE.json",
+      "skipped": false,
+      "bytes": 12809,
+      "sha256": "13a1a83bbeaf9d4c9ca190938fb11d171ccfffd72b455145e35e86f632614d4d"
+    },
+    {
+      "rel": "v42_gpu/V42_GPU_RECEIPT_COMPAT.diff",
+      "skipped": false,
+      "bytes": 6795,
+      "sha256": "325b199f518eb37dddaea9c50e624ceabfe358aadfc4dbb1e8990d282f4ddb0c"
+    },
+    {
+      "rel": "v5_fixed_v2/auth_vv_compat_v2.json",
+      "skipped": false,
+      "bytes": 588,
+      "sha256": "10b1185c69a8026f7342b95b122cfb96763311bab74f95997dfd640fe38d58da"
+    },
+    {
+      "rel": "v5_fixed_v2/ledger_vv_compat_v2.json",
+      "skipped": false,
+      "bytes": 1388,
+      "sha256": "540585b7dad3781c82c025ebd90b7fe434a8808dfbe00bc1120f617da3d3c71e"
+    },
+    {
+      "rel": "v5_fixed_v2/preflight/ASSET_AUDIT_RUNTIME.json",
       "skipped": false,
       "bytes": 5792,
-      "sha256": "cc2fa75381d134aa0b2d148f5a169a90769905a8963856bb18b5a2824d2e2919"
+      "sha256": "fdb10415b494b4ace93c09f82eb498c1b7cba53b304803bd25bb3333fe0bd854"
     },
     {
-      "rel": "verification/V5_SERVER_COMPAT_FIXES.diff",
+      "rel": "v5_fixed_v2/preflight/NEW_DELIVERABLES_PREFLIGHT_ACCEPTANCE.json",
       "skipped": false,
-      "bytes": 2441,
-      "sha256": "82efd414cc2728d52bb69c5f3b8a90ecc5f1fd23090b33d1f8594f434ad387b6"
+      "bytes": 12809,
+      "sha256": "13a1a83bbeaf9d4c9ca190938fb11d171ccfffd72b455145e35e86f632614d4d"
     },
     {
-      "rel": "verification/u_idf_scorer.py.orig",
+      "rel": "v5_fixed_v2/preflight/OLD_V5_EARLY_COMPAT_EVIDENCE_SHA256.txt",
       "skipped": false,
-      "bytes": 24565,
-      "sha256": "a08c79140916779f504b26375039f75b97f4e3d43120917a8c78f09cce08c0e9"
+      "bytes": 167,
+      "sha256": "033e374e23ed289b5158699c45ede83cfd77f93a21f3e6acb3cfe466470ca429"
     },
     {
-      "rel": "verification/pytest_linux_cpu_after_hf446_fix.log",
+      "rel": "v5_fixed_v2/preflight/PACKAGE_FILE_SHA256SUMS.txt",
       "skipped": false,
-      "bytes": 6399,
-      "sha256": "0eb3b0255e94f4937171adb8aa3d4b722a5236a8ef57632e6b2271e1fb2ce4b9"
+      "bytes": 2283,
+      "sha256": "3dc0750417edc0cb1dc8f782565b8b6c04edccc7d8f0bbc6d399c6d3e2ef2e45"
     },
     {
-      "rel": "verification/EARLY_MODEL_INTERFACE_COMPAT.json",
+      "rel": "v5_fixed_v2/preflight/pytest_fixed_v5.log",
       "skipped": false,
-      "bytes": 2907,
-      "sha256": "b5614aa08f119a07ce2cc47583ede56d84f9a9881c9f48c93d4f267cdd9d7afa"
+      "bytes": 99,
+      "sha256": "ec2ccaef424f1f25f3c012fe0c8e2c3d25f4b4094f0a8801ddb3bd67a689b212"
     },
     {
-      "rel": "verification/auth_vv_compat.json",
+      "rel": "v5_fixed_v2/preflight/verify_assets.log",
       "skipped": false,
-      "bytes": 531,
-      "sha256": "e7ee5ef19f92cc3480f023ab94bc0ddb9a7d4681bd7d4d6726e3e346c372f831"
+      "bytes": 5792,
+      "sha256": "fdb10415b494b4ace93c09f82eb498c1b7cba53b304803bd25bb3333fe0bd854"
     },
     {
-      "rel": "verification/ledger_vv_compat.json",
+      "rel": "v5_fixed_v2/vv_abg_compat_v2/VV_ABG_COMPAT_RECEIPT.json",
       "skipped": false,
-      "bytes": 1435,
-      "sha256": "1932f53ac501d22dd1b3d11b16837b13aeef676bddd80f1711f5d5047bfbab49"
+      "bytes": 2903,
+      "sha256": "0a3ea3b72c06baf1c4f942e6d3a996c23eda14c3388530bcec0cbadd7f4083ae"
     },
     {
-      "rel": "verification/auth_early_interface.json",
+      "rel": "v5_fixed_v2/vv_abg_compat_v2/issue_auth_vv_compat_v2.json",
       "skipped": false,
-      "bytes": 552,
-      "sha256": "3e3982f3ca2a2243f49de916b43ef93266c2c3374907b199369d21d4a4151987"
+      "bytes": 813,
+      "sha256": "2a4d8ab35814d46da53a982472e94d16f460945aa57d9eedcabf82be4aa40b10"
     },
     {
-      "rel": "verification/ledger_early_interface.json",
+      "rel": "v5_fixed_v2/vv_abg_compat_v2/vv_compat_v2_stderr.log",
       "skipped": false,
-      "bytes": 1553,
-      "sha256": "7aa83c0dc928d9e08089eed575fda457b53415758d67967555c8512515d72e64"
+      "bytes": 4770,
+      "sha256": "577f5ddd3c1f2cb3b7ab8b46361820d5ca7d5523e87a378a1831e82d2f6b7b89"
     },
     {
-      "rel": "verification/VV_ABG_COMPAT_RECEIPT.json",
+      "rel": "v5_fixed_v2/vv_abg_compat_v2/vv_compat_v2_stdout.json",
+      "skipped": false,
+      "bytes": 3192,
+      "sha256": "e97196bda6e9e443f433baae46e56a2879edf7acdbcaedd2a43c95f4f30a30a4"
+    },
+    {
+      "rel": "v5_fixed_v2/vv_abg_compat_v2/vv_compat_v2_time.txt",
+      "skipped": false,
+      "bytes": 1463,
+      "sha256": "9df0ba479561cc8db3249f4cc794001daa725f00fcf3716e238580910d519933"
+    },
+    {
+      "rel": "sc_vrr_unified/preflight/ASSET_PROTOCOL_ACCEPTANCE.json",
+      "skipped": false,
+      "bytes": 2535,
+      "sha256": "3a64202b35ca06bab806d8eefdd8a6afa812f52ceb3da0edc8c1565d92d82acc"
+    },
+    {
+      "rel": "sc_vrr_unified/preflight/NEW_DELIVERABLES_PREFLIGHT_ACCEPTANCE.json",
+      "skipped": false,
+      "bytes": 12809,
+      "sha256": "13a1a83bbeaf9d4c9ca190938fb11d171ccfffd72b455145e35e86f632614d4d"
+    },
+    {
+      "rel": "sc_vrr_unified/preflight/PACKAGE_FILE_SHA256SUMS.txt",
+      "skipped": false,
+      "bytes": 1891,
+      "sha256": "c6020813685d60cae8c3a44ba9cb8eb5cd1e3a60464a3ed6355f54501a3870be"
+    },
+    {
+      "rel": "sc_vrr_unified/preflight/SC_VRR_VERIFY_PROTOCOL_STDOUT.json",
+      "skipped": false,
+      "bytes": 595,
+      "sha256": "514545fc8af4ea2ecace47e30a95677800054e5cd5430cbf3575ad6333762f54"
+    },
+    {
+      "rel": "sc_vrr_unified/preflight/pytest_sc_vrr.log",
+      "skipped": false,
+      "bytes": 98,
+      "sha256": "866ab0a21435ec8571a0103b910b1ad5b966a32a8f437ba41badad64dbeb65d2"
+    },
+    {
+      "rel": "legacy_v5_archive/VV_ABG_COMPAT_RECEIPT_OLD_FAILED.json",
       "skipped": false,
       "bytes": 2417,
       "sha256": "d9117f59c321a51454f0c5f785f19be63db41e13aad9e8ada1082f6d7f401600"
     },
     {
-      "rel": "verification/V42_GPU_RECEIPT_COMPAT.diff",
+      "rel": "legacy_v5_archive/EARLY_MODEL_INTERFACE_COMPAT_OLD.json",
       "skipped": false,
-      "bytes": 6795,
-      "sha256": "325b199f518eb37dddaea9c50e624ceabfe358aadfc4dbb1e8990d282f4ddb0c"
+      "bytes": 2907,
+      "sha256": "b5614aa08f119a07ce2cc47583ede56d84f9a9881c9f48c93d4f267cdd9d7afa"
+    },
+    {
+      "rel": "legacy_v5_archive/OLD_V5_EARLY_COMPAT_EVIDENCE_SHA256.txt",
+      "skipped": false,
+      "bytes": 167,
+      "sha256": "033e374e23ed289b5158699c45ede83cfd77f93a21f3e6acb3cfe466470ca429"
     }
   ]
 }

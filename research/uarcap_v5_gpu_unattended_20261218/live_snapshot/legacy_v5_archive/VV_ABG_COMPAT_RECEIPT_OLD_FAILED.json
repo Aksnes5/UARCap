@@ -1,0 +1,77 @@
+{
+  "schema_version": "uarcap_next_gen_vv_abg_compat_v2",
+  "completed_utc": "2026-12-18T14:19:43Z",
+  "passed": false,
+  "zero_init_bias_max_abs": 0.0,
+  "zero_init_fwd_max_diff": 0.0,
+  "beam_zero_exact_match": true,
+  "active_tf_vs_kv_max_diff": 0.0234375,
+  "active_changed_logits_max_abs": 1.1162109375,
+  "active_beam_ran_ok": true,
+  "step0_alpha_grad_nonzero": true,
+  "all_vv_abg_params_grad_nonzero": true,
+  "llama_backbone_completely_frozen_no_grad": true,
+  "param_grad_norms": {
+    "raw_alpha": 0.11067962646484375,
+    "layer_scales": 0.01518247090280056,
+    "vis_proj.weight": 0.20163051784038544,
+    "txt_proj.weight": 0.0028965219389647245,
+    "gate_mlp.0.weight": 0.07500088959932327,
+    "gate_mlp.0.bias": 0.011909406632184982,
+    "gate_mlp.2.weight": 0.043556034564971924,
+    "gate_mlp.2.bias": 0.03945590555667877
+  },
+  "budget_ledger_snapshot": {
+    "schema_version": "uarcap_next_gen_gpu_budget_ledger_v1",
+    "gate_name": "vv_abg_compat_check",
+    "auth_file_sha256": "e7ee5ef19f92cc3480f023ab94bc0ddb9a7d4681bd7d4d6726e3e346c372f831",
+    "clock_started_utc": "2026-12-18T14:18:32Z",
+    "clock_started_epoch": 1797603512.1340756,
+    "resume_count": 1,
+    "limits": {
+      "max_wall_seconds": 600.0,
+      "max_beam5_decodes": 5,
+      "max_u_idf_passes": 0,
+      "max_backward_steps": 4,
+      "max_vram_gib": 42.0
+    },
+    "counts": {
+      "physical_beam5_decodes": 3,
+      "cached_beam5_hits": 0,
+      "physical_u_idf_passes": 0,
+      "cached_u_idf_hits": 0,
+      "physical_backward_steps": 2,
+      "xclip_full_scans": 0,
+      "xclip_stage1_queries": 0
+    },
+    "timings_sec": {
+      "cumulative_beam5_gpu_sec": 1.55664,
+      "cumulative_u_idf_gpu_sec": 0.0,
+      "cumulative_backward_gpu_sec": 0.23296,
+      "cumulative_xclip_gpu_sec": 0.0,
+      "elapsed_wall_sec": 71.7897
+    },
+    "peak_cuda_vram_gib": 15.732740879058838,
+    "output_disk_bytes": 849,
+    "events": [
+      {
+        "utc": "2026-12-18T14:19:41Z",
+        "event": "vv_abg_compat_start",
+        "elapsed_wall_sec": 69.5507,
+        "detail": {
+          "beam_width": 5
+        }
+      },
+      {
+        "utc": "2026-12-18T14:19:43Z",
+        "event": "vv_abg_compat_complete",
+        "elapsed_wall_sec": 71.7896,
+        "detail": {
+          "passed": false
+        }
+      }
+    ],
+    "last_resumed_utc": "2026-12-18T14:18:59Z",
+    "updated_utc": "2026-12-18T14:19:43Z"
+  }
+}

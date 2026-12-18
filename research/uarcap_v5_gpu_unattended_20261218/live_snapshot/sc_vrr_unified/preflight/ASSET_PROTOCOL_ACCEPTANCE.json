@@ -1,0 +1,65 @@
+{
+  "schema_version": "uarcap_sc_vrr_server_protocol_asset_acceptance_v1",
+  "checked_utc": "2026-12-18T15:46:48Z",
+  "git_head_sc_vrr_branch": "bb34febf96d3b8b871ae2ea84951b3afa3518401",
+  "git_head_v5_fixed_branch": "118c483f2f9ceeb2f93e56a798e12ace97f64bd1",
+  "sc_vrr_protocol_revision": "sc_vrr_unified_v1_20261218",
+  "sc_vrr_u_smi_cache_salt": "sc_vrr_u_smi_v1_word_chain_eos_hrisk_20261218",
+  "v5_validity_revision": "v5_validity_fixed_v2_20261218",
+  "v5_cache_compat_salt": "v5_validity_fixed_v2_single_p_after_word_chain_eos_ret_end",
+  "unified_protocol_schema": "uarcap_sc_vrr_unified_protocol_lock_v1",
+  "v5_protocol_schema": "uarcap_next_gen_protocol_lock_v2_validity_fixed",
+  "v5_validity_revision_in_lock": "v5_validity_fixed_v2_20261218",
+  "v5_cache_salt_in_lock": "v5_validity_fixed_v2_single_p_after_word_chain_eos_ret_end",
+  "server_config_path": "/home/bn/videoufo_research/sc_vrr_unified_workspace/repo/research/uarcap_v42_frozen_pilot/configs/server_asset_paths_from_handoff.json",
+  "server_config_sha256": "f32f48c5adc86aebd8ff6d5a19471b4be77d5ba139e309f729b22397d2845129",
+  "server_config_provenance_commit": "992a6f9095faa5c92e622be70067b5580590f43b",
+  "features": {
+    "ids_count": 1683,
+    "ids_sha_ok": true,
+    "q_shape": [
+      1683,
+      512
+    ],
+    "q_dtype": "float16",
+    "q_sha_ok": true,
+    "I_shape": [
+      1683,
+      196,
+      512
+    ],
+    "I_dtype": "float16",
+    "I_sha_ok": true,
+    "E_shape": [
+      1091712,
+      512
+    ],
+    "E_sha_ok": true,
+    "brief_ids_count": 1091712,
+    "E_rows_match_brief_ids": true,
+    "videoufo_csv_exists": true,
+    "videoufo_csv_bytes": 1234455730,
+    "source_split_manifest_sha_ok": true,
+    "train_512_count": 709,
+    "references_sha_ok": true,
+    "qformer_cache_ckpt_dir_exists": true,
+    "qformer_cache_fallback_dir_exists": true
+  },
+  "real_tokenizer": {
+    "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
+    "class": "LlamaTokenizer",
+    "vocab_size": 32000,
+    "len": 32000
+  },
+  "evcap_assets": {
+    "repo_root": true,
+    "search_file_path": true,
+    "checkpoint_path": true,
+    "vicuna_dir": true,
+    "production_prompt_file_path": true
+  },
+  "scorer_dir_exists": true,
+  "sealed_guard_blocks_7010": true,
+  "gate0r_requires_s4_isolation_receipt_at_runtime": true,
+  "old_v5_legacy_assets_note": "E_msrvtt_10k_static_text_fp16 missing only affects legacy V5 gate2/3 lock, not SC-VRR unified VideoUFO E_videoufo path; old V5 remains blocked."
+}

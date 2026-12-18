@@ -1,0 +1,23 @@
+{
+  "status": "OK",
+  "protocol_revision": "sc_vrr_unified_v1_20261218",
+  "u_smi_cache_salt": "sc_vrr_u_smi_v1_word_chain_eos_hrisk_20261218",
+  "primary_method": {
+    "name": "SC-VRR + EC-MULD (Pure Retriever, Zero Generator Gate)",
+    "generator_side_gate_default": false,
+    "optional_extensions_require_explicit_opt_in": [
+      "IA-VBG",
+      "RLOO-Lite"
+    ]
+  },
+  "baselines": [
+    "orig_xclip_topk",
+    "qb_norm_hubness",
+    "qb_norm_mmr",
+    "equal_param_global_adapter_wres0",
+    "text_only_setr_wres0",
+    "v5_sc_vrss_fixed",
+    "sc_vrr_u_idf",
+    "sc_vrr_u_smi"
+  ]
+}

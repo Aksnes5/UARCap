@@ -1,0 +1,24 @@
+{
+  "schema_version": "uarcap_v5_formal_execution_block_v1",
+  "generated_at_utc": "2026-12-18T14:53:19Z",
+  "status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+  "audit_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
+  "blocked_stages": [
+    "V5_COHORT",
+    "V5_GATE0",
+    "V5_GATE1",
+    "V5_VV_COMPAT",
+    "V5_GATE2",
+    "V5_GATE3"
+  ],
+  "v4_2_formal_gpu_authorization_preserved": true,
+  "v4_2_auto_start_after_cpu_isolation": true,
+  "cpu_pipeline_untouched": true,
+  "cpu_budget_reset": false,
+  "cpu_checkpoints_reset": false,
+  "budgets_and_auth_preserved": true,
+  "existing_receipts_logs_evidence_preserved": true,
+  "server_algorithm_or_gate_changes": false,
+  "unblock_condition": "laptop submits patched V5 version and independent validity acceptance is completed; old V5 formal stages will not auto-start before that",
+  "preservation_pre_snapshot": "/home/bn/videoufo_research/gpu_unattended_20261218/PRESERVATION_PRE_BLOCK.json"
+}

@@ -1,0 +1,161 @@
+{
+  "schema_version": "uarcap_v42_v5_gpu_live_progress_v1",
+  "generated_at_utc": "2026-12-18T15:52:31Z",
+  "host": {
+    "disk_free_gib": 1574.09,
+    "loadavg": [
+      "2.33",
+      "2.33",
+      "2.28"
+    ]
+  },
+  "current_stage": "WAIT_CPU_ISOLATION",
+  "overall_status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+  "orchestrator_pid": 2166536,
+  "orchestrator_alive": true,
+  "active_stage_pid": null,
+  "active_stage_alive": false,
+  "active_stage_elapsed_seconds": null,
+  "stages": {
+    "V5_COHORT": {
+      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE"
+    },
+    "V5_GATE0": {
+      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE"
+    },
+    "V5_GATE1": {
+      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE"
+    },
+    "V5_VV_COMPAT": {
+      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE"
+    },
+    "V5_GATE2": {
+      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE"
+    },
+    "V5_GATE3": {
+      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE"
+    }
+  },
+  "v42_gpu": {
+    "pilot_budget_ledger": {
+      "stage_events": null,
+      "elapsed_seconds": null,
+      "max_elapsed_seconds": null,
+      "physical_generation_attempts": null,
+      "logical_generations": null,
+      "peak_gpu_gib": null,
+      "created_utc": null,
+      "updated_utc": null
+    },
+    "pilot_decision_summary": {},
+    "receipts": {}
+  },
+  "v5": {
+    "ledgers": {},
+    "receipts": {}
+  },
+  "gpu": {
+    "gpu_csv": "NVIDIA RTX A6000, 0, 33, 49140, 36, 26.19",
+    "compute_apps_csv": ""
+  },
+  "cpu_pipeline": {
+    "exec_state": {
+      "current_stage": "S3a",
+      "overall_status": "RUNNING_S3A",
+      "updated_at_utc": "2026-12-18T13:39:53Z"
+    },
+    "live_progress": {
+      "generated_at_utc": "2026-12-18T15:52:04Z",
+      "current_stage": "S3a",
+      "overall_status": "RUNNING_S3A",
+      "extract_progress": {},
+      "system": {
+        "iowait_pct": 0.019,
+        "cpu_busy_pct": 3.937,
+        "mem_available_gib": 87.31,
+        "loadavg": [
+          "2.41",
+          "2.35",
+          "2.28"
+        ],
+        "disk_free_gib": 1574.09,
+        "disk_rates_mb_s": {
+          "nvme0n1": {
+            "read_mb_s": 0.035,
+            "write_mb_s": 0.122
+          },
+          "sda": {
+            "read_mb_s": 0.0,
+            "write_mb_s": 0.0
+          }
+        },
+        "disk_cumulative_since_monitor_start_gib": {
+          "nvme0n1": {
+            "read": 0.267,
+            "write": 4.341
+          },
+          "sda": {
+            "read": 0.396,
+            "write": 0.0
+          }
+        }
+      },
+      "old_v3_readonly": {
+        "heartbeat": {
+          "utc": "2026-12-18T13:56:36.501983+00:00",
+          "pid": 2414430,
+          "task_id": null,
+          "samples_done": null,
+          "total_samples": null,
+          "worker_activity": "RESEARCH_HOLD"
+        },
+        "watchdog": {
+          "utc": "2026-12-18T15:47:09.932968+00:00",
+          "worker_alive": false,
+          "worker_pid": 2414430,
+          "health_status": "AUTHORIZED_RESEARCH_HOLD",
+          "recommended_action": "RESEARCH_HOLD_NO_RESTART",
+          "actions_taken": [
+            "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
+          ],
+          "heartbeat_age_sec": 6633.4,
+          "actual_completed_gpu_hours": 233.087,
+          "remaining_runnable_tasks": 43,
+          "remaining_runnable_est_gpu_hours": 53.62,
+          "gpu": {
+            "available": true,
+            "gpu_util_pct": 0.0,
+            "mem_total_mb": 49140.0,
+            "mem_used_mb": 36.0
+          }
+        }
+      }
+    }
+  },
+  "old_v3": {
+    "watchdog": {
+      "utc": "2026-12-18T15:52:10.089032+00:00",
+      "research_hold_active": true,
+      "health_status": "AUTHORIZED_RESEARCH_HOLD",
+      "recommended_action": "RESEARCH_HOLD_NO_RESTART",
+      "worker_alive": false
+    }
+  },
+  "v5_formal_execution_status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+  "v5_block_active": true,
+  "v5_block": {
+    "active": true,
+    "status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+    "audit_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
+    "blocked_stages": [
+      "V5_COHORT",
+      "V5_GATE0",
+      "V5_GATE1",
+      "V5_VV_COMPAT",
+      "V5_GATE2",
+      "V5_GATE3"
+    ],
+    "reason": "independent V5 scientific self-audit identified V5-S1/S2/S3 validity defects; old V5 formal stages blocked; V4.2 4h authorization preserved; awaiting patched V5 and independent acceptance",
+    "v4_2_formal_authorization_preserved": true
+  }
+}

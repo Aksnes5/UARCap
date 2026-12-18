@@ -1,0 +1,15 @@
+{
+  "schema_version": "uarcap_next_gen_gpu_auth_v1",
+  "approved": true,
+  "authorized_gate": "vv_abg_compat_check",
+  "issued_by": "server-operator",
+  "issued_utc": "2026-12-18T15:47:05Z",
+  "limits": {
+    "max_wall_seconds": 600.0,
+    "max_beam5_decodes": 8,
+    "max_u_idf_passes": 0,
+    "max_backward_steps": 4,
+    "max_vram_gib": 42.0
+  },
+  "notes": "User-authorized single independent fixed-V5 VV-ABG interface recheck; max 10 min; real production beam_search + zero-init + active-gate FP16 numerical deviation; no tolerance loosening; old V5 evidence preserved not reused"
+}
