@@ -1,6 +1,6 @@
 {
  "schema_version": "uarcap_v3_reserve_live_status_v1",
- "generated_at_utc": "2026-12-18T13:43:43Z",
+ "generated_at_utc": "2026-12-18T13:58:56Z",
  "task_scope": "SELECTIVE_RESERVE_44_FORMAL_PLUS_4_PREP",
  "authorized_task_ids": [
   "p4b__chain_d_videoufo_100k__original__k5",
@@ -54,8 +54,7 @@
  ],
  "authorized_task_count": 48,
  "authorized_task_states": {
-  "COMPLETE_VERIFIED": 47,
-  "RUNNING": 1
+  "COMPLETE_VERIFIED": 48
  },
  "authorized_tasks": [
   {
@@ -171,9 +170,9 @@
   {
    "task_id": "p4b__chain_e_videoufo_500k__original__k7",
    "phase": "P4B",
-   "state": "RUNNING",
+   "state": "COMPLETE_VERIFIED",
    "scientific_outcome": null,
-   "actual_gpu_hours": 0.0,
+   "actual_gpu_hours": 1.851719,
    "est_gpu_hours": 1.375,
    "blocked_reason": null,
    "failure_reason": null
@@ -544,53 +543,48 @@
  "overall_state_counts": {
   "BLOCKED_BY_ASSET": 5,
   "BLOCKED_BY_DEPENDENCY": 9,
-  "COMPLETE_VERIFIED": 187,
+  "COMPLETE_VERIFIED": 188,
   "FAILED": 4,
-  "PENDING": 2,
-  "READY": 41,
-  "RUNNING": 1,
+  "PENDING": 1,
+  "READY": 42,
+  "RUNNING": 0,
   "SCIENTIFIC_FAIL": 0,
   "SKIPPED_VALIDATED": 0
  },
- "dag_verdict": "IN_PROGRESS",
- "actual_gpu_hours_total": 231.2349,
- "actual_gpu_hours_authorized_tasks": 70.1952,
- "authorized_remaining_est_gpu_hours": 1.375,
+ "dag_verdict": "AUTHORIZED_WORK_COMPLETE",
+ "actual_gpu_hours_total": 233.0866,
+ "actual_gpu_hours_authorized_tasks": 72.0469,
+ "authorized_remaining_est_gpu_hours": 0,
  "worker_pid": 2414430,
- "worker_alive": true,
- "current_running_tasks": [
-  "p4b__chain_e_videoufo_500k__original__k7"
- ],
+ "worker_alive": false,
+ "current_running_tasks": [],
  "heartbeat": {
-  "epoch": 1797601413.6339417,
-  "last_image_id": "datasets/MSRVTT-v2/videos/video9664.mp4",
+  "epoch": 1797602196.5019827,
   "pid": 2414430,
-  "samples_done": 2655,
-  "task_id": "p4b__chain_e_videoufo_500k__original__k7",
-  "total_samples": 2990,
-  "utc": "2026-12-18T13:43:33.633945+00:00",
-  "worker_activity": "GPU_INFERENCE_ACTIVE"
+  "task_id": null,
+  "utc": "2026-12-18T13:56:36.501983+00:00",
+  "worker_activity": "RESEARCH_HOLD"
  },
  "gpu": {
-  "util_pct": 100.0,
-  "mem_used_mb": 20360.0,
+  "util_pct": 0.0,
+  "mem_used_mb": 33.0,
   "mem_total_mb": 49140.0
  },
  "watchdog": {
-  "utc": "2026-12-18T13:39:55.004422+00:00",
+  "utc": "2026-12-18T13:55:19.938355+00:00",
   "health_status": "ACTIVE_GPU_INFERENCE",
   "recommended_action": "HEALTHY_NO_INTERVENTION",
   "worker_pid": 2414430,
   "worker_alive": true,
   "active_task_id": "p4b__chain_e_videoufo_500k__original__k7",
   "heartbeat_activity": "GPU_INFERENCE_ACTIVE",
-  "heartbeat_samples_done": 2550,
+  "heartbeat_samples_done": 2955,
   "cpu_progress": true,
   "gpu": {
    "available": true,
    "gpu_util_pct": 100.0,
    "mem_total_mb": 49140.0,
-   "mem_used_mb": 20360.0
+   "mem_used_mb": 20444.0
   }
  },
  "asset_blocked_tasks": [
@@ -607,15 +601,15 @@
   "p7__videoufo_full__f2a_random_span_seedA__k3",
   "p7__videoufo_full__f2a_random_span_seedA__k5"
  ],
- "research_hold_present": false,
- "hold_status": null,
- "hold_reason": null,
+ "research_hold_present": true,
+ "hold_status": "RESEARCH_HOLD",
+ "hold_reason": "AUTHORIZED_WORK_COMPLETE",
  "safe_pause_control_files": {
   "DRAIN_AFTER_CURRENT_TASK.json": false,
   "DRAIN_BOUNDARY_REACHED.json": false,
   "MAINTENANCE_WINDOW.json": false,
   "ROLLBACK_HOLD_ACTIVE.json": false,
-  "RESEARCH_HOLD.json": false
+  "RESEARCH_HOLD.json": true
  },
  "authorized_metrics": {
   "p4b__chain_d_videoufo_100k__original__k5": {
@@ -933,6 +927,35 @@
      "ROUGE_L": 0.661048,
      "METEOR": 0.324995,
      "Bleu_4": 0.485971,
+     "evaluator": "official_pycocoevalcap"
+    }
+   }
+  },
+  "p4b__chain_e_videoufo_500k__original__k7": {
+   "evaluator": "official_pycocoevalcap",
+   "splits": {
+    "dev300": {
+     "n_queries": 300,
+     "CIDEr_x100": 64.6284,
+     "ROUGE_L": 0.640598,
+     "METEOR": 0.319977,
+     "Bleu_4": 0.456677,
+     "evaluator": "official_pycocoevalcap"
+    },
+    "test2690": {
+     "n_queries": 2690,
+     "CIDEr_x100": 69.5182,
+     "ROUGE_L": 0.65736,
+     "METEOR": 0.325634,
+     "Bleu_4": 0.476979,
+     "evaluator": "official_pycocoevalcap"
+    },
+    "test2990": {
+     "n_queries": 2990,
+     "CIDEr_x100": 68.6861,
+     "ROUGE_L": 0.655678,
+     "METEOR": 0.325057,
+     "Bleu_4": 0.474967,
      "evaluator": "official_pycocoevalcap"
     }
    }
