@@ -1,0 +1,432 @@
+{
+  "schema_version": "uarcap_v42_s3a_live_progress_v1",
+  "updated_at_utc": "2026-12-18T18:33:56Z",
+  "status": "RUNNING",
+  "current_phase": "transform:byte_copy",
+  "workers": 16,
+  "session_wall_seconds": 34.416,
+  "budget": {
+    "authorized_wall_seconds": 28800.0,
+    "inherited_prior_wall_seconds": 17334.582,
+    "cumulative_wall_seconds": 17369.0516,
+    "cumulative_cpu_seconds": 426.6883,
+    "remaining_wall_seconds": 11430.9483
+  },
+  "orig_clips": {
+    "total": 343,
+    "completed": 343,
+    "remaining": 0,
+    "reused_total": 0,
+    "reused_from_shards": 0,
+    "reused_from_checkpoints": 0,
+    "newly_computed": 343,
+    "latency_sec": {
+      "count": 343,
+      "mean_sec": 1.0203,
+      "p50_sec": 0.4729,
+      "p95_sec": 4.2634,
+      "p99_sec": 7.3256,
+      "max_sec": 13.5769
+    }
+  },
+  "transforms": {
+    "total_tasks": 1600,
+    "completed_tasks": 184,
+    "remaining_tasks": 1416,
+    "reused_from_checkpoints": 0,
+    "newly_computed": 184,
+    "latency_sec": {
+      "count": 184,
+      "mean_sec": 0.3877,
+      "p50_sec": 0.2591,
+      "p95_sec": 1.339,
+      "p99_sec": 1.7745,
+      "max_sec": 2.0359
+    },
+    "per_transform": {
+      "byte_copy": {
+        "total": 200,
+        "completed": 184,
+        "remaining": 16,
+        "reused_from_checkpoints": 0,
+        "newly_computed": 184,
+        "latency_sec": {
+          "count": 184,
+          "mean_sec": 0.3877,
+          "p50_sec": 0.2591,
+          "p95_sec": 1.339,
+          "p99_sec": 1.7745,
+          "max_sec": 2.0359
+        }
+      },
+      "h264_crf28_aac": {
+        "total": 200,
+        "completed": 0,
+        "remaining": 200,
+        "reused_from_checkpoints": 0,
+        "newly_computed": 0,
+        "latency_sec": {
+          "count": 0,
+          "mean_sec": 0.0,
+          "p50_sec": 0.0,
+          "p95_sec": 0.0,
+          "p99_sec": 0.0,
+          "max_sec": 0.0
+        }
+      },
+      "scale_240p_15fps": {
+        "total": 200,
+        "completed": 0,
+        "remaining": 200,
+        "reused_from_checkpoints": 0,
+        "newly_computed": 0,
+        "latency_sec": {
+          "count": 0,
+          "mean_sec": 0.0,
+          "p50_sec": 0.0,
+          "p95_sec": 0.0,
+          "p99_sec": 0.0,
+          "max_sec": 0.0
+        }
+      },
+      "hflip": {
+        "total": 200,
+        "completed": 0,
+        "remaining": 200,
+        "reused_from_checkpoints": 0,
+        "newly_computed": 0,
+        "latency_sec": {
+          "count": 0,
+          "mean_sec": 0.0,
+          "p50_sec": 0.0,
+          "p95_sec": 0.0,
+          "p99_sec": 0.0,
+          "max_sec": 0.0
+        }
+      },
+      "center_crop_90_resize": {
+        "total": 200,
+        "completed": 0,
+        "remaining": 200,
+        "reused_from_checkpoints": 0,
+        "newly_computed": 0,
+        "latency_sec": {
+          "count": 0,
+          "mean_sec": 0.0,
+          "p50_sec": 0.0,
+          "p95_sec": 0.0,
+          "p99_sec": 0.0,
+          "max_sec": 0.0
+        }
+      },
+      "speed_0_9x": {
+        "total": 200,
+        "completed": 0,
+        "remaining": 200,
+        "reused_from_checkpoints": 0,
+        "newly_computed": 0,
+        "latency_sec": {
+          "count": 0,
+          "mean_sec": 0.0,
+          "p50_sec": 0.0,
+          "p95_sec": 0.0,
+          "p99_sec": 0.0,
+          "max_sec": 0.0
+        }
+      },
+      "speed_1_1x": {
+        "total": 200,
+        "completed": 0,
+        "remaining": 200,
+        "reused_from_checkpoints": 0,
+        "newly_computed": 0,
+        "latency_sec": {
+          "count": 0,
+          "mean_sec": 0.0,
+          "p50_sec": 0.0,
+          "p95_sec": 0.0,
+          "p99_sec": 0.0,
+          "max_sec": 0.0
+        }
+      },
+      "subclip_5s_at_25pct": {
+        "total": 200,
+        "completed": 0,
+        "remaining": 200,
+        "reused_from_checkpoints": 0,
+        "newly_computed": 0,
+        "latency_sec": {
+          "count": 0,
+          "mean_sec": 0.0,
+          "p50_sec": 0.0,
+          "p95_sec": 0.0,
+          "p99_sec": 0.0,
+          "max_sec": 0.0
+        }
+      }
+    }
+  },
+  "phases_done": {
+    "orig": true,
+    "transforms": false,
+    "synth_true_neg": false,
+    "real_alarm_proxy": false,
+    "shuffled_order_stress": false
+  },
+  "throughput_new_tasks_per_sec": 15.3128,
+  "dynamic_eta_seconds": 92.47,
+  "slowest_top10_tasks": [
+    {
+      "phase": "orig",
+      "clip_id": "tkchSNod5I8.2",
+      "total_sec": 13.5769,
+      "timings_sec": {}
+    },
+    {
+      "phase": "orig",
+      "clip_id": "1S8yctyYGDg.1",
+      "total_sec": 9.1278,
+      "timings_sec": {}
+    },
+    {
+      "phase": "orig",
+      "clip_id": "jZTMRkiRmuE.1",
+      "total_sec": 8.1214,
+      "timings_sec": {}
+    },
+    {
+      "phase": "orig",
+      "clip_id": "keum1f5MwGw.2",
+      "total_sec": 7.4833,
+      "timings_sec": {}
+    },
+    {
+      "phase": "orig",
+      "clip_id": "3TXz53mYthc.2",
+      "total_sec": 7.1077,
+      "timings_sec": {}
+    },
+    {
+      "phase": "orig",
+      "clip_id": "ZFm4j3LdMsE.0",
+      "total_sec": 7.0518,
+      "timings_sec": {}
+    },
+    {
+      "phase": "orig",
+      "clip_id": "OyQ56WKCtN4.2",
+      "total_sec": 6.9417,
+      "timings_sec": {}
+    },
+    {
+      "phase": "orig",
+      "clip_id": "aXcGVI6fWCA.0",
+      "total_sec": 6.4335,
+      "timings_sec": {}
+    },
+    {
+      "phase": "orig",
+      "clip_id": "KYbnykBiZ3s.0",
+      "total_sec": 5.8489,
+      "timings_sec": {}
+    },
+    {
+      "phase": "orig",
+      "clip_id": "Z2FmP6QPBnk.1",
+      "total_sec": 5.5057,
+      "timings_sec": {}
+    }
+  ],
+  "long_tail_warn_threshold_sec": 30.0,
+  "long_tail_event_count": 0,
+  "long_tail_events_recent": [],
+  "inflight_count": 31,
+  "inflight_tasks": [
+    {
+      "task_key": "byte_copy::_-Qvz9lw8xU.0",
+      "phase": "byte_copy",
+      "clip_id": "_-Qvz9lw8xU.0",
+      "elapsed_sec": 3.91
+    },
+    {
+      "task_key": "byte_copy::AzyOthNcRj4.0",
+      "phase": "byte_copy",
+      "clip_id": "AzyOthNcRj4.0",
+      "elapsed_sec": 3.69
+    },
+    {
+      "task_key": "byte_copy::tasjmbTHAtU.0",
+      "phase": "byte_copy",
+      "clip_id": "tasjmbTHAtU.0",
+      "elapsed_sec": 3.53
+    },
+    {
+      "task_key": "byte_copy::z8c73GRfm0s.2",
+      "phase": "byte_copy",
+      "clip_id": "z8c73GRfm0s.2",
+      "elapsed_sec": 3.45
+    },
+    {
+      "task_key": "byte_copy::ZFm4j3LdMsE.0",
+      "phase": "byte_copy",
+      "clip_id": "ZFm4j3LdMsE.0",
+      "elapsed_sec": 3.33
+    },
+    {
+      "task_key": "byte_copy::XnCGtyo3WJ4.0",
+      "phase": "byte_copy",
+      "clip_id": "XnCGtyo3WJ4.0",
+      "elapsed_sec": 3.28
+    },
+    {
+      "task_key": "byte_copy::18KWfnYiE9U.7",
+      "phase": "byte_copy",
+      "clip_id": "18KWfnYiE9U.7",
+      "elapsed_sec": 2.31
+    },
+    {
+      "task_key": "byte_copy::RRUPfX5QBMI.0",
+      "phase": "byte_copy",
+      "clip_id": "RRUPfX5QBMI.0",
+      "elapsed_sec": 2.23
+    },
+    {
+      "task_key": "byte_copy::tkchSNod5I8.2",
+      "phase": "byte_copy",
+      "clip_id": "tkchSNod5I8.2",
+      "elapsed_sec": 2.21
+    },
+    {
+      "task_key": "byte_copy::yTTKY8q80hw.0",
+      "phase": "byte_copy",
+      "clip_id": "yTTKY8q80hw.0",
+      "elapsed_sec": 2.15
+    },
+    {
+      "task_key": "byte_copy::qrRxoRcVEOs.6",
+      "phase": "byte_copy",
+      "clip_id": "qrRxoRcVEOs.6",
+      "elapsed_sec": 1.93
+    },
+    {
+      "task_key": "byte_copy::Z2FmP6QPBnk.1",
+      "phase": "byte_copy",
+      "clip_id": "Z2FmP6QPBnk.1",
+      "elapsed_sec": 1.88
+    },
+    {
+      "task_key": "byte_copy::Xcbbz8m2_Gw.1",
+      "phase": "byte_copy",
+      "clip_id": "Xcbbz8m2_Gw.1",
+      "elapsed_sec": 1.75
+    },
+    {
+      "task_key": "byte_copy::9mv--8Ckp0Q.0",
+      "phase": "byte_copy",
+      "clip_id": "9mv--8Ckp0Q.0",
+      "elapsed_sec": 1.58
+    },
+    {
+      "task_key": "byte_copy::OLqe1m52GxU.0",
+      "phase": "byte_copy",
+      "clip_id": "OLqe1m52GxU.0",
+      "elapsed_sec": 1.52
+    },
+    {
+      "task_key": "byte_copy::ZxLjC0Gkh8Q.3",
+      "phase": "byte_copy",
+      "clip_id": "ZxLjC0Gkh8Q.3",
+      "elapsed_sec": 1.46
+    },
+    {
+      "task_key": "h264_crf28_aac::ye_w5RV1ts4.23",
+      "phase": "h264_crf28_aac",
+      "clip_id": "ye_w5RV1ts4.23",
+      "elapsed_sec": 1.41
+    },
+    {
+      "task_key": "h264_crf28_aac::N6nS2Ff-ppg.1",
+      "phase": "h264_crf28_aac",
+      "clip_id": "N6nS2Ff-ppg.1",
+      "elapsed_sec": 1.39
+    },
+    {
+      "task_key": "h264_crf28_aac::0OqMsRL68uw.7",
+      "phase": "h264_crf28_aac",
+      "clip_id": "0OqMsRL68uw.7",
+      "elapsed_sec": 1.34
+    },
+    {
+      "task_key": "h264_crf28_aac::hXwTJ8NpvKM.5",
+      "phase": "h264_crf28_aac",
+      "clip_id": "hXwTJ8NpvKM.5",
+      "elapsed_sec": 1.13
+    },
+    {
+      "task_key": "h264_crf28_aac::01OWq1d8REg.9",
+      "phase": "h264_crf28_aac",
+      "clip_id": "01OWq1d8REg.9",
+      "elapsed_sec": 1.11
+    },
+    {
+      "task_key": "h264_crf28_aac::H0JcWW6M99A.10",
+      "phase": "h264_crf28_aac",
+      "clip_id": "H0JcWW6M99A.10",
+      "elapsed_sec": 1.05
+    },
+    {
+      "task_key": "h264_crf28_aac::jd8B8BbxYIc.3",
+      "phase": "h264_crf28_aac",
+      "clip_id": "jd8B8BbxYIc.3",
+      "elapsed_sec": 1.01
+    },
+    {
+      "task_key": "h264_crf28_aac::7dfMWNurHEk.6",
+      "phase": "h264_crf28_aac",
+      "clip_id": "7dfMWNurHEk.6",
+      "elapsed_sec": 0.99
+    },
+    {
+      "task_key": "h264_crf28_aac::M-F5ZjHrmXI.0",
+      "phase": "h264_crf28_aac",
+      "clip_id": "M-F5ZjHrmXI.0",
+      "elapsed_sec": 0.81
+    },
+    {
+      "task_key": "h264_crf28_aac::mmYMf1ohGr0.1",
+      "phase": "h264_crf28_aac",
+      "clip_id": "mmYMf1ohGr0.1",
+      "elapsed_sec": 0.69
+    },
+    {
+      "task_key": "h264_crf28_aac::9gwMbAvvnX8.13",
+      "phase": "h264_crf28_aac",
+      "clip_id": "9gwMbAvvnX8.13",
+      "elapsed_sec": 0.5
+    },
+    {
+      "task_key": "h264_crf28_aac::l3Lq9hiSj0Q.10",
+      "phase": "h264_crf28_aac",
+      "clip_id": "l3Lq9hiSj0Q.10",
+      "elapsed_sec": 0.28
+    },
+    {
+      "task_key": "h264_crf28_aac::OhEIRZEyU9U.0",
+      "phase": "h264_crf28_aac",
+      "clip_id": "OhEIRZEyU9U.0",
+      "elapsed_sec": 0.09
+    },
+    {
+      "task_key": "h264_crf28_aac::MZna4BYsDn8.58",
+      "phase": "h264_crf28_aac",
+      "clip_id": "MZna4BYsDn8.58",
+      "elapsed_sec": 0.04
+    },
+    {
+      "task_key": "h264_crf28_aac::_60lxn9_I-M.1",
+      "phase": "h264_crf28_aac",
+      "clip_id": "_60lxn9_I-M.1",
+      "elapsed_sec": 0.02
+    }
+  ]
+}

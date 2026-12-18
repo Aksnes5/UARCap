@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_v42_unattended_exec_live_status_v1",
-  "generated_at_utc": "2026-12-18T18:33:17Z",
+  "generated_at_utc": "2026-12-18T18:33:56Z",
   "host": "bn",
   "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
   "pipeline": {
@@ -17,9 +17,9 @@
     "stages": {
       "S3a": {
         "status": "RUNNING",
-        "attempt": 1,
-        "started_at_utc": "2026-12-18T13:39:53Z",
-        "wall_cap_seconds": 28800,
+        "attempt": 2,
+        "started_at_utc": "2026-12-18T18:33:17Z",
+        "wall_cap_seconds": 11465,
         "command": [
           "nice",
           "-n",
@@ -28,7 +28,7 @@
           "-c",
           "3",
           "/home/bn/uarcap_v3_runtime/venv_preflight/bin/python",
-          "/home/bn/videoufo_research/v42_hardening_workspace/repo/research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py",
+          "/home/bn/videoufo_research/v42_s3a_accel_workspace/repo/research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py",
           "validate-fingerprints",
           "--work-dir",
           "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
@@ -41,15 +41,25 @@
           "--n-synth-neg-pairs",
           "10000",
           "--n-real-alarm-pairs",
-          "10000"
+          "10000",
+          "--workers",
+          "16",
+          "--max-wall-seconds",
+          "28800",
+          "--inherit-prior-wall-seconds",
+          "17334.582",
+          "--prior-s3a-state-json",
+          "/home/bn/videoufo_research/v42_s3a_accel_workspace/logs/OLD_S3A_STOP_SNAPSHOT.json",
+          "--long-tail-warn-sec",
+          "30"
         ],
         "log_path": "/home/bn/videoufo_research/v42_hardening_runs/logs/v42_s3a_validate_fingerprints.log",
-        "pid": 2104917,
+        "pid": 2347423,
         "exit_code": null,
         "timed_out": false
       }
     },
-    "revision": 6,
+    "revision": 9,
     "events": [
       {
         "utc": "2026-12-18T13:39:52Z",
@@ -100,9 +110,32 @@
           "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
           "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
         }
+      },
+      {
+        "utc": "2026-12-18T18:33:17Z",
+        "stage": "S3a",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 28800,
+          "inherited_prior_wall_seconds": 17334.582,
+          "remaining_budget_seconds": 11465.42,
+          "workers": 16,
+          "accel_branch": "antigravity/uarcap-v42-s3a-accel-20261219",
+          "accel_sha": "ba9a1425a252cb23c6d38f947a32562e324086c5",
+          "prior_snapshot": "/home/bn/videoufo_research/v42_s3a_accel_workspace/logs/OLD_S3A_STOP_SNAPSHOT.json"
+        }
+      },
+      {
+        "utc": "2026-12-18T18:33:17Z",
+        "stage": "S3a",
+        "event": "stage_command_start",
+        "detail": {
+          "attempt": 2,
+          "wall_cap_seconds": 11465
+        }
       }
     ],
-    "overall_status": "RUNNING",
+    "overall_status": "RUNNING_S3A",
     "approved_by_user": true,
     "approval_summary": {
       "approval_text": "formal V4.2 CPU fingerprint/isolation unattended task approved based on fb966ce/9139e8f8",
@@ -149,28 +182,396 @@
     }
   },
   "live_progress": {
-    "schema_version": "uarcap_v42_exec_live_progress_v1",
-    "generated_at_utc": "2026-12-18T18:33:13Z",
+    "schema_version": "uarcap_v42_exec_live_progress_v2",
+    "generated_at_utc": "2026-12-18T18:33:47Z",
     "current_stage": "S3a",
     "overall_status": "RUNNING_S3A",
-    "pipeline_pid": 2104916,
-    "pipeline_alive": false,
-    "active_stage_pid": 2104917,
-    "active_stage_alive": false,
-    "active_stage_elapsed_seconds": null,
-    "stage_started_at_utc": "2026-12-18T13:39:53Z",
-    "stage_attempt": 1,
+    "pipeline_pid": 2347404,
+    "pipeline_alive": true,
+    "active_stage_pid": 2347423,
+    "active_stage_alive": true,
+    "active_stage_elapsed_seconds": 30.4,
+    "stage_started_at_utc": "2026-12-18T18:33:17Z",
+    "stage_attempt": 2,
     "stages": {
       "S3a": {
         "status": "RUNNING",
-        "attempt": 1,
+        "attempt": 2,
         "exit_code": null,
         "timed_out": false,
-        "started_at_utc": "2026-12-18T13:39:53Z"
+        "started_at_utc": "2026-12-18T18:33:17Z"
       }
     },
     "extract_progress": {},
-    "validation_files_count": 4,
+    "validation_files_count": 683,
+    "s3a_validation_progress": {
+      "progress_file_present": true,
+      "status": "RUNNING",
+      "current_phase": "orig_fingerprints",
+      "workers": 16,
+      "session_wall_seconds": 25.117,
+      "updated_at_utc": "2026-12-18T18:33:46Z",
+      "orig_clips": {
+        "total": 343,
+        "completed": 328,
+        "remaining": 15,
+        "reused_total": 0,
+        "reused_from_shards": 0,
+        "reused_from_checkpoints": 0,
+        "newly_computed": 328,
+        "latency_sec": {
+          "count": 328,
+          "mean_sec": 0.8936,
+          "p50_sec": 0.4563,
+          "p95_sec": 3.855,
+          "p99_sec": 6.2756,
+          "max_sec": 13.5769
+        }
+      },
+      "transforms_summary": {
+        "total_tasks": 1600,
+        "completed_tasks": 0,
+        "remaining_tasks": 1600,
+        "reused_from_checkpoints": 0,
+        "newly_computed": 0,
+        "latency_sec": {
+          "count": 0,
+          "mean_sec": 0.0,
+          "p50_sec": 0.0,
+          "p95_sec": 0.0,
+          "p99_sec": 0.0,
+          "max_sec": 0.0
+        }
+      },
+      "transforms_per_transform": {
+        "byte_copy": {
+          "total": 200,
+          "completed": 0,
+          "remaining": 200,
+          "reused_from_checkpoints": 0,
+          "newly_computed": 0,
+          "latency_sec": {
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
+          }
+        },
+        "h264_crf28_aac": {
+          "total": 200,
+          "completed": 0,
+          "remaining": 200,
+          "reused_from_checkpoints": 0,
+          "newly_computed": 0,
+          "latency_sec": {
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
+          }
+        },
+        "scale_240p_15fps": {
+          "total": 200,
+          "completed": 0,
+          "remaining": 200,
+          "reused_from_checkpoints": 0,
+          "newly_computed": 0,
+          "latency_sec": {
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
+          }
+        },
+        "hflip": {
+          "total": 200,
+          "completed": 0,
+          "remaining": 200,
+          "reused_from_checkpoints": 0,
+          "newly_computed": 0,
+          "latency_sec": {
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
+          }
+        },
+        "center_crop_90_resize": {
+          "total": 200,
+          "completed": 0,
+          "remaining": 200,
+          "reused_from_checkpoints": 0,
+          "newly_computed": 0,
+          "latency_sec": {
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
+          }
+        },
+        "speed_0_9x": {
+          "total": 200,
+          "completed": 0,
+          "remaining": 200,
+          "reused_from_checkpoints": 0,
+          "newly_computed": 0,
+          "latency_sec": {
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
+          }
+        },
+        "speed_1_1x": {
+          "total": 200,
+          "completed": 0,
+          "remaining": 200,
+          "reused_from_checkpoints": 0,
+          "newly_computed": 0,
+          "latency_sec": {
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
+          }
+        },
+        "subclip_5s_at_25pct": {
+          "total": 200,
+          "completed": 0,
+          "remaining": 200,
+          "reused_from_checkpoints": 0,
+          "newly_computed": 0,
+          "latency_sec": {
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
+          }
+        }
+      },
+      "phases_done": {
+        "orig": false,
+        "transforms": false,
+        "synth_true_neg": false,
+        "real_alarm_proxy": false,
+        "shuffled_order_stress": false
+      },
+      "throughput_new_tasks_per_sec": 13.0588,
+      "dynamic_eta_seconds": 123.67,
+      "slowest_top10_tasks": [
+        {
+          "phase": "orig",
+          "clip_id": "tkchSNod5I8.2",
+          "total_sec": 13.5769,
+          "timings_sec": {}
+        },
+        {
+          "phase": "orig",
+          "clip_id": "keum1f5MwGw.2",
+          "total_sec": 7.4833,
+          "timings_sec": {}
+        },
+        {
+          "phase": "orig",
+          "clip_id": "ZFm4j3LdMsE.0",
+          "total_sec": 7.0518,
+          "timings_sec": {}
+        },
+        {
+          "phase": "orig",
+          "clip_id": "aXcGVI6fWCA.0",
+          "total_sec": 6.4335,
+          "timings_sec": {}
+        },
+        {
+          "phase": "orig",
+          "clip_id": "KYbnykBiZ3s.0",
+          "total_sec": 5.8489,
+          "timings_sec": {}
+        },
+        {
+          "phase": "orig",
+          "clip_id": "Z2FmP6QPBnk.1",
+          "total_sec": 5.5057,
+          "timings_sec": {}
+        },
+        {
+          "phase": "orig",
+          "clip_id": "H_AZ2VhSxxM.0",
+          "total_sec": 5.2203,
+          "timings_sec": {}
+        },
+        {
+          "phase": "orig",
+          "clip_id": "64BxS2-fzBY.0",
+          "total_sec": 4.6007,
+          "timings_sec": {}
+        },
+        {
+          "phase": "orig",
+          "clip_id": "090L0F1dQas.3",
+          "total_sec": 4.428,
+          "timings_sec": {}
+        },
+        {
+          "phase": "orig",
+          "clip_id": "FMUnGbxIfiU.0",
+          "total_sec": 4.412,
+          "timings_sec": {}
+        }
+      ],
+      "long_tail_warn_threshold_sec": 30.0,
+      "long_tail_event_count": 0,
+      "long_tail_events_recent": [],
+      "inflight_count": 15,
+      "budget": {
+        "authorized_wall_seconds": 28800.0,
+        "inherited_prior_wall_seconds": 17334.582,
+        "cumulative_wall_seconds": 17359.7527,
+        "cumulative_cpu_seconds": 298.0804,
+        "remaining_wall_seconds": 11440.2473
+      },
+      "checkpoints_on_disk": {
+        "orig_json": 336,
+        "transform_json": 0,
+        "phase_json": 0
+      },
+      "s3a_cpu_budget_ledger": {
+        "authorized_wall_seconds": 28800.0,
+        "inherited_prior_wall_seconds": 17334.582,
+        "inherited_prior_wall_source": "direct_field:s3a_elapsed_seconds",
+        "prior_cumulative_wall_seconds": 0,
+        "cumulative_wall_seconds": 17334.582,
+        "combined_cumulative_wall_seconds": 17334.582,
+        "last_pause_reason": null,
+        "resume_count": 0,
+        "updated_at_utc": "2026-12-18T18:33:21Z"
+      },
+      "legacy_recovery_audit": {
+        "reused_from_verified_campaign_shards": 0,
+        "reused_from_sealed_orig_checkpoints": 0,
+        "rejected_orig_checkpoints": [],
+        "unverifiable_legacy_temp_media_count": 0,
+        "unverifiable_legacy_temp_media": [],
+        "prior_legacy_report_present": false
+      },
+      "worker_benchmark": {
+        "schema_version": "uarcap_v42_s3a_accel_worker_benchmark_v1",
+        "generated_at_utc": "2026-12-18T18:32:44Z",
+        "branch": "antigravity/uarcap-v42-s3a-accel-20261219",
+        "authorized_sha": "ba9a1425a252cb23c6d38f947a32562e324086c5",
+        "benchmark_scope": "real server media frozen-cohort subset: per_quartile=4, subclip_count=8, n_synth_neg_pairs=100, n_real_alarm_pairs=100, all 8 transforms; fixture_test_only timing benchmark (not scientific receipt)",
+        "results": {
+          "1": {
+            "workers": 1,
+            "session_wall_seconds": 74.236,
+            "throughput_new_tasks_per_sec": 1.8724,
+            "orig_total": 19,
+            "transforms_total": 120,
+            "transforms_max_sec": 3.0856,
+            "slowest_top1": {
+              "phase": "center_crop_90_resize",
+              "clip_id": "kuCviD3jjm0.0",
+              "total_sec": 3.0856,
+              "timings_sec": {
+                "ffmpeg_sec": 2.0921,
+                "pdq_sec": 0.965,
+                "mih_sec": 0.028,
+                "temporal_sec": 0.0,
+                "total_sec": 3.0856
+              }
+            },
+            "fixture_gate_status": "VALIDATION_FAILED_HOLD"
+          },
+          "4": {
+            "workers": 4,
+            "session_wall_seconds": 24.925,
+            "throughput_new_tasks_per_sec": 5.5767,
+            "orig_total": 19,
+            "transforms_total": 120,
+            "transforms_max_sec": 3.4458,
+            "slowest_top1": {
+              "phase": "center_crop_90_resize",
+              "clip_id": "kuCviD3jjm0.0",
+              "total_sec": 3.4458,
+              "timings_sec": {
+                "ffmpeg_sec": 2.2328,
+                "pdq_sec": 1.184,
+                "mih_sec": 0.0286,
+                "temporal_sec": 0.0,
+                "total_sec": 3.4458
+              }
+            },
+            "fixture_gate_status": "VALIDATION_FAILED_HOLD"
+          },
+          "8": {
+            "workers": 8,
+            "session_wall_seconds": 16.957,
+            "throughput_new_tasks_per_sec": 8.1974,
+            "orig_total": 19,
+            "transforms_total": 120,
+            "transforms_max_sec": 3.8436,
+            "slowest_top1": {
+              "phase": "center_crop_90_resize",
+              "clip_id": "kuCviD3jjm0.0",
+              "total_sec": 3.8436,
+              "timings_sec": {
+                "ffmpeg_sec": 2.4436,
+                "pdq_sec": 1.3696,
+                "mih_sec": 0.0298,
+                "temporal_sec": 0.0,
+                "total_sec": 3.8436
+              }
+            },
+            "fixture_gate_status": "VALIDATION_FAILED_HOLD"
+          },
+          "16": {
+            "workers": 16,
+            "session_wall_seconds": 14.585,
+            "throughput_new_tasks_per_sec": 9.5302,
+            "orig_total": 19,
+            "transforms_total": 120,
+            "transforms_max_sec": 5.3188,
+            "slowest_top1": {
+              "phase": "center_crop_90_resize",
+              "clip_id": "vbg-sKfISAE.0",
+              "total_sec": 5.3188,
+              "timings_sec": {
+                "ffmpeg_sec": 4.157,
+                "pdq_sec": 1.1281,
+                "mih_sec": 0.0334,
+                "temporal_sec": 0.0,
+                "total_sec": 5.3188
+              }
+            },
+            "fixture_gate_status": "VALIDATION_FAILED_HOLD"
+          }
+        },
+        "selected_workers": 16,
+        "selection_basis": "highest measured throughput_new_tasks_per_sec and lowest wall among 1/4/8/16",
+        "scaling": {
+          "w16_vs_w1_speedup": 5.09,
+          "throughput_w16_per_w1": 5.09
+        },
+        "old_s3a_stop_snapshot": "/home/bn/videoufo_research/v42_s3a_accel_workspace/logs/OLD_S3A_STOP_SNAPSHOT.json"
+      }
+    },
     "closure_ledger": {
       "phase": null,
       "authorized_wall_seconds": null,
@@ -188,19 +589,19 @@
       "npz_bytes": 2011576
     },
     "system": {
-      "iowait_pct": 0.02,
-      "cpu_busy_pct": 0.42,
-      "mem_available_gib": 89.6,
+      "iowait_pct": 0.204,
+      "cpu_busy_pct": 38.3,
+      "mem_available_gib": 86.88,
       "loadavg": [
-        "2.69",
-        "2.71",
-        "2.41"
+        "7.90",
+        "3.93",
+        "2.82"
       ],
       "disk_free_gib": 1574.1,
       "disk_rates_mb_s": {
         "nvme0n1": {
-          "read_mb_s": 0.0,
-          "write_mb_s": 0.184
+          "read_mb_s": 0.024,
+          "write_mb_s": 0.846
         },
         "sda": {
           "read_mb_s": 0.0,
@@ -209,8 +610,8 @@
       },
       "disk_cumulative_since_monitor_start_gib": {
         "nvme0n1": {
-          "read": 0.545,
-          "write": 9.16
+          "read": 0.546,
+          "write": 9.186
         },
         "sda": {
           "read": 0.396,
@@ -247,7 +648,10 @@
           "mem_used_mb": 33.0
         }
       }
-    }
+    },
+    "active_stage_log_tail": [
+      "CMD [\"nice\", \"-n\", \"19\", \"ionice\", \"-c\", \"3\", \"/home/bn/uarcap_v3_runtime/venv_preflight/bin/python\", \"/home/bn/videoufo_research/v42_s3a_accel_workspace/repo/research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py\", \"validate-fingerprints\", \"--work-dir\", \"/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01\", \"--media-manifest-json\", \"/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json\", \"--per-quartile\", \"50\", \"--subclip-count\", \"200\", \"--n-synth-neg-pairs\", \"10000\", \"--n-real-alarm-pairs\", \"10000\", \"--workers\", \"16\", \"--max-wall-seconds\", \"28800\", \"--inherit-prior-wall-seconds\", \"17334.582\", \"--prior-s3a-state-json\", \"/home/bn/videoufo_research/v42_s3a_accel_workspace/logs/OLD_S3A_STOP_SNAPSHOT.json\", \"--long-tail-warn-sec\", \"30\"]"
+    ]
   },
   "pipeline_alive": true,
   "pusher_pid": 2347406,
@@ -307,6 +711,24 @@
       "sha256": "8bdbe9a3118d01d695c3056e3ea67a1af994fae054304fb35381b743290f0eaa"
     },
     {
+      "rel": "pdq_validation/S3A_LIVE_PROGRESS.json",
+      "skipped": false,
+      "bytes": 10430,
+      "sha256": "59e2ab5f5f4988693689fa3f505efb8c2e1f71a4ff27126dff721a377c6caee5"
+    },
+    {
+      "rel": "pdq_validation/S3A_LEGACY_RECOVERY_AUDIT.json",
+      "skipped": false,
+      "bytes": 813,
+      "sha256": "0e8273cf6ca61dc015cb50ad6ed4f127d54378179f86da5a376110fcdd0e3341"
+    },
+    {
+      "rel": "pdq_validation/cpu_budget_s3a_ledger.json",
+      "skipped": false,
+      "bytes": 1131,
+      "sha256": "2e5b239003e7223c5f345a2bc186a0def1235574f7ed6babf372cd8a44a8a80a"
+    },
+    {
       "rel": "worker_sweep/S3A_ACCEL_BENCHMARK.json",
       "skipped": false,
       "bytes": 3170,
@@ -315,20 +737,20 @@
     {
       "rel": "LIVE_PROGRESS.json",
       "skipped": false,
-      "bytes": 2472,
-      "sha256": "38f858f9e353600ab3ec40c3e80e38aa2a5930d379f5e3fa305d2f9046acb22c"
+      "bytes": 13754,
+      "sha256": "444016a001218d9546f666f84252c07b018e28bf8df6faf4673e9ad25da8f5ef"
     },
     {
       "rel": "V42_EXEC_EVENTS.jsonl",
       "skipped": false,
-      "bytes": 793,
-      "sha256": "cf9d41f7a91f1ac9478630143df19cba9b6eac30f3b36d87539aef9e140e8e63"
+      "bytes": 1350,
+      "sha256": "bf800be978377eb0f21c0ddbf68d473884824bf49e8affdb5b3a63c9df1f5a3c"
     },
     {
       "rel": "V42_EXEC_PUSH_HISTORY.jsonl",
       "skipped": false,
-      "bytes": 660,
-      "sha256": "7dd88e7295c3e53425bc78530aa88b97a2af1dbbf3516582c6117c6930664137"
+      "bytes": 986,
+      "sha256": "f15be009997833d02c312b27d7366794a4ede5fed20d17b5ee25e6a7f124831b"
     },
     {
       "rel": "GPU_PREREQ_ASSET_RESOLUTION.json",
