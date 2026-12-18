@@ -1,0 +1,69 @@
+{
+  "schema_version": "uarcap_v42_mp_cpu_budget_request_v2",
+  "generated_at_utc": "2026-12-18T12:43:33Z",
+  "request_status": "PENDING_APPROVAL_NOT_AUTHORIZED",
+  "authorization_granted": false,
+  "based_on": {
+    "commit": "9139e8f8e6a36f75147e787a46a23335ad278ad8",
+    "recommended_workers": 8,
+    "s2mp_sweep_receipt_sha256": "542860033827114d4cbb0fd8dfbc16e416e74b4944e68ed7554636e01051e987",
+    "s3b_projected_hours": 12.842,
+    "s4_independent_probe_estimate_hours_range": [
+      9.24,
+      20.66
+    ]
+  },
+  "requested_stage_caps": {
+    "S3a_validate_fingerprints": {
+      "max_wall_hours": 8,
+      "max_wall_seconds": 28800,
+      "rationale": "previous 4h cap; 400 real clip base cohort plus 8 transforms; prior interrupted run already exceeded 21min before completing base phase; 2x previous cap for safe completion",
+      "dependencies_ready": true,
+      "remaining_dependency_notes": [
+        "pycocoevalcap not needed for S3a",
+        "MSVD manifest not needed for S3a"
+      ]
+    },
+    "S3b_extract_fingerprints": {
+      "max_wall_hours": 48,
+      "max_wall_seconds": 172800,
+      "workers": 8,
+      "auto_workers_from_receipt": true,
+      "expected_hours": 12.842,
+      "buffer_multiplier": 3.74,
+      "rationale": "measured 8-worker throughput 23.8297 clips/s; 48h cap provides 3.74x over nominal 12.84h for cold-cache/HDD/IO/V3 contention/pause-restart; persistent ledger preserves elapsed time across restarts"
+    },
+    "S4_run_pdq_isolation": {
+      "max_wall_hours": 48,
+      "max_wall_seconds": 172800,
+      "workers": 8,
+      "auto_workers_from_receipt": true,
+      "db_chunk_frames": 2000000,
+      "estimator_note": "independent closure probe measured real 1024-clip shards (27,416 frames) with 1 and 14 DB chunks; narrow MIH 8w phase scaled to 8.24-15.66h; nominal total 9.24-20.66h; conservative tail 24-36h; 48h cap provides buffer and SQLite resumability",
+      "rationale": "explicitly not derived from fingerprint extraction throughput"
+    }
+  },
+  "overall_unattended_window": {
+    "window_hours": 168,
+    "max_capped_cpu_phase_total_hours": 104,
+    "unallocated_buffer_hours": 64,
+    "note": "S3a+S3b+S4 capped total 104h leaves 64h for pause/resume/retries/resource fluctuation and early/late transitions; GPU formal window remains separate and unauthorized"
+  },
+  "execution_policy": {
+    "nice": 19,
+    "ionice": "c3",
+    "CUDA_VISIBLE_DEVICES": "",
+    "per_worker_decode_threads": 1,
+    "workers_recommended": 8,
+    "selected_by": "auto-selector from real sweep; w16/w24 regressed and rejected",
+    "resume_supported": true,
+    "auto_push_interval_hours": 6,
+    "old_v3": "read-only watcher; never touch/resume deferred V3 tasks; V3 continues original 48 tasks and seals",
+    "gpu_pilot": "not authorized; requires isolation pass and separate approval"
+  },
+  "not_authorized_items": [
+    "full CPU extraction campaign (S3b)",
+    "full near-duplicate isolation closure (S4)",
+    "formal GPU acceptance/pilot"
+  ]
+}

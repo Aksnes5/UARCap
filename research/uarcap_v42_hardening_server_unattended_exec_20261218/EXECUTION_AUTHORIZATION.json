@@ -1,0 +1,32 @@
+{
+  "schema_version": "uarcap_v42_formal_cpu_execution_authorization_v1",
+  "generated_at_utc": "2026-12-18T13:39:13Z",
+  "user_approval": {
+    "approved": true,
+    "basis_delivery_commit": "fb966ce21b7bc9652e99ddd565c4bd8a263401c3",
+    "basis_dev_commit": "9139e8f8e6a36f75147e787a46a23335ad278ad8",
+    "authorized_scope": [
+      "S3a validate-fingerprints 8h",
+      "S3b extract-fingerprints 48h auto 8 workers",
+      "S4 run-pdq-isolation 48h auto 8 workers and verified chunking"
+    ],
+    "total_cpu_cap_hours": 104,
+    "unattended_window_hours": 168,
+    "allow_active_v3_overlap_healthy_only": true,
+    "gpu_formal_pilot_authorized": false,
+    "old_v3_only_original_authorized_tasks_seal": true,
+    "no_budget_reset_or_increase": true,
+    "auto_chain_after_gates": true,
+    "auto_push_every_6h_and_events": true
+  },
+  "execution_plan_local_files": [
+    "/home/bn/videoufo_research/v42_hardening_runs/scripts/v42_exec_pipeline.py",
+    "/home/bn/videoufo_research/v42_hardening_runs/scripts/v42_live_progress.py",
+    "/home/bn/videoufo_research/v42_hardening_runs/scripts/v42_exec_pusher.py",
+    "/home/bn/videoufo_research/v42_hardening_runs/scripts/v42_exec_supervisor.sh"
+  ],
+  "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+  "structured_manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json",
+  "recommended_workers": 8,
+  "reused_verified_1024_shards": true
+}
