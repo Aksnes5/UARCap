@@ -1,0 +1,15 @@
+{
+  "schema_version": "uarcap_next_gen_gpu_auth_v1",
+  "approved": true,
+  "authorized_gate": "early_model_interface_compat_nonformal",
+  "issued_by": "server_operator_early_nonformal_compat",
+  "issued_utc": "2026-12-18T14:20:55Z",
+  "limits": {
+    "max_wall_seconds": 600.0,
+    "max_beam5_decodes": 0,
+    "max_u_idf_passes": 8,
+    "max_backward_steps": 0,
+    "max_vram_gib": 42.0
+  },
+  "notes": "Early non-formal model interface compatibility (<=30min total); X-CLIP load + EVCap/Vicuna/QFormer + U-IDF KV-cache safe synthetic fixture only."
+}

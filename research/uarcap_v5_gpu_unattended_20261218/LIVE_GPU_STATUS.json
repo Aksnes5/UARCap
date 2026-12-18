@@ -1,0 +1,156 @@
+{
+  "schema_version": "uarcap_v42_v5_gpu_unattended_live_status_v1",
+  "generated_at_utc": "2026-12-18T14:33:40Z",
+  "host": "bn",
+  "pipeline": {
+    "schema_version": "uarcap_v42_v5_gpu_orchestrator_state_v1",
+    "pid": 2150914,
+    "created_at_utc": "2026-12-18T14:33:38Z",
+    "stages": {},
+    "events": [
+      {
+        "utc": "2026-12-18T14:33:38Z",
+        "stage": "pipeline",
+        "event": "orchestrator_start",
+        "detail": {
+          "window_start_utc": "2026-12-18T13:39:52Z",
+          "deadline_epoch": 1798205992.0
+        }
+      },
+      {
+        "utc": "2026-12-18T14:33:38Z",
+        "stage": "WAIT_CPU_ISOLATION",
+        "event": "wait_start",
+        "detail": {
+          "deadline_utc": "2026-12-25T13:39:52Z"
+        }
+      },
+      {
+        "utc": "2026-12-18T14:33:38Z",
+        "stage": "WAIT_CPU_ISOLATION",
+        "event": "cpu_status_change",
+        "detail": {
+          "overall_status": "RUNNING_S3A",
+          "current_stage": "S3a",
+          "updated_at_utc": "2026-12-18T13:39:53Z"
+        }
+      }
+    ],
+    "revision": 3,
+    "terminal": false,
+    "window_start_utc": "2026-12-18T13:39:52Z",
+    "deadline_epoch": 1798205992.0,
+    "approved_by_user": true,
+    "approval_summary": {
+      "cpu_pipeline_unchanged": true,
+      "v42_formal_gpu_authorized_4h": true,
+      "v5_gated_stages_authorized_by_table": true,
+      "gpu_early_compat_limit_minutes": 30,
+      "global_window_hours": 168,
+      "no_extension": true,
+      "old_v3_only_seal": true
+    },
+    "updated_at_utc": "2026-12-18T14:33:38Z",
+    "current_stage": "WAIT_CPU_ISOLATION",
+    "overall_status": "WAITING_CPU_ISOLATION",
+    "cpu_pipeline_status_snapshot": {
+      "overall_status": "RUNNING_S3A",
+      "current_stage": "S3a",
+      "updated_at_utc": "2026-12-18T13:39:53Z"
+    }
+  },
+  "live_progress": {},
+  "pusher_pid": 2150979,
+  "uploaded_files": [
+    {
+      "rel": "GPU_ORCH_STATE.json",
+      "skipped": false,
+      "bytes": 1565,
+      "sha256": "4cdb9363be9b63aa43816fc1026fa41e6f348a986340ffaff7c342c2be605107"
+    },
+    {
+      "rel": "GPU_ORCH_EVENTS.jsonl",
+      "skipped": false,
+      "bytes": 514,
+      "sha256": "551d27d1d49d3f89c13c0bc7d3093a5bb8073130b7a2ecce353462adad11f599"
+    },
+    {
+      "rel": "verification/V5_CODE_VERIFICATION.json",
+      "skipped": false,
+      "bytes": 6439,
+      "sha256": "b791b47e9eec7ef0139fdcf65ebdca0416fcba39fc4ae7ba5aada9a98d5b29c5"
+    },
+    {
+      "rel": "verification/V5_CLI_ENTRY_CHECK.json",
+      "skipped": false,
+      "bytes": 757,
+      "sha256": "5b1af31e7b4c8d9b7cbe6a7a9924752eb8de779bf87f2bcdc65cef2bc0592c0f"
+    },
+    {
+      "rel": "verification/V5_ASSET_AUDIT_RUNTIME.json",
+      "skipped": false,
+      "bytes": 5792,
+      "sha256": "cc2fa75381d134aa0b2d148f5a169a90769905a8963856bb18b5a2824d2e2919"
+    },
+    {
+      "rel": "verification/V5_SERVER_COMPAT_FIXES.diff",
+      "skipped": false,
+      "bytes": 2441,
+      "sha256": "82efd414cc2728d52bb69c5f3b8a90ecc5f1fd23090b33d1f8594f434ad387b6"
+    },
+    {
+      "rel": "verification/u_idf_scorer.py.orig",
+      "skipped": false,
+      "bytes": 24565,
+      "sha256": "a08c79140916779f504b26375039f75b97f4e3d43120917a8c78f09cce08c0e9"
+    },
+    {
+      "rel": "verification/pytest_linux_cpu_after_hf446_fix.log",
+      "skipped": false,
+      "bytes": 6399,
+      "sha256": "0eb3b0255e94f4937171adb8aa3d4b722a5236a8ef57632e6b2271e1fb2ce4b9"
+    },
+    {
+      "rel": "verification/EARLY_MODEL_INTERFACE_COMPAT.json",
+      "skipped": false,
+      "bytes": 2907,
+      "sha256": "b5614aa08f119a07ce2cc47583ede56d84f9a9881c9f48c93d4f267cdd9d7afa"
+    },
+    {
+      "rel": "verification/auth_vv_compat.json",
+      "skipped": false,
+      "bytes": 531,
+      "sha256": "e7ee5ef19f92cc3480f023ab94bc0ddb9a7d4681bd7d4d6726e3e346c372f831"
+    },
+    {
+      "rel": "verification/ledger_vv_compat.json",
+      "skipped": false,
+      "bytes": 1435,
+      "sha256": "1932f53ac501d22dd1b3d11b16837b13aeef676bddd80f1711f5d5047bfbab49"
+    },
+    {
+      "rel": "verification/auth_early_interface.json",
+      "skipped": false,
+      "bytes": 552,
+      "sha256": "3e3982f3ca2a2243f49de916b43ef93266c2c3374907b199369d21d4a4151987"
+    },
+    {
+      "rel": "verification/ledger_early_interface.json",
+      "skipped": false,
+      "bytes": 1553,
+      "sha256": "7aa83c0dc928d9e08089eed575fda457b53415758d67967555c8512515d72e64"
+    },
+    {
+      "rel": "verification/VV_ABG_COMPAT_RECEIPT.json",
+      "skipped": false,
+      "bytes": 2417,
+      "sha256": "d9117f59c321a51454f0c5f785f19be63db41e13aad9e8ada1082f6d7f401600"
+    },
+    {
+      "rel": "verification/V42_GPU_RECEIPT_COMPAT.diff",
+      "skipped": false,
+      "bytes": 6795,
+      "sha256": "325b199f518eb37dddaea9c50e624ceabfe358aadfc4dbb1e8990d282f4ddb0c"
+    }
+  ]
+}

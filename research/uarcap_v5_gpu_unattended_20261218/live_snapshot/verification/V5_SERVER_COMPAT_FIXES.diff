@@ -1,0 +1,36 @@
+diff --git a/research/uarcap_next_gen_pytorch/src/uarcap_next_gen/server_loaders.py b/research/uarcap_next_gen_pytorch/src/uarcap_next_gen/server_loaders.py
+index 71b4265..712f8f7 100644
+--- a/research/uarcap_next_gen_pytorch/src/uarcap_next_gen/server_loaders.py
++++ b/research/uarcap_next_gen_pytorch/src/uarcap_next_gen/server_loaders.py
+@@ -116,6 +116,9 @@ def load_real_xclip_model(
+     old_cwd = os.getcwd()
+     try:
+         os.chdir(repo_str)
++        # Compatibility fix (Linux server X-CLIP package): preload `clip` before `models.xclip_all`
++        # to avoid circular import models.xclip_all -> models.mit -> clip -> models.xclip -> models.mit.
++        import clip as _xclip_clip_pkg  # noqa: F401  # type: ignore
+         from models import xclip_all as xclip  # type: ignore
+ 
+         sd = safe_torch_load(ckpt_p, map_location="cpu")["model"]
+diff --git a/research/uarcap_next_gen_pytorch/src/uarcap_next_gen/u_idf_scorer.py b/research/uarcap_next_gen_pytorch/src/uarcap_next_gen/u_idf_scorer.py
+index 6b47854..a9047bb 100644
+--- a/research/uarcap_next_gen_pytorch/src/uarcap_next_gen/u_idf_scorer.py
++++ b/research/uarcap_next_gen_pytorch/src/uarcap_next_gen/u_idf_scorer.py
+@@ -431,6 +431,17 @@ class UIDFReferenceScorer:
+                 in_len = int(in_ids.shape[1])
+                 full_attn = torch.ones((bsz, prompt_len + in_len), dtype=torch.long, device=dev)
+                 kv_batch = _repeat_past_key_values(prompt_kv, bsz)
++                # Compatibility fix (Linux server transformers 4.46.0): HF LlamaModel returns a legacy
++                # tuple from prefill when past_key_values was None, but its forward rejects a raw tuple
++                # when use_cache=False. Convert legacy tuple to DynamicCache only for HF PreTrainedModel
++                # (custom evcap_external legacy modeling_llama.py keeps tuple KV cache unchanged).
++                if isinstance(kv_batch, tuple) and type(self.llama_model).__module__.startswith("transformers."):
++                    try:
++                        from transformers.cache_utils import DynamicCache
++                        if hasattr(DynamicCache, "from_legacy_cache"):
++                            kv_batch = DynamicCache.from_legacy_cache(kv_batch)
++                    except Exception:
++                        pass
+                 cont_out = self.llama_model(
+                     input_ids=in_ids,
+                     attention_mask=full_attn,
