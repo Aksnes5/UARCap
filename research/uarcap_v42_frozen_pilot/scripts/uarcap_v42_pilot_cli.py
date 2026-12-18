@@ -23,10 +23,12 @@ if str(_PKG_SRC) not in sys.path:
     sys.path.insert(0, str(_PKG_SRC))
 
 from uarcap_v42_pilot.data_isolation import STATUS_ISOLATION_VERIFIED
+from uarcap_v42_pilot.mp_runtime import ALLOWED_WORKER_COUNTS, DEFAULT_WORKER_SWEEP_COUNTS
 from uarcap_v42_pilot.server_backends import DEFAULT_SHARED_GPU_LOCK_PATH
 from uarcap_v42_pilot.server_ops import (
     GateBlockedError,
     op_benchmark_fingerprints,
+    op_benchmark_workers,
     op_build_cohort_chain,
     op_build_formal_from_pdq_closure,
     op_collect_results,
@@ -112,6 +114,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_bfp.add_argument("--media-manifest-json", required=True)
     p_bfp.add_argument("--per-quartile", type=int, default=256)
     p_bfp.add_argument("--shard-size", type=int, default=256)
+    p_bfp.add_argument("--workers", type=int, default=1, choices=list(ALLOWED_WORKER_COUNTS))
     p_bfp.add_argument("--max-wall-seconds", type=float, default=None)
     p_bfp.add_argument("--per-clip-timeout-sec", type=float, default=120.0)
     p_bfp.add_argument("--pdq-backend-mode", default="numpy_locked")
@@ -125,6 +128,34 @@ def build_parser() -> argparse.ArgumentParser:
     p_bfp.add_argument("--disable-v3-guard-for-local-test", action="store_true")
     p_bfp.add_argument("--min-free-disk-gib", type=float, default=20.0)
 
+    p_bw = sub.add_parser(
+        "benchmark-workers",
+        help="Sweep multiprocess worker counts (1,2,4,8,16,24), verify bit-exact equivalence, and auto-select optimal safe config",
+    )
+    p_bw.add_argument("--work-dir", required=True)
+    p_bw.add_argument("--media-manifest-json", required=True)
+    p_bw.add_argument("--worker-counts", nargs="+", type=int, default=list(DEFAULT_WORKER_SWEEP_COUNTS))
+    p_bw.add_argument("--per-quartile", type=int, default=64)
+    p_bw.add_argument("--shard-size", type=int, default=256)
+    p_bw.add_argument("--max-wall-seconds", type=float, default=3600.0)
+    p_bw.add_argument("--per-clip-timeout-sec", type=float, default=120.0)
+    p_bw.add_argument("--max-ram-fraction", type=float, default=0.50)
+    p_bw.add_argument("--min-free-ram-gib", type=float, default=16.0)
+    p_bw.add_argument("--min-marginal-gain-pct", type=float, default=3.0)
+    p_bw.add_argument("--max-iowait-pct", type=float, default=35.0)
+    p_bw.add_argument("--efficiency-margin-pct", type=float, default=3.0)
+    p_bw.add_argument("--keep-sweep-shards", action="store_true")
+    p_bw.add_argument("--pdq-backend-mode", default="numpy_locked")
+    p_bw.add_argument("--server-paths-json", default=None)
+    p_bw.add_argument("--old-v3-heartbeat-path", default=None)
+    p_bw.add_argument("--v3-whitelist-json", default=None)
+    p_bw.add_argument("--v3-status-json", default=None)
+    p_bw.add_argument("--v3-terminal-receipt-json", default=None)
+    p_bw.add_argument("--v3-watchdog-json", default=None)
+    p_bw.add_argument("--allow-active-v3-overlap", action="store_true")
+    p_bw.add_argument("--disable-v3-guard-for-local-test", action="store_true")
+    p_bw.add_argument("--min-free-disk-gib", type=float, default=20.0)
+
     p_efp = sub.add_parser(
         "extract-fingerprints",
         help="Run resumable sharded CPU Meta PDQ256 + SHA256 fingerprinting campaign (requires validation pass, --authorize-cpu-campaign, and --max-wall-seconds)",
@@ -136,6 +167,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_efp.add_argument("--allow-unit-test-scale", action="store_true", help="Test-only flag; allows small-scale validation receipt and forces fixture_test_only scope")
     p_efp.add_argument("--skip-validation-gate-for-unit-test", action="store_true", help="Test-only flag; forbidden in production mode")
     p_efp.add_argument("--shard-size", type=int, default=2000)
+    p_efp.add_argument("--workers", type=int, default=1, choices=list(ALLOWED_WORKER_COUNTS))
+    p_efp.add_argument("--auto-workers-from-receipt", action="store_true", help="Read recommended_workers from verified receipt_benchmark_workers.json")
+    p_efp.add_argument("--max-ram-fraction", type=float, default=None)
     p_efp.add_argument("--max-wall-seconds", type=float, default=None)
     p_efp.add_argument("--per-clip-timeout-sec", type=float, default=120.0)
     p_efp.add_argument("--max-clips", type=int, default=None)
@@ -175,6 +209,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_rpdq.add_argument("--skip-validation-gate-for-unit-test", action="store_true")
     p_rpdq.add_argument("--allow-unit-test-scale", action="store_true", help="Test-only flag; never emits production_eligible=true")
     p_rpdq.add_argument("--db-chunk-frames", type=int, default=2000000)
+    p_rpdq.add_argument("--workers", type=int, default=1, choices=list(ALLOWED_WORKER_COUNTS))
+    p_rpdq.add_argument("--auto-workers-from-receipt", action="store_true", help="Read recommended_workers from verified receipt_benchmark_workers.json")
+    p_rpdq.add_argument("--disable-parallel-mih-query", action="store_true", help="Keep parallel temporal pair verification while running MIH chunk lookup sequentially")
     p_rpdq.add_argument("--max-wall-seconds", type=float, default=None)
     p_rpdq.add_argument("--brute-force-sample-size", type=int, default=64)
 
@@ -285,6 +322,7 @@ def main(argv: list[str] | None = None) -> int:
                 media_manifest_json=args.media_manifest_json,
                 per_quartile=int(args.per_quartile),
                 shard_size=int(args.shard_size),
+                workers=int(args.workers),
                 max_wall_seconds=args.max_wall_seconds,
                 per_clip_timeout_sec=float(args.per_clip_timeout_sec),
                 pdq_backend_mode=args.pdq_backend_mode,
@@ -301,6 +339,35 @@ def main(argv: list[str] | None = None) -> int:
             _print_json(res)
             return 0 if res.get("status") == "COMPLETE" else 2
 
+        if args.command == "benchmark-workers":
+            res = op_benchmark_workers(
+                work_dir=args.work_dir,
+                media_manifest_json=args.media_manifest_json,
+                worker_counts=list(args.worker_counts),
+                per_quartile=int(args.per_quartile),
+                shard_size=int(args.shard_size),
+                max_wall_seconds=args.max_wall_seconds,
+                per_clip_timeout_sec=float(args.per_clip_timeout_sec),
+                max_ram_fraction=float(args.max_ram_fraction),
+                min_free_ram_gib=float(args.min_free_ram_gib),
+                min_marginal_gain_pct=float(args.min_marginal_gain_pct),
+                max_iowait_pct=float(args.max_iowait_pct),
+                efficiency_margin_pct=float(args.efficiency_margin_pct),
+                keep_sweep_shards=bool(args.keep_sweep_shards),
+                pdq_backend_mode=args.pdq_backend_mode,
+                server_paths_json=args.server_paths_json,
+                old_v3_heartbeat_path=args.old_v3_heartbeat_path,
+                v3_whitelist_path=args.v3_whitelist_json,
+                v3_status_path=args.v3_status_json,
+                v3_terminal_receipt_path=args.v3_terminal_receipt_json,
+                v3_watchdog_path=args.v3_watchdog_json,
+                allow_active_v3_overlap=bool(args.allow_active_v3_overlap),
+                disable_v3_guard_for_local_test=bool(args.disable_v3_guard_for_local_test),
+                min_free_disk_gib=float(args.min_free_disk_gib),
+            )
+            _print_json(res)
+            return 0 if res.get("status") == "OPTIMAL_SAFE_SELECTED" else 2
+
         if args.command == "extract-fingerprints":
             res = op_extract_fingerprints(
                 work_dir=args.work_dir,
@@ -310,6 +377,9 @@ def main(argv: list[str] | None = None) -> int:
                 allow_unit_test_scale=bool(args.allow_unit_test_scale),
                 require_validation_pass=not bool(args.skip_validation_gate_for_unit_test),
                 shard_size=int(args.shard_size),
+                workers=int(args.workers),
+                auto_workers_from_receipt=bool(args.auto_workers_from_receipt),
+                max_ram_fraction=args.max_ram_fraction,
                 max_wall_seconds=args.max_wall_seconds,
                 per_clip_timeout_sec=float(args.per_clip_timeout_sec),
                 max_clips=args.max_clips,
@@ -351,6 +421,9 @@ def main(argv: list[str] | None = None) -> int:
                 require_validation_pass=not bool(args.skip_validation_gate_for_unit_test),
                 allow_unit_test_scale=bool(args.allow_unit_test_scale),
                 db_chunk_frames=int(args.db_chunk_frames),
+                workers=int(args.workers),
+                auto_workers_from_receipt=bool(args.auto_workers_from_receipt),
+                parallel_mih_query=not bool(args.disable_parallel_mih_query),
                 max_wall_seconds=args.max_wall_seconds,
                 brute_force_sample_size=int(args.brute_force_sample_size),
             )

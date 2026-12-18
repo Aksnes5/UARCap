@@ -130,6 +130,7 @@ class PersistentCPUBudget:
         self._pclock = process_clock_fn or time.process_time
         self._session_t0 = float(self._clock())
         self._session_cpu0 = float(self._pclock())
+        self._external_worker_cpu = 0.0
 
         if self.ledger_path.exists():
             data = read_json(self.ledger_path)
@@ -197,8 +198,12 @@ class PersistentCPUBudget:
     def elapsed_wall_seconds(self) -> float:
         return self._base_wall + max(0.0, float(self._clock()) - self._session_t0)
 
+    def add_worker_cpu_seconds(self, delta_cpu_seconds: float) -> None:
+        if delta_cpu_seconds > 0.0:
+            self._external_worker_cpu += float(delta_cpu_seconds)
+
     def elapsed_cpu_seconds(self) -> float:
-        return self._base_cpu + max(0.0, float(self._pclock()) - self._session_cpu0)
+        return self._base_cpu + max(0.0, float(self._pclock()) - self._session_cpu0) + self._external_worker_cpu
 
     def combined_elapsed_wall_seconds(self) -> float:
         return self._prior_wall + self.elapsed_wall_seconds()

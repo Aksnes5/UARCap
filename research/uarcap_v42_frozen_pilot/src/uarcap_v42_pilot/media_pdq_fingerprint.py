@@ -659,14 +659,18 @@ def extract_clip_pdq_fingerprint(
     backend_mode: str = "numpy_locked",
     per_clip_timeout_sec: float | None = None,
     decode_fn: Callable[[str | Path], tuple[list[tuple[float, int, np.ndarray]], float]] | None = None,
+    precomputed_toolchain_digest: str | None = None,
 ) -> dict[str, Any]:
     """Extract full-file SHA256 + bounded-memory PTS-aligned PDQ256 (orig + mirror + quality) with 8 Hz resample."""
     vp = Path(video_path)
     src_info = canonicalize_media_source_identity(source_key if source_key is not None else clip_id)
     roles_sorted = sorted({str(r) for r in roles})
-    tc = get_media_toolchain_versions()
-    tc["pdq_backend_mode"] = backend_mode
-    tc_digest = sha256_json(tc)
+    if precomputed_toolchain_digest is not None:
+        tc_digest = str(precomputed_toolchain_digest)
+    else:
+        tc = get_media_toolchain_versions()
+        tc["pdq_backend_mode"] = backend_mode
+        tc_digest = sha256_json(tc)
     if not vp.exists() or not vp.is_file():
         return {
             "clip_id": str(clip_id),
@@ -800,23 +804,42 @@ def write_fingerprint_shard(
     sd.mkdir(parents=True, exist_ok=True)
     tc = dict(toolchain or get_media_toolchain_versions())
 
-    orig_list: list[np.ndarray] = []
-    mir_list: list[np.ndarray] = []
-    pts_list: list[float] = []
-    fidx_list: list[int] = []
-    qual_list: list[int] = []
+    orig_blocks: list[np.ndarray] = []
+    mir_blocks: list[np.ndarray] = []
+    pts_blocks: list[np.ndarray] = []
+    fidx_blocks: list[np.ndarray] = []
+    qual_blocks: list[np.ndarray] = []
     offsets: list[int] = [0]
+    n_fr_acc = 0
     meta_clips: list[dict[str, Any]] = []
 
     for rec in clip_records:
-        frames = rec.get("frames", [])
-        for fr in frames:
-            orig_list.append(np.asarray(fr["orig_bytes"], dtype=np.uint8).reshape(32))
-            mir_list.append(np.asarray(fr["mirror_bytes"], dtype=np.uint8).reshape(32))
-            pts_list.append(float(fr["pts"]))
-            fidx_list.append(int(fr["frame_idx"]))
-            qual_list.append(int(fr["quality"]))
-        offsets.append(len(orig_list))
+        packed = rec.get("_packed_frames")
+        if packed is not None:
+            oh, mh, pt, fi, qu = packed
+            nf = int(oh.shape[0])
+            if nf > 0:
+                orig_blocks.append(np.asarray(oh, dtype=np.uint8).reshape(nf, 32))
+                mir_blocks.append(np.asarray(mh, dtype=np.uint8).reshape(nf, 32))
+                pts_blocks.append(np.asarray(pt, dtype=np.float32).reshape(nf))
+                fidx_blocks.append(np.asarray(fi, dtype=np.int32).reshape(nf))
+                qual_blocks.append(np.asarray(qu, dtype=np.uint8).reshape(nf))
+                n_fr_acc += nf
+        else:
+            frames = rec.get("frames", [])
+            nf = len(frames)
+            if nf > 0:
+                orig_blocks.append(
+                    np.stack([np.asarray(fr["orig_bytes"], dtype=np.uint8).reshape(32) for fr in frames], axis=0)
+                )
+                mir_blocks.append(
+                    np.stack([np.asarray(fr["mirror_bytes"], dtype=np.uint8).reshape(32) for fr in frames], axis=0)
+                )
+                pts_blocks.append(np.asarray([float(fr["pts"]) for fr in frames], dtype=np.float32))
+                fidx_blocks.append(np.asarray([int(fr["frame_idx"]) for fr in frames], dtype=np.int32))
+                qual_blocks.append(np.asarray([int(fr["quality"]) for fr in frames], dtype=np.uint8))
+                n_fr_acc += nf
+        offsets.append(n_fr_acc)
         meta_clips.append(
             {
                 "clip_id": rec["clip_id"],
@@ -842,14 +865,14 @@ def write_fingerprint_shard(
 
     npz_path = sd / f"{shard_name}.npz"
     tmp_npz = sd / f".tmp_{shard_name}.npz"
-    n_fr = len(orig_list)
+    n_fr = n_fr_acc
     np.savez(
         tmp_npz,
-        orig_hashes=np.stack(orig_list, axis=0) if n_fr else np.zeros((0, 32), dtype=np.uint8),
-        mirror_hashes=np.stack(mir_list, axis=0) if n_fr else np.zeros((0, 32), dtype=np.uint8),
-        pts=np.asarray(pts_list, dtype=np.float32),
-        frame_idx=np.asarray(fidx_list, dtype=np.int32),
-        quality=np.asarray(qual_list, dtype=np.uint8),
+        orig_hashes=np.concatenate(orig_blocks, axis=0) if orig_blocks else np.zeros((0, 32), dtype=np.uint8),
+        mirror_hashes=np.concatenate(mir_blocks, axis=0) if mir_blocks else np.zeros((0, 32), dtype=np.uint8),
+        pts=np.concatenate(pts_blocks, axis=0) if pts_blocks else np.zeros((0,), dtype=np.float32),
+        frame_idx=np.concatenate(fidx_blocks, axis=0) if fidx_blocks else np.zeros((0,), dtype=np.int32),
+        quality=np.concatenate(qual_blocks, axis=0) if qual_blocks else np.zeros((0,), dtype=np.uint8),
         clip_offsets=np.asarray(offsets, dtype=np.int32),
     )
     os.replace(tmp_npz, npz_path)
@@ -1108,11 +1131,50 @@ def select_1024_benchmark_clips(
     return selected
 
 
+def _build_coordinator_error_record(
+    *,
+    clip_id: str,
+    file_path: str,
+    source_key: str | None,
+    roles: Sequence[str],
+    backend_mode: str,
+    tc_digest: str,
+    decode_status: str,
+) -> dict[str, Any]:
+    vp = Path(file_path)
+    src_info = canonicalize_media_source_identity(source_key if source_key is not None else clip_id)
+    exists = vp.exists() and vp.is_file()
+    st = vp.stat() if exists else None
+    file_sha = sha256_file(vp) if exists else None
+    return {
+        "clip_id": str(clip_id),
+        "canonical_source_key": src_info["canonical_source_key"],
+        "raw_source_key": src_info["raw_key"],
+        "roles": sorted({str(r) for r in roles}),
+        "pdq_backend_mode": backend_mode,
+        "toolchain_digest": tc_digest,
+        "file_path": str(vp),
+        "exists": bool(exists),
+        "file_size_bytes": int(st.st_size) if st is not None else 0,
+        "file_mtime": float(st.st_mtime) if st is not None else 0.0,
+        "file_sha256": file_sha,
+        "duration_sec": 0.0,
+        "decode_status": str(decode_status),
+        "fingerprint_status": "UNCHECKED",
+        "resampled_8hz": False,
+        "n_sampled_total": 0,
+        "n_valid_frames": 0,
+        "n_distinct_orig_hashes": 0,
+        "frames": [],
+    }
+
+
 def run_sharded_fingerprint_campaign(
     *,
     items: Sequence[Mapping[str, Any]],
     output_dir: str | Path,
     shard_size: int = 1024,
+    workers: int = 1,
     max_wall_seconds: float | None = None,
     per_clip_timeout_sec: float = 120.0,
     max_clips: int | None = None,
@@ -1125,10 +1187,28 @@ def run_sharded_fingerprint_campaign(
     summary_filename: str = "CAMPAIGN_SUMMARY.json",
     decode_fn: Callable[[str | Path], tuple[list[tuple[float, int, np.ndarray]], float]] | None = None,
     total_corpus_size_for_projection: int | None = None,
+    max_worker_crash_retries: int = 1,
+    max_ram_fraction: float | None = None,
 ) -> dict[str, Any]:
-    """Resumable, single-process, bounded-memory sharded fingerprint campaign with D02 cache binding & D03 CPU guard."""
-    from .cpu_budget import CPUBudgetExceededError, PersistentCPUBudget
+    """Resumable, bounded-memory sharded fingerprint campaign with configurable multiprocessing (1..24 workers).
 
+    - Coordinator loads/deduplicates manifest ONCE, verifies existing shards ONCE, dispatches tiny per-clip
+      tuples over `spawn` IPC (zero full-manifest loading in workers!), writes all shards atomically in
+      deterministic manifest order, and manages Old-V3 health, CPU budget, timeouts, and worker crash recovery.
+    - Every worker strictly enforces single-threaded decoding (`thread_type="NONE"`, `thread_count=1`) and
+      single-threaded BLAS/OpenMP, guaranteeing bit-identical fingerprints vs `workers=1`.
+    """
+    from .cpu_budget import CPUBudgetExceededError, PersistentCPUBudget
+    from .mp_runtime import (
+        ManagedFingerprintPool,
+        compute_iowait_pct,
+        get_host_resources,
+        get_process_tree_rss_bytes,
+        read_linux_cpu_iowait_ticks,
+        validate_workers,
+    )
+
+    n_workers = validate_workers(workers)
     out = Path(output_dir)
     shards_dir = out / "shards"
     shards_dir.mkdir(parents=True, exist_ok=True)
@@ -1190,72 +1270,48 @@ def run_sharded_fingerprint_campaign(
             else:
                 invalidation_records.append({"clip_id": cid, "reason": reason, "shard": mf.name})
 
+    host_res = get_host_resources()
+    host_total_ram_bytes = int(host_res.get("total_ram_bytes", 0) or 0)
+    iowait_start = read_linux_cpu_iowait_ticks()
+
     t_wall0 = time.perf_counter()
     t_cpu0 = time.process_time()
+    worker_cpu_sec_total = 0.0
     bytes_read = 0
     processed_new = 0
     skipped_cached = 0
     n_ok = 0
     n_unchecked = 0
     n_decode_errors = 0
+    n_timeouts = 0
+    worker_failures = 0
     n_frames_total = 0
     stopped_reason: str | None = None
     per_clip_wall_secs: list[float] = []
+
+    rss_init = get_process_tree_rss_bytes()
+    peak_coord_rss = int(rss_init["coordinator_rss_bytes"])
+    peak_workers_rss = 0
+    peak_total_rss = int(rss_init["total_rss_bytes"])
+
+    def _sample_rss(worker_pids: Sequence[int] = ()) -> dict[str, int]:
+        nonlocal peak_coord_rss, peak_workers_rss, peak_total_rss
+        snap = get_process_tree_rss_bytes(worker_pids)
+        if snap["coordinator_rss_bytes"] > peak_coord_rss:
+            peak_coord_rss = snap["coordinator_rss_bytes"]
+        if snap["workers_rss_bytes"] > peak_workers_rss:
+            peak_workers_rss = snap["workers_rss_bytes"]
+        if snap["total_rss_bytes"] > peak_total_rss:
+            peak_total_rss = snap["total_rss_bytes"]
+        return snap
 
     pending_batch: list[dict[str, Any]] = []
     shard_idx = existing_shard_count
     last_cursor_idx = -1
 
-    for idx_pos, item in enumerate(dedup_items):
-        cid = str(item["clip_id"])
-        if cid in cached_by_id:
-            skipped_cached += 1
-            if str(cached_by_id[cid].get("decode_status", "")) != "OK":
-                n_decode_errors += 1
-            if cached_by_id[cid].get("fingerprint_status") == "OK":
-                n_ok += 1
-            else:
-                n_unchecked += 1
-            n_frames_total += int(cached_by_id[cid].get("n_valid_frames", 0))
-            last_cursor_idx = idx_pos
-            continue
-
-        if watcher is not None:
-            w_res = watcher.check_now()
-            if w_res["should_pause"]:
-                stopped_reason = f"PAUSED_BY_OLD_V3_OR_RESOURCE_WATCHER:{w_res['reason']}"
-                budget.record_pause(stopped_reason, {"last_completed_idx": last_cursor_idx, "next_clip_id": cid})
-                break
-
-        try:
-            step_timeout = budget.step_timeout_seconds(per_clip_timeout_sec)
-        except CPUBudgetExceededError as exc:
-            stopped_reason = str(exc)
-            budget.record_pause(stopped_reason, {"last_completed_idx": last_cursor_idx, "next_clip_id": cid})
-            break
-
-        if max_clips is not None and processed_new >= int(max_clips):
-            stopped_reason = f"MAX_CLIPS_REACHED:{max_clips}"
-            budget.record_pause(stopped_reason, {"last_completed_idx": last_cursor_idx, "next_clip_id": cid})
-            break
-
-        c_t0 = time.perf_counter()
-        try:
-            rec = extract_clip_pdq_fingerprint(
-                clip_id=cid,
-                video_path=item["file_path"],
-                source_key=item.get("source_key") or item.get("raw_source_key") or item.get("canonical_source_key"),
-                roles=item.get("roles", ["donor"]),
-                backend_mode=backend_mode,
-                per_clip_timeout_sec=step_timeout,
-                decode_fn=decode_fn,
-            )
-        except TimeoutError as exc:
-            stopped_reason = f"SINGLE_CLIP_TIMEOUT_PAUSE:{exc}"
-            budget.record_pause(stopped_reason, {"last_completed_idx": last_cursor_idx, "timed_out_clip_id": cid})
-            break
-
-        per_clip_wall_secs.append(time.perf_counter() - c_t0)
+    def _consume_completed_record(idx_pos: int, rec: dict[str, Any]) -> None:
+        nonlocal bytes_read, processed_new, n_decode_errors, n_ok, n_unchecked, n_frames_total
+        nonlocal shard_idx, last_cursor_idx, pending_batch
         bytes_read += int(rec["file_size_bytes"])
         processed_new += 1
         if str(rec.get("decode_status", "")) != "OK":
@@ -1274,23 +1330,324 @@ def run_sharded_fingerprint_campaign(
             pending_batch = []
             budget.update_cursor({"last_completed_idx": last_cursor_idx, "shards_written": shard_idx})
 
+    if n_workers == 1:
+        # Exact zero-spawn single-process fast path
+        last_rss_t = time.monotonic()
+        for idx_pos, item in enumerate(dedup_items):
+            cid = str(item["clip_id"])
+            if cid in cached_by_id:
+                skipped_cached += 1
+                if str(cached_by_id[cid].get("decode_status", "")) != "OK":
+                    n_decode_errors += 1
+                if cached_by_id[cid].get("fingerprint_status") == "OK":
+                    n_ok += 1
+                else:
+                    n_unchecked += 1
+                n_frames_total += int(cached_by_id[cid].get("n_valid_frames", 0))
+                last_cursor_idx = idx_pos
+                continue
+
+            if watcher is not None:
+                w_res = watcher.check_now()
+                if w_res["should_pause"]:
+                    stopped_reason = f"PAUSED_BY_OLD_V3_OR_RESOURCE_WATCHER:{w_res['reason']}"
+                    budget.record_pause(stopped_reason, {"last_completed_idx": last_cursor_idx, "next_clip_id": cid})
+                    break
+
+            try:
+                step_timeout = budget.step_timeout_seconds(per_clip_timeout_sec)
+            except CPUBudgetExceededError as exc:
+                stopped_reason = str(exc)
+                budget.record_pause(stopped_reason, {"last_completed_idx": last_cursor_idx, "next_clip_id": cid})
+                break
+
+            if max_clips is not None and processed_new >= int(max_clips):
+                stopped_reason = f"MAX_CLIPS_REACHED:{max_clips}"
+                budget.record_pause(stopped_reason, {"last_completed_idx": last_cursor_idx, "next_clip_id": cid})
+                break
+
+            c_t0 = time.perf_counter()
+            try:
+                rec = extract_clip_pdq_fingerprint(
+                    clip_id=cid,
+                    video_path=item["file_path"],
+                    source_key=item.get("source_key") or item.get("raw_source_key") or item.get("canonical_source_key"),
+                    roles=item.get("roles", ["donor"]),
+                    backend_mode=backend_mode,
+                    per_clip_timeout_sec=step_timeout,
+                    decode_fn=decode_fn,
+                    precomputed_toolchain_digest=tc_digest,
+                )
+            except TimeoutError as exc:
+                n_timeouts += 1
+                stopped_reason = f"SINGLE_CLIP_TIMEOUT_PAUSE:{exc}"
+                budget.record_pause(stopped_reason, {"last_completed_idx": last_cursor_idx, "timed_out_clip_id": cid})
+                break
+
+            per_clip_wall_secs.append(time.perf_counter() - c_t0)
+            _consume_completed_record(idx_pos, rec)
+            if (time.monotonic() - last_rss_t) >= 1.0 or processed_new <= 4:
+                _sample_rss()
+                last_rss_t = time.monotonic()
+    else:
+        # Multiprocess coordinator-worker architecture (spawn, single-thread decode per worker,
+        # zero full-manifest loading in workers, deterministic manifest-order shard flushing!)
+        todo_tasks: list[tuple[int, str, str, str | None, tuple[str, ...]]] = []
+        for idx_pos, item in enumerate(dedup_items):
+            cid = str(item["clip_id"])
+            if cid in cached_by_id:
+                skipped_cached += 1
+                if str(cached_by_id[cid].get("decode_status", "")) != "OK":
+                    n_decode_errors += 1
+                if cached_by_id[cid].get("fingerprint_status") == "OK":
+                    n_ok += 1
+                else:
+                    n_unchecked += 1
+                n_frames_total += int(cached_by_id[cid].get("n_valid_frames", 0))
+                last_cursor_idx = idx_pos
+                continue
+            skey = item.get("source_key") or item.get("raw_source_key") or item.get("canonical_source_key")
+            todo_tasks.append(
+                (
+                    idx_pos,
+                    cid,
+                    str(item["file_path"]),
+                    str(skey) if skey is not None else None,
+                    tuple(str(r) for r in item.get("roles", ["donor"])),
+                )
+            )
+
+        if todo_tasks:
+            pool = ManagedFingerprintPool(
+                workers=n_workers,
+                backend_mode=backend_mode,
+                precomputed_tc_digest=tc_digest,
+                decode_fn=decode_fn,
+            )
+            completed_by_todo_i: dict[int, dict[str, Any]] = {}
+            crash_retries: dict[int, int] = {}
+            next_dispatch_i = 0
+            next_emit_i = 0
+            max_reorder_window = max(n_workers * 4, int(shard_size))
+            stop_dispatching = False
+            stop_cursor_extra: dict[str, Any] = {}
+            drain_deadline: float | None = None
+            last_rss_t = 0.0
+
+            def _drain_contiguous() -> None:
+                nonlocal next_emit_i
+                while next_emit_i in completed_by_todo_i:
+                    rec_out = completed_by_todo_i.pop(next_emit_i)
+                    orig_idx_pos = todo_tasks[next_emit_i][0]
+                    _consume_completed_record(orig_idx_pos, rec_out)
+                    next_emit_i += 1
+
+            pool.start()
+            try:
+                _sample_rss(pool.active_pids())
+                last_rss_t = time.monotonic()
+
+                while (not stop_dispatching and next_dispatch_i < len(todo_tasks)) or pool.in_flight:
+                    # 1. Check watcher, budget, and optional RAM ceiling before dispatching new work
+                    if not stop_dispatching and next_dispatch_i < len(todo_tasks):
+                        if watcher is not None:
+                            w_res = watcher.check_now()
+                            if w_res["should_pause"]:
+                                stopped_reason = f"PAUSED_BY_OLD_V3_OR_RESOURCE_WATCHER:{w_res['reason']}"
+                                stop_cursor_extra = {"next_clip_id": todo_tasks[next_dispatch_i][1]}
+                                stop_dispatching = True
+                                drain_deadline = time.monotonic() + 2.0
+
+                        if not stop_dispatching and max_clips is not None:
+                            in_prog = processed_new + len(completed_by_todo_i) + len(pool.in_flight)
+                            if in_prog >= int(max_clips):
+                                stopped_reason = f"MAX_CLIPS_REACHED:{max_clips}"
+                                stop_cursor_extra = {"next_clip_id": todo_tasks[next_dispatch_i][1]}
+                                stop_dispatching = True
+                                drain_deadline = None
+
+                        if not stop_dispatching and max_ram_fraction is not None and host_total_ram_bytes > 0:
+                            rss_now = _sample_rss(pool.active_pids())
+                            if float(rss_now["total_rss_bytes"]) > float(max_ram_fraction) * float(host_total_ram_bytes):
+                                stopped_reason = (
+                                    f"RAM_FRACTION_LIMIT_EXCEEDED:"
+                                    f"{rss_now['total_rss_bytes'] / (1024.0**3):.3f}GiB>"
+                                    f"{float(max_ram_fraction) * host_total_ram_bytes / (1024.0**3):.3f}GiB"
+                                )
+                                stop_cursor_extra = {"next_clip_id": todo_tasks[next_dispatch_i][1]}
+                                stop_dispatching = True
+                                drain_deadline = time.monotonic() + 2.0
+
+                    # 2. Dispatch to idle workers within bounded reorder window
+                    if not stop_dispatching:
+                        for wid in pool.idle_worker_ids():
+                            if next_dispatch_i >= len(todo_tasks):
+                                break
+                            if (next_dispatch_i - next_emit_i) >= max_reorder_window:
+                                break
+                            if max_clips is not None:
+                                in_prog = processed_new + len(completed_by_todo_i) + len(pool.in_flight)
+                                if in_prog >= int(max_clips):
+                                    stopped_reason = f"MAX_CLIPS_REACHED:{max_clips}"
+                                    stop_cursor_extra = {"next_clip_id": todo_tasks[next_dispatch_i][1]}
+                                    stop_dispatching = True
+                                    drain_deadline = None
+                                    break
+                            try:
+                                step_timeout = budget.step_timeout_seconds(per_clip_timeout_sec)
+                            except CPUBudgetExceededError as exc:
+                                stopped_reason = str(exc)
+                                stop_cursor_extra = {"next_clip_id": todo_tasks[next_dispatch_i][1]}
+                                stop_dispatching = True
+                                drain_deadline = time.monotonic() + 1.0
+                                break
+                            _, cid_t, fpath_t, skey_t, roles_t = todo_tasks[next_dispatch_i]
+                            pool.dispatch(
+                                wid,
+                                (next_dispatch_i, cid_t, fpath_t, skey_t, roles_t, step_timeout),
+                                timeout_sec=step_timeout,
+                            )
+                            next_dispatch_i += 1
+
+                    # 3. Poll completed worker result
+                    msg = pool.poll_result(timeout=0.05)
+                    while msg is not None:
+                        kind = str(msg[1])
+                        if kind == "OK":
+                            _, _, todo_i, rec_out, clip_wall, clip_cpu = msg
+                            worker_cpu_sec_total += float(clip_cpu)
+                            budget.add_worker_cpu_seconds(float(clip_cpu))
+                            per_clip_wall_secs.append(float(clip_wall))
+                            completed_by_todo_i[int(todo_i)] = rec_out
+                            _drain_contiguous()
+                        elif kind == "TIMEOUT":
+                            _, _, todo_i, cid_to, err_txt, _cw, clip_cpu = msg
+                            worker_cpu_sec_total += float(clip_cpu)
+                            budget.add_worker_cpu_seconds(float(clip_cpu))
+                            n_timeouts += 1
+                            if stopped_reason is None:
+                                stopped_reason = f"SINGLE_CLIP_TIMEOUT_PAUSE:{err_txt}"
+                            stop_cursor_extra = {"timed_out_clip_id": str(cid_to)}
+                            stop_dispatching = True
+                            drain_deadline = time.monotonic() + 1.5
+                        else:
+                            _, _, todo_i, cid_err, err_txt, clip_wall, clip_cpu = msg
+                            worker_cpu_sec_total += float(clip_cpu)
+                            budget.add_worker_cpu_seconds(float(clip_cpu))
+                            per_clip_wall_secs.append(float(clip_wall))
+                            _, _, fpath_e, skey_e, roles_e = todo_tasks[int(todo_i)]
+                            completed_by_todo_i[int(todo_i)] = _build_coordinator_error_record(
+                                clip_id=str(cid_err),
+                                file_path=fpath_e,
+                                source_key=skey_e,
+                                roles=roles_e,
+                                backend_mode=backend_mode,
+                                tc_digest=tc_digest,
+                                decode_status=f"WORKER_ERROR:{err_txt}",
+                            )
+                            _drain_contiguous()
+                        msg = pool.poll_result(timeout=0.0)
+
+                    # 4. Detect dead workers (crash recovery) or hard C-level decode hangs
+                    dead_list, hard_to_list = pool.check_dead_or_timed_out_workers(hard_grace_sec=3.0)
+                    for wid, meta in hard_to_list:
+                        todo_i, cid_to = int(meta["task"][0]), str(meta["task"][1])
+                        pool.terminate_worker(wid)
+                        n_timeouts += 1
+                        if stopped_reason is None:
+                            stopped_reason = f"SINGLE_CLIP_TIMEOUT_PAUSE:HARD_WORKER_TIMEOUT:{cid_to}"
+                        stop_cursor_extra = {"timed_out_clip_id": cid_to}
+                        stop_dispatching = True
+                        drain_deadline = time.monotonic() + 1.0
+
+                    crash_cb_limit = max(4, n_workers)
+                    for wid, meta in dead_list:
+                        task_t = meta["task"]
+                        todo_i, cid_c, fpath_c, skey_c, roles_c, _to_c = task_t
+                        exit_code = pool.procs[wid].exitcode
+                        worker_failures += 1
+                        pool.terminate_worker(wid)
+                        retries_so_far = crash_retries.get(int(todo_i), 0)
+                        if worker_failures >= crash_cb_limit:
+                            if stopped_reason is None:
+                                stopped_reason = f"WORKER_CRASH_CIRCUIT_BREAKER:failures={worker_failures}"
+                            stop_cursor_extra = {"crashed_clip_id": str(cid_c), "exit_code": exit_code}
+                            stop_dispatching = True
+                            drain_deadline = time.monotonic() + 1.0
+                        elif retries_so_far < int(max_worker_crash_retries) and not stop_dispatching:
+                            crash_retries[int(todo_i)] = retries_so_far + 1
+                            pool.respawn_worker(wid)
+                            try:
+                                step_to = budget.step_timeout_seconds(per_clip_timeout_sec)
+                            except CPUBudgetExceededError as exc:
+                                stopped_reason = str(exc)
+                                stop_dispatching = True
+                                drain_deadline = time.monotonic() + 1.0
+                                continue
+                            pool.dispatch(wid, (int(todo_i), cid_c, fpath_c, skey_c, roles_c, step_to), timeout_sec=step_to)
+                        else:
+                            completed_by_todo_i[int(todo_i)] = _build_coordinator_error_record(
+                                clip_id=str(cid_c),
+                                file_path=fpath_c,
+                                source_key=skey_c,
+                                roles=roles_c,
+                                backend_mode=backend_mode,
+                                tc_digest=tc_digest,
+                                decode_status=f"WORKER_CRASH_EXIT_{exit_code}",
+                            )
+                            _drain_contiguous()
+                            if not stop_dispatching:
+                                pool.respawn_worker(wid)
+
+                    # 5. Periodic real aggregate RSS telemetry (coordinator + all active workers)
+                    now_m = time.monotonic()
+                    if (now_m - last_rss_t) >= 0.75:
+                        _sample_rss(pool.active_pids())
+                        last_rss_t = now_m
+
+                    # 6. Respect bounded drain deadline on stop/pause
+                    if stop_dispatching and drain_deadline is not None and time.monotonic() >= drain_deadline:
+                        break
+
+                # Flush any out-of-order completed clips remaining in buffer on pause/stop (in sorted order!)
+                _drain_contiguous()
+                for rem_todo_i in sorted(completed_by_todo_i.keys()):
+                    rec_rem = completed_by_todo_i.pop(rem_todo_i)
+                    _consume_completed_record(todo_tasks[rem_todo_i][0], rec_rem)
+            finally:
+                pool.close(graceful_timeout=2.5)
+
+            if stopped_reason is not None:
+                budget.record_pause(
+                    stopped_reason,
+                    {"last_completed_idx": last_cursor_idx, "shards_written": shard_idx, **stop_cursor_extra},
+                )
+
     if pending_batch:
         write_fingerprint_shard(shards_dir, f"shard_{shard_idx:05d}", pending_batch, toolchain=tc)
         shard_idx += 1
         budget.update_cursor({"last_completed_idx": last_cursor_idx, "shards_written": shard_idx})
 
+    _sample_rss()
+    iowait_end = read_linux_cpu_iowait_ticks()
+    avg_iowait_pct = compute_iowait_pct(iowait_start, iowait_end)
+
     wall_sec = max(1e-6, time.perf_counter() - t_wall0)
-    cpu_sec = max(0.0, time.process_time() - t_cpu0)
+    coord_cpu_sec = max(0.0, time.process_time() - t_cpu0)
+    cpu_sec = coord_cpu_sec + worker_cpu_sec_total
     proj = None
     if total_corpus_size_for_projection and processed_new > 0:
         sec_per_clip = wall_sec / float(processed_new)
         avg_frames = n_frames_total / max(1, processed_new + skipped_cached)
         proj_frames = int(round(avg_frames * total_corpus_size_for_projection))
+        proj_hours = round((sec_per_clip * total_corpus_size_for_projection) / 3600.0, 3)
         # Exact S2 raw array bytes/frame = 32 (orig) + 32 (mirror) + 4 (pts) + 4 (frame_idx) + 1 (quality) = 73 bytes/frame
         proj = {
             "target_clips": int(total_corpus_size_for_projection),
+            "workers": n_workers,
             "measured_wall_sec_per_clip": round(sec_per_clip, 6),
-            "projected_total_wall_hours_single_process": round((sec_per_clip * total_corpus_size_for_projection) / 3600.0, 3),
+            "projected_total_wall_hours_at_workers": proj_hours,
+            "projected_total_wall_hours_single_process": proj_hours if n_workers == 1 else None,
             "projected_total_frames": proj_frames,
             "projected_raw_array_bytes_per_frame": 73,
             "projected_compact_shard_gib": round((proj_frames * 73.0) / (1024.0**3), 3),
@@ -1307,8 +1664,10 @@ def run_sharded_fingerprint_campaign(
     )
 
     summary = {
-        "schema_version": "uarcap_v42_pdq_campaign_summary_v2",
+        "schema_version": "uarcap_v42_pdq_campaign_summary_v3",
         "generated_at_utc": utc_now_iso(),
+        "workers": n_workers,
+        "per_worker_decode_threads": 1,
         "complete": (stopped_reason is None) and ((processed_new + skipped_cached) == len(dedup_items)),
         "stopped_reason": stopped_reason,
         "toolchain": tc,
@@ -1322,13 +1681,24 @@ def run_sharded_fingerprint_campaign(
         "n_ok": n_ok,
         "n_unchecked": n_unchecked,
         "n_decode_errors": n_decode_errors,
+        "n_timeouts": n_timeouts,
+        "worker_failures": worker_failures,
         "all_decodes_failed": bool((processed_new + skipped_cached) > 0 and n_decode_errors == (processed_new + skipped_cached)),
         "n_valid_frames_total": n_frames_total,
         "n_shards_total": shard_idx,
         "wall_seconds": round(wall_sec, 4),
         "cpu_seconds": round(cpu_sec, 4),
+        "coordinator_cpu_seconds": round(coord_cpu_sec, 4),
+        "workers_cpu_seconds": round(worker_cpu_sec_total, 4),
         "bytes_read": bytes_read,
         "disk_mb_per_sec": round((bytes_read / (1024.0 * 1024.0)) / wall_sec, 3),
+        "avg_iowait_pct": avg_iowait_pct,
+        "peak_coordinator_rss_bytes": int(peak_coord_rss),
+        "peak_workers_rss_bytes": int(peak_workers_rss),
+        "peak_total_rss_bytes": int(peak_total_rss),
+        "peak_coordinator_rss_gib": round(peak_coord_rss / (1024.0**3), 4),
+        "peak_workers_rss_gib": round(peak_workers_rss / (1024.0**3), 4),
+        "peak_total_rss_gib": round(peak_total_rss / (1024.0**3), 4),
         "per_clip_wall_timing": clip_timing_stats,
         "projection": proj,
         "budget_ledger_path": str(budget.ledger_path.resolve()),

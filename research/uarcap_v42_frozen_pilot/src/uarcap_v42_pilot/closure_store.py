@@ -17,8 +17,11 @@ Strictly implements Codex `DEVELOPMENT_TASKS.json` D05 & `METHOD_DEVELOPMENT_SPE
 
 from __future__ import annotations
 
+import concurrent.futures
 import gc
 import json
+import multiprocessing
+from multiprocessing import shared_memory
 import sqlite3
 import time
 from collections import defaultdict
@@ -266,6 +269,57 @@ def _max_bucket_size_of_index(idx: CompactMIHIndex) -> int:
     return mx
 
 
+def _publish_mih_to_shared_memory(mih: CompactMIHIndex) -> tuple[dict[str, Any], list[shared_memory.SharedMemory]]:
+    """Publish read-only CSR MIH NumPy arrays once into shared memory for zero-copy multiprocess querying."""
+    blocks: list[shared_memory.SharedMemory] = []
+
+    def _put(arr: np.ndarray) -> dict[str, Any]:
+        c_arr = np.ascontiguousarray(arr)
+        if c_arr.nbytes == 0:
+            return {"name": None, "shape": list(c_arr.shape), "dtype": str(c_arr.dtype)}
+        shm = shared_memory.SharedMemory(create=True, size=int(c_arr.nbytes))
+        blocks.append(shm)
+        dst = np.ndarray(c_arr.shape, dtype=c_arr.dtype, buffer=shm.buf)
+        dst[:] = c_arr
+        return {"name": shm.name, "shape": list(c_arr.shape), "dtype": str(c_arr.dtype)}
+
+    try:
+        spec = {
+            "segment_bits": list(mih.segment_bits),
+            "radius": int(mih.radius),
+            "max_hamming": int(mih.max_hamming),
+            "db_hashes": _put(mih.db_hashes),
+            "frame_to_clip": _put(mih.frame_to_clip),
+            "unique_keys": [_put(u) for u in mih._unique_keys],
+            "offsets": [_put(o) for o in mih._offsets],
+            "frame_ids": [_put(f) for f in mih._frame_ids],
+        }
+        return spec, blocks
+    except Exception:
+        for shm in blocks:
+            try:
+                shm.close()
+            except Exception:
+                pass
+            try:
+                shm.unlink()
+            except Exception:
+                pass
+        raise
+
+
+def _cleanup_shared_memory_blocks(blocks: Sequence[shared_memory.SharedMemory]) -> None:
+    for shm in blocks:
+        try:
+            shm.close()
+        except Exception:
+            pass
+        try:
+            shm.unlink()
+        except Exception:
+            pass
+
+
 def run_sharded_streaming_pdq_isolation(
     clips: Sequence[Mapping[str, Any]],
     *,
@@ -279,17 +333,41 @@ def run_sharded_streaming_pdq_isolation(
     msvd_manifest_verified: bool = False,
     max_closure_rounds_for_interrupt_test: int | None = None,
     cpu_budget: Any | None = None,
+    workers: int = 1,
+    parallel_mih_query: bool = True,
+    verify_batch_size: int = 2048,
 ) -> dict[str, Any]:
-    """Bounded-memory sharded/externalized exact PDQ isolation & transitive closure (D05).
+    """Bounded-memory sharded/externalized exact PDQ isolation & transitive closure (D05 + V4.2 MP).
 
     Produces bit-exact identical strong edges, suspect edges, components, and 5-state records as
     in-memory `run_pdq_isolation_closure(...)`, while supporting:
     - Chunked DB MIH queries (never holds both Wide and Narrow full indexes in RAM simultaneously);
-    - Exact undirected candidate pair dedup on disk (`ExternalClosureStore`, zero hot-bucket truncation);
-    - Incremental frontier queue (no full `O(n)` rescan per round);
+    - Priority multiprocess independent candidate-pair temporal verification (`workers in {1,2,4,8,16,24}`)
+      with deterministic `(idx_a, idx_b)` sorting and coordinator-only SQLite/Union-Find updates;
+    - Optional zero-copy shared-memory parallel read-only MIH chunk querying with automatic `/dev/shm`
+      headroom guard and transparent sequential fallback (ZERO hot-bucket truncation, ZERO Top-K);
     - Crash-resumable checkpoints across restarts (`wide_queried` / `narrow_queried` / `verified_pairs`).
     """
+    from .mp_runtime import (
+        _init_s4_single_thread_worker,
+        get_shm_free_bytes,
+        query_mih_shared_chunk_worker,
+        validate_workers,
+        verify_candidate_batch_worker,
+    )
+
+    n_workers = validate_workers(workers)
     store = ExternalClosureStore(store_db_path)
+    executor: concurrent.futures.ProcessPoolExecutor | None = None
+    if n_workers > 1:
+        mp_ctx = multiprocessing.get_context("spawn")
+        executor = concurrent.futures.ProcessPoolExecutor(
+            max_workers=n_workers,
+            mp_context=mp_ctx,
+            initializer=_init_s4_single_thread_worker,
+        )
+    mih_modes_used: set[str] = set()
+    verify_modes_used: set[str] = set()
     try:
         n = len(clips)
         clip_ids = [str(c["clip_id"]) for c in clips]
@@ -387,54 +465,148 @@ def run_sharded_streaming_pdq_isolation(
             max_bkt = 0
             fanouts: list[int] = []
             total_cands = 0
+            stage_mih_mode = "single_process"
+            stage_verify_mode = "single_process"
             if query_clip_indices and db_chunks:
                 for ch_h, ch_c in db_chunks:
                     if cpu_budget is not None:
                         cpu_budget.check_budget(index_path)
                     mih = CompactMIHIndex(ch_h, ch_c, segment_bits=segment_bits, radius=radius, max_hamming=max_hamming)
                     max_bkt = max(max_bkt, _max_bucket_size_of_index(mih))
-                    pair_buf: list[tuple[int, int]] = []
-                    for qi in query_clip_indices:
-                        s, e = int(clip_offsets[qi]), int(clip_offsets[qi + 1])
-                        if e <= s:
-                            continue
-                        hits = mih.query_clip_candidates(orig_hashes[s:e], mirror_hashes[s:e], exclude_clip_idx=qi)
-                        fanouts.append(len(hits))
-                        for hj in hits:
-                            pair_buf.append((qi, hj))
-                        if len(pair_buf) >= 16384:
+
+                    used_parallel_mih = False
+                    if (
+                        executor is not None
+                        and parallel_mih_query
+                        and len(query_clip_indices) >= max(4, n_workers * 2)
+                    ):
+                        mih_bytes = mih.memory_footprint_bytes()
+                        shm_free = get_shm_free_bytes()
+                        if shm_free is not None and shm_free >= max(mih_bytes * 2, 32 * 1024 * 1024):
+                            shm_blocks: list[shared_memory.SharedMemory] = []
+                            try:
+                                shm_spec, shm_blocks = _publish_mih_to_shared_memory(mih)
+                                # Stream query clips in bounded macro-batches (~20 MiB IPC cap even at 1.1M clips!)
+                                macro_bs = max(1024, n_workers * 512)
+                                pair_buf: list[tuple[int, int]] = []
+                                for m0 in range(0, len(query_clip_indices), macro_bs):
+                                    if cpu_budget is not None:
+                                        cpu_budget.check_budget(index_path)
+                                    q_slice = query_clip_indices[m0 : m0 + macro_bs]
+                                    q_items = [
+                                        (
+                                            int(qi),
+                                            orig_hashes[int(clip_offsets[qi]) : int(clip_offsets[qi + 1])],
+                                            mirror_hashes[int(clip_offsets[qi]) : int(clip_offsets[qi + 1])],
+                                        )
+                                        for qi in q_slice
+                                        if int(clip_offsets[qi + 1]) > int(clip_offsets[qi])
+                                    ]
+                                    if not q_items:
+                                        continue
+                                    n_parts = min(len(q_items), n_workers * 2)
+                                    chunk_sz = (len(q_items) + n_parts - 1) // n_parts
+                                    payloads = [
+                                        (shm_spec, q_items[p : p + chunk_sz])
+                                        for p in range(0, len(q_items), chunk_sz)
+                                    ]
+                                    for p_pairs, p_fanouts in executor.map(query_mih_shared_chunk_worker, payloads):
+                                        fanouts.extend(p_fanouts)
+                                        pair_buf.extend(p_pairs)
+                                        if len(pair_buf) >= 16384:
+                                            total_cands += store.add_candidates_batch(pair_buf, index_path)
+                                            pair_buf.clear()
+                                if pair_buf:
+                                    total_cands += store.add_candidates_batch(pair_buf, index_path)
+                                    pair_buf.clear()
+                                used_parallel_mih = True
+                                stage_mih_mode = f"parallel_shared_memory_{n_workers}w"
+                            except (OSError, MemoryError):
+                                stage_mih_mode = "sequential_shm_fallback"
+                            finally:
+                                _cleanup_shared_memory_blocks(shm_blocks)
+                        else:
+                            stage_mih_mode = "sequential_shm_guard"
+
+                    if not used_parallel_mih:
+                        pair_buf = []
+                        for qi in query_clip_indices:
+                            s, e = int(clip_offsets[qi]), int(clip_offsets[qi + 1])
+                            if e <= s:
+                                continue
+                            hits = mih.query_clip_candidates(orig_hashes[s:e], mirror_hashes[s:e], exclude_clip_idx=qi)
+                            fanouts.append(len(hits))
+                            for hj in hits:
+                                pair_buf.append((qi, hj))
+                            if len(pair_buf) >= 16384:
+                                total_cands += store.add_candidates_batch(pair_buf, index_path)
+                                pair_buf.clear()
+                        if pair_buf:
                             total_cands += store.add_candidates_batch(pair_buf, index_path)
                             pair_buf.clear()
-                    if pair_buf:
-                        total_cands += store.add_candidates_batch(pair_buf, index_path)
-                        pair_buf.clear()
                     del mih
                     gc.collect()
+            mih_modes_used.add(stage_mih_mode)
 
-            # Drain & temporally verify all newly discovered undirected pairs in streaming batches
+            # Drain & temporally verify all newly discovered undirected pairs in streaming batches.
+            # Each candidate pair `(ia, ib)` is 100% independent; parallelize across workers and
+            # sort strictly by `(idx_a, idx_b)` before applying coordinator-only Union-Find & SQLite commits!
             verified_now = 0
+            drain_bs = max(1024, int(verify_batch_size)) if executor is not None else 1024
             while True:
-                batch = store.fetch_unverified_candidates(batch_size=1024)
+                batch = store.fetch_unverified_candidates(batch_size=drain_bs)
                 if not batch:
                     break
                 if cpu_budget is not None:
                     cpu_budget.check_budget(f"verify_{index_path}")
                 out_recs: list[dict[str, Any]] = []
-                for ia, ib, ipath in batch:
-                    res = verify_candidate_pair_temporal(_clip_view(ia), _clip_view(ib))
-                    res["clip_a"] = clip_ids[ia]
-                    res["clip_b"] = clip_ids[ib]
-                    res["idx_a"] = ia
-                    res["idx_b"] = ib
-                    res["index_path"] = ipath
-                    out_recs.append(res)
-                    if res["verdict"] == "STRONG":
-                        uf.union(ia, ib)
-                    elif res["verdict"] == "SUSPECT":
-                        suspect_adj[ia].add(ib)
-                        suspect_adj[ib].add(ia)
+                if executor is not None and len(batch) >= 2:
+                    stage_verify_mode = f"multiprocess_{n_workers}w"
+                    n_sub = min(len(batch), n_workers * 2)
+                    sub_sz = (len(batch) + n_sub - 1) // n_sub
+                    payloads = []
+                    for p0 in range(0, len(batch), sub_sz):
+                        sub_pairs = batch[p0 : p0 + sub_sz]
+                        needed_idxs = sorted({ia for ia, _, _ in sub_pairs} | {ib for _, ib, _ in sub_pairs})
+                        views_by_idx = {}
+                        for ci in needed_idxs:
+                            s_c, e_c = int(clip_offsets[ci]), int(clip_offsets[ci + 1])
+                            views_by_idx[ci] = (
+                                clip_ids[ci],
+                                float(clips[ci].get("duration_sec", 0.0)),
+                                pts[s_c:e_c],
+                                orig_hashes[s_c:e_c],
+                                mirror_hashes[s_c:e_c],
+                            )
+                        payloads.append((sub_pairs, views_by_idx))
+                    for sub_out in executor.map(verify_candidate_batch_worker, payloads):
+                        out_recs.extend(sub_out)
+                    # Deterministic order identical to single-process `ORDER BY p.idx_a, p.idx_b`
+                    out_recs.sort(key=lambda r: (int(r["idx_a"]), int(r["idx_b"])))
+                    for res in out_recs:
+                        ia, ib = int(res["idx_a"]), int(res["idx_b"])
+                        if res["verdict"] == "STRONG":
+                            uf.union(ia, ib)
+                        elif res["verdict"] == "SUSPECT":
+                            suspect_adj[ia].add(ib)
+                            suspect_adj[ib].add(ia)
+                else:
+                    for ia, ib, ipath in batch:
+                        res = verify_candidate_pair_temporal(_clip_view(ia), _clip_view(ib))
+                        res["clip_a"] = clip_ids[ia]
+                        res["clip_b"] = clip_ids[ib]
+                        res["idx_a"] = ia
+                        res["idx_b"] = ib
+                        res["index_path"] = ipath
+                        out_recs.append(res)
+                        if res["verdict"] == "STRONG":
+                            uf.union(ia, ib)
+                        elif res["verdict"] == "SUSPECT":
+                            suspect_adj[ia].add(ib)
+                            suspect_adj[ib].add(ia)
                 store.record_verified_batch(out_recs)
                 verified_now += len(out_recs)
+            verify_modes_used.add(stage_verify_mode)
 
             fo_stats = (
                 {
@@ -446,6 +618,9 @@ def run_sharded_streaming_pdq_isolation(
                 else {"p50": 0.0, "p95": 0.0, "max": 0}
             )
             tel = {
+                "workers": n_workers,
+                "mih_query_mode": stage_mih_mode,
+                "temporal_verify_mode": stage_verify_mode,
                 "n_queries": len(query_clip_indices),
                 "n_db_chunks": len(db_chunks),
                 "new_unique_pairs": total_cands,
@@ -680,6 +855,9 @@ def run_sharded_streaming_pdq_isolation(
         telemetry = store.read_telemetry()
         n_frames_total = int(orig_hashes.shape[0])
         capacity_model = {
+            "workers": n_workers,
+            "mih_query_modes_used": sorted(mih_modes_used),
+            "temporal_verify_modes_used": sorted(verify_modes_used),
             "n_frames_indexed": n_frames_total,
             "raw_frame_array_bytes_73_per_frame": int(n_frames_total * 73),
             "sqlite_store_disk_bytes": store.disk_size_bytes(),
@@ -690,6 +868,7 @@ def run_sharded_streaming_pdq_isolation(
         return {
             "schema_version": "uarcap_v42_pdq_isolation_closure_v2_streaming",
             "generated_at_utc": utc_now_iso(),
+            "workers": n_workers,
             "closure_exhausted": bool(closure_exhausted),
             "closure_rounds": closure_rounds,
             "wide_candidates_checked": wide_candidates_checked,
@@ -722,4 +901,6 @@ def run_sharded_streaming_pdq_isolation(
             "clips": clip_records,
         }
     finally:
+        if executor is not None:
+            executor.shutdown(wait=True)
         store.close()

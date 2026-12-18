@@ -13,7 +13,9 @@ All 7 operational entrypoints execute real end-to-end logic (NO placeholder `REA
 from __future__ import annotations
 
 import contextlib
+import gc
 import math
+import shutil
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -1239,6 +1241,7 @@ def op_collect_results(
         wd / "receipts" / "receipt_inspect_assets.json",
         wd / "receipts" / "receipt_isolation_plan.json",
         wd / "receipts" / "receipt_benchmark_fingerprints.json",
+        wd / "receipts" / "receipt_benchmark_workers.json",
         wd / "receipts" / "receipt_extract_fingerprints.json",
         wd / "receipts" / "receipt_validate_fingerprints.json",
         wd / "receipts" / "receipt_pdq_isolation.json",
@@ -1252,6 +1255,8 @@ def op_collect_results(
         wd / "pdq_campaign" / "cpu_budget_benchmark_ledger.json",
         wd / "pdq_campaign" / "cpu_budget_extract_ledger.json",
         wd / "pdq_campaign" / "cpu_budget_closure_ledger.json",
+        wd / "worker_sweep" / "WORKER_SCALING_REPORT.json",
+        wd / "worker_sweep" / "cpu_budget_worker_sweep_ledger.json",
         wd / "artifacts" / "frozen_cohort_128_plus_8.json",
         wd / "artifacts" / "nested_chain_summary.json",
         wd / "pilot_out" / "PILOT_DECISION_SUMMARY.json",
@@ -1296,8 +1301,12 @@ def _fingerprint_campaign_status(res: Mapping[str, Any]) -> str:
     return "PAUSED_BY_WATCHER_OR_BUDGET" if res.get("stopped_reason") else "INCOMPLETE"
 
 
-def _normalize_media_manifest_records(manifest_raw: Any) -> list[dict[str, Any]]:
-    """Accept either list[dict] or {'clips': [...]} and normalize common field aliases."""
+def _normalize_media_manifest_records(manifest_raw: Any, *, compact: bool = False) -> list[dict[str, Any]]:
+    """Accept either list[dict] or {'clips': [...]} and normalize common field aliases.
+
+    When `compact=True`, retains only fingerprinting/isolation fields to minimize coordinator RSS
+    on 1.1M-clip manifests (avoids holding redundant metadata dicts in memory).
+    """
     from .media_pdq_fingerprint import canonicalize_media_source_identity
 
     raw_list = manifest_raw["clips"] if isinstance(manifest_raw, dict) and "clips" in manifest_raw else list(manifest_raw)
@@ -1316,18 +1325,45 @@ def _normalize_media_manifest_records(manifest_raw: Any) -> list[dict[str, Any]]
         dur = r.get("duration_sec")
         if dur is None:
             dur = r.get("duration")
-        out.append(
-            {
-                **dict(r),
-                "clip_id": cid,
-                "file_path": fpath,
-                "raw_source_key": raw_src,
-                "canonical_source_key": csrc,
-                "roles": list(roles),
-                "duration_sec": float(dur) if dur is not None else None,
-            }
-        )
+        norm = {
+            "clip_id": cid,
+            "file_path": fpath,
+            "raw_source_key": raw_src,
+            "canonical_source_key": csrc,
+            "roles": list(roles),
+            "duration_sec": float(dur) if dur is not None else None,
+            "is_protected_anchor": bool(r.get("is_protected_anchor", False)),
+        }
+        if not compact:
+            out.append({**dict(r), **norm})
+        else:
+            out.append(norm)
     return out
+
+
+def _load_media_manifest_compact(media_manifest_json: str | Path) -> list[dict[str, Any]]:
+    raw = read_json(media_manifest_json)
+    recs = _normalize_media_manifest_records(raw, compact=True)
+    del raw
+    gc.collect()
+    return recs
+
+
+def _resolve_workers_option(work_dir: Path, workers: int, auto_workers_from_receipt: bool) -> int:
+    from .mp_runtime import validate_workers
+
+    if auto_workers_from_receipt:
+        rec = verify_sealed_receipt(
+            work_dir,
+            "receipt_benchmark_workers.json",
+            expected_status="OPTIMAL_SAFE_SELECTED",
+            gate_label="WORKER_SCALING",
+        )
+        chosen = rec.get("recommended_workers")
+        if chosen is None:
+            raise GateBlockedError("WORKER_SCALING_NO_RECOMMENDATION: receipt_benchmark_workers.json has null recommended_workers.")
+        return validate_workers(int(chosen))
+    return validate_workers(workers)
 
 
 # ---------------------------------------------------------------------------
@@ -1461,6 +1497,7 @@ def op_benchmark_fingerprints(
     media_manifest_json: str | Path,
     per_quartile: int = 256,
     shard_size: int = 256,
+    workers: int = 1,
     max_wall_seconds: float | None = None,
     per_clip_timeout_sec: float = 120.0,
     pdq_backend_mode: str = "numpy_locked",
@@ -1476,9 +1513,9 @@ def op_benchmark_fingerprints(
 ) -> dict[str, Any]:
     """Execute Codex 1024-clip duration-quartile benchmark (`SHA256('iso42|'+clip_id)`), reusable shards.
 
-    Outside the 4-hour pilot GPU clock; CPU-only, single-threaded decoding, locked PDQ goldens + S0 V3 guard.
-    Uses a dedicated benchmark budget ledger (`cpu_budget_benchmark_ledger.json`) so a subsequent separately
-    authorized full extraction can reuse shards cleanly while preserving the benchmark ledger untouched.
+    Outside the 4-hour pilot GPU clock; CPU-only, single-threaded decoding per worker (1..24 workers),
+    locked PDQ goldens + S0 V3 guard. Uses a dedicated benchmark budget ledger (`cpu_budget_benchmark_ledger.json`)
+    so a subsequent separately authorized full extraction can reuse shards cleanly while preserving the benchmark ledger untouched.
     """
     from .media_pdq_fingerprint import (
         OldV3HealthWatcher,
@@ -1486,8 +1523,10 @@ def op_benchmark_fingerprints(
         select_1024_benchmark_clips,
         verify_pdq_backend_against_goldens,
     )
+    from .mp_runtime import validate_workers
     from .protocol import verify_frozen_protocols_raw_bytes
 
+    n_workers = validate_workers(workers)
     if max_wall_seconds is not None and (not math.isfinite(float(max_wall_seconds)) or float(max_wall_seconds) <= 0.0):
         raise GateBlockedError(f"CPU_CAMPAIGN_CAP_INVALID: --max-wall-seconds must be finite and > 0, got {max_wall_seconds!r}")
 
@@ -1496,10 +1535,12 @@ def op_benchmark_fingerprints(
     proto_ok = verify_frozen_protocols_raw_bytes()
     goldens_ok = verify_pdq_backend_against_goldens(backend_mode=pdq_backend_mode)
 
-    records = _normalize_media_manifest_records(read_json(media_manifest_json))
+    records = _load_media_manifest_compact(media_manifest_json)
     donor_records = [r for r in records if "donor" in r.get("roles", ["donor"]) and not r.get("is_protected_anchor", False)]
-
     selected = select_1024_benchmark_clips(donor_records, per_quartile=per_quartile)
+    del records, donor_records
+    gc.collect()
+
     hb_path = old_v3_heartbeat_path
     if hb_path is None and not disable_v3_guard_for_local_test:
         cfg_path = Path(server_paths_json) if server_paths_json else default_server_paths_config()
@@ -1523,6 +1564,7 @@ def op_benchmark_fingerprints(
         items=selected,
         output_dir=campaign_dir,
         shard_size=shard_size,
+        workers=n_workers,
         max_wall_seconds=max_wall_seconds,
         per_clip_timeout_sec=per_clip_timeout_sec,
         backend_mode=pdq_backend_mode,
@@ -1543,9 +1585,11 @@ def op_benchmark_fingerprints(
 
     receipt = _seal_receipt(
         {
-            "schema_version": "uarcap_v42_benchmark_fingerprints_receipt_v3",
+            "schema_version": "uarcap_v42_benchmark_fingerprints_receipt_v4",
             "generated_at_utc": utc_now_iso(),
             "status": status_str,
+            "workers": n_workers,
+            "per_worker_decode_threads": 1,
             "execution_scope": "production" if is_prod_scope else "fixture_test_only",
             "production_eligible": bool(is_prod_scope and status_str == "COMPLETE"),
             "outside_4h_pilot_clock": True,
@@ -1563,13 +1607,277 @@ def op_benchmark_fingerprints(
             "shard_dir": str((campaign_dir / "shards").resolve()),
             "reusable_shards": True,
             "budget_ledger_path": res["budget_ledger_path"],
+            "peak_total_rss_gib": res.get("peak_total_rss_gib"),
             "campaign_summary": res,
             "measured_clips_per_sec": clips_per_sec,
-            "projected_1101712_clips_wall_hours_single_proc": projected_wall_hours,
+            "projected_1101712_clips_wall_hours_at_workers": projected_wall_hours,
+            "projected_1101712_clips_wall_hours_single_proc": projected_wall_hours if n_workers == 1 else None,
             "authorization_note": "Benchmark measurement only; 24.4825h historical estimate is NOT authorization. Full CPU campaign requires scientific validation pass, explicit `--authorize-cpu-campaign`, and explicit `--max-wall-seconds`.",
         }
     )
     atomic_write_json(_receipt_path(wd, "receipt_benchmark_fingerprints.json"), receipt)
+    return receipt
+
+
+# ---------------------------------------------------------------------------
+# Entry 8b: benchmark-workers (Multi-Process Scaling Sweep & Auto-Selector)
+# ---------------------------------------------------------------------------
+
+def op_benchmark_workers(
+    *,
+    work_dir: str | Path,
+    media_manifest_json: str | Path,
+    worker_counts: Sequence[int] = (1, 2, 4, 8, 16, 24),
+    per_quartile: int = 64,
+    shard_size: int = 256,
+    max_wall_seconds: float | None = 3600.0,
+    per_clip_timeout_sec: float = 120.0,
+    max_ram_fraction: float = 0.50,
+    min_free_ram_gib: float = 16.0,
+    min_marginal_gain_pct: float = 3.0,
+    max_iowait_pct: float = 35.0,
+    efficiency_margin_pct: float = 3.0,
+    keep_sweep_shards: bool = False,
+    pdq_backend_mode: str = "numpy_locked",
+    server_paths_json: str | Path | None = None,
+    old_v3_heartbeat_path: str | Path | None = None,
+    v3_whitelist_path: str | Path | None = None,
+    v3_status_path: str | Path | None = None,
+    v3_terminal_receipt_path: str | Path | None = None,
+    v3_watchdog_path: str | Path | None = None,
+    allow_active_v3_overlap: bool = False,
+    disable_v3_guard_for_local_test: bool = False,
+    min_free_disk_gib: float = 20.0,
+) -> dict[str, Any]:
+    """Sweep worker counts `{1, 2, 4, 8, 16, 24}` on fresh stratified clips, verify bit-exact equivalence,
+    measure peak aggregate RSS and disk/IO saturation, and automatically select the optimal safe worker config.
+    """
+    import hashlib
+
+    from .cpu_budget import PersistentCPUBudget
+    from .media_pdq_fingerprint import (
+        OldV3HealthWatcher,
+        load_fingerprint_shards,
+        run_sharded_fingerprint_campaign,
+        select_1024_benchmark_clips,
+        verify_pdq_backend_against_goldens,
+    )
+    from .mp_runtime import (
+        get_host_resources,
+        select_optimal_safe_workers,
+        validate_worker_sweep_counts,
+    )
+    from .protocol import verify_frozen_protocols_raw_bytes
+
+    counts = validate_worker_sweep_counts(worker_counts)
+    if max_wall_seconds is not None and (not math.isfinite(float(max_wall_seconds)) or float(max_wall_seconds) <= 0.0):
+        raise GateBlockedError(f"CPU_CAMPAIGN_CAP_INVALID: --max-wall-seconds must be finite and > 0, got {max_wall_seconds!r}")
+
+    wd = Path(work_dir)
+    wd.mkdir(parents=True, exist_ok=True)
+    proto_ok = verify_frozen_protocols_raw_bytes()
+    goldens_ok = verify_pdq_backend_against_goldens(backend_mode=pdq_backend_mode)
+    manifest_sha = sha256_file(media_manifest_json)
+
+    # Load full manifest ONCE in coordinator, select stratified clip set, then drop full manifest before spawning!
+    records = _load_media_manifest_compact(media_manifest_json)
+    donor_records = [r for r in records if "donor" in r.get("roles", ["donor"]) and not r.get("is_protected_anchor", False)]
+    selected = select_1024_benchmark_clips(donor_records, per_quartile=per_quartile)
+    del records, donor_records
+    gc.collect()
+
+    hb_path = old_v3_heartbeat_path
+    if hb_path is None and not disable_v3_guard_for_local_test:
+        cfg_path = Path(server_paths_json) if server_paths_json else default_server_paths_config()
+        if cfg_path.exists():
+            hb_path = read_json(cfg_path).get("features", {}).get("old_v3_heartbeat_path")
+
+    watcher = OldV3HealthWatcher(
+        heartbeat_path=hb_path,
+        whitelist_path=v3_whitelist_path,
+        status_path=v3_status_path,
+        terminal_receipt_path=v3_terminal_receipt_path,
+        watchdog_path=v3_watchdog_path,
+        disk_check_path=wd,
+        min_free_disk_gib=min_free_disk_gib,
+        check_interval_sec=60.0,
+        allow_active_v3_overlap=allow_active_v3_overlap,
+        v3_guard_enabled=not bool(disable_v3_guard_for_local_test),
+    )
+
+    sweep_root = wd / "worker_sweep"
+    sweep_root.mkdir(parents=True, exist_ok=True)
+    sweep_budget = PersistentCPUBudget(
+        sweep_root / "cpu_budget_worker_sweep_ledger.json",
+        max_wall_seconds=max_wall_seconds,
+        phase="worker_scaling_sweep",
+    )
+
+    host_res = get_host_resources()
+    host_total_ram_gib = float(host_res.get("total_ram_gib") or 0.0)
+    host_cpu_count = int(host_res.get("cpu_count") or 1)
+
+    def _compute_shard_fingerprint_digest(shard_dir: Path) -> dict[str, Any]:
+        loaded = load_fingerprint_shards(shard_dir)
+        clip_sigs = sorted(
+            (
+                str(c["clip_id"]),
+                str(c.get("file_sha256")),
+                str(c.get("decode_status")),
+                str(c.get("fingerprint_status")),
+                int(c.get("n_valid_frames", 0)),
+                int(c.get("n_distinct_orig_hashes", 0)),
+                str(c.get("fingerprint_digest")),
+            )
+            for c in loaded["clips"]
+        )
+        arr_digests = {}
+        for k in ("orig_hashes", "mirror_hashes", "pts", "frame_idx", "quality", "clip_offsets"):
+            arr_digests[k] = hashlib.sha256(np.ascontiguousarray(loaded[k]).tobytes()).hexdigest()
+        return {
+            "n_clips": len(loaded["clips"]),
+            "clip_sigs_sha256": sha256_json(clip_sigs),
+            "array_digests": arr_digests,
+        }
+
+    baseline_sig: dict[str, Any] | None = None
+    measurements: list[dict[str, Any]] = []
+    total_target_clips = 1_101_712
+
+    for w in counts:
+        run_dir = sweep_root / f"w_{w:02d}"
+        if run_dir.exists():
+            shutil.rmtree(run_dir, ignore_errors=True)
+        run_dir.mkdir(parents=True, exist_ok=True)
+
+        res = run_sharded_fingerprint_campaign(
+            items=selected,
+            output_dir=run_dir,
+            shard_size=shard_size,
+            workers=w,
+            per_clip_timeout_sec=per_clip_timeout_sec,
+            backend_mode=pdq_backend_mode,
+            watcher=watcher,
+            cpu_budget=sweep_budget,
+            summary_filename=f"CAMPAIGN_SUMMARY_W{w:02d}.json",
+            total_corpus_size_for_projection=total_target_clips,
+        )
+        status_str = _fingerprint_campaign_status(res)
+        wall_s = max(1e-6, float(res["wall_seconds"]))
+        n_new = int(res["n_processed_new"])
+        tps = float(n_new) / wall_s if n_new > 0 else 0.0
+        proj_h = round((float(total_target_clips) / tps) / 3600.0, 3) if tps > 0.0 else None
+
+        sig = _compute_shard_fingerprint_digest(run_dir / "shards")
+        if baseline_sig is None:
+            baseline_sig = sig
+            bit_exact = True
+            arrays_exact = True
+        else:
+            bit_exact = (sig["clip_sigs_sha256"] == baseline_sig["clip_sigs_sha256"]) and (sig["n_clips"] == baseline_sig["n_clips"])
+            arrays_exact = sig["array_digests"] == baseline_sig["array_digests"]
+
+        measurements.append(
+            {
+                "workers": int(w),
+                "status": status_str,
+                "complete": bool(res["complete"]),
+                "stopped_reason": res.get("stopped_reason"),
+                "n_selected": len(selected),
+                "n_processed_new": n_new,
+                "n_ok": int(res["n_ok"]),
+                "n_unchecked": int(res["n_unchecked"]),
+                "n_decode_errors": int(res["n_decode_errors"]),
+                "all_decodes_failed": bool(res["all_decodes_failed"]),
+                "n_timeouts": int(res.get("n_timeouts", 0)),
+                "worker_failures": int(res.get("worker_failures", 0)),
+                "wall_seconds": float(res["wall_seconds"]),
+                "cpu_seconds": float(res["cpu_seconds"]),
+                "measured_clips_per_sec": round(tps, 4),
+                "projected_1101712_wall_hours": proj_h,
+                "bytes_read": int(res["bytes_read"]),
+                "disk_mb_per_sec": float(res["disk_mb_per_sec"]),
+                "avg_iowait_pct": res.get("avg_iowait_pct"),
+                "peak_coordinator_rss_gib": float(res.get("peak_coordinator_rss_gib", 0.0)),
+                "peak_workers_rss_gib": float(res.get("peak_workers_rss_gib", 0.0)),
+                "peak_total_rss_gib": float(res.get("peak_total_rss_gib", 0.0)),
+                "per_clip_wall_timing": res.get("per_clip_wall_timing"),
+                "bit_exact_vs_baseline": bool(bit_exact),
+                "shard_arrays_exact_vs_baseline": bool(arrays_exact),
+                "clip_sigs_sha256": sig["clip_sigs_sha256"],
+            }
+        )
+
+        if not keep_sweep_shards:
+            shutil.rmtree(run_dir / "shards", ignore_errors=True)
+
+        sr = str(res.get("stopped_reason") or "")
+        if "WATCHER" in sr or "BUDGET" in sr:
+            break
+
+    selection = select_optimal_safe_workers(
+        measurements,
+        host_total_ram_gib=host_total_ram_gib,
+        host_cpu_count=host_cpu_count,
+        max_ram_fraction=max_ram_fraction,
+        min_free_ram_gib=min_free_ram_gib,
+        min_marginal_gain_pct=min_marginal_gain_pct,
+        max_iowait_pct=max_iowait_pct,
+        efficiency_margin_pct=efficiency_margin_pct,
+    )
+
+    report = {
+        "schema_version": "uarcap_v42_worker_scaling_report_v1",
+        "generated_at_utc": utc_now_iso(),
+        "host_resources": host_res,
+        "worker_counts_requested": counts,
+        "per_quartile_requested": int(per_quartile),
+        "n_selected_per_config": len(selected),
+        "selection_policy": {
+            "max_ram_fraction": float(max_ram_fraction),
+            "min_free_ram_gib": float(min_free_ram_gib),
+            "min_marginal_gain_pct": float(min_marginal_gain_pct),
+            "max_iowait_pct": float(max_iowait_pct),
+            "efficiency_margin_pct": float(efficiency_margin_pct),
+        },
+        "selection": selection,
+        "sweep_budget_snapshot": sweep_budget.snapshot(),
+    }
+    report_path = sweep_root / "WORKER_SCALING_REPORT.json"
+    atomic_write_json(report_path, report)
+
+    rec_w = selection.get("recommended_workers")
+    is_prod_scope = not bool(disable_v3_guard_for_local_test)
+    receipt = _seal_receipt(
+        {
+            "schema_version": "uarcap_v42_benchmark_workers_receipt_v1",
+            "generated_at_utc": utc_now_iso(),
+            "status": str(selection["selection_status"]),
+            "execution_scope": "production" if is_prod_scope else "fixture_test_only",
+            "production_eligible": bool(is_prod_scope and rec_w is not None),
+            "outside_4h_pilot_clock": True,
+            "gpu_used": False,
+            "v3_touched": False,
+            "code_version": CODE_VERSION_TAG,
+            "work_dir": str(wd.resolve()),
+            "frozen_protocol_sha256": proto_ok["decision_sha256"],
+            "isolation_addendum_sha256": proto_ok["addendum_sha256"],
+            "pdq_backend_mode": pdq_backend_mode,
+            "pdq_goldens_sha256": goldens_ok["goldens_sha256"],
+            "media_manifest_sha256": manifest_sha,
+            "host_resources": host_res,
+            "recommended_workers": rec_w,
+            "recommended_projected_wall_hours": selection.get("recommended_projected_wall_hours"),
+            "recommended_speedup_vs_baseline": selection.get("recommended_speedup_vs_baseline"),
+            "recommended_peak_total_rss_gib": selection.get("recommended_peak_total_rss_gib"),
+            "selection_rationale": selection.get("selection_rationale"),
+            "all_eligible_bit_exact": all(bool(m.get("bit_exact_vs_baseline")) for m in selection.get("evaluated_configs", []) if m.get("eligible_for_selection")),
+            "report_path": str(report_path.resolve()),
+            "report_sha256": sha256_file(report_path),
+            "evaluated_configs": selection.get("evaluated_configs", []),
+        }
+    )
+    atomic_write_json(_receipt_path(wd, "receipt_benchmark_workers.json"), receipt)
     return receipt
 
 
@@ -1586,6 +1894,9 @@ def op_extract_fingerprints(
     allow_unit_test_scale: bool = False,
     require_validation_pass: bool = True,
     shard_size: int = 2000,
+    workers: int = 1,
+    auto_workers_from_receipt: bool = False,
+    max_ram_fraction: float | None = None,
     max_wall_seconds: float | None = None,
     per_clip_timeout_sec: float = 120.0,
     max_clips: int | None = None,
@@ -1600,7 +1911,7 @@ def op_extract_fingerprints(
     disable_v3_guard_for_local_test: bool = False,
     min_free_disk_gib: float = 20.0,
 ) -> dict[str, Any]:
-    """Execute resumable sharded CPU PDQ256 + SHA256 fingerprinting campaign (D02/D03/S3).
+    """Execute resumable sharded CPU PDQ256 + SHA256 fingerprinting campaign (D02/D03/S3 + MP).
 
     Production campaign (`authorized=True`, `allow_local_smoke_unauth=False`, `allow_unit_test_scale=False`):
     - REQUIRES explicit `--authorize-cpu-campaign` (`cpu_campaign_authorized=false` by default).
@@ -1645,6 +1956,7 @@ def op_extract_fingerprints(
 
     wd = Path(work_dir)
     wd.mkdir(parents=True, exist_ok=True)
+    n_workers = _resolve_workers_option(wd, workers, auto_workers_from_receipt)
     proto_ok = verify_frozen_protocols_raw_bytes()
     goldens_ok = verify_pdq_backend_against_goldens(backend_mode=pdq_backend_mode)
     manifest_sha = sha256_file(media_manifest_json)
@@ -1665,7 +1977,7 @@ def op_extract_fingerprints(
                 f"before full extraction (violations={val_check['violations']})."
             )
 
-    records = _normalize_media_manifest_records(read_json(media_manifest_json))
+    records = _load_media_manifest_compact(media_manifest_json)
 
     hb_path = old_v3_heartbeat_path
     if hb_path is None and not disable_v3_guard_for_local_test:
@@ -1690,6 +2002,7 @@ def op_extract_fingerprints(
         items=records,
         output_dir=campaign_dir,
         shard_size=shard_size,
+        workers=n_workers,
         max_wall_seconds=max_wall_seconds,
         per_clip_timeout_sec=per_clip_timeout_sec,
         max_clips=max_clips,
@@ -1702,20 +2015,25 @@ def op_extract_fingerprints(
             campaign_dir / "cpu_budget_ledger.json",
         ],
         summary_filename="CAMPAIGN_SUMMARY_EXTRACT.json",
+        max_ram_fraction=max_ram_fraction,
     )
     status_str = _fingerprint_campaign_status(res)
     budget_snap = res["cpu_budget_snapshot"]
 
     receipt = _seal_receipt(
         {
-            "schema_version": "uarcap_v42_extract_fingerprints_receipt_v3",
+            "schema_version": "uarcap_v42_extract_fingerprints_receipt_v4",
             "generated_at_utc": utc_now_iso(),
             "status": status_str,
+            "workers": n_workers,
+            "auto_workers_from_receipt": bool(auto_workers_from_receipt),
+            "per_worker_decode_threads": 1,
             "execution_scope": "production" if production_mode else "fixture_test_only",
             "production_eligible": bool(production_mode and status_str == "COMPLETE"),
             "production_authorized": bool(authorized),
             "authorized_wall_seconds": budget_snap.get("authorized_wall_seconds"),
             "budget_ledger_path": res["budget_ledger_path"],
+            "peak_total_rss_gib": res.get("peak_total_rss_gib"),
             "prior_ledgers": budget_snap.get("prior_ledgers", []),
             "prior_cumulative_wall_seconds": budget_snap.get("prior_cumulative_wall_seconds", 0.0),
             "combined_cumulative_wall_seconds": budget_snap.get("combined_cumulative_wall_seconds", res["wall_seconds"]),
@@ -1824,6 +2142,9 @@ def op_run_pdq_isolation(
     require_validation_pass: bool = True,
     allow_unit_test_scale: bool = False,
     db_chunk_frames: int = 2_000_000,
+    workers: int = 1,
+    auto_workers_from_receipt: bool = False,
+    parallel_mih_query: bool = True,
     max_wall_seconds: float | None = None,
     brute_force_sample_size: int = 64,
 ) -> dict[str, Any]:
@@ -1848,6 +2169,7 @@ def op_run_pdq_isolation(
 
     wd = Path(work_dir)
     wd.mkdir(parents=True, exist_ok=True)
+    n_workers = _resolve_workers_option(wd, workers, auto_workers_from_receipt)
     proto_ok = verify_frozen_protocols_raw_bytes()
     manifest_sha = sha256_file(media_manifest_json)
     production_mode = not bool(allow_unit_test_scale)
@@ -1896,8 +2218,10 @@ def op_run_pdq_isolation(
 
     sd = Path(shard_dir) if shard_dir else (wd / "pdq_campaign" / "shards")
     loaded = load_fingerprint_shards(sd)
-    manifest_clips = _normalize_media_manifest_records(read_json(media_manifest_json))
+    manifest_clips = _load_media_manifest_compact(media_manifest_json)
     manifest_by_id = {str(c["clip_id"]): c for c in manifest_clips}
+    del manifest_clips
+    gc.collect()
 
     shard_by_id: dict[str, tuple[int, dict[str, Any]]] = {}
     for idx, cmeta in enumerate(loaded["clips"]):
@@ -1987,6 +2311,8 @@ def op_run_pdq_isolation(
         include_narrow_donor_index=True,
         msvd_manifest_verified=msvd_manifest_verified,
         cpu_budget=cpu_budget,
+        workers=n_workers,
+        parallel_mih_query=parallel_mih_query,
     )
     chain_feas = build_42a_closure_chain(
         closure,
@@ -2020,9 +2346,12 @@ def op_run_pdq_isolation(
 
     receipt = _seal_receipt(
         {
-            "schema_version": "uarcap_v42_pdq_isolation_receipt_v2",
+            "schema_version": "uarcap_v42_pdq_isolation_receipt_v3",
             "generated_at_utc": utc_now_iso(),
             "status": status,
+            "workers": n_workers,
+            "auto_workers_from_receipt": bool(auto_workers_from_receipt),
+            "parallel_mih_query": bool(parallel_mih_query),
             "execution_scope": "production" if production_mode else "fixture_test_only",
             "production_eligible": bool(production_mode and status == STATUS_ISOLATION_VERIFIED),
             "blockers": blockers,

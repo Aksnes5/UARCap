@@ -1,11 +1,10 @@
-# UARCap V4.2 Server Phased CPU Execution Instructions (Group 1: D01-D03 Ready)
+# UARCap V4.2 Server Phased Multi-Process CPU Execution Instructions
 # STRICT RULE: Execute ONLY one stage at a time and STOP at every gate! NEVER chain commands!
-# CPU-only, single-process low priority, outside 4-hour GPU clock.
+# CPU-only, low priority (`nice -n 19 ionice -c 3`), outside 4-hour GPU clock.
+# Per-worker decoding is strictly single-threaded (`thread_type="NONE"`, `thread_count=1`, single-thread BLAS).
 # DO NOT touch old V3 worker, DO NOT acquire gpu.lock, DO NOT download media, DO NOT read eval captions/labels.
 
 ## Stage S1 — Read-Only Release & PDQ Golden Verification (No Media Decoded)
-# Dependencies: clean git checkout of exact Commit Group SHA, Linux Python venv.
-# Outputs: receipt_verify_release.json (verifies raw frozen JSONs, SHA256SUMS.txt, PDQ goldens).
 # STOP IMMEDIATELY if exit code != 0 or PDQ goldens mismatch!
 
 cd /home/bn/videoufo_research/v42_frozen_pilot_repo
@@ -17,44 +16,66 @@ sha256sum -c SHA256SUMS.txt
 PY=/home/bn/uarcap_v3_runtime/venv_preflight/bin/python
 CLI=scripts/uarcap_v42_pilot_cli.py
 WORK_DIR=/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01
+MANIFEST=/home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/media_manifest_local_all.json
 
-$PY $CLI verify-release \
+CUDA_VISIBLE_DEVICES="" $PY $CLI verify-release \
   --package-root "$(pwd)" \
   --work-dir "$WORK_DIR" \
   --pdq-backend-mode numpy_locked
 
-## Stage S2 — Standalone 1024-Clip Duration-Quartile Benchmark (NO Full-Campaign Authorization Required)
-# Dependencies:
-#   - Stage S1 PASSED;
-#   - S0 V3 status files verified (whitelist + status + terminal receipt when V3 is sealed, OR fresh heartbeat + --allow-active-v3-overlap if explicitly permitted);
-#   - Authoritative local media manifest: /home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/media_manifest_local_all.json
-# Required explicit flags: --max-wall-seconds <CAP_SEC> (persistent across restarts), --per-clip-timeout-sec 120,
-#   --pdq-backend-mode numpy_locked, --min-free-disk-gib 20.0, and S0 V3 paths.
-# Outputs:
-#   - $WORK_DIR/receipts/receipt_benchmark_fingerprints.json
-#   - $WORK_DIR/pdq_campaign/shards/ (reusable by later stages if content+toolchain unchanged)
-#   - $WORK_DIR/pdq_campaign/cpu_budget_benchmark_ledger.json (preserved untouched when full extraction starts)
-# HARD STOP AFTER S2: Inspect measured clips/sec, quartile p50/p95/max, projected 1,101,712 wall hours
-#   and 73*F raw bytes/frame shard footprint. DO NOT run validate/extract/isolation until separate approval!
+## Stage S2-MP — Multi-Process Throughput Sweep & Auto-Selection (1, 2, 4, 8, 16, 24 workers)
+# Measures real throughput (clips/s), speedup vs 1w, peak aggregate RSS (coordinator + all workers),
+# disk MB/s & Linux /proc/stat iowait%, verifies 100% bit-exact equivalence vs workers=1 on every clip,
+# and automatically selects `recommended_workers` into sealed `receipt_benchmark_workers.json`!
+#
+# Notes for 32-core / 93 GiB server:
+# - Default `--per-quartile 128` runs 512 stratified real clips per worker count (~2-4 min total across all 6 counts).
+#   (Use `--per-quartile 256` for 1024 clips per worker count, ~5-7 min total.)
+# - If old V3 is ALREADY terminally sealed (`AUTHORIZED_WORK_COMPLETE` + `worker_alive=false`),
+#   pass `--v3-terminal-receipt-json <TERMINAL_RECEIPT>` and omit `--allow-active-v3-overlap`.
+# - If old V3 is STILL finishing its final task, keep `--old-v3-heartbeat-path ... --allow-active-v3-overlap`.
 
-nice -n 19 ionice -c 3 $PY $CLI benchmark-fingerprints \
+CUDA_VISIBLE_DEVICES="" nice -n 19 ionice -c 3 $PY $CLI benchmark-workers \
   --work-dir "$WORK_DIR" \
-  --media-manifest-json /home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/media_manifest_local_all.json \
-  --per-quartile 256 \
+  --media-manifest-json "$MANIFEST" \
+  --worker-counts 1 2 4 8 16 24 \
+  --per-quartile 128 \
   --shard-size 256 \
-  --max-wall-seconds 7200 \
+  --max-wall-seconds 3600 \
   --per-clip-timeout-sec 120 \
+  --max-ram-fraction 0.50 \
+  --min-free-ram-gib 16.0 \
+  --min-marginal-gain-pct 3.0 \
+  --max-iowait-pct 35.0 \
   --pdq-backend-mode numpy_locked \
   --min-free-disk-gib 20.0 \
-  --v3-whitelist-json <SERVER_V3_WHITELIST_JSON> \
-  --v3-status-json <SERVER_V3_LIVE_STATUS_JSON> \
-  --v3-terminal-receipt-json <SERVER_V3_TERMINAL_RECEIPT_JSON> \
-  --v3-watchdog-json <SERVER_V3_WATCHDOG_JSON>
+  --old-v3-heartbeat-path /home/bn/uarcap_v3_runtime/HEARTBEAT.json \
+  --v3-whitelist-json /home/bn/uarcap_v3_runtime/RESERVE_RECOVERY_AUTHORIZATION_20261215.json \
+  --v3-status-json /home/bn/uarcap_v3_reserve_delivery_repo/research/uarcap_v3_reserve_results/live_status/V3_RESERVE_LIVE_STATUS.json \
+  --v3-watchdog-json /home/bn/uarcap_v3_runtime/WATCHDOG_LATEST.json \
+  --allow-active-v3-overlap
 
-# STOP HERE!
-# Subsequent stages ONLY after explicit separate approval, one stage at a time:
-#   S3a: validate-fingerprints (full protocol 200+200, 8 transforms, 10k neg, 10k alarm, shuffle) -> receipt_validate_fingerprints.json
-#   S3b: extract-fingerprints --authorize-cpu-campaign --max-wall-seconds <APPROVED_FULL_CAP_SEC>
-#        (mandatorily verifies sealed full-scale validation receipt + positive approved cap;
-#         reuses $WORK_DIR/pdq_campaign/shards/ and opens cpu_budget_extract_ledger.json while preserving cpu_budget_benchmark_ledger.json untouched)
-#   S4:  run-pdq-isolation (mandatorily verifies sealed validation receipt + real MSVD manifest; opens cpu_budget_closure_ledger.json)
+# HARD STOP AFTER S2-MP!
+# Inspect `$WORK_DIR/receipts/receipt_benchmark_workers.json` and `$WORK_DIR/worker_sweep/WORKER_SCALING_REPORT.json`:
+# - Confirm `status == "OPTIMAL_SAFE_SELECTED"` and `all_eligible_bit_exact == true`;
+# - Review `recommended_workers`, `recommended_projected_wall_hours`, `recommended_peak_total_rss_gib`, and `avg_iowait_pct`.
+#
+# Subsequent stages ONLY after explicit separate approval, ONE stage at a time:
+#
+# Stage S3a — Full Automatic Scientific Validation (requires ffmpeg/ffprobe on PATH):
+#   CUDA_VISIBLE_DEVICES="" nice -n 19 ionice -c 3 $PY $CLI validate-fingerprints \
+#     --work-dir "$WORK_DIR" --media-manifest-json "$MANIFEST"
+#
+# Stage S3b — Authorized Multi-Process Full Fingerprinting (reuses S2 shards, preserves benchmark ledger untouched):
+#   CUDA_VISIBLE_DEVICES="" nice -n 19 ionice -c 3 $PY $CLI extract-fingerprints \
+#     --work-dir "$WORK_DIR" --media-manifest-json "$MANIFEST" \
+#     --authorize-cpu-campaign --auto-workers-from-receipt \
+#     --shard-size 2000 --max-wall-seconds <APPROVED_FULL_CAP_SEC> --max-ram-fraction 0.50 \
+#     --per-clip-timeout-sec 120 --pdq-backend-mode numpy_locked --min-free-disk-gib 20.0 \
+#     --v3-whitelist-json ... --v3-status-json ... --v3-terminal-receipt-json ... --v3-watchdog-json ...
+#
+# Stage S4 — Multi-Process Million-Scale Near-Duplicate Closure (parallel candidate-pair verification + safe shm MIH):
+#   CUDA_VISIBLE_DEVICES="" nice -n 19 ionice -c 3 $PY $CLI run-pdq-isolation \
+#     --work-dir "$WORK_DIR" --media-manifest-json "$MANIFEST" \
+#     --msvd-manifest-json <MSVD_MANIFEST_JSON> \
+#     --auto-workers-from-receipt --db-chunk-frames 2000000 --max-wall-seconds <APPROVED_CLOSURE_CAP_SEC>
