@@ -12,14 +12,32 @@ Independent optional extensions (explicit opt-in ONLY; NEVER forced into core me
   - `RLOOLiteCalibrator` (2-sample RLOO Stage-B calibrator)
 """
 
+from .beam5_cache import (
+    BEAM5_GEN_CACHE_SCHEMA,
+    Beam5CacheIdentity,
+    PersistentBeam5GenerationCache,
+)
 from .protocol import (
     SC_VRR_PROTOCOL_REVISION,
     SC_VRR_U_SMI_CACHE_SALT,
     load_unified_protocol_lock,
 )
+from .sc_vrr_model import (
+    SC_VRR_ARM_SPECS,
+    UNIFIED_ALL_ARMS,
+    UNIFIED_LEARNED_ARMS,
+    UNIFIED_ZERO_PARAM_ARMS,
+)
 
 __all__ = [
+    "BEAM5_GEN_CACHE_SCHEMA",
+    "Beam5CacheIdentity",
+    "PersistentBeam5GenerationCache",
+    "SC_VRR_ARM_SPECS",
     "SC_VRR_PROTOCOL_REVISION",
     "SC_VRR_U_SMI_CACHE_SALT",
+    "UNIFIED_ALL_ARMS",
+    "UNIFIED_LEARNED_ARMS",
+    "UNIFIED_ZERO_PARAM_ARMS",
     "load_unified_protocol_lock",
 ]

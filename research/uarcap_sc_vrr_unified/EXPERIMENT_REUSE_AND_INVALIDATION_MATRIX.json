@@ -40,10 +40,16 @@
       "reason": "Must verify q_abs >= ret_end 0-leakage, zero-init short-circuit, baseline-calibrated FP16 TF==KV parity, and real production search.py:beam_search."
     },
     {
-      "asset_or_experiment": "Fixed V5 (118c483f) Gate 0 real 5-beam CIDEr decodes (if run before SC-VRR Gate 0R)",
-      "status": "REUSE_5BEAM_DECODES_ONLY_ACROSS_FIXED_V5_AND_GATE0R",
-      "gpu_hours_saved": "~0.35 GPU-h",
-      "reason": "Production EVCap 5-beam caption outputs & PTB CIDEr scores depend ONLY on (video_id, captions) with fixed single-string prompt; U-IDF (v2) and U-SMI (v1) can score the exact same 5-beam decoded cohort without regenerating captions!"
+      "asset_or_experiment": "Fixed V5 (118c483f) / Gate 0R / Phase 2 real 5-beam EVCap decodes (PersistentBeam5GenerationCache)",
+      "status": "REUSE_STRICT_7AXIS_KEYED_PERSISTENT_CACHE",
+      "gpu_hours_saved": "~0.15-0.35 GPU-h cross-stage + ~0.5-1.5 GPU-h cross-arm dedup",
+      "reason": "Persisted atomically in uarcap_prod_beam5_gen_cache_v1 keyed on ALL 7 axes: model (EVCap ckpt+code+Vicuna tokenizer+dtype), prompt template+tokenization mode, exact ordered captions, beam config (search impl/width/max_len/end_sym/seed/autocast), references SHA, scorer protocol (official PTB + frozen train_512 DF SHA), and V5_CACHE_COMPAT_SALT. Any mismatch strictly forces a cache miss."
+    },
+    {
+      "asset_or_experiment": "Real validity-fixed V5 SC-VRSS arm (v5_sc_vrss_fixed) inside Phase 2 Unified Shootout",
+      "status": "FORMALLY_INTEGRATED_REAL_V5_MODEL_NO_APPROXIMATION",
+      "gpu_hours_saved": "Reuses identical train_512 expansion pools & validity-fixed steps_u_idf teacher labels",
+      "reason": "Instantiates real uarcap_next_gen MultiAspectQueryAdapterTorch + XCLIPStage2Conditioner + VisualResidualSetSelectorTorch(sc_vrss_full) trained with risk_averse_listwise_kl_torch on identical pools/epochs/seed (strictly U-IDF, zero H_risk)."
     },
     {
       "asset_or_experiment": "Fixed V5 (118c483f) U-IDF cache vs SC-VRR U-SMI (+ H_risk) cache",

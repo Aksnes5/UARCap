@@ -116,6 +116,14 @@ def _load_split1683_and_strict_splits(spec: Mapping[str, Any]) -> dict[str, Any]
     }
 
 
+def _resolve_brief_ids_path(spec: Mapping[str, Any]) -> str:
+    feat = spec["features"]
+    p = feat.get("E_videoufo_ids_path") or feat.get("videoufo_brief_ids_path")
+    if not p:
+        raise KeyError("server_config['features'] missing both 'E_videoufo_ids_path' and 'videoufo_brief_ids_path'")
+    return str(p)
+
+
 def _spot_check_csv_clip_ids(csv_clip_ids: Sequence[str], n_e: int) -> dict[int, str]:
     if not csv_clip_ids:
         return {}
@@ -270,7 +278,7 @@ def _cmd_build_gate0_cohort(args: argparse.Namespace) -> int:
     iso_res = verify_media_isolation_and_e_row_mapping(
         isolation_receipt_path=args.isolation_receipt,
         E_shape=E_mmap.shape,
-        videoufo_brief_ids_path=spec["features"]["videoufo_brief_ids_path"],
+        videoufo_brief_ids_path=_resolve_brief_ids_path(spec),
         active_row_indices=np.load(args.active_rows_npy).astype(np.int64) if args.active_rows_npy else None,
         query_source_ids=[s for _, s in selected],
         caption_csv_check_rows=csv_checks,
@@ -505,7 +513,7 @@ def _cmd_gate1_stage1_recall_audit(args: argparse.Namespace) -> int:
             get_visual_embeds_fn=get_vis_fn,
             active_row_indices=active_rows,
             isolation_receipt_path=args.isolation_receipt,
-            videoufo_brief_ids_path=spec["features"]["videoufo_brief_ids_path"],
+            videoufo_brief_ids_path=_resolve_brief_ids_path(spec),
             caption_csv_check_rows=csv_checks,
             require_media_isolation=True,
             pool_size=int(args.pool_size),
@@ -634,7 +642,7 @@ def _cmd_gate2_run_retriever_shootout(args: argparse.Namespace) -> int:
     iso_res = verify_media_isolation_and_e_row_mapping(
         isolation_receipt_path=args.isolation_receipt,
         E_shape=E_mmap.shape,
-        videoufo_brief_ids_path=spec["features"]["videoufo_brief_ids_path"],
+        videoufo_brief_ids_path=_resolve_brief_ids_path(spec),
         active_row_indices=np.load(args.active_rows_npy).astype(np.int64) if args.active_rows_npy else None,
         query_source_ids=[s for _, s in train_pairs] + [s for _, s in dev_pairs],
         caption_csv_check_rows=csv_checks,
@@ -722,7 +730,7 @@ def _cmd_gate2_run_retriever_shootout(args: argparse.Namespace) -> int:
             gate0_receipt_path=args.gate0_receipt,
             gate1_receipt_path=args.gate1_receipt,
             isolation_receipt_path=args.isolation_receipt,
-            videoufo_brief_ids_path=spec["features"]["videoufo_brief_ids_path"],
+            videoufo_brief_ids_path=_resolve_brief_ids_path(spec),
             require_media_isolation=True,
             arms_to_run=arms_arg,
             k_values=(5, 7),
@@ -809,7 +817,7 @@ def _cmd_gate3_run_vv_abg_audit(args: argparse.Namespace) -> int:
     iso_res = verify_media_isolation_and_e_row_mapping(
         isolation_receipt_path=args.isolation_receipt,
         E_shape=E_mmap.shape,
-        videoufo_brief_ids_path=spec["features"]["videoufo_brief_ids_path"],
+        videoufo_brief_ids_path=_resolve_brief_ids_path(spec),
         active_row_indices=np.load(args.active_rows_npy).astype(np.int64) if args.active_rows_npy else None,
         query_source_ids=[s for _, s in train_pairs] + [s for _, s in dev_pairs],
         caption_csv_check_rows=csv_checks,
@@ -897,7 +905,7 @@ def _cmd_gate3_run_vv_abg_audit(args: argparse.Namespace) -> int:
             best_arm_checkpoint_path=args.best_arm_checkpoint,
             orig_arm_checkpoint_path=args.orig_arm_checkpoint,
             isolation_receipt_path=args.isolation_receipt,
-            videoufo_brief_ids_path=spec["features"]["videoufo_brief_ids_path"],
+            videoufo_brief_ids_path=_resolve_brief_ids_path(spec),
             require_media_isolation=True,
             clean_scale_key="clean",
             full_scale_key="full",

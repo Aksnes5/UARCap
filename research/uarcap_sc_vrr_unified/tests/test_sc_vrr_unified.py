@@ -19,6 +19,11 @@ SRC_DIR = PKG_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from uarcap_sc_vrr.beam5_cache import (
+    BEAM5_GEN_CACHE_SCHEMA,
+    Beam5CacheIdentity,
+    PersistentBeam5GenerationCache,
+)
 from uarcap_sc_vrr.expansion_pool import (
     ExpansionCompetitionPoolBuilder,
     build_nested_compliant_scale_rows,
@@ -29,21 +34,26 @@ from uarcap_sc_vrr.optional_extensions import (
     UniformRetBiasControlTorch,
 )
 from uarcap_sc_vrr.protocol import (
+    RESEARCH_ROOT,
     SC_VRR_PROTOCOL_REVISION,
     SC_VRR_U_SMI_CACHE_SALT,
+    V5_CACHE_COMPAT_SALT,
     ensure_v5_validity_src_on_path,
     load_unified_protocol_lock,
+    read_json,
 )
 from uarcap_sc_vrr.sc_vrr_model import (
     SC_VRR_ARM_SPECS,
     SCVRRRetrieverTorch,
     SamePoolBaselineSuite,
+    UNIFIED_ALL_ARMS,
 )
 from uarcap_sc_vrr.usmi_distill import (
     USMIGenerationUtilityScorer,
     run_gate0r_proxy_discrimination,
     run_gate1b_patch_residual_probe,
     run_unified_sc_vrr_train_and_eval,
+    validate_gate0r_cohort_integrity,
 )
 from uarcap_sc_vrr.xclip_features import (
     ChunkedHubnessCalibrator,
@@ -52,7 +62,59 @@ from uarcap_sc_vrr.xclip_features import (
 )
 
 ensure_v5_validity_src_on_path()
+from uarcap_next_gen.cohort_builder import verify_media_isolation_and_e_row_mapping  # noqa: E402
+from uarcap_next_gen.gpu_ledger import PersistentGPUBudgetLedger, create_gate_authorization_payload  # noqa: E402
+from uarcap_next_gen.sc_vrss_torch import XCLIPStage2Conditioner  # noqa: E402
+from uarcap_next_gen.server_loaders import safe_torch_load  # noqa: E402
 from uarcap_next_gen.u_idf_scorer import EVCapPromptBuilder, TrainingCorpusIDF  # noqa: E402
+
+
+class _MiniMulitHeadAttention(nn.Module):
+    def __init__(self, d: int = 24, num_heads: int = 4) -> None:
+        super().__init__()
+        self.num_heads = num_heads
+        self.head_dim = d // num_heads
+        self.scale = self.head_dim ** -0.5
+        self.q_proj = nn.Linear(d, d, bias=False)
+        self.k_proj = nn.Linear(d, d, bias=False)
+        self.v_proj = nn.Linear(d, d, bias=False)
+        self.proj = nn.Linear(d, d, bias=True)
+
+    def forward(self, q_in: torch.Tensor, k_in: torch.Tensor, v_in: torch.Tensor) -> torch.Tensor:
+        B, N, D = q_in.shape
+        M = k_in.shape[1]
+        Q = self.q_proj(q_in).reshape(B, N, self.num_heads, self.head_dim).permute(0, 2, 1, 3)
+        K = self.k_proj(k_in).reshape(B, M, self.num_heads, self.head_dim).permute(0, 2, 1, 3)
+        V = self.v_proj(v_in).reshape(B, M, self.num_heads, self.head_dim).permute(0, 2, 1, 3)
+        attn = torch.softmax((Q @ K.transpose(-2, -1)) * self.scale, dim=-1)
+        ctx = (attn @ V).transpose(1, 2).reshape(B, N, D)
+        return self.proj(ctx)
+
+
+class _MiniPromptLayer(nn.Module):
+    def __init__(self, d: int = 24, num_heads: int = 4) -> None:
+        super().__init__()
+        self.norm1 = nn.LayerNorm(d)
+        self.cross_attn = _MiniMulitHeadAttention(d, num_heads)
+        self.norm3 = nn.LayerNorm(d)
+        self.mlp = nn.Sequential(nn.Linear(d, d * 4), nn.GELU(), nn.Linear(d * 4, d))
+
+    def forward(self, x: torch.Tensor, visual: torch.Tensor) -> torch.Tensor:
+        x = x + self.cross_attn(self.norm1(x), visual, visual)
+        x = x + self.mlp(self.norm3(x))
+        return x
+
+
+class _MiniExactXCLIP(nn.Module):
+    """Exact 2-layer VideoSpecificPrompt structure matching server X-CLIP `prompts_generator`."""
+
+    def __init__(self, d: int = 24, num_heads: int = 4) -> None:
+        super().__init__()
+        pg = nn.Module()
+        pg.norm = nn.LayerNorm(d)
+        pg.decoder = nn.ModuleList([_MiniPromptLayer(d, num_heads), _MiniPromptLayer(d, num_heads)])
+        pg.alpha = nn.Parameter(torch.full((d,), 0.15))
+        self.prompts_generator = pg
 
 
 class _TinySPTokenizer:
@@ -312,10 +374,12 @@ def test_usmi_cache_separation_gate0r_gate1b_and_unified_did_pipeline(tmp_path: 
         video_items=g0r_items,
         scorer=scorer,
         get_visual_embeds_fn=lambda v: vis_map[v],
-        generate_and_cider_fn=lambda v, c, r: 70.0,
+        generate_and_cider_fn=lambda v, c, r: ("a predicted caption", 70.0),
         output_dir=tmp_path / "g0r",
+        enforce_min_sources=3,
     )
     assert (tmp_path / "g0r" / "GATE0R_PROXY_DISCRIMINATION_RECEIPT.json").exists()
+    assert (tmp_path / "g0r" / "GATE0R_PER_SLATE_RESULTS.jsonl").exists()
     assert set(g0r["mean_within_video_spearman"].keys()) == {"u_nll", "u_idf", "u_smi", "xclip"}
 
     # Full unified train + same-pool baselines + nested DiD pipeline + Gate 1b probe!
@@ -352,7 +416,10 @@ def test_usmi_cache_separation_gate0r_gate1b_and_unified_did_pipeline(tmp_path: 
     assert (tmp_path / "g1b" / "GATE1B_PATCH_RESIDUAL_PROBE_RECEIPT.json").exists()
     assert g1b["mean_ref_content_recall_union"] >= g1b["mean_ref_content_recall_global_q_topM"] - 1e-9
 
-    # Unified train + eval + 4-pillar DiD
+    # Unified train + eval + 4-pillar DiD across ALL 8 arms (including REAL v5_sc_vrss_fixed!)
+    torch.manual_seed(11)
+    xclip_cond = XCLIPStage2Conditioner(_MiniExactXCLIP(d=D, num_heads=4), device="cpu")
+
     def _mock_gen(vid: str, caps: list[str], refs: list[str]) -> tuple[str, float]:
         score = 68.0 + sum(1.0 for c in caps if "camel" in c)
         return caps[0] if caps else "a video", score
@@ -369,6 +436,7 @@ def test_usmi_cache_separation_gate0r_gate1b_and_unified_did_pipeline(tmp_path: 
         get_visual_embeds_fn=lambda v: vis_map[v],
         generate_and_cider_fn=_mock_gen,
         output_dir=tmp_path / "unified_run",
+        xclip_cond=xclip_cond,
         small_scale_key="10k",
         large_scale_key="full_isolated",
         k_values=(3,),
@@ -378,11 +446,14 @@ def test_usmi_cache_separation_gate0r_gate1b_and_unified_did_pipeline(tmp_path: 
         pool_m_large=10,
         pool_m_patch=4,
         max_pool_size=14,
+        eval_pool_size=24,
         n_step_scored_cands=4,
         chunk_size=50,
         n_boot=200,
     )
     assert rec["pure_retriever_default"] is True
+    assert set(rec["arms_evaluated"]) == set(UNIFIED_ALL_ARMS)
+    assert "v5_sc_vrss_fixed" in rec["four_pillar_scaling_did_analysis"]
     assert "sc_vrr_u_smi" in rec["four_pillar_scaling_did_analysis"]
     assert "equal_param_global_adapter_wres0" in rec["four_pillar_scaling_did_analysis"]
     assert "qb_norm_hubness" in rec["four_pillar_scaling_did_analysis"]
@@ -598,3 +669,381 @@ def test_cli_gate1b_real_server_bundle_wiring_and_real_vicuna_usmi(tmp_path: Pat
         )
         assert out_r["cache_schema_version"] == "u_smi_cache_v1"
         assert np.isfinite(out_r["u_smi"]) and out_r["h_risk"] >= 0.0
+
+
+# ---------------------------------------------------------------------------
+# 7. Full 8-Arm End-to-End Training, Checkpoint Save/Resume, Multi-k Eval & Real V5 SC-VRSS Fidelity
+# ---------------------------------------------------------------------------
+
+def test_full_8_arm_e2e_training_checkpoint_resume_eval_and_v5_sc_vrss_real_fidelity(tmp_path: Path) -> None:
+    lock = load_unified_protocol_lock()
+    locked_arms = list(lock["same_pool_equal_compute_baselines"])
+    assert locked_arms == list(UNIFIED_ALL_ARMS)
+    assert len(UNIFIED_ALL_ARMS) == 8
+    assert "v5_sc_vrss_fixed" in SC_VRR_ARM_SPECS
+
+    # Verify CLI verify-protocol reports 8/8 arms supported and full default --arms
+    cli = PKG_ROOT / "scripts" / "uarcap_sc_vrr_cli.py"
+    vp = json.loads(subprocess.check_output([sys.executable, str(cli), "verify-protocol"], text=True))
+    assert vp["all_required_arms_supported"] is True
+    assert vp["cli_default_arms"] == locked_arms
+    assert "v5_sc_vrss_fixed" in vp["learned_supported_in_code"]
+
+    # Approximation guard: SCVRRRetrieverTorch MUST refuse to instantiate v5_sc_vrss_fixed!
+    with pytest.raises(ValueError, match="v5_sc_vrss_fixed"):
+        SCVRRRetrieverTorch(embed_dim=24, rank=8, spec=SC_VRR_ARM_SPECS["v5_sc_vrss_fixed"])
+
+    rng = np.random.default_rng(2026)
+    D, P, N_c = 24, 8, 96
+    E = rng.normal(size=(N_c, D)).astype(np.float16)
+    caps_all = [
+        f"camel walking in sunny desert clip {i}" if i % 3 == 0 else f"beach volleyball match clip {i}"
+        for i in range(N_c)
+    ]
+    srcs_all = [f"donor_{i}" for i in range(N_c)]
+    vids = [f"video{i}" for i in range(10)]
+    refs_all = {
+        v: [f"a camel walks on sand {v}", f"desert camel scene {v}"]
+        if idx % 2 == 0
+        else [f"players play beach volleyball {v}", f"volleyball match {v}"]
+        for idx, v in enumerate(vids)
+    }
+    store = XCLIPMultiAspectFeatureStore(
+        q_array=rng.normal(size=(10, D)).astype(np.float16),
+        I_array=rng.normal(size=(10, P, D)).astype(np.float16),
+        video_ids=vids,
+        video_to_source={v: f"src_{v}" for v in vids},
+    )
+    train_qs = [store.get_query(f"video{i}") for i in range(4)]
+    dev_qs = [store.get_query(f"video{i}") for i in range(6, 10)]
+    nested = build_nested_compliant_scale_rows(np.arange(N_c, dtype=np.int64), chain_seed=19, tier_sizes=(("10k", 36),))
+
+    tok = _TinySPTokenizer()
+    llama = _tiny_llama(num_layers=2)
+    idf = TrainingCorpusIDF.fit_from_training_references(refs_all, [q.video_id for q in train_qs])
+    builder = EVCapPromptBuilder(tok, llama.model.embed_tokens)
+    scorer = USMIGenerationUtilityScorer(llama, tok, idf, builder, lambda_intrusion=1.5, cache_dir=tmp_path / "usmi_8arm")
+    vis_map = {v: torch.randn(1, 4, 64) for v in vids}
+
+    # Missing xclip_cond with v5_sc_vrss_fixed MUST raise immediately (no silent skip or empty stub!)
+    with pytest.raises(ValueError, match="MISSING_XCLIP_STAGE2_CONDITIONER"):
+        run_unified_sc_vrr_train_and_eval(
+            train_queries=train_qs,
+            dev_queries=dev_qs,
+            references_by_vid=refs_all,
+            E_source=E,
+            nested_scale_rows=nested,
+            caption_lookup_fn=lambda r: caps_all[r],
+            clip_source_lookup_fn=lambda r: srcs_all[r],
+            utility_scorer=scorer,
+            get_visual_embeds_fn=lambda v: vis_map[v],
+            generate_and_cider_fn=lambda v, c, r: ("cap", 70.0),
+            output_dir=tmp_path / "should_fail",
+            xclip_cond=None,
+            arms=UNIFIED_ALL_ARMS,
+        )
+
+    torch.manual_seed(99)
+    xclip_cond = XCLIPStage2Conditioner(_MiniExactXCLIP(d=D, num_heads=4), device="cpu")
+    auth = create_gate_authorization_payload(
+        authorized_gate="sc_vrr_unified_shootout",
+        max_wall_seconds=600.0,
+        max_beam5_decodes=500,
+        max_u_idf_passes=500,
+        max_backward_steps=0,
+    )
+    ledger = PersistentGPUBudgetLedger.from_authorization(tmp_path / "ledger_8arm.json", auth)
+    b5_ident = Beam5CacheIdentity(
+        evcap_checkpoint_sha256="ckpt_sha_a",
+        evcap_model_file_sha256="model_sha_a",
+        vicuna_tokenizer_sha256="tok_sha_a",
+        model_dtype="torch.float32",
+        prompt_template_sha256=builder.template_sha256,
+        official_ptb_verified=True,
+        idf_df_sha256="df_sha_a",
+        idf_corpus_ids_sha256="cid_sha_a",
+        idf_n_corpus_videos=4,
+    )
+    shared_b5 = PersistentBeam5GenerationCache(tmp_path / "shared_b5", b5_ident)
+
+    gen_calls = {"n": 0}
+
+    def _deterministic_gen(vid: str, caps: list[str], refs: list[str]) -> tuple[str, float]:
+        gen_calls["n"] += 1
+        base = 65.0 + 1.5 * sum(1 for c in caps if "camel" in c) + 0.1 * len(caps)
+        return f"pred for {vid} ({len(caps)}): {caps[0]}", base
+
+    out_dir = tmp_path / "unified_8arm_run"
+    rec1 = run_unified_sc_vrr_train_and_eval(
+        train_queries=train_qs,
+        dev_queries=dev_qs,
+        references_by_vid=refs_all,
+        E_source=E,
+        nested_scale_rows=nested,
+        caption_lookup_fn=lambda r: caps_all[r],
+        clip_source_lookup_fn=lambda r: srcs_all[r],
+        utility_scorer=scorer,
+        get_visual_embeds_fn=lambda v: vis_map[v],
+        generate_and_cider_fn=_deterministic_gen,
+        output_dir=out_dir,
+        xclip_cond=xclip_cond,
+        beam5_cache=shared_b5,
+        small_scale_key="10k",
+        large_scale_key="full_isolated",
+        k_values=(2, 3),
+        arms=UNIFIED_ALL_ARMS,
+        rank=8,
+        epochs=2,
+        pool_m_small=6,
+        pool_m_large=10,
+        pool_m_patch=4,
+        max_pool_size=14,
+        eval_pool_size=24,
+        n_step_scored_cands=5,
+        chunk_size=32,
+        n_boot=200,
+        ledger=ledger,
+    )
+
+    # Verify ALL 8 arms trained, evaluated across BOTH k=2,3 and BOTH 10k/full_isolated, and bootstrapped!
+    assert rec1["arms_evaluated"] == list(UNIFIED_ALL_ARMS)
+    assert rec1["k_values"] == [2, 3]
+    assert set(rec1["arm_summaries"].keys()) == set(UNIFIED_ALL_ARMS)
+    assert set(rec1["summary_cider_means"].keys()) == set(UNIFIED_ALL_ARMS)
+    for arm in UNIFIED_ALL_ARMS:
+        assert set(rec1["summary_cider_means"][arm].keys()) == {"10k_k2", "10k_k3", "full_isolated_k2", "full_isolated_k3"}
+        assert arm in rec1["four_pillar_scaling_did_analysis_by_k"]["k2"]
+        assert arm in rec1["four_pillar_scaling_did_analysis_by_k"]["k3"]
+    assert "sc_vrr_u_smi_minus_v5_sc_vrss_fixed" in rec1["head_to_head_vs_sc_vrr_u_smi_by_k"]["k2"]
+    assert "sc_vrr_u_smi_minus_v5_sc_vrss_fixed" in rec1["head_to_head_vs_sc_vrr_u_smi_by_k"]["k3"]
+
+    # Verify REAL v5_sc_vrss_fixed checkpoint & weights (MultiAspectQueryAdapterTorch + VisualResidualSetSelectorTorch)
+    v5_ckpt_p = out_dir / "checkpoints" / "v5_sc_vrss_fixed.pt"
+    assert v5_ckpt_p.exists()
+    v5_ckpt = safe_torch_load(v5_ckpt_p, map_location="cpu")
+    assert v5_ckpt["model_type"] == "sc_vrss"
+    assert v5_ckpt["ablation_cfg"]["arm_name"] == "sc_vrss_full"
+    assert "stage1_state_dict" in v5_ckpt and "selector_state_dict" in v5_ckpt
+    assert rec1["arm_summaries"]["v5_sc_vrss_fixed"]["teacher_signal"] == "steps_u_idf_validity_fixed_no_hrisk"
+    assert len(rec1["arm_summaries"]["v5_sc_vrss_fixed"]["loss_history"]) == 2
+    assert all(np.isfinite(x) for x in rec1["arm_summaries"]["v5_sc_vrss_fixed"]["loss_history"])
+
+    # Verify ledger tracked physical decodes, U-SMI passes, and ZERO LLM backward steps
+    snap = rec1["budget_ledger_snapshot"]
+    assert snap["counts"]["physical_beam5_decodes"] == gen_calls["n"] > 0
+    assert snap["counts"]["physical_u_idf_passes"] > 0
+    assert snap["counts"]["physical_backward_steps"] == 0
+
+    # Verify exact checkpoint & eval cache RESUME: zero new physical decodes or U-SMI passes!
+    def _forbid_gen(vid: str, caps: list[str], refs: list[str]) -> tuple[str, float]:
+        raise AssertionError("Resume MUST reuse checkpoints & caches without running new 5-beam decodes!")
+
+    ledger_resume = PersistentGPUBudgetLedger.from_authorization(tmp_path / "ledger_8arm.json", auth)
+    rec2 = run_unified_sc_vrr_train_and_eval(
+        train_queries=train_qs,
+        dev_queries=dev_qs,
+        references_by_vid=refs_all,
+        E_source=E,
+        nested_scale_rows=nested,
+        caption_lookup_fn=lambda r: caps_all[r],
+        clip_source_lookup_fn=lambda r: srcs_all[r],
+        utility_scorer=scorer,
+        get_visual_embeds_fn=lambda v: vis_map[v],
+        generate_and_cider_fn=_forbid_gen,
+        output_dir=out_dir,
+        xclip_cond=xclip_cond,
+        beam5_cache=shared_b5,
+        small_scale_key="10k",
+        large_scale_key="full_isolated",
+        k_values=(2, 3),
+        arms=UNIFIED_ALL_ARMS,
+        rank=8,
+        epochs=2,
+        pool_m_small=6,
+        pool_m_large=10,
+        pool_m_patch=4,
+        max_pool_size=14,
+        eval_pool_size=24,
+        n_step_scored_cands=5,
+        chunk_size=32,
+        n_boot=200,
+        ledger=ledger_resume,
+    )
+    assert rec2["summary_cider_means"] == rec1["summary_cider_means"]
+    assert rec2["measured_telemetry"]["physical_beam5_decodes"] == 0
+    assert rec2["measured_telemetry"]["physical_u_smi_passes"] == 0
+
+
+# ---------------------------------------------------------------------------
+# 8. Strict 7-Axis Persistent Gate 0R 5-Beam Cache, Prewarm Parity, 64-Source Guard & Server Config Audit
+# ---------------------------------------------------------------------------
+
+def test_gate0r_persistent_beam5_cache_strict_7axis_isolation_and_64source_guard(tmp_path: Path) -> None:
+    # A. Exact 0.0 numerical parity of prewarm_empty_baseline vs fresh non-prewarmed U-SMI
+    tok = _TinySPTokenizer()
+    llama = _tiny_llama(num_layers=2)
+    refs = ["a camel walks on desert sand", "man rides camel on sand"]
+    idf = TrainingCorpusIDF.fit_from_training_references({"video0": refs}, ["video0"])
+    builder = EVCapPromptBuilder(tok, llama.model.embed_tokens)
+    vis0 = torch.randn(1, 4, 64)
+    cands_list = [
+        ["a robotic arm in laboratory", "two players play volleyball"],
+        ["two players play volleyball", "a robotic arm in laboratory"],
+        ["a camel walks on sand"],
+    ]
+
+    sc_cold = USMIGenerationUtilityScorer(llama, tok, idf, builder, lambda_intrusion=1.5, cache_dir=tmp_path / "cold")
+    sc_warm = USMIGenerationUtilityScorer(llama, tok, idf, builder, lambda_intrusion=1.5, cache_dir=tmp_path / "warm")
+    assert sc_warm.prewarm_empty_baseline("video0", vis0, refs, [c for sl in cands_list for c in sl]) is True
+    assert sc_warm.prewarm_empty_baseline("video0", vis0, refs, [c for sl in cands_list for c in sl]) is False
+    for sl in cands_list:
+        r_c = sc_cold.score_utility("video0", vis0, sl, refs)
+        r_w = sc_warm.score_utility("video0", vis0, sl, refs)
+        assert abs(r_c["u_idf"] - r_w["u_idf"]) < 1e-6
+        assert abs(r_c["u_nll"] - r_w["u_nll"]) < 1e-6
+        assert abs(r_c["h_risk"] - r_w["h_risk"]) < 1e-6
+        assert abs(r_c["u_smi"] - r_w["u_smi"]) < 1e-6
+
+    # B. Persistent Gate 0R 5-beam cache: cross-run reuse + STRICT 7-axis incompatible rejection!
+    base_ident = Beam5CacheIdentity(
+        evcap_checkpoint_sha256="evcap_ckpt_v1",
+        evcap_model_file_sha256="evcap_code_v1",
+        vicuna_tokenizer_sha256="vicuna_tok_v1",
+        model_dtype="torch.float16",
+        prompt_template_sha256=builder.template_sha256,
+        beam_width=5,
+        max_len=32,
+        decode_seed=42,
+        autocast_enabled=True,
+        official_ptb_verified=True,
+        idf_df_sha256="train512_df_v1",
+        idf_corpus_ids_sha256="train512_ids_v1",
+        idf_n_corpus_videos=709,
+    )
+    shared_dir = tmp_path / "shared_beam5"
+    cache_g0r = PersistentBeam5GenerationCache(shared_dir, base_ident)
+    g0r_items = [
+        {
+            "video_id": "video0",
+            "source_id": "src_0",
+            "references": refs,
+            "candidate_sets": [
+                {"captions": cands_list[0], "xclip_mean_score": 0.42},
+                {"captions": cands_list[1], "xclip_mean_score": 0.40},
+                {"captions": cands_list[2], "xclip_mean_score": 0.35},
+            ],
+        }
+    ]
+    call_cnt = {"n": 0}
+
+    def _gen_once(vid: str, caps: list[str], rfs: list[str]) -> tuple[str, float]:
+        call_cnt["n"] += 1
+        return f"decoded: {caps[0]}", 71.25 + 0.5 * call_cnt["n"]
+
+    r1 = run_gate0r_proxy_discrimination(
+        video_items=g0r_items,
+        scorer=sc_warm,
+        get_visual_embeds_fn=lambda v: vis0,
+        generate_and_cider_fn=_gen_once,
+        output_dir=tmp_path / "g0r_run1",
+        beam5_cache=cache_g0r,
+        enforce_min_sources=1,
+    )
+    assert call_cnt["n"] == 3
+    assert r1["beam5_cache_stats"]["misses"] == 3
+    assert r1["beam5_cache_stats"]["hits"] == 0
+
+    # Cross-run / cross-stage exact reuse with identical 7-axis identity -> 100% cache hit!
+    cache_reuse = PersistentBeam5GenerationCache(shared_dir, base_ident)
+    r2 = run_gate0r_proxy_discrimination(
+        video_items=g0r_items,
+        scorer=sc_warm,
+        get_visual_embeds_fn=lambda v: vis0,
+        generate_and_cider_fn=lambda v, c, r: (_ for _ in ()).throw(AssertionError("Must hit persistent 5-beam cache!")),
+        output_dir=tmp_path / "g0r_run2",
+        beam5_cache=cache_reuse,
+        enforce_min_sources=1,
+    )
+    assert r2["beam5_cache_stats"]["hits"] == 3
+    assert r2["beam5_cache_stats"]["misses"] == 0
+    assert r2["top1_cider_means"] == r1["top1_cider_means"]
+
+    # Exact candidate order check: [A, B] vs [B, A] MUST have distinct keys and distinct cached predictions!
+    hit_ab = cache_reuse.get("video0", cands_list[0], refs, require_prediction=True)
+    hit_ba = cache_reuse.get("video0", cands_list[1], refs, require_prediction=True)
+    assert hit_ab is not None and hit_ba is not None
+    assert hit_ab["cache_key"] != hit_ba["cache_key"]
+    assert hit_ab["prediction"] != hit_ba["prediction"]
+    # Unseen candidate combination -> MISS
+    assert cache_reuse.get("video0", ["a completely unseen caption"], refs) is None
+    # Changed reference captions -> MISS
+    assert cache_reuse.get("video0", cands_list[0], ["different reference caption"]) is None
+
+    # Mutating ANY identity axis (model, prompt, beam config, scorer protocol, salt) -> STRICT MISS!
+    incompatible_variants = [
+        Beam5CacheIdentity(**{**base_ident.to_dict(), "evcap_checkpoint_sha256": "different_ckpt"}),
+        Beam5CacheIdentity(**{**base_ident.to_dict(), "prompt_template_sha256": "different_prompt"}),
+        Beam5CacheIdentity(**{**base_ident.to_dict(), "beam_width": 3}),
+        Beam5CacheIdentity(**{**base_ident.to_dict(), "decode_seed": 99}),
+        Beam5CacheIdentity(**{**base_ident.to_dict(), "idf_df_sha256": "different_df"}),
+        Beam5CacheIdentity(**{**base_ident.to_dict(), "official_ptb_verified": False}),
+        Beam5CacheIdentity(**{**base_ident.to_dict(), "cache_compat_salt": "stale_v1_salt"}),
+    ]
+    for bad_ident in incompatible_variants:
+        bad_cache = PersistentBeam5GenerationCache(shared_dir, bad_ident)
+        assert bad_cache.get("video0", cands_list[0], refs) is None
+
+    # C. Strict 64-independent-source & 8-distinct-set cohort integrity validation
+    def _make_cohort(n_src: int, n_sets: int = 8) -> list[dict]:
+        return [
+            {
+                "video_id": f"video{i}",
+                "source_id": f"CLUSTER::YT::src_{i}",
+                "references": [f"ref caption {i}"],
+                "candidate_sets": [
+                    {
+                        "captions": [f"cap {i}_{s}_a", f"cap {i}_{s}_b"],
+                        "clip_source_ids": [f"donor_{i}_{s}"],
+                        "xclip_mean_score": 0.35 - 0.01 * s,
+                    }
+                    for s in range(n_sets)
+                ],
+            }
+            for i in range(n_src)
+        ]
+
+    val64 = validate_gate0r_cohort_integrity(_make_cohort(64, 8), enforce_min_sources=64, required_sets_per_video=8)
+    assert val64["valid"] is True and val64["n_unique_sources"] == 64
+
+    with pytest.raises(RuntimeError, match="GATE0R_COHORT_TOO_SMALL"):
+        validate_gate0r_cohort_integrity(_make_cohort(63, 8), enforce_min_sources=64, required_sets_per_video=8)
+
+    dup_src = _make_cohort(64, 8)
+    dup_src[1]["source_id"] = dup_src[0]["source_id"]
+    with pytest.raises(RuntimeError, match="duplicate source_ids"):
+        validate_gate0r_cohort_integrity(dup_src, enforce_min_sources=64, required_sets_per_video=8)
+
+    dup_set = _make_cohort(64, 8)
+    dup_set[0]["candidate_sets"][7]["captions"] = list(dup_set[0]["candidate_sets"][0]["captions"])
+    with pytest.raises(RuntimeError, match="GATE0R_COHORT_DUPLICATE_SET"):
+        validate_gate0r_cohort_integrity(dup_set, enforce_min_sources=64, required_sets_per_video=8)
+
+    leak_donor = _make_cohort(64, 8)
+    leak_donor[0]["candidate_sets"][0]["clip_source_ids"] = ["src_0"]
+    with pytest.raises(RuntimeError, match="GATE0R_COHORT_DONOR_LEAK"):
+        validate_gate0r_cohort_integrity(leak_donor, enforce_min_sources=64, required_sets_per_video=8)
+
+    # D. Real server_asset_paths_from_handoff.json key resolution & S4 ISOLATION_VERIFIED verdict compat
+    handoff_cfg = RESEARCH_ROOT / "uarcap_v42_frozen_pilot" / "configs" / "server_asset_paths_from_handoff.json"
+    handoff_spec = read_json(handoff_cfg)
+    assert "E_videoufo_ids_path" in handoff_spec["features"]
+    iso_s4 = tmp_path / "receipt_s4_verified.json"
+    iso_s4.write_text(json.dumps({"status": "ISOLATION_VERIFIED", "excluded_clip_ids": [], "excluded_source_ids": []}), encoding="utf-8")
+    brief_p = tmp_path / "brief.txt"
+    brief_p.write_text("d0.0\nd1.0\n", encoding="utf-8")
+    iso_chk = verify_media_isolation_and_e_row_mapping(
+        isolation_receipt_path=iso_s4,
+        E_shape=(2, 16),
+        videoufo_brief_ids_path=brief_p,
+    )
+    assert iso_chk["verified"] is True and iso_chk["n_compliant_active_rows"] == 2

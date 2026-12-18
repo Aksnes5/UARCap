@@ -13,7 +13,7 @@
 | **仅作动机引用（不重复跑）** | V3 48 项终态结果（`0b1cf7e5`，233.09h：5 嵌套链、QFES、P6、P7 MSVD、P8A/P8B） | **绝不重跑，仅用于论文第 2 节动机** | 历史诊断结论已完全充分，严禁再追加任何诊断型任务。 |
 | **按原计划独立执行** | V4.2 冻结 128 源 Pilot（已授权 4h） | **保持不变，不干预** | 独立验证 $G_T$ vs $G_I$ vs $G_R$ 方差门禁。 |
 | **强制废弃（禁止复用）** | `be12c083` / `280a9510` 产生的任何旧版 V5 `U-IDF` 缓存、Gate 0–3 回执或 `VV-ABG` 检查点 | **强制失效，代码级拒载** | 受 `V5-S1`（+6 多余 `▁`）、`V5-S2`（25.3% 2-hop 泄漏）、`V5-S3`（缺 `\n` 与子词分母失真）污染；新协议盐 `v5_validity_fixed_v2_*` 自动拒绝旧缓存。 |
-| **跨方法复用 5-beam 字幕** | 修复版 V5 Gate 0 与 `SC-VRR` Gate 0R 的真实 5-beam 解码字幕与 CIDEr | **共享同一批 5-beam 解码结果** | 同一 `(video_id, captions)` 在单串生产 Prompt 下的 5-beam CIDEr 完全一致，可一次解码同时判别 `U-NLL`、`U-IDF(v2)` 与 `U-SMI(v1)`！ |
+| **跨方法严格复用 5-beam 字幕** | `Gate 0R`、修复版 V5 与阶段 2 统一 8 臂对决的真实 5-beam 解码字幕与 CIDEr | **7 维身份键持久化缓存（`PersistentBeam5GenerationCache`）** | 仅在模型（EVCap 权重/源码/Vicuna 分词器/dtype）、提示词模板与分词模式、候选组合与**精确顺序**、beam 配置（search 实现/width/max_len/end_sym/seed/autocast）、参考字幕 SHA、评分协议（官方 PTB + 冻结 `train_512` DF SHA）及有效性盐**全部一致**时允许复用；任一项不符立即强制缓存未命中。 |
 
 ---
 
@@ -33,14 +33,14 @@
      - 最佳代理 $\rho \ge 0.25$ → 进入第二步 `EC-MULD` 蒸馏训练（自动选用 `U-SMI` 与 `U-IDF` 胜出者，并保留两者消融对照）；
      - 全部代理 $\rho < 0.15$ → **果断终止代理蒸馏**，直接启用独立可选的 **`RLOO-Lite`** 对同一 `SC-VRR` 策略进行真指标微调！
 
-### 第二步：统一同候选池、同预算纯检索器主对决（**~5.0–6.5h A6000**，仅在 `dev` 上执行）
-运行 `uarcap_sc_vrr_cli.py train-and-eval-unified`，在**完全相同的媒体隔离嵌套链（`10k ⊂ 100k ⊂ 500k ⊂ full_isolated`）、相同的 `train_512` 监督与相同的生产 5-beam 口径**下，一次性横向评测 8 组臂（含修复版 V5 对照）：
+### 第二步：统一同候选池、同预算纯检索器 8 臂主对决（现实 **`~4.60 h` A6000** / 保守上界 `~9.6 h` 可原子断点续跑，仅在 `dev` 上执行）
+运行 `uarcap_sc_vrr_cli.py train-and-eval-unified`，在**完全相同的媒体隔离嵌套链（`10k ⊂ 100k ⊂ 500k ⊂ full_isolated`）、相同的 `train_512` 扩张竞争候选池与训练预算、以及相同的生产 5-beam 生成器与 `train_512` PTB CIDEr 口径**下，一次性横向评测全部 8 组臂（含正式接入的真实修复版 V5 模型）：
 1. `orig_xclip_topk`（冻结基线）
 2. `qb_norm_hubness`（独立 QB-Norm, CVPR 2022，0 参数）
-3. `qb_norm_mmr`（QB-Norm + MMR，0 参数）
+3. `qb_norm_mmr`（QB-Norm + MMR，0 参数，`eval_pool_size=128`）
 4. `equal_param_global_adapter_wres0`（**等参对照**，无视觉残差与序贯重叠）
 5. `text_only_setr_wres0`（**无视觉块对照**，仅保留序贯重叠）
-6. `v5_sc_vrss_fixed`（修复版 V5 4-条带对照，复用同一 `dev` 5-beam 缓存）
+6. `v5_sc_vrss_fixed`（**真实修复版 V5 `SC-VRSS`**：直接实例化 `MultiAspectQueryAdapterTorch` + `XCLIPStage2Conditioner` + `VisualResidualSetSelectorTorch(sc_vrss_full)`，严格以 `risk_averse_listwise_kl_torch` 在同一 `train_512` 池与有效性修复版 `steps_u_idf` 上训练，不含 `H_risk`，绝无近似替代）
 7. `sc_vrr_u_idf`（新 `SC-VRR` + 修复版 `U-IDF`，隔离 `H_risk` 贡献）
 8. **`sc_vrr_u_smi`（新主方法 `SC-VRR + EC-MULD`）**
 

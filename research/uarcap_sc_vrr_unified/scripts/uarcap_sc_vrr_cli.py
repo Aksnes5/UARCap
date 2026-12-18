@@ -1,10 +1,10 @@
-"""Production CLI for Unified Pure-Retriever `SC-VRR + EC-MULD` & Optional Extensions.
+"""Production CLI for Unified 8-Arm Pure-Retriever `SC-VRR + EC-MULD` + Real `v5_sc_vrss_fixed` & Optional Extensions.
 
 Subcommands:
-  - `verify-protocol`: Zero-GPU verification of unified protocol lock & cache salts.
-  - `gate0r-proxy-discriminate`: Minimal ~0.35h A6000 Gate 0R (`U-NLL` vs `U-IDF` vs `U-SMI` vs `X-CLIP`).
+  - `verify-protocol`: Zero-GPU verification of unified protocol lock, 8/8 arm support & cache salts.
+  - `gate0r-proxy-discriminate`: Minimal ~0.35h A6000 Gate 0R (`U-NLL` vs `U-IDF` vs `U-SMI` vs `X-CLIP`) with persistent strict 5-beam cache.
   - `gate1b-patch-residual-probe`: Minimal ~0.10h CPU/GPU Gate 1b probing `I: [196, 512]` `UR-MaxSim` signal.
-  - `train-and-eval-unified`: Full resumable pure-retriever `SC-VRR + EC-MULD` + same-pool baselines + DiD bootstrap.
+  - `train-and-eval-unified`: Full resumable 8-arm shootout (`SC-VRR`, real `v5_sc_vrss_fixed`, + 5 baselines) & nested DiD bootstrap.
   - `optional-ia-vbg-check`: Opt-in (`--enable-optional-extension`) `IA-VBG` (~162 params) vs `Uniform-Ret-Bias` (1 param).
 """
 
@@ -25,15 +25,25 @@ PKG_SRC = SCRIPT_DIR.parent / "src"
 if str(PKG_SRC) not in sys.path:
     sys.path.insert(0, str(PKG_SRC))
 
-from uarcap_sc_vrr.expansion_pool import ExpansionCompetitionPoolBuilder, build_nested_compliant_scale_rows
+from uarcap_sc_vrr.beam5_cache import (
+    BEAM5_GEN_CACHE_SCHEMA,
+    PersistentBeam5GenerationCache,
+    build_server_beam5_cache_identity,
+)
+from uarcap_sc_vrr.expansion_pool import build_nested_compliant_scale_rows
 from uarcap_sc_vrr.optional_extensions import IntrinsicAttentionVisualGateTorch, UniformRetBiasControlTorch
 from uarcap_sc_vrr.protocol import (
     SC_VRR_PROTOCOL_REVISION,
     SC_VRR_U_SMI_CACHE_SALT,
-    atomic_write_json,
+    V5_CACHE_COMPAT_SALT,
     ensure_v5_validity_src_on_path,
     load_unified_protocol_lock,
     read_json,
+)
+from uarcap_sc_vrr.sc_vrr_model import (
+    SC_VRR_ARM_SPECS,
+    UNIFIED_ALL_ARMS,
+    UNIFIED_ZERO_PARAM_ARMS,
 )
 from uarcap_sc_vrr.usmi_distill import (
     USMIGenerationUtilityScorer,
@@ -50,10 +60,12 @@ from uarcap_next_gen.cohort_builder import (  # noqa: E402
     verify_media_isolation_and_e_row_mapping,
 )
 from uarcap_next_gen.gpu_ledger import PersistentGPUBudgetLedger, load_and_verify_gpu_authorization  # noqa: E402
+from uarcap_next_gen.sc_vrss_torch import XCLIPStage2Conditioner  # noqa: E402
 from uarcap_next_gen.server_loaders import (  # noqa: E402
     DEFAULT_GPU_LOCK_PATH,
     NonBlockingGPULock,
     load_real_evcap_and_vicuna,
+    load_real_xclip_model,
     load_videoufo_captions_and_sources_chunked,
     project_qformer_cache_to_llama_visual_embeds,
     resolve_qformer_cache_file,
@@ -66,6 +78,15 @@ def _cuda_autocast(device_str: str):
     if str(device_str).startswith("cuda") and torch.cuda.is_available():
         return torch.amp.autocast("cuda", enabled=True)
     return contextlib.nullcontext()
+
+
+def _resolve_brief_ids_path(spec: dict[str, Any]) -> str:
+    """Resolve VideoUFO brief IDs path supporting BOTH server handoff (`E_videoufo_ids_path`) and legacy key."""
+    feat = spec["features"]
+    p = feat.get("E_videoufo_ids_path") or feat.get("videoufo_brief_ids_path")
+    if not p:
+        raise KeyError("server_config['features'] missing both 'E_videoufo_ids_path' and 'videoufo_brief_ids_path'")
+    return str(p)
 
 
 def _spot_check_csv_clip_ids(csv_clip_ids: list[str], n_e: int) -> dict[int, str]:
@@ -92,16 +113,35 @@ def _load_server_bundle(server_config_path: str | Path) -> dict[str, Any]:
     return {"spec": spec, "splits": splits, "refs_all": refs_all, "store": store}
 
 
+def _score_ptb_fast_exact(ptb: Any, vid: str, pred: str, refs: list[str]) -> float:
+    """Exact official PTB CIDEr using pre-tokenized references cached in `ptb._tok_refs_by_vid` when available."""
+    tok_refs_map = getattr(ptb, "_tok_refs_by_vid", None)
+    if isinstance(tok_refs_map, dict) and str(vid) in tok_refs_map:
+        return float(ptb.score_single(vid, pred, refs=None))
+    return float(ptb.score_single(vid, pred, refs=refs))
+
+
 def _cmd_verify_protocol(_args: argparse.Namespace) -> int:
     lock = load_unified_protocol_lock()
+    lock_arms = list(lock["same_pool_equal_compute_baselines"])
+    code_arms = list(UNIFIED_ALL_ARMS)
+    missing = [a for a in lock_arms if a not in code_arms]
+    if missing:
+        raise RuntimeError(f"PROTOCOL_ARM_GAP: locked arms missing in code: {missing}")
     print(
         json.dumps(
             {
                 "status": "OK",
                 "protocol_revision": SC_VRR_PROTOCOL_REVISION,
                 "u_smi_cache_salt": SC_VRR_U_SMI_CACHE_SALT,
+                "v5_cache_compat_salt": V5_CACHE_COMPAT_SALT,
+                "beam5_gen_cache_schema": BEAM5_GEN_CACHE_SCHEMA,
                 "primary_method": lock["primary_method"],
-                "baselines": lock["same_pool_equal_compute_baselines"],
+                "baselines": lock_arms,
+                "zero_param_supported": list(UNIFIED_ZERO_PARAM_ARMS),
+                "learned_supported_in_code": sorted(SC_VRR_ARM_SPECS.keys()),
+                "cli_default_arms": code_arms,
+                "all_required_arms_supported": True,
             },
             indent=2,
         )
@@ -117,7 +157,7 @@ def _cmd_gate1b_patch_residual_probe(args: argparse.Namespace) -> int:
     iso_res = verify_media_isolation_and_e_row_mapping(
         isolation_receipt_path=args.isolation_receipt,
         E_shape=E_mmap.shape,
-        videoufo_brief_ids_path=spec["features"]["videoufo_brief_ids_path"],
+        videoufo_brief_ids_path=_resolve_brief_ids_path(spec),
         query_source_ids=sorted(splits["heldout_dev_sources"]),
         caption_csv_check_rows=_spot_check_csv_clip_ids(csv_cids, int(E_mmap.shape[0])),
     )
@@ -152,7 +192,7 @@ def _cmd_gate1b_patch_residual_probe(args: argparse.Namespace) -> int:
 
 def _cmd_gate0r_proxy_discriminate(args: argparse.Namespace) -> int:
     auth = load_and_verify_gpu_authorization(args.auth_token_file, expected_gate="gate0r_proxy_discriminate")
-    ledger = PersistentGPUBudgetLedger(args.budget_ledger, auth)
+    ledger = PersistentGPUBudgetLedger.from_authorization(args.budget_ledger, auth)
     bundle = _load_server_bundle(args.server_config)
     spec, splits, refs_all = bundle["spec"], bundle["splits"], bundle["refs_all"]
     cohort = read_json(args.cohort_json)
@@ -187,16 +227,35 @@ def _cmd_gate0r_proxy_discriminate(args: argparse.Namespace) -> int:
             cache_dir=Path(args.output_dir) / "usmi_cache",
         )
 
-        def _get_vis(vid: str) -> torch.Tensor:
-            p = resolve_qformer_cache_file(
-                vid,
-                checkpoint_sha256=spec["evcap"]["checkpoint_sha256"],
-                primary_ckpt_dir=spec["features"]["qformer_cache_ckpt_dir"],
-                fallback_dir=spec["features"]["qformer_cache_16x32x768_dir"],
-            )
-            return project_qformer_cache_to_llama_visual_embeds(evcap, np.load(p), device=args.device)
+        autocast_on = bool(str(args.device).startswith("cuda") and torch.cuda.is_available())
+        model_dtype = str(next(evcap.llama_model.parameters()).dtype)
+        beam_ident = build_server_beam5_cache_identity(
+            server_spec=spec,
+            prompt_template_sha256=builder.template_sha256,
+            ptb_scorer=ptb,
+            model_dtype=model_dtype,
+            autocast_enabled=autocast_on,
+            beam_width=5,
+            max_len=32,
+            decode_seed=42,
+        )
+        b5_dir = Path(args.shared_beam5_cache_dir) if args.shared_beam5_cache_dir else (Path(args.output_dir) / "beam5_gen_cache")
+        beam5_cache = PersistentBeam5GenerationCache(b5_dir, beam_ident)
 
-        def _gen_cider(vid: str, caps: list[str], refs: list[str]) -> float:
+        vis_cache: dict[str, torch.Tensor] = {}
+
+        def _get_vis(vid: str) -> torch.Tensor:
+            if vid not in vis_cache:
+                p = resolve_qformer_cache_file(
+                    vid,
+                    checkpoint_sha256=spec["evcap"]["checkpoint_sha256"],
+                    primary_ckpt_dir=spec["features"]["qformer_cache_ckpt_dir"],
+                    fallback_dir=spec["features"]["qformer_cache_16x32x768_dir"],
+                )
+                vis_cache[vid] = project_qformer_cache_to_llama_visual_embeds(evcap, np.load(p), device=args.device)
+            return vis_cache[vid]
+
+        def _gen_cider(vid: str, caps: list[str], refs: list[str]) -> tuple[str, float]:
             built = builder.build(_get_vis(vid), caps)
             torch.manual_seed(42)
             if torch.cuda.is_available():
@@ -209,7 +268,7 @@ def _cmd_gate0r_proxy_discriminate(args: argparse.Namespace) -> int:
                     model=evcap.llama_model,
                 )[0]
             pred = str(sent).strip().split("\n")[0].strip()
-            return float(ptb.score_single(vid, pred, refs=refs))
+            return pred, _score_ptb_fast_exact(ptb, vid, pred, refs)
 
         rec = run_gate0r_proxy_discrimination(
             video_items=items,
@@ -217,6 +276,8 @@ def _cmd_gate0r_proxy_discriminate(args: argparse.Namespace) -> int:
             get_visual_embeds_fn=_get_vis,
             generate_and_cider_fn=_gen_cider,
             output_dir=args.output_dir,
+            beam5_cache=beam5_cache,
+            enforce_min_sources=1 if args.allow_small_gate0r_test else 64,
             ledger=ledger,
         )
         print(json.dumps(rec, indent=2))
@@ -225,11 +286,16 @@ def _cmd_gate0r_proxy_discriminate(args: argparse.Namespace) -> int:
 
 def _cmd_train_and_eval_unified(args: argparse.Namespace) -> int:
     auth = load_and_verify_gpu_authorization(args.auth_token_file, expected_gate="sc_vrr_unified_shootout")
-    ledger = PersistentGPUBudgetLedger(args.budget_ledger, auth)
+    ledger = PersistentGPUBudgetLedger.from_authorization(args.budget_ledger, auth)
     bundle = _load_server_bundle(args.server_config)
     spec, splits, refs_all, store = bundle["spec"], bundle["splits"], bundle["refs_all"], bundle["store"]
     E_mmap = np.load(spec["features"]["E_videoufo_path"], mmap_mode="r")
     csv_cids, csv_srcs, all_caps = load_videoufo_captions_and_sources_chunked(spec["features"]["videoufo_csv_path"])
+
+    arms = [x.strip() for x in args.arms.split(",") if x.strip()]
+    unknown = [a for a in arms if a not in UNIFIED_ALL_ARMS]
+    if unknown:
+        raise ValueError(f"Unknown --arms entries: {unknown}; supported: {list(UNIFIED_ALL_ARMS)}")
 
     train_pairs = select_canonical_one_video_per_source(
         splits["train_512_vids"],
@@ -246,7 +312,7 @@ def _cmd_train_and_eval_unified(args: argparse.Namespace) -> int:
     iso_res = verify_media_isolation_and_e_row_mapping(
         isolation_receipt_path=args.isolation_receipt,
         E_shape=E_mmap.shape,
-        videoufo_brief_ids_path=spec["features"]["videoufo_brief_ids_path"],
+        videoufo_brief_ids_path=_resolve_brief_ids_path(spec),
         query_source_ids=[s for _, s in train_pairs] + [s for _, s in dev_pairs],
         caption_csv_check_rows=_spot_check_csv_clip_ids(csv_cids, int(E_mmap.shape[0])),
     )
@@ -263,6 +329,16 @@ def _cmd_train_and_eval_unified(args: argparse.Namespace) -> int:
     )
 
     with NonBlockingGPULock(args.gpu_lock_path, authorized=bool(args.authorize_gpu)):
+        xclip_cond: XCLIPStage2Conditioner | None = None
+        if "v5_sc_vrss_fixed" in arms:
+            xclip_model = load_real_xclip_model(
+                xclip_repo_dir=spec["xclip"]["repo_dir"],
+                checkpoint_path=spec["xclip"]["checkpoint_path"],
+                expected_sha256=spec["xclip"]["checkpoint_sha256"],
+                device=args.device,
+            )
+            xclip_cond = XCLIPStage2Conditioner(xclip_model, device=args.device)
+
         evcap, tok, beam_fn = load_real_evcap_and_vicuna(
             evcap_repo_root=spec["evcap"]["repo_root"],
             evcap_checkpoint_path=spec["evcap"]["checkpoint_path"],
@@ -281,14 +357,33 @@ def _cmd_train_and_eval_unified(args: argparse.Namespace) -> int:
             cache_dir=Path(args.output_dir) / "usmi_cache",
         )
 
+        autocast_on = bool(str(args.device).startswith("cuda") and torch.cuda.is_available())
+        model_dtype = str(next(evcap.llama_model.parameters()).dtype)
+        beam_ident = build_server_beam5_cache_identity(
+            server_spec=spec,
+            prompt_template_sha256=builder.template_sha256,
+            ptb_scorer=ptb,
+            model_dtype=model_dtype,
+            autocast_enabled=autocast_on,
+            beam_width=5,
+            max_len=32,
+            decode_seed=42,
+        )
+        b5_dir = Path(args.shared_beam5_cache_dir) if args.shared_beam5_cache_dir else (Path(args.output_dir) / "slate_gen_cache")
+        beam5_cache = PersistentBeam5GenerationCache(b5_dir, beam_ident)
+
+        vis_cache: dict[str, torch.Tensor] = {}
+
         def _get_vis(vid: str) -> torch.Tensor:
-            p = resolve_qformer_cache_file(
-                vid,
-                checkpoint_sha256=spec["evcap"]["checkpoint_sha256"],
-                primary_ckpt_dir=spec["features"]["qformer_cache_ckpt_dir"],
-                fallback_dir=spec["features"]["qformer_cache_16x32x768_dir"],
-            )
-            return project_qformer_cache_to_llama_visual_embeds(evcap, np.load(p), device=args.device)
+            if vid not in vis_cache:
+                p = resolve_qformer_cache_file(
+                    vid,
+                    checkpoint_sha256=spec["evcap"]["checkpoint_sha256"],
+                    primary_ckpt_dir=spec["features"]["qformer_cache_ckpt_dir"],
+                    fallback_dir=spec["features"]["qformer_cache_16x32x768_dir"],
+                )
+                vis_cache[vid] = project_qformer_cache_to_llama_visual_embeds(evcap, np.load(p), device=args.device)
+            return vis_cache[vid]
 
         def _gen_cider(vid: str, caps: list[str], refs: list[str]) -> tuple[str, float]:
             built = builder.build(_get_vis(vid), caps)
@@ -303,12 +398,11 @@ def _cmd_train_and_eval_unified(args: argparse.Namespace) -> int:
                     model=evcap.llama_model,
                 )[0]
             pred = str(sent).strip().split("\n")[0].strip()
-            return pred, float(ptb.score_single(vid, pred, refs=refs))
+            return pred, _score_ptb_fast_exact(ptb, vid, pred, refs)
 
         train_qs = [store.get_query(v, device="cpu") for v, _ in train_pairs]
         dev_qs = [store.get_query(v, device="cpu") for v, _ in dev_pairs]
         k_vals = [int(x.strip()) for x in args.k_values.split(",") if x.strip()]
-        arms = [x.strip() for x in args.arms.split(",") if x.strip()]
         rec = run_unified_sc_vrr_train_and_eval(
             train_queries=train_qs,
             dev_queries=dev_qs,
@@ -321,10 +415,13 @@ def _cmd_train_and_eval_unified(args: argparse.Namespace) -> int:
             get_visual_embeds_fn=_get_vis,
             generate_and_cider_fn=_gen_cider,
             output_dir=args.output_dir,
+            xclip_cond=xclip_cond,
+            beam5_cache=beam5_cache,
             k_values=k_vals,
             arms=arms,
             rank=int(args.rank),
             epochs=int(args.epochs),
+            eval_pool_size=int(args.eval_pool_size),
             seed=int(args.seed),
             chunk_size=int(args.chunk_size),
             device=args.device,
@@ -357,10 +454,10 @@ def _cmd_optional_ia_vbg_check(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="UARCap Unified Pure-Retriever SC-VRR + EC-MULD CLI")
+    p = argparse.ArgumentParser(description="UARCap Unified 8-Arm Pure-Retriever SC-VRR + Real V5 SC-VRSS CLI")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    p0 = sub.add_parser("verify-protocol", help="Zero-GPU verify unified protocol lock & cache salts")
+    p0 = sub.add_parser("verify-protocol", help="Zero-GPU verify unified protocol lock, 8/8 arms & cache salts")
     p0.set_defaults(func=_cmd_verify_protocol)
 
     p1b = sub.add_parser("gate1b-patch-residual-probe", help="Minimal Gate 1b frozen patch recall probe")
@@ -379,8 +476,10 @@ def build_parser() -> argparse.ArgumentParser:
     p0r.add_argument("--server-config", required=True)
     p0r.add_argument("--cohort-json", required=True)
     p0r.add_argument("--output-dir", required=True)
+    p0r.add_argument("--shared-beam5-cache-dir", default=None, help="Optional shared strict 5-beam generation cache dir")
     p0r.add_argument("--max-videos", type=int, default=64)
     p0r.add_argument("--lambda-intrusion", type=float, default=1.5)
+    p0r.add_argument("--allow-small-gate0r-test", action="store_true", help="Test-only flag; formal Gate 0R enforces 64 sources")
     p0r.add_argument("--auth-token-file", required=True)
     p0r.add_argument("--budget-ledger", required=True)
     p0r.add_argument("--gpu-lock-path", default=DEFAULT_GPU_LOCK_PATH)
@@ -388,19 +487,18 @@ def build_parser() -> argparse.ArgumentParser:
     p0r.add_argument("--authorize-gpu", action="store_true")
     p0r.set_defaults(func=_cmd_gate0r_proxy_discriminate)
 
-    pt = sub.add_parser("train-and-eval-unified", help="Full pure-retriever SC-VRR + baselines + nested DiD")
+    pt = sub.add_parser("train-and-eval-unified", help="Full 8-arm shootout (`SC-VRR`, real `v5_sc_vrss_fixed` & baselines)")
     pt.add_argument("--server-config", required=True)
     pt.add_argument("--isolation-receipt", required=True)
     pt.add_argument("--output-dir", required=True)
+    pt.add_argument("--shared-beam5-cache-dir", default=None, help="Optional shared strict 5-beam generation cache dir")
     pt.add_argument("--max-train-sources", type=int, default=512)
     pt.add_argument("--n-dev-videos", type=int, default=256)
     pt.add_argument("--k-values", default="5,7")
-    pt.add_argument(
-        "--arms",
-        default="orig_xclip_topk,qb_norm_hubness,qb_norm_mmr,equal_param_global_adapter_wres0,text_only_setr_wres0,sc_vrr_u_idf,sc_vrr_u_smi",
-    )
+    pt.add_argument("--arms", default=",".join(UNIFIED_ALL_ARMS))
     pt.add_argument("--rank", type=int, default=64)
     pt.add_argument("--epochs", type=int, default=8)
+    pt.add_argument("--eval-pool-size", type=int, default=128)
     pt.add_argument("--seed", type=int, default=42)
     pt.add_argument("--chain-seed", type=int, default=42)
     pt.add_argument("--lambda-intrusion", type=float, default=1.5)

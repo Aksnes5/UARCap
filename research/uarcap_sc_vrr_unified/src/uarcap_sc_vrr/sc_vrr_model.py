@@ -32,13 +32,40 @@ from .xclip_features import CorpusHubnessStats
 
 @dataclass(frozen=True)
 class SCVRRAblationSpec:
-    """Explicit ablation flags enabling exact equal-parameter controls."""
+    """Explicit ablation flags enabling exact equal-parameter controls and unified arm registry."""
 
     arm_name: str
     use_ur_maxsim: bool = True
     use_hubness: bool = True
     use_seq_overlap: bool = True
     use_global_adapter: bool = True
+    model_family: str = "sc_vrr"
+
+
+UNIFIED_ZERO_PARAM_ARMS: tuple[str, ...] = (
+    "orig_xclip_topk",
+    "qb_norm_hubness",
+    "qb_norm_mmr",
+)
+
+UNIFIED_LEARNED_ARMS: tuple[str, ...] = (
+    "equal_param_global_adapter_wres0",
+    "text_only_setr_wres0",
+    "v5_sc_vrss_fixed",
+    "sc_vrr_u_idf",
+    "sc_vrr_u_smi",
+)
+
+UNIFIED_ALL_ARMS: tuple[str, ...] = (
+    "orig_xclip_topk",
+    "qb_norm_hubness",
+    "qb_norm_mmr",
+    "equal_param_global_adapter_wres0",
+    "text_only_setr_wres0",
+    "v5_sc_vrss_fixed",
+    "sc_vrr_u_idf",
+    "sc_vrr_u_smi",
+)
 
 
 SC_VRR_ARM_SPECS: dict[str, SCVRRAblationSpec] = {
@@ -48,6 +75,7 @@ SC_VRR_ARM_SPECS: dict[str, SCVRRAblationSpec] = {
         use_hubness=True,
         use_seq_overlap=True,
         use_global_adapter=True,
+        model_family="sc_vrr",
     ),
     "sc_vrr_u_smi": SCVRRAblationSpec(
         arm_name="sc_vrr_u_smi",
@@ -55,6 +83,7 @@ SC_VRR_ARM_SPECS: dict[str, SCVRRAblationSpec] = {
         use_hubness=True,
         use_seq_overlap=True,
         use_global_adapter=True,
+        model_family="sc_vrr",
     ),
     "equal_param_global_adapter_wres0": SCVRRAblationSpec(
         arm_name="equal_param_global_adapter_wres0",
@@ -62,6 +91,7 @@ SC_VRR_ARM_SPECS: dict[str, SCVRRAblationSpec] = {
         use_hubness=True,
         use_seq_overlap=False,
         use_global_adapter=True,
+        model_family="sc_vrr",
     ),
     "text_only_setr_wres0": SCVRRAblationSpec(
         arm_name="text_only_setr_wres0",
@@ -69,6 +99,15 @@ SC_VRR_ARM_SPECS: dict[str, SCVRRAblationSpec] = {
         use_hubness=True,
         use_seq_overlap=True,
         use_global_adapter=True,
+        model_family="sc_vrr",
+    ),
+    "v5_sc_vrss_fixed": SCVRRAblationSpec(
+        arm_name="v5_sc_vrss_fixed",
+        use_ur_maxsim=False,
+        use_hubness=True,
+        use_seq_overlap=True,
+        use_global_adapter=False,
+        model_family="v5_sc_vrss_fixed",
     ),
 }
 
@@ -100,6 +139,12 @@ class SCVRRRetrieverTorch(nn.Module):
         self.rank = int(rank)
         self.k_max = int(k_max)
         self.spec = spec or SC_VRR_ARM_SPECS["sc_vrr_u_smi"]
+        if self.spec.model_family != "sc_vrr":
+            raise ValueError(
+                f"Arm {self.spec.arm_name!r} has model_family={self.spec.model_family!r}; "
+                "it MUST use the real validity-fixed V5 SC-VRSS model (v5_sc_vrss_arm.py), "
+                "NEVER SCVRRRetrieverTorch as an approximation!"
+            )
 
         # Low-rank residual query adapter (exact zero-init output -> preserves frozen X-CLIP at step 0!)
         self.res_down = nn.Linear(self.embed_dim, self.rank, bias=False)
@@ -431,7 +476,7 @@ class SCVRRRetrieverTorch(nn.Module):
         I_patches: torch.Tensor,
         pool_embs: torch.Tensor,
         pool_hubness_z: torch.Tensor | None,
-        step_teacher_targets: Sequence[tuple[list[int], torch.Tensor]],
+        step_teacher_targets: Sequence[tuple[list[int], torch.Tensor] | tuple[list[int], torch.Tensor, Sequence[int] | None]],
         *,
         tau_student: float = 0.08,
         tau_teacher: float = 0.20,
@@ -439,13 +484,28 @@ class SCVRRRetrieverTorch(nn.Module):
         """Expansion-Competition Marginal-Utility Listwise Distillation (`EC-MULD`) loss."""
         M = int(pool_embs.shape[0])
         losses: list[torch.Tensor] = []
-        for t, (prefix_idxs, teacher_u) in enumerate(step_teacher_targets):
+        for t, item in enumerate(step_teacher_targets):
+            if len(item) == 3:
+                prefix_idxs, teacher_u, scored_local = item
+            else:
+                prefix_idxs, teacher_u = item
+                scored_local = None
             scores, _, _ = self.score_pool_step(q_global, I_patches, pool_embs, pool_hubness_z, prefix_idxs, t)
-            valid = torch.ones((M,), dtype=torch.bool, device=scores.device)
-            for idx in prefix_idxs:
-                valid[int(idx)] = False
-            s_v = scores[valid] / max(float(tau_student), 1e-6)
-            u_v = teacher_u.to(device=scores.device, dtype=torch.float32)[valid]
+            if scored_local is not None:
+                cand_list = [int(i) for i in scored_local if int(i) not in set(prefix_idxs)]
+                if len(cand_list) < 2:
+                    continue
+                idx_t = torch.tensor(cand_list, dtype=torch.long, device=scores.device)
+                s_v = scores[idx_t] / max(float(tau_student), 1e-6)
+                u_v = teacher_u.to(device=scores.device, dtype=torch.float32)[idx_t]
+            else:
+                valid = torch.ones((M,), dtype=torch.bool, device=scores.device)
+                for idx in prefix_idxs:
+                    valid[int(idx)] = False
+                if int(valid.sum().item()) < 2:
+                    continue
+                s_v = scores[valid] / max(float(tau_student), 1e-6)
+                u_v = teacher_u.to(device=scores.device, dtype=torch.float32)[valid]
             p_t = F.softmax(u_v / max(float(tau_teacher), 1e-6), dim=-1)
             log_p_s = F.log_softmax(s_v, dim=-1)
             kl = -(p_t * (log_p_s - torch.log(p_t.clamp(min=1e-12)))).sum()

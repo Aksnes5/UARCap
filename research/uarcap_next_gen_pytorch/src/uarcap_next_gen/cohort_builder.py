@@ -136,7 +136,7 @@ def select_canonical_one_video_per_source(
 # ---------------------------------------------------------------------------
 
 ALLOWED_ISOLATION_VERDICTS = frozenset(
-    {"PASS", "DATA_ISOLATION_PASS", "MEDIA_ISOLATION_PASS", "ISOLATION_PASS", "COMPLETE_VERIFIED"}
+    {"PASS", "DATA_ISOLATION_PASS", "MEDIA_ISOLATION_PASS", "ISOLATION_PASS", "ISOLATION_VERIFIED", "COMPLETE_VERIFIED"}
 )
 
 
