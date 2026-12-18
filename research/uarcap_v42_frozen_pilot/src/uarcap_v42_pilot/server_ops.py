@@ -1282,6 +1282,20 @@ def op_collect_results(
     return manifest
 
 
+def _fingerprint_campaign_status(res: Mapping[str, Any]) -> str:
+    """Fail-closed campaign status: never mark COMPLETE when no valid fingerprint succeeded.
+
+    Fixes the server-observed defect where all decode failures (n_ok == 0, all UNCHECKED)
+    still returned status=COMPLETE / production_eligible=true / CLI exit 0.
+    """
+    if res.get("complete"):
+        total_done = int(res.get("n_processed_new", 0) or 0) + int(res.get("n_resumed_cached", 0) or 0)
+        if total_done > 0 and int(res.get("n_ok", 0) or 0) <= 0:
+            return "FAILED_NO_VALID_FINGERPRINTS"
+        return "COMPLETE"
+    return "PAUSED_BY_WATCHER_OR_BUDGET" if res.get("stopped_reason") else "INCOMPLETE"
+
+
 def _normalize_media_manifest_records(manifest_raw: Any) -> list[dict[str, Any]]:
     """Accept either list[dict] or {'clips': [...]} and normalize common field aliases."""
     from .media_pdq_fingerprint import canonicalize_media_source_identity
@@ -1524,7 +1538,7 @@ def op_benchmark_fingerprints(
     clips_per_sec = float(n_new) / wall_s if n_new > 0 else 0.0
     total_target_clips = 1_101_712
     projected_wall_hours = (float(total_target_clips) / clips_per_sec / 3600.0) if clips_per_sec > 0 else None
-    status_str = "COMPLETE" if res["complete"] else ("PAUSED_BY_WATCHER_OR_BUDGET" if res.get("stopped_reason") else "INCOMPLETE")
+    status_str = _fingerprint_campaign_status(res)
     is_prod_scope = (not disable_v3_guard_for_local_test) and (per_quartile == 256)
 
     receipt = _seal_receipt(
@@ -1689,7 +1703,7 @@ def op_extract_fingerprints(
         ],
         summary_filename="CAMPAIGN_SUMMARY_EXTRACT.json",
     )
-    status_str = "COMPLETE" if res["complete"] else ("PAUSED_BY_WATCHER_OR_BUDGET" if res.get("stopped_reason") else "INCOMPLETE")
+    status_str = _fingerprint_campaign_status(res)
     budget_snap = res["cpu_budget_snapshot"]
 
     receipt = _seal_receipt(

@@ -551,7 +551,9 @@ def _extract_sampled_pdq_streaming_pyav(
             if frame.pts is None:
                 raise RuntimeError(f"Missing PTS on frame {f_idx}")
             pts_sec = float(frame.pts) * tb
-            fdur = (float(frame.duration) * tb) if (frame.duration is not None and frame.duration > 0) else default_dur
+            # Compatibility fix: PyAV 11.0.0 VideoFrame has no `.duration` attribute.
+            _frame_dur = getattr(frame, "duration", None)
+            fdur = (float(_frame_dur) * tb) if (_frame_dur is not None and _frame_dur > 0) else default_dur
             last_end_pts = max(last_end_pts, pts_sec + fdur)
             pts_records.append((pts_sec, f_idx))
 
@@ -632,7 +634,9 @@ def decode_video_frames_with_pts_pyav(video_path: str | Path) -> tuple[list[tupl
             if frame.pts is None:
                 raise RuntimeError(f"Missing PTS on frame {f_idx}")
             pts_sec = float(frame.pts) * tb
-            fdur = (float(frame.duration) * tb) if (frame.duration is not None and frame.duration > 0) else default_dur
+            # Compatibility fix: PyAV 11.0.0 VideoFrame has no `.duration` attribute.
+            _frame_dur = getattr(frame, "duration", None)
+            fdur = (float(_frame_dur) * tb) if (_frame_dur is not None and _frame_dur > 0) else default_dur
             last_end_pts = max(last_end_pts, pts_sec + fdur)
             rgb = _transform_frame_rgb24(frame.to_ndarray(format="rgb24"), sar=sar, rot_deg=rot)
             frames_out.append((pts_sec, f_idx, rgb))
@@ -1193,6 +1197,7 @@ def run_sharded_fingerprint_campaign(
     skipped_cached = 0
     n_ok = 0
     n_unchecked = 0
+    n_decode_errors = 0
     n_frames_total = 0
     stopped_reason: str | None = None
     per_clip_wall_secs: list[float] = []
@@ -1205,6 +1210,8 @@ def run_sharded_fingerprint_campaign(
         cid = str(item["clip_id"])
         if cid in cached_by_id:
             skipped_cached += 1
+            if str(cached_by_id[cid].get("decode_status", "")) != "OK":
+                n_decode_errors += 1
             if cached_by_id[cid].get("fingerprint_status") == "OK":
                 n_ok += 1
             else:
@@ -1251,6 +1258,8 @@ def run_sharded_fingerprint_campaign(
         per_clip_wall_secs.append(time.perf_counter() - c_t0)
         bytes_read += int(rec["file_size_bytes"])
         processed_new += 1
+        if str(rec.get("decode_status", "")) != "OK":
+            n_decode_errors += 1
         if rec["fingerprint_status"] == "OK":
             n_ok += 1
         else:
@@ -1312,6 +1321,8 @@ def run_sharded_fingerprint_campaign(
         "invalidation_records": invalidation_records,
         "n_ok": n_ok,
         "n_unchecked": n_unchecked,
+        "n_decode_errors": n_decode_errors,
+        "all_decodes_failed": bool((processed_new + skipped_cached) > 0 and n_decode_errors == (processed_new + skipped_cached)),
         "n_valid_frames_total": n_frames_total,
         "n_shards_total": shard_idx,
         "wall_seconds": round(wall_sec, 4),
