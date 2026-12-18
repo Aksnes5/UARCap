@@ -1,10 +1,10 @@
 # UARCap V3 Reserve Selective Recovery Live Status
 
-- Updated (UTC): `2026-12-18T08:41:12Z`
-- Authorized: `48` | States: `{"COMPLETE_VERIFIED": 44, "RUNNING": 1, "READY": 3}`
-- Authorized GPU h: `65.5958h` | Total GPU h: `226.6354h` | Remaining est: `5.5h`
-- Current Task(s): `['p4b__chain_e_videoufo_10k__original__k5']` | Worker PID: `2414430` alive=`True`
-- Heartbeat: task=`p4b__chain_e_videoufo_10k__original__k5` samples=`2610/2990` activity=`GPU_INFERENCE_ACTIVE`
+- Updated (UTC): `2026-12-18T08:56:16Z`
+- Authorized: `48` | States: `{"COMPLETE_VERIFIED": 45, "RUNNING": 1, "READY": 2}`
+- Authorized GPU h: `66.9907h` | Total GPU h: `228.0303h` | Remaining est: `4.125h`
+- Current Task(s): `['p4b__chain_e_videoufo_10k__original__k7']` | Worker PID: `2414430` alive=`True`
+- Heartbeat: task=`p4b__chain_e_videoufo_10k__original__k7` samples=`105/2990` activity=`GPU_INFERENCE_ACTIVE`
 - Watchdog: `ACTIVE_GPU_INFERENCE` / `HEALTHY_NO_INTERVENTION`
 - Hold: `None` | Safe-pause markers: `{"DRAIN_AFTER_CURRENT_TASK.json": false, "DRAIN_BOUNDARY_REACHED.json": false, "MAINTENANCE_WINDOW.json": false, "ROLLBACK_HOLD_ACTIVE.json": false, "RESEARCH_HOLD.json": false}`
 - Asset blocked: `['p7__msvd_orig__f5_qfes_joint__k3', 'p7__msvd_orig__f5_qfes_joint__k5', 'p7__videoufo_full__f5_qfes_joint__k3', 'p7__videoufo_full__f5_qfes_joint__k5', 'gate__p9_vidhalluc_assets_and_manifest']` | Scientific failed: `[]`
@@ -19,8 +19,8 @@
 | `p4b__chain_d_videoufo_500k__original__k7` | P4B | `COMPLETE_VERIFIED` | `None` | 1.84824 |
 | `p4b__chain_e_videoufo_100k__original__k5` | P4B | `COMPLETE_VERIFIED` | `None` | 1.424386 |
 | `p4b__chain_e_videoufo_100k__original__k7` | P4B | `COMPLETE_VERIFIED` | `None` | 1.793971 |
-| `p4b__chain_e_videoufo_10k__original__k5` | P4B | `RUNNING` | `None` | 0.0 |
-| `p4b__chain_e_videoufo_10k__original__k7` | P4B | `READY` | `None` | 0.0 |
+| `p4b__chain_e_videoufo_10k__original__k5` | P4B | `COMPLETE_VERIFIED` | `None` | 1.394906 |
+| `p4b__chain_e_videoufo_10k__original__k7` | P4B | `RUNNING` | `None` | 0.0 |
 | `p4b__chain_e_videoufo_500k__original__k5` | P4B | `READY` | `None` | 0.0 |
 | `p4b__chain_e_videoufo_500k__original__k7` | P4B | `READY` | `None` | 0.0 |
 | `p6__msrvtt_orig__f2a_random_span_seedA__k5` | P6 | `COMPLETE_VERIFIED` | `None` | 1.429848 |
