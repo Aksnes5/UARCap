@@ -13,6 +13,7 @@ All 7 operational entrypoints execute real end-to-end logic (NO placeholder `REA
 from __future__ import annotations
 
 import contextlib
+import math
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -1234,6 +1235,7 @@ def op_collect_results(
     sha_lines: list[str] = []
 
     candidates = [
+        wd / "receipts" / "receipt_verify_release.json",
         wd / "receipts" / "receipt_inspect_assets.json",
         wd / "receipts" / "receipt_isolation_plan.json",
         wd / "receipts" / "receipt_benchmark_fingerprints.json",
@@ -1247,6 +1249,9 @@ def op_collect_results(
         wd / "receipts" / "receipt_calibration.json",
         wd / "receipts" / "receipt_run_frozen_pilot.json",
         wd / "receipts" / "pilot_budget_ledger.json",
+        wd / "pdq_campaign" / "cpu_budget_benchmark_ledger.json",
+        wd / "pdq_campaign" / "cpu_budget_extract_ledger.json",
+        wd / "pdq_campaign" / "cpu_budget_closure_ledger.json",
         wd / "artifacts" / "frozen_cohort_128_plus_8.json",
         wd / "artifacts" / "nested_chain_summary.json",
         wd / "pilot_out" / "PILOT_DECISION_SUMMARY.json",
@@ -1355,6 +1360,83 @@ def op_verify_release(
     return receipt
 
 
+def _verify_validation_gate_receipt(
+    work_dir: Path,
+    manifest_sha: str,
+    *,
+    require_full_protocol_scale: bool,
+    expected_toolchain_digest: str | None = None,
+) -> dict[str, Any]:
+    """Cryptographically verify `receipt_validate_fingerprints.json` + underlying `PDQ_VALIDATION_REPORT.json`."""
+    from .media_validation_suite import verify_validation_report_strict
+
+    val_receipt_path = _receipt_path(work_dir, "receipt_validate_fingerprints.json")
+    violations: list[str] = []
+    val_full_scale = False
+    receipt_sha: str | None = None
+    report_sha: str | None = None
+    vr: dict[str, Any] | None = None
+
+    if not val_receipt_path.exists():
+        violations.append("VALIDATION_RECEIPT_MISSING")
+        return {
+            "verified": False,
+            "full_protocol_scale": False,
+            "violations": violations,
+            "receipt_sha256": None,
+            "report_sha256": None,
+            "receipt": None,
+        }
+
+    try:
+        vr = verify_sealed_receipt(work_dir, "receipt_validate_fingerprints.json", gate_label="PDQ_VALIDATION")
+        receipt_sha = str(vr.get("receipt_sha256"))
+    except Exception as exc:
+        try:
+            vr = read_json(val_receipt_path)
+        except Exception:
+            vr = {}
+        violations.append(f"VALIDATION_RECEIPT_SEAL_INVALID:{exc}")
+
+    if str(vr.get("media_manifest_sha256")) != str(manifest_sha):
+        violations.append("VALIDATION_RECEIPT_MANIFEST_SHA_MISMATCH")
+
+    if require_full_protocol_scale:
+        if not bool(vr.get("full_protocol_scale")):
+            violations.append("VALIDATION_RECEIPT_NOT_FULL_PROTOCOL_SCALE")
+        if not bool(vr.get("production_eligible")):
+            violations.append("VALIDATION_RECEIPT_NOT_PRODUCTION_ELIGIBLE")
+
+    rep_p = Path(str(vr.get("report_path", "")))
+    expected_rep_sha = str(vr.get("report_sha256", ""))
+    if not expected_rep_sha or not rep_p.exists() or not rep_p.is_file() or sha256_file(rep_p) != expected_rep_sha:
+        violations.append("VALIDATION_REPORT_MISSING_OR_SHA_MISMATCH")
+    else:
+        report_sha = expected_rep_sha
+        rep_obj = read_json(rep_p)
+        chk = verify_validation_report_strict(
+            rep_obj,
+            require_full_protocol_scale=require_full_protocol_scale,
+            expected_toolchain_digest=expected_toolchain_digest,
+        )
+        if not chk["verified"]:
+            violations.extend(chk["violations"])
+
+    if not bool(vr.get("all_gates_passed")) or vr.get("status") != "VALIDATION_PASS":
+        violations.append(f"VALIDATION_RECEIPT_STATUS_NOT_PASS:{vr.get('status')}")
+
+    val_full_scale = bool(vr.get("full_protocol_scale"))
+    verified = len(violations) == 0
+    return {
+        "verified": verified,
+        "full_protocol_scale": val_full_scale,
+        "violations": violations,
+        "receipt_sha256": receipt_sha,
+        "report_sha256": report_sha,
+        "receipt": vr,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Entry 8: benchmark-fingerprints (1024-Clip Duration-Quartile Benchmark, Reusable Shards)
 # ---------------------------------------------------------------------------
@@ -1381,6 +1463,8 @@ def op_benchmark_fingerprints(
     """Execute Codex 1024-clip duration-quartile benchmark (`SHA256('iso42|'+clip_id)`), reusable shards.
 
     Outside the 4-hour pilot GPU clock; CPU-only, single-threaded decoding, locked PDQ goldens + S0 V3 guard.
+    Uses a dedicated benchmark budget ledger (`cpu_budget_benchmark_ledger.json`) so a subsequent separately
+    authorized full extraction can reuse shards cleanly while preserving the benchmark ledger untouched.
     """
     from .media_pdq_fingerprint import (
         OldV3HealthWatcher,
@@ -1389,6 +1473,9 @@ def op_benchmark_fingerprints(
         verify_pdq_backend_against_goldens,
     )
     from .protocol import verify_frozen_protocols_raw_bytes
+
+    if max_wall_seconds is not None and (not math.isfinite(float(max_wall_seconds)) or float(max_wall_seconds) <= 0.0):
+        raise GateBlockedError(f"CPU_CAMPAIGN_CAP_INVALID: --max-wall-seconds must be finite and > 0, got {max_wall_seconds!r}")
 
     wd = Path(work_dir)
     wd.mkdir(parents=True, exist_ok=True)
@@ -1426,6 +1513,9 @@ def op_benchmark_fingerprints(
         per_clip_timeout_sec=per_clip_timeout_sec,
         backend_mode=pdq_backend_mode,
         watcher=watcher,
+        ledger_filename="cpu_budget_benchmark_ledger.json",
+        budget_phase="benchmark",
+        summary_filename="CAMPAIGN_SUMMARY_BENCHMARK.json",
         total_corpus_size_for_projection=1_101_712,
     )
 
@@ -1439,7 +1529,7 @@ def op_benchmark_fingerprints(
 
     receipt = _seal_receipt(
         {
-            "schema_version": "uarcap_v42_benchmark_fingerprints_receipt_v2",
+            "schema_version": "uarcap_v42_benchmark_fingerprints_receipt_v3",
             "generated_at_utc": utc_now_iso(),
             "status": status_str,
             "execution_scope": "production" if is_prod_scope else "fixture_test_only",
@@ -1458,10 +1548,11 @@ def op_benchmark_fingerprints(
             "n_selected": len(selected),
             "shard_dir": str((campaign_dir / "shards").resolve()),
             "reusable_shards": True,
+            "budget_ledger_path": res["budget_ledger_path"],
             "campaign_summary": res,
             "measured_clips_per_sec": clips_per_sec,
             "projected_1101712_clips_wall_hours_single_proc": projected_wall_hours,
-            "authorization_note": "Benchmark measurement only; 24.4825h historical estimate is NOT authorization. Full CPU campaign requires explicit `--authorize-cpu-campaign` and `--max-wall-seconds`.",
+            "authorization_note": "Benchmark measurement only; 24.4825h historical estimate is NOT authorization. Full CPU campaign requires scientific validation pass, explicit `--authorize-cpu-campaign`, and explicit `--max-wall-seconds`.",
         }
     )
     atomic_write_json(_receipt_path(wd, "receipt_benchmark_fingerprints.json"), receipt)
@@ -1478,6 +1569,8 @@ def op_extract_fingerprints(
     media_manifest_json: str | Path,
     authorized: bool = False,
     allow_local_smoke_unauth: bool = False,
+    allow_unit_test_scale: bool = False,
+    require_validation_pass: bool = True,
     shard_size: int = 2000,
     max_wall_seconds: float | None = None,
     per_clip_timeout_sec: float = 120.0,
@@ -1493,13 +1586,18 @@ def op_extract_fingerprints(
     disable_v3_guard_for_local_test: bool = False,
     min_free_disk_gib: float = 20.0,
 ) -> dict[str, Any]:
-    """Execute resumable sharded CPU PDQ256 + SHA256 fingerprinting campaign (D02/D03).
+    """Execute resumable sharded CPU PDQ256 + SHA256 fingerprinting campaign (D02/D03/S3).
 
-    Production campaign requires explicit `--authorize-cpu-campaign` AND explicit `--max-wall-seconds`
-    (`cpu_campaign_authorized=false` by default).
+    Production campaign (`authorized=True`, `allow_local_smoke_unauth=False`, `allow_unit_test_scale=False`):
+    - REQUIRES explicit `--authorize-cpu-campaign` (`cpu_campaign_authorized=false` by default).
+    - REQUIRES explicit positive `--max-wall-seconds <APPROVED_CAP_SEC>`.
+    - REQUIRES sealed, manifest-bound, full-scale `receipt_validate_fingerprints.json` (`VALIDATION_PASS`).
+    - Reuses validated shards in `pdq_campaign/shards/` while opening a separate authorized phase ledger
+      (`cpu_budget_extract_ledger.json`) that preserves the untouched benchmark ledger and elapsed time.
     """
     from .media_pdq_fingerprint import (
         OldV3HealthWatcher,
+        get_media_toolchain_versions,
         run_sharded_fingerprint_campaign,
         verify_pdq_backend_against_goldens,
     )
@@ -1508,13 +1606,51 @@ def op_extract_fingerprints(
     if not authorized and not allow_local_smoke_unauth:
         raise GateBlockedError(
             "CPU_CAMPAIGN_NOT_AUTHORIZED: `cpu_campaign_authorized=false` in frozen Codex addendum "
-            "(9d583c91). Run `benchmark-fingerprints` first and pass `--authorize-cpu-campaign --max-wall-seconds <cap>` after explicit approval."
+            "(9d583c91). Run `benchmark-fingerprints` + `validate-fingerprints` first and pass "
+            "`--authorize-cpu-campaign --max-wall-seconds <cap>` after explicit approval."
         )
+
+    if max_wall_seconds is not None and (not math.isfinite(float(max_wall_seconds)) or float(max_wall_seconds) <= 0.0):
+        raise GateBlockedError(f"CPU_CAMPAIGN_CAP_INVALID: --max-wall-seconds must be finite and > 0, got {max_wall_seconds!r}")
+
+    production_mode = bool(authorized) and (not allow_local_smoke_unauth) and (not allow_unit_test_scale)
+    if production_mode:
+        if max_wall_seconds is None:
+            raise GateBlockedError(
+                "CPU_CAMPAIGN_CAP_REQUIRED: production `extract-fingerprints` requires an explicit positive "
+                "`--max-wall-seconds <APPROVED_CAP_SEC>` approved from real benchmark measurements."
+            )
+        if not require_validation_pass:
+            raise GateBlockedError(
+                "PRODUCTION_GATE_VIOLATION: cannot skip automatic scientific validation in production `extract-fingerprints`."
+            )
+        if disable_v3_guard_for_local_test:
+            raise GateBlockedError(
+                "PRODUCTION_GATE_VIOLATION: cannot disable S0 Old-V3 guard in production `extract-fingerprints`."
+            )
 
     wd = Path(work_dir)
     wd.mkdir(parents=True, exist_ok=True)
     proto_ok = verify_frozen_protocols_raw_bytes()
     goldens_ok = verify_pdq_backend_against_goldens(backend_mode=pdq_backend_mode)
+    manifest_sha = sha256_file(media_manifest_json)
+
+    # Mandatory scientific validation receipt gate BEFORE decoding any clip
+    val_check: dict[str, Any] | None = None
+    if require_validation_pass and not allow_local_smoke_unauth:
+        expected_val_tc = sha256_json(get_media_toolchain_versions())
+        val_check = _verify_validation_gate_receipt(
+            wd,
+            manifest_sha,
+            require_full_protocol_scale=production_mode,
+            expected_toolchain_digest=expected_val_tc,
+        )
+        if not val_check["verified"]:
+            raise GateBlockedError(
+                "CPU_CAMPAIGN_VALIDATION_GATE_BLOCKED: automatic scientific validation receipt must pass "
+                f"before full extraction (violations={val_check['violations']})."
+            )
+
     records = _normalize_media_manifest_records(read_json(media_manifest_json))
 
     hb_path = old_v3_heartbeat_path
@@ -1545,18 +1681,34 @@ def op_extract_fingerprints(
         max_clips=max_clips,
         backend_mode=pdq_backend_mode,
         watcher=watcher,
+        ledger_filename="cpu_budget_extract_ledger.json",
+        budget_phase="full_extract",
+        prior_ledger_paths=[
+            campaign_dir / "cpu_budget_benchmark_ledger.json",
+            campaign_dir / "cpu_budget_ledger.json",
+        ],
+        summary_filename="CAMPAIGN_SUMMARY_EXTRACT.json",
     )
     status_str = "COMPLETE" if res["complete"] else ("PAUSED_BY_WATCHER_OR_BUDGET" if res.get("stopped_reason") else "INCOMPLETE")
-    is_prod_scope = bool(authorized) and (not allow_local_smoke_unauth) and (not disable_v3_guard_for_local_test)
+    budget_snap = res["cpu_budget_snapshot"]
 
     receipt = _seal_receipt(
         {
-            "schema_version": "uarcap_v42_extract_fingerprints_receipt_v2",
+            "schema_version": "uarcap_v42_extract_fingerprints_receipt_v3",
             "generated_at_utc": utc_now_iso(),
             "status": status_str,
-            "execution_scope": "production" if is_prod_scope else "fixture_test_only",
-            "production_eligible": bool(is_prod_scope and status_str == "COMPLETE"),
+            "execution_scope": "production" if production_mode else "fixture_test_only",
+            "production_eligible": bool(production_mode and status_str == "COMPLETE"),
             "production_authorized": bool(authorized),
+            "authorized_wall_seconds": budget_snap.get("authorized_wall_seconds"),
+            "budget_ledger_path": res["budget_ledger_path"],
+            "prior_ledgers": budget_snap.get("prior_ledgers", []),
+            "prior_cumulative_wall_seconds": budget_snap.get("prior_cumulative_wall_seconds", 0.0),
+            "combined_cumulative_wall_seconds": budget_snap.get("combined_cumulative_wall_seconds", res["wall_seconds"]),
+            "validation_gate_verified": bool(val_check["verified"]) if val_check is not None else False,
+            "validation_full_protocol_scale": bool(val_check["full_protocol_scale"]) if val_check is not None else False,
+            "validation_receipt_sha256": val_check["receipt_sha256"] if val_check is not None else None,
+            "validation_report_sha256": val_check["report_sha256"] if val_check is not None else None,
             "outside_4h_pilot_clock": True,
             "gpu_used": False,
             "v3_touched": False,
@@ -1566,7 +1718,7 @@ def op_extract_fingerprints(
             "isolation_addendum_sha256": proto_ok["addendum_sha256"],
             "pdq_backend_mode": pdq_backend_mode,
             "pdq_goldens_sha256": goldens_ok["goldens_sha256"],
-            "media_manifest_sha256": sha256_file(media_manifest_json),
+            "media_manifest_sha256": manifest_sha,
             "shard_dir": str((campaign_dir / "shards").resolve()),
             "campaign_summary": res,
         }
@@ -1697,30 +1849,17 @@ def op_run_pdq_isolation(
             )
 
     # D04: Cryptographically verify sealed validation receipt + underlying report + manifest binding!
-    val_receipt_path = _receipt_path(wd, "receipt_validate_fingerprints.json")
-    val_passed = False
-    val_full_scale = False
-    val_violations: list[str] = []
-    if val_receipt_path.exists():
-        try:
-            vr = verify_sealed_receipt(wd, "receipt_validate_fingerprints.json", gate_label="PDQ_VALIDATION")
-        except Exception as exc:
-            vr = read_json(val_receipt_path)
-            val_violations.append(f"VALIDATION_RECEIPT_SEAL_INVALID:{exc}")
-        if str(vr.get("media_manifest_sha256")) != manifest_sha:
-            val_violations.append("VALIDATION_RECEIPT_MANIFEST_SHA_MISMATCH")
-        rep_p = Path(str(vr.get("report_path", "")))
-        if not rep_p.exists() or sha256_file(rep_p) != str(vr.get("report_sha256")):
-            val_violations.append("VALIDATION_REPORT_MISSING_OR_SHA_MISMATCH")
-        else:
-            rep_obj = read_json(rep_p)
-            chk = verify_validation_report_strict(rep_obj, require_full_protocol_scale=production_mode)
-            if not chk["verified"]:
-                val_violations.extend(chk["violations"])
-        val_full_scale = bool(vr.get("full_protocol_scale"))
-        val_passed = (len(val_violations) == 0) and bool(vr.get("all_gates_passed")) and (vr.get("status") == "VALIDATION_PASS")
-    else:
-        val_violations.append("VALIDATION_RECEIPT_MISSING")
+    from .media_pdq_fingerprint import get_media_toolchain_versions
+
+    val_chk = _verify_validation_gate_receipt(
+        wd,
+        manifest_sha,
+        require_full_protocol_scale=production_mode,
+        expected_toolchain_digest=sha256_json(get_media_toolchain_versions()),
+    )
+    val_passed = bool(val_chk["verified"])
+    val_full_scale = bool(val_chk["full_protocol_scale"])
+    val_violations = list(val_chk["violations"])
 
     if require_validation_pass and not val_passed:
         blockers.append(f"AUTOMATIC_SCIENTIFIC_VALIDATION_NOT_PASSED:{val_violations}")
@@ -1812,7 +1951,17 @@ def op_run_pdq_isolation(
         bf_narrow = {"passed_100pct_recall": False, "recall": 0.0, "n_queries": 0}
         blockers.append("EMPTY_BRUTE_FORCE_RECALL_AUDIT:zero_indexed_frames")
 
-    cpu_budget = PersistentCPUBudget(wd / "pdq_campaign" / "cpu_budget_ledger.json", max_wall_seconds=max_wall_seconds)
+    campaign_dir = wd / "pdq_campaign"
+    cpu_budget = PersistentCPUBudget(
+        campaign_dir / "cpu_budget_closure_ledger.json",
+        max_wall_seconds=max_wall_seconds,
+        phase="pdq_closure",
+        prior_ledger_paths=[
+            campaign_dir / "cpu_budget_benchmark_ledger.json",
+            campaign_dir / "cpu_budget_extract_ledger.json",
+            campaign_dir / "cpu_budget_ledger.json",
+        ],
+    )
     closure = run_sharded_streaming_pdq_isolation(
         merged_clips,
         orig_hashes=all_orig,

@@ -13,8 +13,12 @@ _SRC = _ROOT / "src"
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
+from uarcap_v42_pilot.atomic_io import atomic_write_json, sha256_file, sha256_json, utc_now_iso
+from uarcap_v42_pilot.media_pdq_fingerprint import get_media_toolchain_versions
 from uarcap_v42_pilot.media_validation_suite import ALL_POSITIVE_TRANSFORMS, verify_validation_report_strict
-from uarcap_v42_pilot.server_ops import GateBlockedError, op_run_pdq_isolation
+from uarcap_v42_pilot.protocol import FROZEN_DECISION_SHA256
+from uarcap_v42_pilot.server_backends import CODE_VERSION_TAG
+from uarcap_v42_pilot.server_ops import GateBlockedError, _seal_receipt, op_extract_fingerprints, op_run_pdq_isolation
 
 
 def _make_full_scale_validation_report(
@@ -122,3 +126,131 @@ def test_production_pdq_isolation_rejects_skip_shrunk_targets_and_empty_brute_fo
     assert res["status"] == "DATA_ISOLATION_BLOCKED"
     assert res["mih_100pct_recall_verified"] is False
     assert any("EMPTY_BRUTE_FORCE_RECALL_AUDIT" in b for b in res["blockers"])
+
+
+def test_extract_fingerprints_enforces_validation_receipt_and_approved_budget_cap(tmp_path: Path) -> None:
+    """Verify `op_extract_fingerprints` fail-closes in production mode without explicit positive
+    `--max-wall-seconds` AND a cryptographically sealed, manifest-bound, full-protocol-scale
+    `receipt_validate_fingerprints.json` + `PDQ_VALIDATION_REPORT.json`.
+    """
+    wd = tmp_path / "wd"
+    wd.mkdir(parents=True)
+    manifest = tmp_path / "m.json"
+    manifest.write_text(json.dumps({"clips": []}), encoding="utf-8")
+    manifest_sha = sha256_file(manifest)
+
+    # Terminal-sealed V3 fixture (so S0 guard passes once validation & budget gates pass)
+    wl_p = tmp_path / "wl.json"
+    st_p = tmp_path / "st.json"
+    tr_p = tmp_path / "tr.json"
+    wl_p.write_text(json.dumps({"authorized_task_ids": ["t1"]}), encoding="utf-8")
+    st_p.write_text(
+        json.dumps({"authorized_tasks": [{"task_id": "t1", "state": "COMPLETE_VERIFIED"}], "worker_alive": False}),
+        encoding="utf-8",
+    )
+    tr_p.write_text(
+        json.dumps({"dag_verdict": "AUTHORIZED_WORK_COMPLETE", "hold_file_present": True, "worker_alive": False}),
+        encoding="utf-8",
+    )
+    common_v3 = dict(
+        v3_whitelist_path=wl_p,
+        v3_status_path=st_p,
+        v3_terminal_receipt_path=tr_p,
+        min_free_disk_gib=0.01,
+    )
+
+    # 1. Missing --max-wall-seconds in production mode -> FAIL CLOSED
+    with pytest.raises(GateBlockedError, match="CPU_CAMPAIGN_CAP_REQUIRED"):
+        op_extract_fingerprints(work_dir=wd, media_manifest_json=manifest, authorized=True, max_wall_seconds=None, **common_v3)
+
+    # 2. Zero / negative --max-wall-seconds -> FAIL CLOSED
+    for bad_cap in (0.0, -5.0):
+        with pytest.raises(GateBlockedError, match="CPU_CAMPAIGN_CAP_INVALID"):
+            op_extract_fingerprints(work_dir=wd, media_manifest_json=manifest, authorized=True, max_wall_seconds=bad_cap, **common_v3)
+
+    # 3. Attempting to skip validation gate in production mode -> FAIL CLOSED
+    with pytest.raises(GateBlockedError, match="PRODUCTION_GATE_VIOLATION"):
+        op_extract_fingerprints(
+            work_dir=wd,
+            media_manifest_json=manifest,
+            authorized=True,
+            max_wall_seconds=3600.0,
+            require_validation_pass=False,
+            **common_v3,
+        )
+
+    # 4. Missing validation receipt -> FAIL CLOSED
+    with pytest.raises(GateBlockedError, match="VALIDATION_RECEIPT_MISSING"):
+        op_extract_fingerprints(work_dir=wd, media_manifest_json=manifest, authorized=True, max_wall_seconds=3600.0, **common_v3)
+
+    tc_digest = sha256_json(get_media_toolchain_versions())
+    rep_path = wd / "pdq_validation" / "PDQ_VALIDATION_REPORT.json"
+    rec_path = wd / "receipts" / "receipt_validate_fingerprints.json"
+
+    def _write_validation_artifacts(*, report_obj: dict, full_scale: bool = True, prod_elig: bool = True, m_sha: str = manifest_sha, tamper_receipt: bool = False) -> None:
+        atomic_write_json(rep_path, report_obj)
+        rec = _seal_receipt(
+            {
+                "schema_version": "uarcap_v42_validate_fingerprints_receipt_v2",
+                "generated_at_utc": utc_now_iso(),
+                "status": report_obj["status"],
+                "execution_scope": "production" if full_scale else "fixture_test_only",
+                "production_eligible": prod_elig,
+                "all_gates_passed": bool(report_obj["all_gates_passed"]),
+                "full_protocol_scale": full_scale,
+                "failed_gates": list(report_obj.get("failed_gates", [])),
+                "code_version": CODE_VERSION_TAG,
+                "work_dir": str(wd.resolve()),
+                "frozen_protocol_sha256": FROZEN_DECISION_SHA256,
+                "toolchain_digest": report_obj.get("toolchain_digest"),
+                "media_manifest_sha256": m_sha,
+                "report_path": str(rep_path.resolve()),
+                "report_sha256": sha256_file(rep_path),
+            }
+        )
+        if tamper_receipt:
+            rec["full_protocol_scale"] = not rec["full_protocol_scale"]
+        atomic_write_json(rec_path, rec)
+
+    # 5. Failed validation receipt -> FAIL CLOSED
+    bad_rep = _make_full_scale_validation_report(wide_hits=180, tc_digest=tc_digest)
+    bad_rep["status"] = "VALIDATION_FAILED_HOLD"
+    bad_rep["all_gates_passed"] = False
+    bad_rep["failed_gates"] = ["wide_below_95pct"]
+    _write_validation_artifacts(report_obj=bad_rep, full_scale=True, prod_elig=False)
+    with pytest.raises(GateBlockedError, match="CPU_CAMPAIGN_VALIDATION_GATE_BLOCKED"):
+        op_extract_fingerprints(work_dir=wd, media_manifest_json=manifest, authorized=True, max_wall_seconds=3600.0, **common_v3)
+
+    # 6. Shrunk / non-production validation receipt in production mode -> FAIL CLOSED
+    good_rep = _make_full_scale_validation_report(tc_digest=tc_digest)
+    _write_validation_artifacts(report_obj=good_rep, full_scale=False, prod_elig=False)
+    with pytest.raises(GateBlockedError, match="VALIDATION_RECEIPT_NOT_FULL_PROTOCOL_SCALE"):
+        op_extract_fingerprints(work_dir=wd, media_manifest_json=manifest, authorized=True, max_wall_seconds=3600.0, **common_v3)
+
+    # 7. Tampered validation receipt seal -> FAIL CLOSED
+    _write_validation_artifacts(report_obj=good_rep, full_scale=True, prod_elig=True, tamper_receipt=True)
+    with pytest.raises(GateBlockedError, match="VALIDATION_RECEIPT_SEAL_INVALID"):
+        op_extract_fingerprints(work_dir=wd, media_manifest_json=manifest, authorized=True, max_wall_seconds=3600.0, **common_v3)
+
+    # 8. Manifest SHA mismatch -> FAIL CLOSED
+    _write_validation_artifacts(report_obj=good_rep, full_scale=True, prod_elig=True, m_sha="0" * 64)
+    with pytest.raises(GateBlockedError, match="VALIDATION_RECEIPT_MANIFEST_SHA_MISMATCH"):
+        op_extract_fingerprints(work_dir=wd, media_manifest_json=manifest, authorized=True, max_wall_seconds=3600.0, **common_v3)
+
+    # 9. Valid sealed full-scale validation receipt + tampered underlying report -> FAIL CLOSED
+    _write_validation_artifacts(report_obj=good_rep, full_scale=True, prod_elig=True)
+    rep_path.write_text(rep_path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    with pytest.raises(GateBlockedError, match="VALIDATION_REPORT_MISSING_OR_SHA_MISMATCH"):
+        op_extract_fingerprints(work_dir=wd, media_manifest_json=manifest, authorized=True, max_wall_seconds=3600.0, **common_v3)
+
+    # 10. Valid sealed full-scale validation receipt + explicit approved budget cap -> PASSES!
+    _write_validation_artifacts(report_obj=good_rep, full_scale=True, prod_elig=True)
+    ext_rec = op_extract_fingerprints(work_dir=wd, media_manifest_json=manifest, authorized=True, max_wall_seconds=3600.0, **common_v3)
+    assert ext_rec["status"] == "COMPLETE"
+    assert ext_rec["execution_scope"] == "production"
+    assert ext_rec["production_eligible"] is True
+    assert ext_rec["authorized_wall_seconds"] == 3600.0
+    assert ext_rec["validation_gate_verified"] is True
+    assert ext_rec["validation_full_protocol_scale"] is True
+    assert ext_rec["validation_receipt_sha256"] is not None
+    assert ext_rec["validation_report_sha256"] == sha256_file(rep_path)

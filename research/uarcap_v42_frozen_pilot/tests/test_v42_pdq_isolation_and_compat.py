@@ -571,19 +571,35 @@ def test_cli_4_new_pdq_subcommands_end_to_end(tmp_path: Path) -> None:
     manifest.write_text(json.dumps({"clips": vids}, indent=2), encoding="utf-8")
     wd = tmp_path / "wd"
 
-    # 1. benchmark-fingerprints (with explicit S0 V3 terminal-sealed fixture)
+    # 1. benchmark-fingerprints (with real-schema S0 V3 terminal-sealed fixture + explicit 30s benchmark cap)
     wl_p = tmp_path / "v3_wl.json"
     st_p = tmp_path / "v3_st.json"
     tr_p = tmp_path / "v3_tr.json"
-    wl_p.write_text(json.dumps(["task_1", "task_2"]), encoding="utf-8")
-    st_p.write_text(json.dumps({"task_states": {"task_1": "COMPLETE_VERIFIED", "task_2": "COMPLETE_VERIFIED"}, "worker_state": "EXITED"}), encoding="utf-8")
-    tr_p.write_text(json.dumps({"sealed": True, "status": "TERMINAL_SEALED", "worker_state": "EXITED"}), encoding="utf-8")
+    wl_p.write_text(json.dumps({"authorized_task_ids": ["task_1", "task_2"]}), encoding="utf-8")
+    st_p.write_text(
+        json.dumps(
+            {
+                "authorized_tasks": [
+                    {"task_id": "task_1", "state": "COMPLETE_VERIFIED"},
+                    {"task_id": "task_2", "state": "COMPLETE_VERIFIED"},
+                ],
+                "dag_verdict": "AUTHORIZED_WORK_COMPLETE",
+                "worker_alive": False,
+                "current_running_tasks": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    tr_p.write_text(
+        json.dumps({"dag_verdict": "AUTHORIZED_WORK_COMPLETE", "hold_file_present": True, "worker_alive": False}),
+        encoding="utf-8",
+    )
 
     p_bench = subprocess.run(
         [
             sys.executable, str(CLI_SCRIPT), "benchmark-fingerprints",
             "--work-dir", str(wd), "--media-manifest-json", str(manifest),
-            "--per-quartile", "1", "--shard-size", "2", "--min-free-disk-gib", "0.01",
+            "--per-quartile", "1", "--shard-size", "2", "--max-wall-seconds", "30", "--min-free-disk-gib", "0.01",
             "--v3-whitelist-json", str(wl_p), "--v3-status-json", str(st_p), "--v3-terminal-receipt-json", str(tr_p),
         ],
         capture_output=True, text=True, check=False,
@@ -591,6 +607,10 @@ def test_cli_4_new_pdq_subcommands_end_to_end(tmp_path: Path) -> None:
     assert p_bench.returncode == 0, p_bench.stderr + p_bench.stdout
     bench_out = json.loads(p_bench.stdout)
     assert bench_out["outside_4h_pilot_clock"] is True and bench_out["reusable_shards"] is True
+    bench_ledger_path = wd / "pdq_campaign" / "cpu_budget_benchmark_ledger.json"
+    assert bench_ledger_path.exists()
+    bench_ledger_bytes_before = bench_ledger_path.read_bytes()
+    bench_ledger_sha_before = sha256_file(bench_ledger_path)
 
     # 2a. extract-fingerprints WITHOUT --authorize-cpu-campaign -> MUST fail closed (exit 3)
     p_unauth = subprocess.run(
@@ -603,21 +623,33 @@ def test_cli_4_new_pdq_subcommands_end_to_end(tmp_path: Path) -> None:
     assert p_unauth.returncode == 3
     assert "CPU_CAMPAIGN_NOT_AUTHORIZED" in p_unauth.stdout
 
-    # 2b. extract-fingerprints WITH --authorize-cpu-campaign -> completes & reuses benchmark shards
-    p_ext = subprocess.run(
+    # 2b. extract-fingerprints WITHOUT --max-wall-seconds in production mode -> MUST fail closed (exit 3)
+    p_nocap = subprocess.run(
         [
             sys.executable, str(CLI_SCRIPT), "extract-fingerprints",
             "--work-dir", str(wd), "--media-manifest-json", str(manifest),
-            "--authorize-cpu-campaign", "--shard-size", "2", "--min-free-disk-gib", "0.01",
+            "--authorize-cpu-campaign", "--min-free-disk-gib", "0.01",
             "--v3-whitelist-json", str(wl_p), "--v3-status-json", str(st_p), "--v3-terminal-receipt-json", str(tr_p),
         ],
         capture_output=True, text=True, check=False,
     )
-    assert p_ext.returncode == 0, p_ext.stderr + p_ext.stdout
-    ext_out = json.loads(p_ext.stdout)
-    assert ext_out["status"] == "COMPLETE" and ext_out["campaign_summary"]["n_resumed_cached"] >= 1
+    assert p_nocap.returncode == 3
+    assert "CPU_CAMPAIGN_CAP_REQUIRED" in p_nocap.stdout
 
-    # 3. validate-fingerprints (small scale on our 3 donor synthetic MP4s)
+    # 2c. extract-fingerprints BEFORE validate-fingerprints -> MUST fail closed (exit 3)
+    p_noval = subprocess.run(
+        [
+            sys.executable, str(CLI_SCRIPT), "extract-fingerprints",
+            "--work-dir", str(wd), "--media-manifest-json", str(manifest),
+            "--authorize-cpu-campaign", "--max-wall-seconds", "300", "--min-free-disk-gib", "0.01",
+            "--v3-whitelist-json", str(wl_p), "--v3-status-json", str(st_p), "--v3-terminal-receipt-json", str(tr_p),
+        ],
+        capture_output=True, text=True, check=False,
+    )
+    assert p_noval.returncode == 3
+    assert "CPU_CAMPAIGN_VALIDATION_GATE_BLOCKED" in p_noval.stdout
+
+    # 3. validate-fingerprints (small unit-test scale on our 3 donor synthetic MP4s)
     p_val = subprocess.run(
         [
             sys.executable, str(CLI_SCRIPT), "validate-fingerprints",
@@ -632,7 +664,44 @@ def test_cli_4_new_pdq_subcommands_end_to_end(tmp_path: Path) -> None:
     val_out = json.loads(p_val.stdout)
     assert val_out["status"] == "VALIDATION_PASS" and val_out["all_gates_passed"] is True
 
-    # 4. run-pdq-isolation -> exact + wide/narrow streaming MIH + temporal + closure + 42-A
+    # 4a. extract-fingerprints in production mode against shrunk unit-test validation receipt -> MUST fail closed (exit 3)
+    p_shrunk_val = subprocess.run(
+        [
+            sys.executable, str(CLI_SCRIPT), "extract-fingerprints",
+            "--work-dir", str(wd), "--media-manifest-json", str(manifest),
+            "--authorize-cpu-campaign", "--max-wall-seconds", "300", "--min-free-disk-gib", "0.01",
+            "--v3-whitelist-json", str(wl_p), "--v3-status-json", str(st_p), "--v3-terminal-receipt-json", str(tr_p),
+        ],
+        capture_output=True, text=True, check=False,
+    )
+    assert p_shrunk_val.returncode == 3
+    assert "VALIDATION_RECEIPT_NOT_FULL_PROTOCOL_SCALE" in p_shrunk_val.stdout
+
+    # 4b. extract-fingerprints WITH --authorize-cpu-campaign --max-wall-seconds 300 --allow-unit-test-scale ->
+    #     succeeds, verifies validation receipt, reuses benchmark shards, opens new 300s phase ledger (NOT clamped to 30s!),
+    #     and leaves old benchmark ledger byte-for-byte untouched!
+    p_ext = subprocess.run(
+        [
+            sys.executable, str(CLI_SCRIPT), "extract-fingerprints",
+            "--work-dir", str(wd), "--media-manifest-json", str(manifest),
+            "--authorize-cpu-campaign", "--max-wall-seconds", "300", "--allow-unit-test-scale",
+            "--shard-size", "2", "--min-free-disk-gib", "0.01",
+            "--v3-whitelist-json", str(wl_p), "--v3-status-json", str(st_p), "--v3-terminal-receipt-json", str(tr_p),
+        ],
+        capture_output=True, text=True, check=False,
+    )
+    assert p_ext.returncode == 0, p_ext.stderr + p_ext.stdout
+    ext_out = json.loads(p_ext.stdout)
+    assert ext_out["status"] == "COMPLETE"
+    assert ext_out["campaign_summary"]["n_resumed_cached"] >= 1
+    assert ext_out["authorized_wall_seconds"] == 300.0
+    assert ext_out["validation_gate_verified"] is True
+    assert ext_out["validation_receipt_sha256"] == val_out["receipt_sha256"]
+    assert len(ext_out["prior_ledgers"]) == 1
+    assert ext_out["prior_ledgers"][0]["ledger_sha256"] == bench_ledger_sha_before
+    assert bench_ledger_path.read_bytes() == bench_ledger_bytes_before  # Old benchmark ledger completely untouched!
+
+    # 5. run-pdq-isolation -> exact + wide/narrow streaming MIH + temporal + closure + 42-A
     p_iso = subprocess.run(
         [
             sys.executable, str(CLI_SCRIPT), "run-pdq-isolation",
@@ -646,3 +715,6 @@ def test_cli_4_new_pdq_subcommands_end_to_end(tmp_path: Path) -> None:
     assert iso_out["status"] == "ISOLATION_VERIFIED"
     assert iso_out["mih_100pct_recall_verified"] is True
     assert iso_out["chain_strict_nesting_verified"] is True
+    closure_ledger = read_json(wd / "pdq_campaign" / "cpu_budget_closure_ledger.json")
+    assert len(closure_ledger["prior_ledgers"]) == 2
+    assert bench_ledger_path.read_bytes() == bench_ledger_bytes_before

@@ -1115,6 +1115,10 @@ def run_sharded_fingerprint_campaign(
     backend_mode: str = "numpy_locked",
     watcher: OldV3HealthWatcher | None = None,
     cpu_budget: Any | None = None,
+    ledger_filename: str = "cpu_budget_ledger.json",
+    budget_phase: str = "campaign",
+    prior_ledger_paths: Sequence[str | Path] | None = None,
+    summary_filename: str = "CAMPAIGN_SUMMARY.json",
     decode_fn: Callable[[str | Path], tuple[list[tuple[float, int, np.ndarray]], float]] | None = None,
     total_corpus_size_for_projection: int | None = None,
 ) -> dict[str, Any]:
@@ -1128,9 +1132,17 @@ def run_sharded_fingerprint_campaign(
     tc["pdq_backend_mode"] = backend_mode
     tc_digest = sha256_json(tc)
 
-    # Persistent cumulative CPU budget (never resets across restarts!)
-    budget = cpu_budget if cpu_budget is not None else PersistentCPUBudget(
-        out / "cpu_budget_ledger.json", max_wall_seconds=max_wall_seconds
+    # Persistent phase-scoped cumulative CPU budget (never resets across restarts within the same phase;
+    # links & preserves untouched prior phase ledgers such as standalone benchmark when transitioning!)
+    budget = (
+        cpu_budget
+        if cpu_budget is not None
+        else PersistentCPUBudget(
+            out / ledger_filename,
+            max_wall_seconds=max_wall_seconds,
+            phase=budget_phase,
+            prior_ledger_paths=prior_ledger_paths,
+        )
     )
 
     # Build expected item lookup (detect duplicate clip_ids in input manifest!)
@@ -1308,7 +1320,8 @@ def run_sharded_fingerprint_campaign(
         "disk_mb_per_sec": round((bytes_read / (1024.0 * 1024.0)) / wall_sec, 3),
         "per_clip_wall_timing": clip_timing_stats,
         "projection": proj,
+        "budget_ledger_path": str(budget.ledger_path.resolve()),
         "cpu_budget_snapshot": budget.snapshot(),
     }
-    atomic_write_json(out / "CAMPAIGN_SUMMARY.json", summary)
+    atomic_write_json(out / summary_filename, summary)
     return summary

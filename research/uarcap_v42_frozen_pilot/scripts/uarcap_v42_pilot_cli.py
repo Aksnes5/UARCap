@@ -127,12 +127,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_efp = sub.add_parser(
         "extract-fingerprints",
-        help="Run resumable sharded CPU Meta PDQ256 + SHA256 fingerprinting campaign (requires --authorize-cpu-campaign)",
+        help="Run resumable sharded CPU Meta PDQ256 + SHA256 fingerprinting campaign (requires validation pass, --authorize-cpu-campaign, and --max-wall-seconds)",
     )
     p_efp.add_argument("--work-dir", required=True)
     p_efp.add_argument("--media-manifest-json", required=True)
     p_efp.add_argument("--authorize-cpu-campaign", action="store_true")
     p_efp.add_argument("--allow-local-smoke-unauth", action="store_true", help="Test-only flag; never emits production pass")
+    p_efp.add_argument("--allow-unit-test-scale", action="store_true", help="Test-only flag; allows small-scale validation receipt and forces fixture_test_only scope")
+    p_efp.add_argument("--skip-validation-gate-for-unit-test", action="store_true", help="Test-only flag; forbidden in production mode")
     p_efp.add_argument("--shard-size", type=int, default=2000)
     p_efp.add_argument("--max-wall-seconds", type=float, default=None)
     p_efp.add_argument("--per-clip-timeout-sec", type=float, default=120.0)
@@ -305,6 +307,8 @@ def main(argv: list[str] | None = None) -> int:
                 media_manifest_json=args.media_manifest_json,
                 authorized=bool(args.authorize_cpu_campaign),
                 allow_local_smoke_unauth=bool(args.allow_local_smoke_unauth),
+                allow_unit_test_scale=bool(args.allow_unit_test_scale),
+                require_validation_pass=not bool(args.skip_validation_gate_for_unit_test),
                 shard_size=int(args.shard_size),
                 max_wall_seconds=args.max_wall_seconds,
                 per_clip_timeout_sec=float(args.per_clip_timeout_sec),

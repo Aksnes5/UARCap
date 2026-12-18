@@ -15,15 +15,20 @@ _SRC = _ROOT / "src"
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
+from uarcap_v42_pilot.atomic_io import read_json, sha256_file
 from uarcap_v42_pilot.cpu_budget import (
     STATE_V3_ACTIVE_HEALTHY,
     STATE_V3_PAUSED_OR_UNKNOWN,
     STATE_V3_TERMINAL_SEALED,
     CPUBudgetExceededError,
     PersistentCPUBudget,
+    _extract_task_state_map,
+    _extract_whitelist_ids,
     inspect_old_v3_state,
 )
 from uarcap_v42_pilot.media_pdq_fingerprint import OldV3HealthWatcher, run_sharded_fingerprint_campaign
+
+_V3_FIXTURES_DIR = _ROOT / "tests" / "fixtures" / "v3_real_status"
 
 
 def test_persistent_cpu_budget_across_restarts_never_resets(tmp_path: Path) -> None:
@@ -158,3 +163,204 @@ def test_slow_single_clip_timeout_pauses_campaign_cleanly(tmp_path: Path) -> Non
     assert res["complete"] is False
     assert "SINGLE_CLIP_TIMEOUT_PAUSE" in str(res["stopped_reason"])
     assert res["cpu_budget_snapshot"]["resumable_cursor"]["timed_out_clip_id"] == "slow_0"
+
+
+def test_real_github_v3_fixtures_whitelist_and_state_machine_compatibility(tmp_path: Path) -> None:
+    """Regression test using exact verbatim GitHub V3 JSONs (commits 594fd469 & 7c8a2085)."""
+    policy_path = _V3_FIXTURES_DIR / "ACTIVE_EXECUTION_POLICY.json"
+    auth_path = _V3_FIXTURES_DIR / "RESERVE_RECOVERY_AUTHORIZATION_20261215.json"
+    live_status_path = _V3_FIXTURES_DIR / "V3_RESERVE_LIVE_STATUS.json"
+    watchdog_path = _V3_FIXTURES_DIR / "WATCHDOG_LATEST.json"
+    hold_receipt_path = _V3_FIXTURES_DIR / "RESEARCH_HOLD_WATCHDOG_RECEIPT.json"
+
+    policy_obj = read_json(policy_path)
+    auth_obj = read_json(auth_path)
+    live_obj = read_json(live_status_path)
+    wd_obj = read_json(watchdog_path)
+    hold_obj = read_json(hold_receipt_path)
+
+    # 1. Whitelist extraction matches across ALL real V3 schemas (48 exact task IDs)
+    wl_from_policy = _extract_whitelist_ids(policy_obj)  # `authorized_task_ids`
+    wl_from_auth = _extract_whitelist_ids(auth_obj)  # `whitelist`
+    wl_from_live = _extract_whitelist_ids(live_obj)  # `authorized_task_ids`
+    live_only_authorized_tasks = {"authorized_tasks": live_obj["authorized_tasks"]}
+    wl_from_task_dicts = _extract_whitelist_ids(live_only_authorized_tasks)  # `authorized_tasks` list[dict]
+
+    assert len(wl_from_policy) == 48
+    assert wl_from_policy == wl_from_auth == wl_from_live == wl_from_task_dicts
+
+    # 2. Real task-state map parses `authorized_tasks` list[dict] cleanly (45 COMPLETE_VERIFIED, 1 RUNNING, 2 READY)
+    ts_map = _extract_task_state_map(live_obj)
+    assert len(ts_map) == 48
+    assert sum(1 for v in ts_map.values() if v == "COMPLETE_VERIFIED") == 45
+    assert sum(1 for v in ts_map.values() if v == "RUNNING") == 1
+    assert sum(1 for v in ts_map.values() if v == "READY") == 2
+
+    # 3. Active healthy real V3 snapshot (uses embedded `heartbeat.epoch` and real `WATCHDOG_LATEST.json`)
+    hb_epoch = float(live_obj["heartbeat"]["epoch"])
+    r_act_pause = inspect_old_v3_state(
+        disk_check_path=tmp_path,
+        min_free_disk_gib=0.01,
+        whitelist_path=policy_path,
+        status_path=live_status_path,
+        watchdog_path=watchdog_path,
+        allow_active_v3_overlap=False,
+        now_epoch_fn=lambda: hb_epoch + 15.0,
+    )
+    assert r_act_pause["state"] == STATE_V3_ACTIVE_HEALTHY and r_act_pause["should_pause"] is True
+
+    r_act_overlap = inspect_old_v3_state(
+        disk_check_path=tmp_path,
+        min_free_disk_gib=0.01,
+        whitelist_path=policy_path,
+        status_path=live_status_path,
+        watchdog_path=watchdog_path,
+        allow_active_v3_overlap=True,
+        now_epoch_fn=lambda: hb_epoch + 15.0,
+    )
+    assert r_act_overlap["state"] == STATE_V3_ACTIVE_HEALTHY and r_act_overlap["should_pause"] is False
+
+    # Stale embedded heartbeat on active unsealed V3 -> MUST pause
+    r_act_stale = inspect_old_v3_state(
+        disk_check_path=tmp_path,
+        min_free_disk_gib=0.01,
+        whitelist_path=policy_path,
+        status_path=live_status_path,
+        watchdog_path=watchdog_path,
+        allow_active_v3_overlap=True,
+        now_epoch_fn=lambda: hb_epoch + 3600.0,
+    )
+    assert r_act_stale["state"] == STATE_V3_PAUSED_OR_UNKNOWN and r_act_stale["should_pause"] is True
+    assert "OLD_V3_HEARTBEAT_STALE" in r_act_stale["reason"]
+
+    # 4. Contradiction: real terminal receipt against STILL-ACTIVE `V3_RESERVE_LIVE_STATUS.json` -> MUST pause!
+    r_contra = inspect_old_v3_state(
+        disk_check_path=tmp_path,
+        min_free_disk_gib=0.01,
+        whitelist_path=policy_path,
+        status_path=live_status_path,
+        terminal_receipt_path=hold_receipt_path,
+        watchdog_path=watchdog_path,
+        now_epoch_fn=lambda: hb_epoch + 15.0,
+    )
+    assert r_contra["state"] == STATE_V3_PAUSED_OR_UNKNOWN and r_contra["should_pause"] is True
+    assert "V3_TERMINAL_CONTRADICTION" in r_contra["reason"]
+
+    # 5. Terminal-sealed real V3 schema (48/48 COMPLETE_VERIFIED, worker_alive=False, real RESEARCH_HOLD receipt,
+    #    AUTHORIZED_RESEARCH_HOLD watchdog, PLUS 10-hour-old stale GPU_INFERENCE_ACTIVE heartbeat!) -> MUST NOT pause!
+    sealed_live = json.loads(json.dumps(live_obj))
+    for item in sealed_live["authorized_tasks"]:
+        item["state"] = "COMPLETE_VERIFIED"
+    sealed_live["authorized_task_states"] = {"COMPLETE_VERIFIED": 48}
+    sealed_live["dag_verdict"] = "AUTHORIZED_WORK_COMPLETE"
+    sealed_live["worker_alive"] = False
+    sealed_live["current_running_tasks"] = []
+    sealed_live["watchdog"]["worker_alive"] = False
+    sealed_live["watchdog"]["health_status"] = "AUTHORIZED_RESEARCH_HOLD"
+    sealed_live["watchdog"]["recommended_action"] = "RESEARCH_HOLD_NO_RESTART"
+    sealed_live["watchdog"]["active_task_id"] = None
+
+    sealed_wd = json.loads(json.dumps(wd_obj))
+    sealed_wd["worker_alive"] = False
+    sealed_wd["active_task_id"] = None
+    sealed_wd["dag_verdict"] = "AUTHORIZED_WORK_COMPLETE"
+    sealed_wd["health_status"] = "AUTHORIZED_RESEARCH_HOLD"
+    sealed_wd["recommended_action"] = "RESEARCH_HOLD_NO_RESTART"
+    sealed_wd["research_hold_active"] = True
+
+    stale_hb_path = tmp_path / "HEARTBEAT.json"
+    stale_hb_path.write_text(json.dumps(live_obj["heartbeat"]), encoding="utf-8")
+    sealed_live_p = tmp_path / "V3_RESERVE_LIVE_STATUS_SEALED.json"
+    sealed_live_p.write_text(json.dumps(sealed_live), encoding="utf-8")
+    sealed_wd_p = tmp_path / "WATCHDOG_SEALED.json"
+    sealed_wd_p.write_text(json.dumps(sealed_wd), encoding="utf-8")
+    hold_copy_p = tmp_path / "RESEARCH_HOLD_WATCHDOG_RECEIPT.json"
+    hold_copy_p.write_text(json.dumps(hold_obj), encoding="utf-8")
+
+    r_sealed = inspect_old_v3_state(
+        disk_check_path=tmp_path,
+        min_free_disk_gib=0.01,
+        whitelist_path=policy_path,
+        status_path=sealed_live_p,
+        terminal_receipt_path=hold_copy_p,
+        heartbeat_path=stale_hb_path,
+        watchdog_path=sealed_wd_p,
+        now_epoch_fn=lambda: hb_epoch + 36000.0,  # 10 hours stale ACTIVE heartbeat!
+    )
+    assert r_sealed["state"] == STATE_V3_TERMINAL_SEALED
+    assert r_sealed["should_pause"] is False
+    assert r_sealed["whitelist_verified_count"] == 48
+
+    # 6. Watchdog real alert fields (orphan task / restart action / maintenance hold) -> MUST pause!
+    for mutate_fn, expected_tok in (
+        (lambda d: d.__setitem__("orphan_running_task", "p4b__chain_e"), "ORPHAN"),
+        (lambda d: d.__setitem__("recommended_action", "RESTART_WORKER"), "ACTION_ALERT"),
+        (lambda d: d.__setitem__("maintenance_hold_active", True), "MAINTENANCE_HOLD"),
+    ):
+        bad_wd = json.loads(json.dumps(wd_obj))
+        mutate_fn(bad_wd)
+        bad_wd_p = tmp_path / f"wd_bad_{expected_tok}.json"
+        bad_wd_p.write_text(json.dumps(bad_wd), encoding="utf-8")
+        r_bad = inspect_old_v3_state(
+            disk_check_path=tmp_path,
+            min_free_disk_gib=0.01,
+            whitelist_path=policy_path,
+            status_path=live_status_path,
+            watchdog_path=bad_wd_p,
+            allow_active_v3_overlap=True,
+            now_epoch_fn=lambda: hb_epoch + 10.0,
+        )
+        assert r_bad["state"] == STATE_V3_PAUSED_OR_UNKNOWN and r_bad["should_pause"] is True
+        assert expected_tok in r_bad["reason"]
+
+
+def test_benchmark_to_full_budget_handoff_preserves_old_ledger_and_spent_time(tmp_path: Path) -> None:
+    """Verify standalone benchmark budget (100s) hands off cleanly to separately authorized full cap (5000s)
+    without mutating benchmark ledger or trapping full extraction inside the benchmark cap, while still
+    refusing cap inflation across restarts within the same phase!
+    """
+    t = [2000.0]
+    bench_ledger = tmp_path / "cpu_budget_benchmark_ledger.json"
+    extract_ledger = tmp_path / "cpu_budget_extract_ledger.json"
+
+    # Phase 1: Benchmark (cap 100s, spends 60s)
+    b_bench = PersistentCPUBudget(bench_ledger, max_wall_seconds=100.0, phase="benchmark", clock_fn=lambda: t[0])
+    t[0] += 60.0
+    b_bench.save()
+    bench_bytes_before = bench_ledger.read_bytes()
+    bench_sha_before = sha256_file(bench_ledger)
+
+    # Phase 2: Separately authorized full extraction (cap 5000s, links prior benchmark ledger)
+    b_ext = PersistentCPUBudget(
+        extract_ledger,
+        max_wall_seconds=5000.0,
+        phase="full_extract",
+        prior_ledger_paths=[bench_ledger],
+        clock_fn=lambda: t[0],
+    )
+    assert b_ext.authorized_wall_seconds == 5000.0  # NOT trapped inside benchmark's 100s cap!
+    assert abs(b_ext.prior_cumulative_wall_seconds - 60.0) < 1e-6
+    t[0] += 150.0  # Exceeds old 100s benchmark cap cleanly under new 5000s authorized cap!
+    b_ext.check_budget("full_extract_step")
+    snap = b_ext.snapshot()
+    assert abs(snap["cumulative_wall_seconds"] - 150.0) < 1e-4
+    assert abs(snap["prior_cumulative_wall_seconds"] - 60.0) < 1e-4
+    assert abs(snap["combined_cumulative_wall_seconds"] - 210.0) < 1e-4
+    assert len(snap["prior_ledgers"]) == 1
+    assert snap["prior_ledgers"][0]["ledger_sha256"] == bench_sha_before
+    assert snap["prior_ledgers"][0]["cumulative_wall_seconds"] == 60.0
+
+    # Old benchmark ledger on disk MUST remain byte-for-byte untouched!
+    assert bench_ledger.read_bytes() == bench_bytes_before
+
+    # Phase 2 restart: attempting to inflate cap from 5000s -> 99999s MUST stay clamped to 5000s!
+    b_ext_resume = PersistentCPUBudget(
+        extract_ledger,
+        max_wall_seconds=99999.0,
+        phase="full_extract",
+        prior_ledger_paths=[bench_ledger],
+        clock_fn=lambda: t[0],
+    )
+    assert b_ext_resume.authorized_wall_seconds == 5000.0
+    assert abs(b_ext_resume.elapsed_wall_seconds() - 150.0) < 1e-4
+    assert abs(b_ext_resume.combined_elapsed_wall_seconds() - 210.0) < 1e-4

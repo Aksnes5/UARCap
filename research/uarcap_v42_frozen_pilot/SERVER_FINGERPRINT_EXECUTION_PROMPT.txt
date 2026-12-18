@@ -33,7 +33,7 @@ $PY $CLI verify-release \
 # Outputs:
 #   - $WORK_DIR/receipts/receipt_benchmark_fingerprints.json
 #   - $WORK_DIR/pdq_campaign/shards/ (reusable by later stages if content+toolchain unchanged)
-#   - $WORK_DIR/pdq_campaign/cpu_budget_ledger.json
+#   - $WORK_DIR/pdq_campaign/cpu_budget_benchmark_ledger.json (preserved untouched when full extraction starts)
 # HARD STOP AFTER S2: Inspect measured clips/sec, quartile p50/p95/max, projected 1,101,712 wall hours
 #   and 73*F raw bytes/frame shard footprint. DO NOT run validate/extract/isolation until separate approval!
 
@@ -51,5 +51,10 @@ nice -n 19 ionice -c 3 $PY $CLI benchmark-fingerprints \
   --v3-terminal-receipt-json <SERVER_V3_TERMINAL_RECEIPT_JSON> \
   --v3-watchdog-json <SERVER_V3_WATCHDOG_JSON>
 
-# STOP HERE! Full validation (S3), extraction (S3b, requires --authorize-cpu-campaign + explicit cap),
-# and closure (S4) require Group 2 (D04-D06) and separate explicit authorization.
+# STOP HERE!
+# Subsequent stages ONLY after explicit separate approval, one stage at a time:
+#   S3a: validate-fingerprints (full protocol 200+200, 8 transforms, 10k neg, 10k alarm, shuffle) -> receipt_validate_fingerprints.json
+#   S3b: extract-fingerprints --authorize-cpu-campaign --max-wall-seconds <APPROVED_FULL_CAP_SEC>
+#        (mandatorily verifies sealed full-scale validation receipt + positive approved cap;
+#         reuses $WORK_DIR/pdq_campaign/shards/ and opens cpu_budget_extract_ledger.json while preserving cpu_budget_benchmark_ledger.json untouched)
+#   S4:  run-pdq-isolation (mandatorily verifies sealed validation receipt + real MSVD manifest; opens cpu_budget_closure_ledger.json)

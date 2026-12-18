@@ -18,12 +18,13 @@ Strictly implements Codex `DEVELOPMENT_TASKS.json` D03 & `SERVER_EXECUTION_ROADM
 
 from __future__ import annotations
 
+from datetime import datetime
 import shutil
 import time
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
-from .atomic_io import atomic_write_json, read_json, utc_now_iso
+from .atomic_io import atomic_write_json, read_json, sha256_file, utc_now_iso
 
 STATE_V3_TERMINAL_SEALED = "V3_TERMINAL_SEALED"
 STATE_V3_ACTIVE_HEALTHY = "V3_ACTIVE_HEALTHY"
@@ -34,19 +35,93 @@ DEFAULT_MAX_HEARTBEAT_STALE_SEC = 600.0
 DEFAULT_WATCH_INTERVAL_SEC = 60.0
 DEFAULT_PER_CLIP_TIMEOUT_SEC = 120.0
 
+_TERMINAL_DAG_VERDICTS = {
+    "AUTHORIZED_WORK_COMPLETE",
+    "TERMINAL_SEALED",
+    "COMPLETE_VERIFIED",
+    "ALL_AUTHORIZED_COMPLETE",
+    "ALL_COMPLETE",
+    "SEALED",
+    "COMPLETED",
+}
+_ACTIVE_DAG_VERDICTS = {"IN_PROGRESS", "RUNNING", "ACTIVE"}
+_DONE_WORKER_STATES = {"EXITED", "IDLE", "STOPPED", "COMPLETED", "INACTIVE", "NOT_RUNNING"}
+_ACTIVE_TASK_STATES = {
+    "RUNNING",
+    "READY",
+    "PENDING",
+    "FAILED",
+    "BLOCKED_BY_ASSET",
+    "BLOCKED_BY_DEPENDENCY",
+    "SCIENTIFIC_FAIL",
+}
+_SAFE_WATCHDOG_ACTIONS = {
+    "",
+    "HEALTHY_NO_INTERVENTION",
+    "RESEARCH_HOLD_NO_RESTART",
+    "NONE",
+    "NO_ACTION",
+    "NO_INTERVENTION",
+}
+
 
 class CPUBudgetExceededError(RuntimeError):
     """Raised cleanly when persistent CPU wall-clock cap or per-step timeout is reached."""
 
 
+def _read_prior_ledger_summaries(
+    current_ledger_path: Path,
+    prior_ledger_paths: Sequence[str | Path] | None,
+) -> list[dict[str, Any]]:
+    """Read-only snapshot of prior phase ledgers (NEVER modifies or overwrites old ledgers!)."""
+    if not prior_ledger_paths:
+        return []
+    cur_res = current_ledger_path.resolve()
+    seen: set[str] = set()
+    out: list[dict[str, Any]] = []
+    for raw_p in prior_ledger_paths:
+        p = Path(raw_p)
+        if not p.exists() or not p.is_file():
+            continue
+        p_res = p.resolve()
+        if p_res == cur_res or str(p_res) in seen:
+            continue
+        seen.add(str(p_res))
+        try:
+            d = read_json(p)
+        except Exception:
+            continue
+        out.append(
+            {
+                "ledger_path": str(p_res),
+                "ledger_sha256": sha256_file(p),
+                "phase": str(d.get("phase", "legacy")),
+                "authorized_wall_seconds": d.get("authorized_wall_seconds"),
+                "cumulative_wall_seconds": round(float(d.get("cumulative_wall_seconds", 0.0)), 4),
+                "cumulative_cpu_seconds": round(float(d.get("cumulative_cpu_seconds", 0.0)), 4),
+                "created_at_utc": d.get("created_at_utc"),
+                "updated_at_utc": d.get("updated_at_utc"),
+            }
+        )
+    return out
+
+
 class PersistentCPUBudget:
-    """Persistent cumulative CPU wall-clock budget ledger that NEVER resets across restarts."""
+    """Persistent cumulative CPU wall-clock budget ledger that NEVER resets across restarts.
+
+    Phase-scoped ledgers (e.g., standalone benchmark vs separately authorized full extraction)
+    keep each phase's authorized wall-clock cap independent while strictly enforcing
+    `min(prev_cap, max_wall_seconds)` on restarts within the SAME phase and recording
+    a read-only audit link (`prior_ledgers`) to preserve earlier phase ledgers and elapsed time.
+    """
 
     def __init__(
         self,
         ledger_path: str | Path,
         *,
         max_wall_seconds: float | None = None,
+        phase: str = "default",
+        prior_ledger_paths: Sequence[str | Path] | None = None,
         clock_fn: Callable[[], float] | None = None,
         process_clock_fn: Callable[[], float] | None = None,
     ) -> None:
@@ -61,7 +136,7 @@ class PersistentCPUBudget:
             self._base_wall = float(data.get("cumulative_wall_seconds", 0.0))
             self._base_cpu = float(data.get("cumulative_cpu_seconds", 0.0))
             prev_cap = data.get("authorized_wall_seconds")
-            # NEVER inflate an existing authorized cap on restart; take the tighter limit!
+            # NEVER inflate an existing authorized cap on restart within the same phase; take the tighter limit!
             if prev_cap is not None and max_wall_seconds is not None:
                 eff_cap: float | None = min(float(prev_cap), float(max_wall_seconds))
             elif prev_cap is not None:
@@ -69,18 +144,36 @@ class PersistentCPUBudget:
             else:
                 eff_cap = float(max_wall_seconds) if max_wall_seconds is not None else None
             self._state = dict(data)
+            self._state.setdefault("phase", str(phase))
             self._state["authorized_wall_seconds"] = eff_cap
             self._state["resume_count"] = int(data.get("resume_count", 0)) + 1
+            prior_list = list(self._state.get("prior_ledgers", []))
+            if not prior_list and prior_ledger_paths:
+                prior_list = _read_prior_ledger_summaries(self.ledger_path, prior_ledger_paths)
+                self._state["prior_ledgers"] = prior_list
+            self._prior_wall = round(sum(float(x.get("cumulative_wall_seconds", 0.0)) for x in prior_list), 4)
+            self._prior_cpu = round(sum(float(x.get("cumulative_cpu_seconds", 0.0)) for x in prior_list), 4)
+            self._state["prior_cumulative_wall_seconds"] = self._prior_wall
+            self._state["prior_cumulative_cpu_seconds"] = self._prior_cpu
         else:
             eff_cap = float(max_wall_seconds) if max_wall_seconds is not None else None
             self._base_wall = 0.0
             self._base_cpu = 0.0
+            prior_list = _read_prior_ledger_summaries(self.ledger_path, prior_ledger_paths)
+            self._prior_wall = round(sum(float(x.get("cumulative_wall_seconds", 0.0)) for x in prior_list), 4)
+            self._prior_cpu = round(sum(float(x.get("cumulative_cpu_seconds", 0.0)) for x in prior_list), 4)
             self._state = {
-                "schema_version": "uarcap_v42_cpu_budget_ledger_v1",
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": str(phase),
                 "created_at_utc": utc_now_iso(),
                 "authorized_wall_seconds": eff_cap,
                 "cumulative_wall_seconds": 0.0,
                 "cumulative_cpu_seconds": 0.0,
+                "prior_ledgers": prior_list,
+                "prior_cumulative_wall_seconds": self._prior_wall,
+                "prior_cumulative_cpu_seconds": self._prior_cpu,
+                "combined_cumulative_wall_seconds": self._prior_wall,
+                "combined_cumulative_cpu_seconds": self._prior_cpu,
                 "resume_count": 0,
                 "last_pause_reason": None,
                 "resumable_cursor": {},
@@ -93,11 +186,25 @@ class PersistentCPUBudget:
         v = self._state.get("authorized_wall_seconds")
         return float(v) if v is not None else None
 
+    @property
+    def prior_cumulative_wall_seconds(self) -> float:
+        return float(self._prior_wall)
+
+    @property
+    def prior_cumulative_cpu_seconds(self) -> float:
+        return float(self._prior_cpu)
+
     def elapsed_wall_seconds(self) -> float:
         return self._base_wall + max(0.0, float(self._clock()) - self._session_t0)
 
     def elapsed_cpu_seconds(self) -> float:
         return self._base_cpu + max(0.0, float(self._pclock()) - self._session_cpu0)
+
+    def combined_elapsed_wall_seconds(self) -> float:
+        return self._prior_wall + self.elapsed_wall_seconds()
+
+    def combined_elapsed_cpu_seconds(self) -> float:
+        return self._prior_cpu + self.elapsed_cpu_seconds()
 
     def remaining_wall_seconds(self) -> float | None:
         cap = self.authorized_wall_seconds
@@ -134,6 +241,7 @@ class PersistentCPUBudget:
                 "stage": str(stage),
                 "cumulative_wall_seconds": round(self.elapsed_wall_seconds(), 4),
                 "cumulative_cpu_seconds": round(self.elapsed_cpu_seconds(), 4),
+                "combined_cumulative_wall_seconds": round(self.combined_elapsed_wall_seconds(), 4),
                 "remaining_wall_seconds": (
                     round(self.remaining_wall_seconds(), 4) if self.remaining_wall_seconds() is not None else None
                 ),
@@ -154,8 +262,14 @@ class PersistentCPUBudget:
 
     def save(self) -> None:
         self._state["updated_at_utc"] = utc_now_iso()
-        self._state["cumulative_wall_seconds"] = round(self.elapsed_wall_seconds(), 4)
-        self._state["cumulative_cpu_seconds"] = round(self.elapsed_cpu_seconds(), 4)
+        cur_w = round(self.elapsed_wall_seconds(), 4)
+        cur_c = round(self.elapsed_cpu_seconds(), 4)
+        self._state["cumulative_wall_seconds"] = cur_w
+        self._state["cumulative_cpu_seconds"] = cur_c
+        self._state["prior_cumulative_wall_seconds"] = self._prior_wall
+        self._state["prior_cumulative_cpu_seconds"] = self._prior_cpu
+        self._state["combined_cumulative_wall_seconds"] = round(self._prior_wall + cur_w, 4)
+        self._state["combined_cumulative_cpu_seconds"] = round(self._prior_cpu + cur_c, 4)
         rem = self.remaining_wall_seconds()
         self._state["remaining_wall_seconds"] = round(rem, 4) if rem is not None else None
         self.ledger_path.parent.mkdir(parents=True, exist_ok=True)
@@ -166,14 +280,159 @@ class PersistentCPUBudget:
         return dict(self._state)
 
 
+def _extract_id_sequence(items: Sequence[Any]) -> list[str]:
+    out: list[str] = []
+    for x in items:
+        if isinstance(x, str):
+            s = x.strip()
+            if s:
+                out.append(s)
+        elif isinstance(x, Mapping):
+            tid = x.get("task_id") or x.get("id")
+            if isinstance(tid, str) and tid.strip():
+                out.append(tid.strip())
+    return list(dict.fromkeys(out))
+
+
 def _extract_whitelist_ids(raw: Any) -> list[str]:
+    """Extract ordered unique whitelisted V3 task IDs from real GitHub & legacy V3 schemas.
+
+    Supports:
+    - `ACTIVE_EXECUTION_POLICY.json`: `authorized_task_ids` (list[str])
+    - `RESERVE_RECOVERY_AUTHORIZATION_20261215.json`: `whitelist` (list[str])
+    - `V3_RESERVE_LIVE_STATUS.json`: `authorized_task_ids` (list[str]) or `authorized_tasks` (list[dict])
+    - Legacy / synthetic schemas: plain `list[str]`, `whitelist_task_ids`, `task_ids`, `tasks`.
+    """
     if isinstance(raw, list):
-        return [str(x) for x in raw]
-    if isinstance(raw, dict):
-        for k in ("whitelist_task_ids", "authorized_tasks", "whitelist", "tasks", "task_ids"):
-            if isinstance(raw.get(k), list):
-                return [str(x) for x in raw[k]]
+        return _extract_id_sequence(raw)
+    if isinstance(raw, Mapping):
+        for k in (
+            "authorized_task_ids",
+            "whitelist_task_ids",
+            "whitelist",
+            "authorized_tasks",
+            "task_ids",
+            "tasks",
+        ):
+            val = raw.get(k)
+            if isinstance(val, list):
+                ids = _extract_id_sequence(val)
+                if ids:
+                    return ids
+            elif isinstance(val, Mapping) and val:
+                # Avoid misreading state-count histograms like {"COMPLETE_VERIFIED": 45}
+                if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in val.values()):
+                    ids = [str(tk).strip() for tk in val.keys() if str(tk).strip()]
+                    if ids:
+                        return list(dict.fromkeys(ids))
     return []
+
+
+def _extract_task_state_map(status_obj: Mapping[str, Any]) -> dict[str, str]:
+    """Extract `{task_id: UPPERCASE_STATE}` from real `V3_RESERVE_LIVE_STATUS.json`,
+    `TASK_STATUS_FULL.json`, or synthetic `task_states` dicts.
+    """
+    out: dict[str, str] = {}
+
+    # 1. Synthetic / explicit map: `task_states: {tid: state_str}`
+    ts_map = status_obj.get("task_states")
+    if isinstance(ts_map, Mapping):
+        for k, v in ts_map.items():
+            if isinstance(v, str):
+                out[str(k)] = v.strip().upper()
+            elif isinstance(v, Mapping):
+                st = v.get("state") or v.get("status") or v.get("derived_state") or ""
+                if st:
+                    out[str(k)] = str(st).strip().upper()
+
+    # 2. Real GitHub `V3_RESERVE_LIVE_STATUS.json`: `authorized_tasks: [{"task_id": ..., "state": ...}]`
+    auth_tasks = status_obj.get("authorized_tasks")
+    if isinstance(auth_tasks, list):
+        for item in auth_tasks:
+            if isinstance(item, Mapping):
+                tid = item.get("task_id") or item.get("id")
+                st = item.get("state") or item.get("status") or item.get("derived_state") or ""
+                if isinstance(tid, str) and tid.strip() and st:
+                    out[tid.strip()] = str(st).strip().upper()
+
+    # 3. Real GitHub `TASK_STATUS_FULL.json`: `tasks: [{"task_id": ..., "state": ..., "derived_state": ...}]`
+    tasks_field = status_obj.get("tasks")
+    if isinstance(tasks_field, list):
+        for item in tasks_field:
+            if isinstance(item, Mapping):
+                tid = item.get("task_id") or item.get("id")
+                st = item.get("state") or item.get("derived_state") or item.get("status") or ""
+                if isinstance(tid, str) and tid.strip() and st:
+                    out.setdefault(tid.strip(), str(st).strip().upper())
+    elif isinstance(tasks_field, Mapping):
+        for k, v in tasks_field.items():
+            if isinstance(v, str):
+                out.setdefault(str(k), v.strip().upper())
+            elif isinstance(v, Mapping):
+                st = v.get("state") or v.get("derived_state") or v.get("status") or ""
+                if st:
+                    out.setdefault(str(k), str(st).strip().upper())
+
+    return out
+
+
+def _parse_worker_done_state(obj: Mapping[str, Any] | None) -> tuple[bool | None, str]:
+    """Return `(is_worker_done_or_None, label)` supporting real `worker_alive` bool & `worker_state` str."""
+    if not isinstance(obj, Mapping):
+        return None, ""
+    if isinstance(obj.get("worker_alive"), bool):
+        if obj["worker_alive"]:
+            return False, "WORKER_ALIVE"
+        return True, "EXITED_NOT_ALIVE"
+    ws = str(obj.get("worker_state") or "").strip().upper()
+    if ws:
+        return (ws in _DONE_WORKER_STATES), ws
+    return None, ""
+
+
+def _parse_iso_utc_epoch(val: Any) -> float | None:
+    if not isinstance(val, str) or not val.strip():
+        return None
+    try:
+        return datetime.fromisoformat(val.strip().replace("Z", "+00:00")).timestamp()
+    except Exception:
+        return None
+
+
+def _extract_heartbeat_epoch(hb: Mapping[str, Any], file_path: Path | None = None) -> float | None:
+    for k in ("timestamp_epoch", "epoch"):
+        v = hb.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            return float(v)
+    for k in ("utc", "timestamp_utc", "generated_at_utc", "heartbeat_utc"):
+        ep = _parse_iso_utc_epoch(hb.get(k))
+        if ep is not None:
+            return ep
+    if file_path is not None and file_path.exists():
+        return float(file_path.stat().st_mtime)
+    return None
+
+
+def _check_watchdog_alert(wd_obj: Mapping[str, Any]) -> str | None:
+    """Return alert reason string if real `WATCHDOG_LATEST.json` or embedded watchdog indicates trouble."""
+    wd_status = str(
+        wd_obj.get("health_status") or wd_obj.get("status") or wd_obj.get("watchdog_health_status") or ""
+    ).upper()
+    if any(tok in wd_status for tok in ("ALERT", "ERROR", "STALL", "FAIL", "IO_CONTENTION", "CRITICAL", "ORPHAN", "OOM", "CRASH")):
+        return f"V3_WATCHDOG_ALERT:{wd_status}"
+
+    rec_act = str(
+        wd_obj.get("recommended_action") or wd_obj.get("watchdog_recommended_action") or ""
+    ).strip().upper()
+    if rec_act not in _SAFE_WATCHDOG_ACTIONS:
+        if any(tok in rec_act for tok in ("RESTART", "ALERT", "ERROR", "STALL", "FAIL", "INTERVENE", "KILL", "ABORT")):
+            return f"V3_WATCHDOG_ACTION_ALERT:{rec_act}"
+
+    if wd_obj.get("orphan_running_task"):
+        return f"V3_WATCHDOG_ORPHAN_RUNNING_TASK:{wd_obj.get('orphan_running_task')}"
+    if wd_obj.get("maintenance_hold_active") is True:
+        return "V3_WATCHDOG_MAINTENANCE_HOLD_ACTIVE"
+    return None
 
 
 def inspect_old_v3_state(
@@ -191,7 +450,7 @@ def inspect_old_v3_state(
     disk_free_gib_fn: Callable[[str | Path], float] | None = None,
     v3_guard_enabled: bool = True,
 ) -> dict[str, Any]:
-    """Read-only Old-V3 S0 state machine.
+    """Read-only Old-V3 S0 state machine compatible with real GitHub V3 reserve/live status JSONs.
 
     NEVER treats missing files as safe when `v3_guard_enabled=True`!
     NEVER pauses infinitely on a stale historical `ACTIVE` heartbeat after verified V3 terminal sealing!
@@ -220,6 +479,7 @@ def inspect_old_v3_state(
         }
 
     # 2. Check Watchdog alert (if provided)
+    wd_obj: dict[str, Any] | None = None
     if watchdog_path is not None:
         wp = Path(watchdog_path)
         if not wp.exists():
@@ -238,12 +498,12 @@ def inspect_old_v3_state(
                 "reason": f"V3_WATCHDOG_UNREADABLE:{exc}",
                 "free_disk_gib": round(free_gib, 3),
             }
-        wd_status = str(wd_obj.get("status") or wd_obj.get("health_status") or "").upper()
-        if any(tok in wd_status for tok in ("ALERT", "ERROR", "STALL", "FAIL", "IO_CONTENTION", "CRITICAL")):
+        wd_alert = _check_watchdog_alert(wd_obj)
+        if wd_alert:
             return {
                 "state": STATE_V3_PAUSED_OR_UNKNOWN,
                 "should_pause": True,
-                "reason": f"V3_WATCHDOG_ALERT:{wd_status}",
+                "reason": wd_alert,
                 "free_disk_gib": round(free_gib, 3),
             }
 
@@ -265,7 +525,15 @@ def inspect_old_v3_state(
                 "reason": f"V3_WHITELIST_MISSING:{wlp}",
                 "free_disk_gib": round(free_gib, 3),
             }
-        wl_ids = _extract_whitelist_ids(read_json(wlp))
+        try:
+            wl_ids = _extract_whitelist_ids(read_json(wlp))
+        except Exception as exc:
+            return {
+                "state": STATE_V3_PAUSED_OR_UNKNOWN,
+                "should_pause": True,
+                "reason": f"V3_WHITELIST_UNREADABLE:{exc}",
+                "free_disk_gib": round(free_gib, 3),
+            }
         if not wl_ids:
             return {
                 "state": STATE_V3_PAUSED_OR_UNKNOWN,
@@ -283,12 +551,39 @@ def inspect_old_v3_state(
                 "reason": f"V3_STATUS_MISSING:{stp}",
                 "free_disk_gib": round(free_gib, 3),
             }
-        status_obj = read_json(stp)
+        try:
+            status_obj = read_json(stp)
+        except Exception as exc:
+            return {
+                "state": STATE_V3_PAUSED_OR_UNKNOWN,
+                "should_pause": True,
+                "reason": f"V3_STATUS_UNREADABLE:{exc}",
+                "free_disk_gib": round(free_gib, 3),
+            }
+        # Also inspect embedded watchdog block in `V3_RESERVE_LIVE_STATUS.json` if present
+        emb_wd = status_obj.get("watchdog")
+        if isinstance(emb_wd, Mapping):
+            emb_alert = _check_watchdog_alert(emb_wd)
+            if emb_alert:
+                return {
+                    "state": STATE_V3_PAUSED_OR_UNKNOWN,
+                    "should_pause": True,
+                    "reason": emb_alert,
+                    "free_disk_gib": round(free_gib, 3),
+                }
 
     if has_terminal:
         tp = Path(terminal_receipt_path)
         if tp.exists():
-            term_obj = read_json(tp)
+            try:
+                term_obj = read_json(tp)
+            except Exception as exc:
+                return {
+                    "state": STATE_V3_PAUSED_OR_UNKNOWN,
+                    "should_pause": True,
+                    "reason": f"V3_TERMINAL_RECEIPT_UNREADABLE:{exc}",
+                    "free_disk_gib": round(free_gib, 3),
+                }
 
     # Evaluate S0 terminal sealing strictly if terminal receipt exists
     if term_obj is not None:
@@ -299,17 +594,36 @@ def inspect_old_v3_state(
                 "reason": "V3_TERMINAL_RECEIPT_WITHOUT_WHITELIST_AND_STATUS_VERIFICATION",
                 "free_disk_gib": round(free_gib, 3),
             }
-        task_states = status_obj.get("task_states", {})
-        not_verified = [tid for tid in wl_ids if str(task_states.get(tid, "")).upper() != "COMPLETE_VERIFIED"]
-        active_wl = [tid for tid in wl_ids if str(task_states.get(tid, "")).upper() in {"RUNNING", "READY", "PENDING", "FAILED"}]
-        worker_state = str(term_obj.get("worker_state", status_obj.get("worker_state", ""))).upper()
-        term_sealed = bool(term_obj.get("sealed", False)) and str(term_obj.get("status", "")).upper() in {
-            "TERMINAL_SEALED",
-            "COMPLETE_VERIFIED",
-            "SEALED",
-        }
-        worker_done = worker_state in {"EXITED", "IDLE", "STOPPED", "COMPLETED"}
-        if term_sealed and not not_verified and not active_wl and worker_done:
+        task_states = _extract_task_state_map(status_obj)
+        not_verified = [tid for tid in wl_ids if task_states.get(tid, "") != "COMPLETE_VERIFIED"]
+        active_wl = [tid for tid in wl_ids if task_states.get(tid, "") in _ACTIVE_TASK_STATES]
+        current_running = [str(x) for x in (status_obj.get("current_running_tasks") or []) if str(x).strip()]
+        status_verdict = str(status_obj.get("dag_verdict") or status_obj.get("dag_status") or "").strip().upper()
+        status_verdict_contradicts = status_verdict in _ACTIVE_DAG_VERDICTS
+
+        term_status_str = str(term_obj.get("status") or term_obj.get("dag_verdict") or "").strip().upper()
+        term_sealed_flag = (
+            bool(term_obj.get("sealed", False))
+            or bool(term_obj.get("hold_file_present", False))
+            or bool(term_obj.get("watchdog_restart_suppressed", False))
+        )
+        term_sealed = term_sealed_flag and (term_status_str in _TERMINAL_DAG_VERDICTS)
+
+        t_done, t_lbl = _parse_worker_done_state(term_obj)
+        s_done, s_lbl = _parse_worker_done_state(status_obj)
+        w_done, w_lbl = _parse_worker_done_state(wd_obj)
+        emb_wd_done, emb_wd_lbl = _parse_worker_done_state(
+            status_obj.get("watchdog") if isinstance(status_obj.get("watchdog"), Mapping) else None
+        )
+        explicit_worker_checks = [x for x in (t_done, s_done, w_done, emb_wd_done) if x is not None]
+        worker_done = (
+            bool(explicit_worker_checks)
+            and all(explicit_worker_checks)
+            and (t_done is True or s_done is True)
+        )
+        worker_lbl = t_lbl or s_lbl or w_lbl or emb_wd_lbl or "UNKNOWN"
+
+        if term_sealed and not not_verified and not active_wl and not current_running and not status_verdict_contradicts and worker_done:
             # S0 verified normal terminal state: historical stale ACTIVE heartbeat does NOT pause!
             return {
                 "state": STATE_V3_TERMINAL_SEALED,
@@ -324,13 +638,36 @@ def inspect_old_v3_state(
             "should_pause": True,
             "reason": (
                 f"V3_TERMINAL_CONTRADICTION:sealed={term_sealed},missing_verified={len(not_verified)},"
-                f"active_wl={len(active_wl)},worker_state={worker_state}"
+                f"active_wl={len(active_wl)},running={len(current_running)},"
+                f"dag_verdict={status_verdict or 'NONE'},worker_state={worker_lbl}"
             ),
             "free_disk_gib": round(free_gib, 3),
         }
 
-    # 4. Not terminally sealed -> inspect heartbeat (missing heartbeat is NEVER safe!)
-    if heartbeat_path is None:
+    # 4. Not terminally sealed -> inspect heartbeat (separate file OR embedded in real V3_RESERVE_LIVE_STATUS.json)
+    hb: Mapping[str, Any] | None = None
+    hbp: Path | None = None
+    if heartbeat_path is not None:
+        hbp = Path(heartbeat_path)
+        if not hbp.exists():
+            return {
+                "state": STATE_V3_PAUSED_OR_UNKNOWN,
+                "should_pause": True,
+                "reason": f"V3_HEARTBEAT_MISSING:{hbp}",
+                "free_disk_gib": round(free_gib, 3),
+            }
+        try:
+            hb = read_json(hbp)
+        except Exception as exc:
+            return {
+                "state": STATE_V3_PAUSED_OR_UNKNOWN,
+                "should_pause": True,
+                "reason": f"V3_HEARTBEAT_READ_ERROR:{exc}",
+                "free_disk_gib": round(free_gib, 3),
+            }
+    elif status_obj is not None and isinstance(status_obj.get("heartbeat"), Mapping):
+        hb = status_obj["heartbeat"]
+    else:
         return {
             "state": STATE_V3_PAUSED_OR_UNKNOWN,
             "should_pause": True,
@@ -338,24 +675,16 @@ def inspect_old_v3_state(
             "free_disk_gib": round(free_gib, 3),
         }
 
-    hbp = Path(heartbeat_path)
-    if not hbp.exists():
-        return {
-            "state": STATE_V3_PAUSED_OR_UNKNOWN,
-            "should_pause": True,
-            "reason": f"V3_HEARTBEAT_MISSING:{hbp}",
-            "free_disk_gib": round(free_gib, 3),
-        }
-
-    try:
-        hb = read_json(hbp)
-    except Exception as exc:
-        return {
-            "state": STATE_V3_PAUSED_OR_UNKNOWN,
-            "should_pause": True,
-            "reason": f"V3_HEARTBEAT_READ_ERROR:{exc}",
-            "free_disk_gib": round(free_gib, 3),
-        }
+    # If live status explicitly reports worker not alive while NOT terminally sealed -> pause cleanly!
+    if status_obj is not None:
+        s_done, s_lbl = _parse_worker_done_state(status_obj)
+        if s_done is True:
+            return {
+                "state": STATE_V3_PAUSED_OR_UNKNOWN,
+                "should_pause": True,
+                "reason": f"OLD_V3_WORKER_NOT_ALIVE_WITHOUT_TERMINAL_SEAL:{s_lbl}",
+                "free_disk_gib": round(free_gib, 3),
+            }
 
     hb_status = str(hb.get("health_status") or hb.get("status") or hb.get("worker_activity") or "").upper()
     if any(tok in hb_status for tok in ("ALERT", "STALL", "ERROR", "OOM", "IO_CONTENTION", "FAIL")):
@@ -366,10 +695,16 @@ def inspect_old_v3_state(
             "free_disk_gib": round(free_gib, 3),
         }
 
-    # Compute heartbeat age using explicit epoch if present or file mtime
-    hb_ts = hb.get("timestamp_epoch")
-    ref_mtime = float(hb_ts) if hb_ts is not None else float(hbp.stat().st_mtime)
-    age_sec = float(now_fn()) - ref_mtime
+    # Compute heartbeat age using explicit `timestamp_epoch`, real V3 `epoch`, ISO `utc`, or file mtime
+    ref_epoch = _extract_heartbeat_epoch(hb, hbp)
+    if ref_epoch is None:
+        return {
+            "state": STATE_V3_PAUSED_OR_UNKNOWN,
+            "should_pause": True,
+            "reason": "OLD_V3_HEARTBEAT_NO_TIMESTAMP",
+            "free_disk_gib": round(free_gib, 3),
+        }
+    age_sec = float(now_fn()) - ref_epoch
     if age_sec > float(max_heartbeat_stale_sec):
         return {
             "state": STATE_V3_PAUSED_OR_UNKNOWN,
