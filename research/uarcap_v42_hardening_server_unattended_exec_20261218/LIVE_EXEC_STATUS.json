@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_v42_unattended_exec_live_status_v1",
-  "generated_at_utc": "2026-12-18T18:38:06Z",
+  "generated_at_utc": "2026-12-18T18:41:35Z",
   "host": "bn",
   "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
   "pipeline": {
@@ -269,7 +269,7 @@
   },
   "live_progress": {
     "schema_version": "uarcap_v42_exec_live_progress_v2",
-    "generated_at_utc": "2026-12-18T18:37:47Z",
+    "generated_at_utc": "2026-12-18T18:41:18Z",
     "current_stage": "S3a",
     "overall_status": "STOPPED_S3A_SCIENTIFIC_GATE_FAILED",
     "pipeline_pid": 2347404,
@@ -750,19 +750,19 @@
       "npz_bytes": 2011576
     },
     "system": {
-      "iowait_pct": 0.017,
-      "cpu_busy_pct": 3.837,
-      "mem_available_gib": 89.53,
+      "iowait_pct": 0.014,
+      "cpu_busy_pct": 0.387,
+      "mem_available_gib": 89.61,
       "loadavg": [
-        "4.32",
-        "6.53",
-        "4.38"
+        "1.53",
+        "3.90",
+        "3.75"
       ],
-      "disk_free_gib": 1574.09,
+      "disk_free_gib": 1574.08,
       "disk_rates_mb_s": {
         "nvme0n1": {
-          "read_mb_s": 0.099,
-          "write_mb_s": 0.158
+          "read_mb_s": 0.0,
+          "write_mb_s": 0.097
         },
         "sda": {
           "read_mb_s": 0.0,
@@ -772,7 +772,7 @@
       "disk_cumulative_since_monitor_start_gib": {
         "nvme0n1": {
           "read": 0.549,
-          "write": 9.501
+          "write": 9.533
         },
         "sda": {
           "read": 0.396,
@@ -812,8 +812,14 @@
     }
   },
   "pipeline_alive": false,
-  "pusher_pid": 2347406,
+  "pusher_pid": 2358239,
   "uploaded_files": [
+    {
+      "rel": "receipts/S3A_ACCELERATED_RUN_FAILURE_AUDIT.json",
+      "skipped": false,
+      "bytes": 16121,
+      "sha256": "c229d3d35c182e0f6c7b9d85cba4ef080bf4189b3dd9d69977d9ac1e0f2b9a32"
+    },
     {
       "rel": "receipts/receipt_benchmark_fingerprints.json",
       "skipped": false,
@@ -925,8 +931,8 @@
     {
       "rel": "LIVE_PROGRESS.json",
       "skipped": false,
-      "bytes": 15204,
-      "sha256": "75edf38301392ecf99b8b30e98f751f2f094c833c7e3830204e66645ad180f67"
+      "bytes": 15202,
+      "sha256": "b57bcfa600b1b9f0febc59682587efdb643dd265dc52838bf678d0e4b8f67b21"
     },
     {
       "rel": "V42_EXEC_EVENTS.jsonl",
@@ -937,8 +943,8 @@
     {
       "rel": "V42_EXEC_PUSH_HISTORY.jsonl",
       "skipped": false,
-      "bytes": 1303,
-      "sha256": "e9f06f35e0c8fd29a13222b9f281520c7613575b09e2129fc4e7daef6290dec1"
+      "bytes": 1644,
+      "sha256": "43473c7dfbe04d5f36f47de60b2a47fe7609d9ac842b961f29912e2fc3ff73f3"
     },
     {
       "rel": "GPU_PREREQ_ASSET_RESOLUTION.json",
