@@ -1,0 +1,123 @@
+{
+  "schema_version": "uarcap_v42_pre_s3a_dependency_check_9139_v1",
+  "generated_at_utc": "2026-12-18T12:41:13Z",
+  "commit": "9139e8f8e6a36f75147e787a46a23335ad278ad8",
+  "release_verification": {
+    "ok": true,
+    "status": "RELEASE_VERIFIED",
+    "files_verified": 78,
+    "sha256sums_sha256": "1cffc8e800e3c4dc238f14972bcb302f385cf2dd5a5d4817232afb303f5e5d71",
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "python_version": "3.10.8",
+    "dependencies": {
+      "numpy": "1.26.4",
+      "scipy": "1.15.2",
+      "PIL": "10.4.0",
+      "av": "11.0.0",
+      "torch": "2.2.0+cu121",
+      "transformers": "4.46.0",
+      "pdqhash": null,
+      "pycocoevalcap": null
+    }
+  },
+  "pdq_goldens": {
+    "ok": true,
+    "backend_mode": "numpy_locked",
+    "all_passed": true,
+    "goldens_sha256": "a641dd73094a6f08294a6342eed8cd3a8e8fab36cf8ae3056568133c6cb435d8",
+    "native_pdqhash_installed": false
+  },
+  "manifest": {
+    "path": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json",
+    "type": "dict",
+    "is_structured_records": true,
+    "schema_version": "uarcap_v42_media_manifest_records_v1",
+    "sha256": "69b7bc50a6a11da4edaca00421f36f7edbd0e7eb87a6d91aedd1119526339f1a",
+    "n_clips": 1101712,
+    "n_donors": 1091712,
+    "n_protected_anchors": 10000,
+    "old_string_manifest_path_unused": "/home/bn/videoufo_research/v42_frozen_pilot_runs/run_01/media_manifest_local_all.json"
+  },
+  "s3a_cohorts": {
+    "main_count": 200,
+    "subclip_count": 200,
+    "total_unique_clips": 343,
+    "main_duration_sum_min": 46.77,
+    "subclip_duration_sum_min": 126.18,
+    "transforms": [
+      "byte_copy",
+      "h264_crf28_aac",
+      "scale_240p_15fps",
+      "hflip",
+      "center_crop_90_resize",
+      "speed_0_9x",
+      "speed_1_1x",
+      "subclip_5s_at_25pct"
+    ],
+    "frozen_gates": {
+      "wide_min": 0.95,
+      "narrow_min": 0.9,
+      "byte_copy_exact": 1.0
+    }
+  },
+  "linux_ffmpeg_ffprobe": {
+    "tools_dir": "/home/bn/uarcap_v42_tools/bin",
+    "ffmpeg": {
+      "found": true,
+      "path": "/home/bn/uarcap_v42_tools/bin/ffmpeg",
+      "version": "ffmpeg version 4.2.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2019 the FFmpeg developers",
+      "sha256": "700073daef5c23bbcb18c2eae60553a454a5221ec19b4a88c8c367a664671a7c"
+    },
+    "ffprobe": {
+      "found": true,
+      "path": "/home/bn/uarcap_v42_tools/bin/ffprobe",
+      "version": "ffprobe version 6.1.1 Copyright (c) 2007-2023 the FFmpeg developers",
+      "sha256": "20515d45a86f7464b3f4fe7a31f849d76e95569bce375a9310a88dea20ce7781"
+    },
+    "required_filters_present": {
+      "crop": true,
+      "hflip": true,
+      "scale": true,
+      "fps": true,
+      "setpts": true
+    },
+    "required_encoders_present": {
+      "libx264": true,
+      "aac": true
+    },
+    "tools_dir_in_old_v3_process_PATH": false
+  },
+  "other_dependencies": {
+    "java": "/usr/bin/java",
+    "pycocoevalcap_importable": false,
+    "pycocoevalcap_note": "not required for S3a validate-fingerprints/S3b extraction/S4 isolation; required later for PTB CIDEr scorer/GPU formal stage",
+    "msvd_manifest_json_found": false,
+    "msvd_note": "no verified MSVD manifest JSON located in dependency scan; S3a/S3b/S4 isolation optional msvd_manifest_json must be clarified/provided before S4 if MSVD scope required"
+  },
+  "toolchain": {
+    "current": {
+      "pdq_backend": "meta_threatexchange_pdq256_v1:numpy_exact_meta_cpp_port",
+      "pdq_algorithm_version": "meta_threatexchange_pdq256_v1",
+      "ffmpeg_bin": "/home/bn/uarcap_v42_tools/bin/ffmpeg",
+      "ffmpeg_version": "ffmpeg version 4.2.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2019 the FFmpeg developers",
+      "pyav_version": "11.0.0",
+      "decode_threads": 1,
+      "hwaccel": "disabled_cpu_only"
+    },
+    "digest_with_mode": "d91e8fc6155a0391d805c24a9855f4308da30c828c8223871f7b0528c430e950"
+  },
+  "old_v3_guard_active_overlap": {
+    "state": "V3_ACTIVE_HEALTHY",
+    "should_pause": false,
+    "reason": null,
+    "free_disk_gib": 1574.053,
+    "heartbeat_age_sec": 28.81,
+    "note": "low_priority_overlap_explicitly_permitted_on_healthy_v3"
+  },
+  "host": {
+    "cpu_count": 32,
+    "mem_available_gib": 79.24,
+    "disk_free_gib": 1574.05,
+    "shm_free_bytes": 50455486464
+  }
+}

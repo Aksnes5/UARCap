@@ -1,0 +1,96 @@
+{
+  "schema_version": "uarcap_v42_pre_s3a_dependency_and_env_status_v1",
+  "generated_at_utc": "2026-12-18T12:43:06Z",
+  "commit": "9139e8f8e6a36f75147e787a46a23335ad278ad8",
+  "sha256sums_files_verified": 78,
+  "sha256sums_all_ok": true,
+  "s1_verify_release": {
+    "status": "RELEASE_VERIFIED",
+    "production_eligible": true,
+    "files_verified": 78,
+    "sha256sums_sha256": "1cffc8e800e3c4dc238f14972bcb302f385cf2dd5a5d4817232afb303f5e5d71",
+    "pdq_goldens_all_passed": true,
+    "receipt_sha256_field": "2339f824b736f9937eda3565c321847c34ee50b292644c7b6b435d8fca94eb4b",
+    "receipt_file_sha256": "cc0a432db292ecdb3b607e35faed06c0ea0d6155955ac1beac5d6d303214194c"
+  },
+  "linux_tests": {
+    "passed": 80,
+    "failed": 0,
+    "wall_seconds": 32.6,
+    "command": "PATH=/home/bn/uarcap_v42_tools/bin:$PATH CUDA_VISIBLE_DEVICES=\"\" nice -n 19 ionice -c 3 /home/bn/uarcap_v3_runtime/venv_preflight/bin/python -m pytest -q tests"
+  },
+  "tools_ffmpeg_ffprobe": {
+    "tools_dir": "/home/bn/uarcap_v42_tools/bin",
+    "ffmpeg": {
+      "found": true,
+      "path": "/home/bn/uarcap_v42_tools/bin/ffmpeg",
+      "version": "ffmpeg version 4.2.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2019 the FFmpeg developers",
+      "sha256": "700073daef5c23bbcb18c2eae60553a454a5221ec19b4a88c8c367a664671a7c"
+    },
+    "ffprobe": {
+      "found": true,
+      "path": "/home/bn/uarcap_v42_tools/bin/ffprobe",
+      "version": "ffprobe version 6.1.1 Copyright (c) 2007-2023 the FFmpeg developers",
+      "sha256": "20515d45a86f7464b3f4fe7a31f849d76e95569bce375a9310a88dea20ce7781"
+    },
+    "required_filters_present": {
+      "crop": true,
+      "hflip": true,
+      "scale": true,
+      "fps": true,
+      "setpts": true
+    },
+    "required_encoders_present": {
+      "libx264": true,
+      "aac": true
+    },
+    "tools_dir_in_old_v3_process_PATH": false
+  },
+  "other_dependencies": {
+    "java": "/usr/bin/java",
+    "pycocoevalcap_importable": false,
+    "pycocoevalcap_note": "not required for S3a validate-fingerprints/S3b extraction/S4 isolation; required later for PTB CIDEr scorer/GPU formal stage",
+    "msvd_manifest_json_found": false,
+    "msvd_note": "no verified MSVD manifest JSON located in dependency scan; S3a/S3b/S4 isolation optional msvd_manifest_json must be clarified/provided before S4 if MSVD scope required"
+  },
+  "host": {
+    "cpu_count": 32,
+    "mem_available_gib": 79.24,
+    "disk_free_gib": 1574.05,
+    "shm_free_bytes": 50455486464
+  },
+  "old_v3_guard_active_overlap": {
+    "state": "V3_ACTIVE_HEALTHY",
+    "should_pause": false,
+    "reason": null,
+    "free_disk_gib": 1574.053,
+    "heartbeat_age_sec": 28.81,
+    "note": "low_priority_overlap_explicitly_permitted_on_healthy_v3"
+  },
+  "s3a_cohorts_and_gates": {
+    "main_count": 200,
+    "subclip_count": 200,
+    "total_unique_clips": 343,
+    "main_duration_sum_min": 46.77,
+    "subclip_duration_sum_min": 126.18,
+    "transforms": [
+      "byte_copy",
+      "h264_crf28_aac",
+      "scale_240p_15fps",
+      "hflip",
+      "center_crop_90_resize",
+      "speed_0_9x",
+      "speed_1_1x",
+      "subclip_5s_at_25pct"
+    ],
+    "frozen_gates": {
+      "wide_min": 0.95,
+      "narrow_min": 0.9,
+      "byte_copy_exact": 1.0
+    }
+  },
+  "receipt_path_local": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_pre_s3a_dependency_check_9139.json",
+  "receipt_file_sha256": "62e584554b75b5bdec7e5fac9f1668864e37a79268eab4a1bed5e4b2e4b40fbf",
+  "s3a_dependency_verdict": "S3A_DEPENDENCY_CHECKS_PASS_FOR_PDQ_VALIDATION; pycocoevalcap/MSVD manifest not required for S3a but must be resolved before GPU scorer/S4 MSVD scope",
+  "old_v3_env_unchanged": "V4.2 isolated tools live only in /home/bn/uarcap_v42_tools/bin; /proc/2414430/environ PATH does NOT include this dir; no system/V3 venv modification; V3 remained healthy throughout"
+}

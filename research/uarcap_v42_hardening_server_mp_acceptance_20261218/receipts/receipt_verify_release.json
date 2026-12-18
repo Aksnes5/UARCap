@@ -1,0 +1,78 @@
+{
+  "schema_version": "uarcap_v42_release_verification_receipt_v1",
+  "generated_at_utc": "2026-12-18T12:21:35Z",
+  "status": "RELEASE_VERIFIED",
+  "execution_scope": "production",
+  "production_eligible": true,
+  "code_version": "uarcap_v42_frozen_pilot_v0.2.0",
+  "release_manifest": {
+    "schema_version": "uarcap_v42_release_manifest_v1",
+    "base_commit": "8824a066e0a41d27fa6ae301a2e6f57988d6a761",
+    "development_plan_commit": "e16437fd0b5e13973f3bf56c18e94ae85bcd0038",
+    "frozen_lock_commit": "1c42fe44fc86b7182aff144f4a84c0080066e52a",
+    "isolation_addendum_commit": "9d583c91f669c0e80c4b7883c630a4bcbd4dbc35",
+    "platform": "linux",
+    "platform_detail": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "python_version": "3.10.8",
+    "dependencies": {
+      "numpy": "1.26.4",
+      "scipy": "1.15.2",
+      "PIL": "10.4.0",
+      "av": "11.0.0",
+      "torch": "2.2.0+cu121",
+      "transformers": "4.46.0",
+      "pdqhash": null,
+      "pycocoevalcap": null
+    },
+    "frozen_protocols": {
+      "decision_path": "/home/bn/videoufo_research/v42_hardening_workspace/repo/research/uarcap_v42_frozen_pilot/configs/frozen_pilot_decision_copy_readonly.json",
+      "decision_sha256": "0b76d93474c496a8263a8b3c9d88267d81bf8464eafff45ee60a64d9ec3d3363",
+      "addendum_path": "/home/bn/videoufo_research/v42_hardening_workspace/repo/research/uarcap_v42_frozen_pilot/configs/source_isolation_protocol_addendum_readonly.json",
+      "addendum_sha256": "8986a607492c679c2502494be9691d11ace627786f77acd6b808aca08ca44539",
+      "cpu_campaign_authorized": false,
+      "execution_authorized": false,
+      "current_status": "DATA_ISOLATION_BLOCKED",
+      "verified": true
+    },
+    "sha256sums_path": "/home/bn/videoufo_research/v42_hardening_workspace/repo/research/uarcap_v42_frozen_pilot/SHA256SUMS.txt",
+    "sha256sums_sha256": "1cffc8e800e3c4dc238f14972bcb302f385cf2dd5a5d4817232afb303f5e5d71",
+    "files_verified": 78,
+    "release_verified": true
+  },
+  "pdq_goldens_verification": {
+    "schema_version": "uarcap_v42_pdq_goldens_v1",
+    "backend_mode": "numpy_locked",
+    "native_pdqhash_installed": false,
+    "cross_checked_native": false,
+    "all_passed": true,
+    "goldens": {
+      "flat_128": {
+        "orig_hex": "00000000000005f5280a0000280a0000000005f50000280a0000420000003e63",
+        "mirror_hex": "00000000000000a02d5f00002d5f0000000000a000002d5f0000165500002b36",
+        "quality": 0
+      },
+      "asym_240x320": {
+        "orig_hex": "3ff41fe82df4d329ee16e60db856922dc207e60dd207a8ac3ce71866055a475b",
+        "mirror_hex": "6aa14bbd78a1867cbb439358fd03c5789752b3588752fdf969b24d33500f120e",
+        "quality": 100
+      },
+      "asym_240x320_hflip": {
+        "orig_hex": "6aa14bbd78a1867cbb439358fd03c5789752b3588752fdf969b24d33500f120e",
+        "mirror_hex": "3ff41fe82df4d329ee16e60db856922dc207e60dd207a8ac3ce71866055a475b",
+        "quality": 100
+      },
+      "asym_rot90": {
+        "orig_hex": "4aa559b4f20d0679b649e91e89b4ad56b14da65aa649ff560026faa95df241bc",
+        "mirror_hex": "1ff00ce1a758532ce31cbc4bdce1f803e418f30ff31caa035573affc08a714e9",
+        "quality": 100
+      },
+      "exact_64x64": {
+        "orig_hex": "054fbee4545feea5041eaee4045eaee4545ffbe4411ebfe0001f401ffbe0401f",
+        "mirror_hex": "511aebb1054abff0514bfbb1510bfbb5410baeb1144feab5554a154aaeb5154a",
+        "quality": 86
+      }
+    },
+    "goldens_sha256": "a641dd73094a6f08294a6342eed8cd3a8e8fab36cf8ae3056568133c6cb435d8"
+  },
+  "receipt_sha256": "2339f824b736f9937eda3565c321847c34ee50b292644c7b6b435d8fca94eb4b"
+}

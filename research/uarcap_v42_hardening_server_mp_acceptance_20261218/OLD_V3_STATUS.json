@@ -1,0 +1,83 @@
+{
+  "schema_version": "uarcap_v42_mp_acceptance_old_v3_status_v1",
+  "snapshot_utc": "2026-12-18T12:42:29Z",
+  "snapshot_type": "READ_ONLY_ONLY",
+  "v3_touched": false,
+  "actions_taken": [],
+  "processes_signaled": false,
+  "gpu_lock_acquired_by_this_round": false,
+  "worker": {
+    "pid": 2414430,
+    "alive": true,
+    "command": "/home/bn/uarcap_v3_runtime/venv_preflight/bin/python -m uarcap_qfes.server_runner --runtime-root /home/bn/uarcap_v3_runtime --repo-root /home/bn/UARCap_v3_repo --mode server --push-to-git"
+  },
+  "heartbeat": {
+    "path": "/home/bn/uarcap_v3_runtime/HEARTBEAT.json",
+    "utc": "2026-12-18T12:42:26.875843+00:00",
+    "pid": 2414430,
+    "task_id": "p4b__chain_e_videoufo_500k__original__k7",
+    "samples_done": 1005,
+    "total_samples": 2990,
+    "worker_activity": "GPU_INFERENCE_ACTIVE",
+    "last_image_id": "datasets/MSRVTT-v2/videos/video8014.mp4"
+  },
+  "watchdog": {
+    "path": "/home/bn/uarcap_v3_runtime/WATCHDOG_LATEST.json",
+    "utc": "2026-12-18T12:38:47.180793+00:00",
+    "worker_alive": true,
+    "worker_pid": 2414430,
+    "health_status": "ACTIVE_GPU_INFERENCE",
+    "recommended_action": "HEALTHY_NO_INTERVENTION",
+    "actions_taken": [],
+    "heartbeat_age_sec": 12.9,
+    "heartbeat_samples_done": 900,
+    "active_task_id": "p4b__chain_e_videoufo_500k__original__k7",
+    "actual_completed_gpu_hours": 231.235,
+    "remaining_runnable_tasks": 44,
+    "remaining_runnable_est_gpu_hours": 55.0,
+    "gpu": {
+      "available": true,
+      "gpu_util_pct": 100.0,
+      "mem_total_mb": 49140.0,
+      "mem_used_mb": 20196.0
+    },
+    "research_hold_active": false,
+    "maintenance_hold_active": false
+  },
+  "gpu_lock": {
+    "path": "/home/bn/videoufo_research/gpu.lock",
+    "inode": 152602608,
+    "flock_holder_pid": 2414430,
+    "proc_locks_line": "14: FLOCK  ADVISORY  WRITE 2414430 103:02:152602608 0 EOF",
+    "held_by_old_v3": true,
+    "modified_by_this_round": false
+  },
+  "sweep_monitor_evidence": {
+    "before_hb": {
+      "utc": "2026-12-18T12:22:26.180700+00:00",
+      "pid": 2414430,
+      "task_id": "p4b__chain_e_videoufo_500k__original__k7",
+      "samples_done": 465,
+      "total_samples": 2990,
+      "worker_activity": "GPU_INFERENCE_ACTIVE"
+    },
+    "after_hb": {
+      "utc": "2026-12-18T12:27:23.392324+00:00",
+      "pid": 2414430,
+      "task_id": "p4b__chain_e_videoufo_500k__original__k7",
+      "samples_done": 600,
+      "total_samples": 2990,
+      "worker_activity": "GPU_INFERENCE_ACTIVE"
+    },
+    "monitor_samples": 94,
+    "iowait_pct_max": 0.07,
+    "cpu_busy_pct_max": 82.74,
+    "mem_available_gib_min": 78.6
+  },
+  "old_v3_env_unchanged": {
+    "v3_proc_PATH": "/home/bn/.local/bin:/home/bn/bin:...:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:... (no /home/bn/uarcap_v42_tools/bin)",
+    "v3_tools_dir_in_path": false,
+    "note": "V4.2 tools only prepended in V4.2 subprocess env; no system/V3 venv modifications."
+  },
+  "prior_interrupted_cpu_task": "Previous V4.2 unattended orchestrator/S3a (started before this round) was stopped before deploying 9139 because this round explicitly did not authorize full CPU tasks; old V3 untouched and continued progressing."
+}

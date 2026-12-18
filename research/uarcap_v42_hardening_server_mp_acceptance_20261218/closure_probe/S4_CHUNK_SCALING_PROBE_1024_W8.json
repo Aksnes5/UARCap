@@ -1,0 +1,35 @@
+{
+  "db_chunk_frames": 2000,
+  "workers": 8,
+  "wall_sec": 23.445,
+  "n_frames": 27416,
+  "narrow_telemetry": [
+    {
+      "fanout": {
+        "max": 1,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "max_bucket_size": 413,
+      "mih_query_mode": "parallel_shared_memory_8w",
+      "n_db_chunks": 14,
+      "n_queries": 1014,
+      "new_unique_pairs": 1,
+      "temporal_verify_mode": "single_process",
+      "verified_now": 1,
+      "workers": 8
+    }
+  ],
+  "capacity_model": {
+    "workers": 8,
+    "mih_query_modes_used": [
+      "parallel_shared_memory_8w"
+    ],
+    "temporal_verify_modes_used": [
+      "single_process"
+    ],
+    "n_frames_indexed": 27416,
+    "sqlite_store_disk_bytes": 148136,
+    "peak_rss_bytes_observed": 2193547264
+  }
+}

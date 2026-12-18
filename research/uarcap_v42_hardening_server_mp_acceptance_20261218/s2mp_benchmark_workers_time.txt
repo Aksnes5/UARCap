@@ -1,0 +1,23 @@
+	Command being timed: "nice -n 19 ionice -c 3 /home/bn/uarcap_v3_runtime/venv_preflight/bin/python /home/bn/videoufo_research/v42_hardening_workspace/repo/research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py benchmark-workers --work-dir /home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01 --media-manifest-json /home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json --worker-counts 1 2 4 8 16 24 --per-quartile 128 --shard-size 256 --max-wall-seconds 3600 --per-clip-timeout-sec 120 --max-ram-fraction 0.50 --min-free-ram-gib 16.0 --min-marginal-gain-pct 3.0 --max-iowait-pct 35.0 --pdq-backend-mode numpy_locked --min-free-disk-gib 20.0 --old-v3-heartbeat-path /home/bn/uarcap_v3_runtime/HEARTBEAT.json --v3-whitelist-json /home/bn/uarcap_v3_runtime/RESERVE_RECOVERY_AUTHORIZATION_20261215.json --v3-status-json /home/bn/videoufo_research/uarcap_v3_reserve_delivery_repo/research/uarcap_v3_reserve_results/live_status/V3_RESERVE_LIVE_STATUS.json --v3-watchdog-json /home/bn/uarcap_v3_runtime/WATCHDOG_LATEST.json --allow-active-v3-overlap"
+	User time (seconds): 1320.89
+	System time (seconds): 219.71
+	Percent of CPU this job got: 591%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 4:20.47
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1718428
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 257
+	Minor (reclaiming a frame) page faults: 172128945
+	Voluntary context switches: 16978
+	Involuntary context switches: 20168
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 18040
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

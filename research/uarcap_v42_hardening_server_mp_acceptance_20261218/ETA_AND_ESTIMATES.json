@@ -1,0 +1,89 @@
+{
+  "schema_version": "uarcap_v42_mp_eta_estimates_v1",
+  "generated_at_utc": "2026-12-18T12:43:06Z",
+  "s3b_full_extraction": {
+    "basis": "measured S2-MP real 512-clip sweep at recommended 8 workers; not closure probe",
+    "recommended_workers": 8,
+    "measured_clips_per_sec_8w": 23.8297,
+    "total_clips": 1101712,
+    "cached_1024_reusable": true,
+    "new_clips_1100688": 1100688,
+    "projected_wall_hours_full": 12.842,
+    "single_worker_projected_wall_hours": 53.173,
+    "safety_nominal_to_slow_range_hours": [
+      12.84,
+      19.26
+    ],
+    "disk_projection_gib_from_prior_benchmark": 2.912,
+    "peak_total_rss_gib": 2.2324,
+    "recommended_budget_cap_hours": 48,
+    "buffer_multiplier_vs_projection": 3.74
+  },
+  "s4_parallel_closure": {
+    "basis": "INDEPENDENT closure-specific probe on real 1024-clip shards (27,416 frames), NOT derived from fingerprint extraction throughput",
+    "probe": {
+      "n_clips": 1024,
+      "n_frames": 27416,
+      "n_queries_ok_donors": 1014,
+      "one_chunk_1w_wall_sec": 6.5263,
+      "one_chunk_1w_narrow_stage_sec": 5.477390801999718,
+      "one_chunk_8w_wall_sec": 2.919,
+      "one_chunk_8w_narrow_stage_sec": 1.8592679696157575,
+      "fourteen_chunk_8w_wall_sec": 23.445,
+      "fourteen_chunk_8w_n_db_chunks": 14,
+      "pair_verify_ms_mean": 0.1464,
+      "pair_verify_ms_p95": 0.2493,
+      "narrow_index_build_us_per_frame": 0.31,
+      "probe_strong_edges": 1,
+      "probe_exact_source_edges": 5,
+      "mih_modes_8w": [
+        "parallel_shared_memory_8w"
+      ]
+    },
+    "scaling_model": {
+      "full_frames_range_from_two_real_samples": [
+        29496617,
+        31226650
+      ],
+      "full_frames_mid": 30361633,
+      "full_db_chunks_mid": 16,
+      "db_chunk_frames": 2000000,
+      "frame_ratio_vs_probe": 1107.4,
+      "per_chunk_8w_probe_wall_sec": 1.675,
+      "index_search_log_factor_range": [
+        1.0,
+        1.9
+      ],
+      "narrow_mih_phase_8w_hours_range": [
+        8.24,
+        15.66
+      ],
+      "wide_frontier_estimate": "protected anchors ~0.9% clips x ~12.94 mask-cost ratio ≈12% of narrow work (~1-2h); each +1% donor frontier adds ~13% narrow work",
+      "temporal_verify_sensitivity_8w_hours": {
+        "100k_pairs": 0.001,
+        "10M_pairs": 0.051,
+        "100M_pairs": 0.508
+      },
+      "sqlite_closure_overhead_note": "SQLite WAL candidate-pair dedup/edge tables scale with actual candidate/edge count; hot buckets not truncated; telemetry records max bucket/fanout/RSS/disk at runtime."
+    },
+    "nominal_8w_estimate_hours_range": [
+      9.24,
+      20.66
+    ],
+    "conservative_tail_hours_range": [
+      24,
+      36
+    ],
+    "recommended_budget_cap_hours": 48,
+    "why_not_extraction_throughput": "S4 closure cost dominated by frame-chunk MIH bucket queries across DB chunks, index builds, temporal DP verification of candidate pairs, and SQLite transitive closure; probe measured these primitives directly on real fingerprint arrays."
+  },
+  "recommended_new_budget": {
+    "S3a_cap_hours": 8,
+    "S3b_cap_hours": 48,
+    "S4_cap_hours": 48,
+    "total_capped_phase_hours": 104,
+    "overall_window_hours": 168,
+    "unallocated_resume_retry_buffer_hours": 64
+  },
+  "authorization_status": "NOT_GRANTED_THIS_ROUND; benchmark/deployment only; full CPU tasks and GPU pilot not authorized"
+}

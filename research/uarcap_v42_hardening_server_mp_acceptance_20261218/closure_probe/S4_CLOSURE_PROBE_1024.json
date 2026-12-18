@@ -1,0 +1,143 @@
+{
+  "schema_version": "uarcap_v42_s4_closure_probe_1024_v1",
+  "note": "Independent S4 multi-process closure microbenchmark on real 1024-clip shards (27k frames); NOT derived from fingerprint extraction throughput.",
+  "n_clips": 1024,
+  "n_frames": 27416,
+  "n_ok_clips": 1014,
+  "primitive_timing": {
+    "n_pairs_tested": 252,
+    "verdicts": {
+      "NO_MATCH": 252
+    },
+    "pair_verify_ms_mean": 0.1464,
+    "pair_verify_ms_p50": 0.0362,
+    "pair_verify_ms_p95": 0.2493,
+    "pair_verify_ms_max": 10.3078,
+    "narrow_index_build_sec_27416fr": 0.0085,
+    "narrow_index_build_us_per_frame": 0.31
+  },
+  "probe_results": {
+    "1": {
+      "wall_sec": 6.5263,
+      "workers": 1,
+      "closure_exhausted": true,
+      "counts": {
+        "total_clips": 1024,
+        "eligible_donor_clips": 1014,
+        "quarantined_donor_clips": 10,
+        "n_strong_near_dup_edges": 1,
+        "n_suspect_edges": 0,
+        "n_exact_source_edges": 5,
+        "n_exact_sha_edges": 0
+      },
+      "narrow_candidates_checked": 1,
+      "wide_candidates_checked": 0,
+      "capacity_model": {
+        "workers": 1,
+        "mih_query_modes_used": [
+          "single_process"
+        ],
+        "temporal_verify_modes_used": [
+          "single_process"
+        ],
+        "n_frames_indexed": 27416,
+        "sqlite_store_disk_bytes": 148136,
+        "peak_rss_bytes_observed": 2195996672
+      },
+      "telemetry": [
+        {
+          "stage": "exact_equijoins",
+          "wall_sec": 0.00041354820132255554,
+          "rss_bytes": 2195996672,
+          "disk_bytes": 90456,
+          "detail": {
+            "n_exact_sha": 0,
+            "n_exact_source": 5
+          }
+        },
+        {
+          "stage": "narrow_donor_mih",
+          "wall_sec": 5.477390801999718,
+          "rss_bytes": 2195996672,
+          "disk_bytes": 123416,
+          "detail": {
+            "fanout": {
+              "max": 1,
+              "p50": 0.0,
+              "p95": 0.0
+            },
+            "max_bucket_size": 413,
+            "mih_query_mode": "single_process",
+            "n_db_chunks": 1,
+            "n_queries": 1014,
+            "new_unique_pairs": 1,
+            "temporal_verify_mode": "single_process",
+            "verified_now": 1,
+            "workers": 1
+          }
+        }
+      ]
+    },
+    "8": {
+      "wall_sec": 2.919,
+      "workers": 8,
+      "closure_exhausted": true,
+      "counts": {
+        "total_clips": 1024,
+        "eligible_donor_clips": 1014,
+        "quarantined_donor_clips": 10,
+        "n_strong_near_dup_edges": 1,
+        "n_suspect_edges": 0,
+        "n_exact_source_edges": 5,
+        "n_exact_sha_edges": 0
+      },
+      "narrow_candidates_checked": 1,
+      "wide_candidates_checked": 0,
+      "capacity_model": {
+        "workers": 8,
+        "mih_query_modes_used": [
+          "parallel_shared_memory_8w"
+        ],
+        "temporal_verify_modes_used": [
+          "single_process"
+        ],
+        "n_frames_indexed": 27416,
+        "sqlite_store_disk_bytes": 148136,
+        "peak_rss_bytes_observed": 2195996672
+      },
+      "telemetry": [
+        {
+          "stage": "exact_equijoins",
+          "wall_sec": 0.0006134952418506145,
+          "rss_bytes": 2195996672,
+          "disk_bytes": 90456,
+          "detail": {
+            "n_exact_sha": 0,
+            "n_exact_source": 5
+          }
+        },
+        {
+          "stage": "narrow_donor_mih",
+          "wall_sec": 1.8592679696157575,
+          "rss_bytes": 2195996672,
+          "disk_bytes": 123416,
+          "detail": {
+            "fanout": {
+              "max": 1,
+              "p50": 0.0,
+              "p95": 0.0
+            },
+            "max_bucket_size": 413,
+            "mih_query_mode": "parallel_shared_memory_8w",
+            "n_db_chunks": 1,
+            "n_queries": 1014,
+            "new_unique_pairs": 1,
+            "temporal_verify_mode": "single_process",
+            "verified_now": 1,
+            "workers": 8
+          }
+        }
+      ]
+    }
+  }
+}

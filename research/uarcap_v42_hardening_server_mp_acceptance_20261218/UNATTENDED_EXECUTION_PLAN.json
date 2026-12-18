@@ -1,0 +1,70 @@
+{
+  "schema_version": "uarcap_v42_mp_unattended_execution_plan_v2",
+  "generated_at_utc": "2026-12-18T12:43:33Z",
+  "status": "PLAN_ONLY_PENDING_APPROVAL_NOT_STARTED",
+  "recommended_workers": 8,
+  "recommended_workers_rationale": "auto-selected from real 1/2/4/8/16/24-worker sweep on 512 stratified real clips; w8 23.83 clips/s (4.14x), bit-exact; w16/w24 regressed to 21.84/16.53 clips/s and rejected; peak RSS 2.23GiB; iowait 0.01%.",
+  "stages": [
+    {
+      "stage": "S3a",
+      "cap_hours_requested": 8,
+      "cap_seconds": 28800,
+      "command": "validate-fingerprints --work-dir pdq_iso_01 --media-manifest-json structured_records_manifest",
+      "dependencies": "80/80 Linux tests incl 8 ffmpeg transforms; 78 files/PDQ goldens verified; ffmpeg 4.2.2 + ffprobe 6.1.1 via isolated tools PATH; V3 healthy overlap allowed",
+      "gate": "VALIDATION_PASS full_protocol_scale; stop on fail"
+    },
+    {
+      "stage": "S3b",
+      "estimate_hours": 12.842,
+      "cap_hours": 48,
+      "workers": 8,
+      "command": "extract-fingerprints --authorize-cpu-campaign --auto-workers-from-receipt --shard-size 2000 --max-wall-seconds 172800 ...",
+      "resumability": "existing 1024 verified shards reused; new shards every 2000 clips; persistent cumulative extract ledger; content/mtime/path/toolchain validation; automatic pause/resume on V3/disk watcher",
+      "auto_push_every_hours": 6
+    },
+    {
+      "stage": "S4",
+      "independent_estimate_hours_range": [
+        9.24,
+        20.66
+      ],
+      "conservative_tail_range": [
+        24,
+        36
+      ],
+      "cap_hours": 48,
+      "workers": 8,
+      "command": "run-pdq-isolation --auto-workers-from-receipt --db-chunk-frames 2000000 --max-wall-seconds 172800 ...",
+      "resumability": "ExternalClosureStore SQLite WAL with wide_queried/narrow_queried/verified_pairs; parallel shared-memory MIH and parallel temporal verification",
+      "dependencies_pending": [
+        "MSVD manifest JSON not found/verified locally; clarify whether MSVD scope is required before S4"
+      ],
+      "auto_push_every_hours": 6
+    },
+    {
+      "stage": "GPU_FORMAL",
+      "authorized": false,
+      "note": "not started; requires isolation verified + old V3 sealed/idle + separate explicit GPU approval"
+    }
+  ],
+  "resume_and_retry_budget": {
+    "total_window_hours": 168,
+    "sum_capped_cpu_hours": 104,
+    "buffer_hours": 64,
+    "policy": "immediate stage advance when earlier stage completes; persistent ledgers never reset; same-phase restarts keep min(prev_cap,new_cap); pause cleanly on V3/disk/resource anomalies; stop/report on unrecoverable error or cap exceeded"
+  },
+  "auto_push": {
+    "interval_hours": 6,
+    "on_stage_events": true,
+    "branch": "independent results branch; small receipts/summaries only",
+    "exclude": [
+      "raw media",
+      "weights",
+      "large shards",
+      "SQLite DB",
+      "large feature matrices"
+    ]
+  },
+  "old_v3_rules": "old V3 continues original 48 authorized tasks only and seals; no deferred V3 tasks resumed; no V3 files/processes modified; GPU lock not acquired",
+  "authorization_status": "NOT_AUTHORIZED_THIS_ROUND"
+}
