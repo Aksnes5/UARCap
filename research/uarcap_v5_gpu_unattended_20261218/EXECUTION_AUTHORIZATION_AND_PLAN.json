@@ -1,0 +1,40 @@
+{
+  "schema_version": "uarcap_v42_v5_gpu_unattended_authorization_v1",
+  "generated_at_utc": "2026-12-18T14:32:52Z",
+  "user_authorization": {
+    "deploy_v5_branch": "antigravity/uarcap-next-gen-pytorch-impl-20261218",
+    "v5_commit": "be12c083899f1cce215d0c1831b8afb81291f750",
+    "early_nonformal_gpu_compat_minutes": 30,
+    "v42_formal_gpu_window_hours": 4,
+    "v42_post_pilot_training_authorized": false,
+    "v5_stages_caps": {
+      "Cohort": 1800,
+      "Gate0": 5400,
+      "Gate1": 7200,
+      "VV-ABG Compat": 600,
+      "Gate2": 28800,
+      "Gate3": 18000
+    },
+    "total_unattended_window_hours": 168,
+    "no_extension": true,
+    "old_v3_only_seal": true
+  },
+  "orchestrator": {
+    "script": "/home/bn/videoufo_research/gpu_unattended_20261218/scripts/gpu_unattended_orchestrator.py",
+    "state": "/home/bn/videoufo_research/gpu_unattended_20261218/GPU_ORCH_STATE.json",
+    "supervisor": "/home/bn/videoufo_research/gpu_unattended_20261218/scripts/gpu_exec_supervisor.sh",
+    "pusher": "/home/bn/videoufo_research/gpu_unattended_20261218/scripts/gpu_unattended_pusher.py",
+    "live_progress": "/home/bn/videoufo_research/gpu_unattended_20261218/scripts/gpu_live_progress.py"
+  },
+  "v42_gpu_workspace": "/home/bn/videoufo_research/v42_gpu_workspace/repo/research/uarcap_v42_frozen_pilot (separate copy; running CPU workspace untouched)",
+  "v5_workspace": "/home/bn/videoufo_research/v5_pytorch_workspace/repo/research/uarcap_next_gen_pytorch",
+  "v5_fix_branch": "bn/uarcap-next-gen-pytorch-server-fixes-20261218",
+  "v5_fix_commit": "280a951029e0cb40ce2f3f45cd2efb49af9a601f",
+  "early_compat_summary": {
+    "official_vv_abg_compat_passed": false,
+    "official_active_tf_vs_kv_max_diff": 0.0234375,
+    "early_interface_probe_ok": true,
+    "gpu_minutes_used_approx": 2.5,
+    "within_30min": true
+  }
+}

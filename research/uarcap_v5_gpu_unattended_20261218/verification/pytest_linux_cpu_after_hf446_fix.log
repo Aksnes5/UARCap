@@ -1,0 +1,112 @@
+...................F                                                     [100%]
+=================================== FAILURES ===================================
+________ test_gate0_gate1_end_to_end_and_prerequisite_blocking_and_cli _________
+
+tmp_path = PosixPath('/tmp/pytest-of-bn/pytest-62/test_gate0_gate1_end_to_end_an0')
+
+    def test_gate0_gate1_end_to_end_and_prerequisite_blocking_and_cli(tmp_path: Path) -> None:
+        lock = load_protocol_lock()
+        assert lock["gate_thresholds"]["gate0_u_idf_alignment"]["pass_min_within_video_spearman"] == 0.25
+    
+        assert evaluate_gate0_verdict(mean_rho_u_idf=0.32, mean_rho_u_nll=0.18, mean_rho_xclip=0.05, top1_u_idf_gain_cider=1.1)["verdict"] == "GATE0_PASS"
+        assert evaluate_gate0_verdict(mean_rho_u_idf=0.18, mean_rho_u_nll=0.15, mean_rho_xclip=0.05, top1_u_idf_gain_cider=0.4)["verdict"] == "GATE0_PIVOT_BEAM_DPO"
+        assert evaluate_gate0_verdict(mean_rho_u_idf=0.05, mean_rho_u_nll=0.10, mean_rho_xclip=0.08, top1_u_idf_gain_cider=-0.2)["verdict"] == "GATE0_KILL_U_IDF"
+        assert evaluate_gate1_verdict(u_idf_ceiling_ratio=0.99, recall_at_m_vs_xclip_top20=0.90, mean_stage1_latency_sec=0.02)["verdict"] == "GATE1_PASS"
+    
+        tok = MiniSentencePieceTokenizer()
+        llama = _make_tiny_hf_llama("eager")
+        refs_map = {
+            "video10": ["a camel walks on sand", "man rides camel"],
+            "video11": ["a robot climbs a wall", "small climbing robot"],
+        }
+        idf = TrainingCorpusIDF.fit_from_training_references(refs_map, ["video10", "video11"])
+        builder = EVCapPromptBuilder(tok, llama.model.embed_tokens)
+        scorer = UIDFReferenceScorer(llama, tok, idf, builder, ref_batch_size=2, cache_dir=tmp_path / "uidf_c")
+        vis_map = {"video10": torch.randn(1, 4, 64), "video11": torch.randn(1, 4, 64)}
+    
+        # 8 distinct candidate sets per video with heavy CIDEr ties to exercise tie-aware Gate 0!
+        gate0_items = [
+            {
+                "video_id": vid,
+                "source_id": f"src_{vid}",
+                "references": refs_map[vid],
+                "candidate_sets": [
+                    {"captions": [f"candidate strategy {k} for {vid}"], "xclip_mean_score": 0.45 - 0.03 * k, "cider_5beam": (70.0 if k < 6 else 75.0 + k)}
+                    for k in range(8)
+                ],
+            }
+            for vid in ("video10", "video11")
+        ]
+        g0_rec = run_gate0_u_idf_audit(
+            video_items=gate0_items,
+            scorer=scorer,
+            get_visual_embeds_fn=lambda v: vis_map[v],
+            generate_and_cider_fn=lambda v, c, r: 70.0,
+            output_dir=tmp_path / "g0",
+            enforce_full_protocol_size=False,
+        )
+        assert (tmp_path / "g0" / "GATE0_U_IDF_AUDIT_RECEIPT.json").exists()
+        assert g0_rec["spearman_rank_method"] == "average_midrank"
+        assert g0_rec["metrics"]["mean_cider_pair_tie_rate"] > 0.5
+    
+        # End-to-end Gate 1 execution WITH PASSED isolation receipt AND real U-IDF verification!
+        rng = np.random.default_rng(77)
+        D, P, N = 32, 16, 150
+        E_arr = rng.normal(0, 7.0, size=(N, D)).astype(np.float16)
+        iso_p, ids_p, _cids = _write_passed_isolation_fixture(tmp_path, N)
+        caps_list = [f"sample video caption number {i}" for i in range(N)]
+        xclip = ExactReplicaXCLIP(d=D, num_heads=4).eval()
+        cond = XCLIPStage2Conditioner(xclip, device="cpu")
+        adapter = MultiAspectQueryAdapterTorch(embed_dim=D, n_heads=4, n_patches=P).eval()
+        dev_qs = [
+            {"video_id": "video10", "source_id": "devS10", "q": rng.normal(0, 10, size=D).astype(np.float32), "I": rng.normal(0, 10, size=(P, D)).astype(np.float32), "references": refs_map["video10"]},
+            {"video_id": "video11", "source_id": "devS11", "q": rng.normal(0, 10, size=D).astype(np.float32), "I": rng.normal(0, 10, size=(P, D)).astype(np.float32), "references": refs_map["video11"]},
+        ]
+        g1_rec = run_gate1_stage1_recall_audit(
+            dev_queries=dev_qs,
+            E_source=E_arr,
+            caption_lookup_fn=lambda gid: caps_list[gid],
+            ref_query_bank=rng.normal(0, 10, size=(12, D)).astype(np.float32),
+            stage1_adapter=adapter,
+            xclip_cond=cond,
+            u_idf_scorer=scorer,
+            get_visual_embeds_fn=lambda v: vis_map[v],
+            isolation_receipt_path=iso_p,
+            videoufo_brief_ids_path=ids_p,
+            require_media_isolation=True,
+            pool_size=32,
+            chunk_size=40,
+            xclip_chunk_size=35,
+            u_idf_ceiling_subset_n=2,
+            u_idf_top_cands_scored=4,
+            output_dir=tmp_path / "g1",
+        )
+        assert (tmp_path / "g1" / "GATE1_STAGE1_RECALL_RECEIPT.json").exists()
+        assert g1_rec["u_idf_verification_executed"] is True
+        assert g1_rec["media_isolation_binding"]["verified"] is True
+        assert g1_rec["metrics"]["u_idf_ceiling_ratio"] is not None
+    
+        # Gate 2 prerequisite hard block test
+        with pytest.raises(RuntimeError, match="GATE_BLOCKED"):
+            assert_gate_prerequisites(
+                required_receipts={"gate0": (tmp_path / "missing.json", ("GATE0_PASS",))},
+                target_gate="gate2",
+            )
+    
+        # CLI smoke test (`recompute-budget`, `--help` on new subcommands & `verify-assets`)
+        cli = PKG_ROOT / "scripts" / "uarcap_next_gen_cli.py"
+        out_b = subprocess.check_output([sys.executable, str(cli), "recompute-budget"], text=True)
+        budget = json.loads(out_b)
+        assert budget["revokes_earlier_5p5h_single_point_estimate"] is True
+        for subcmd in ("build-gate0-cohort", "gate2-run-retriever-shootout", "gate3-run-vv-abg-audit", "issue-gpu-auth"):
+            help_txt = subprocess.check_output([sys.executable, str(cli), subcmd, "--help"], text=True)
+            assert subcmd.replace("-", " ") or "--" in help_txt
+    
+        asset_audit = audit_server_assets(load_server_asset_audit(), verify_small_sha256=False)
+>       assert asset_audit["gate0_ready"] is False
+E       assert True is False
+
+tests/test_pytorch_models_and_gates.py:1490: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_pytorch_models_and_gates.py::test_gate0_gate1_end_to_end_and_prerequisite_blocking_and_cli
+1 failed, 19 passed in 7.29s
