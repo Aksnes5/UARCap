@@ -1,60 +1,80 @@
 # UARCap Next-Gen PyTorch Implementation (`U-IDF`, `SC-VRSS`, `VV-ABG`)
 
-Production-ready PyTorch modules, single-source-of-truth gate lock, real server asset audit, revised compute budget envelope, automated real-model interface tests, and standalone CLI — built cleanly on top of open-research commit `df6abf9a9144b8d35cc7eb1b9f6c64d3bf7b5ccf` **without modifying any `V4.2` frozen protocol or running server tasks**.
+Production-ready PyTorch execution chain, single-source-of-truth gate lock, real server asset audit, per-gate GPU authorization & persistent budget ledger, compliant Gate 0–3 trainers/evaluators, automated real-model interface tests (including server `torch 2.2.0` + `transformers 4.46.0` exact interface compatibility), and standalone CLI — built cleanly without modifying any `V4.2` frozen protocol or interrupting running server tasks.
 
 ## Key Components
 
 | Path | Role |
 |---|---|
-| `configs/PROTOCOL_LOCK_GATES.json` | **Single Source of Truth** reconciling ALL Gate 0–3 thresholds, data splits, sealed-test rules (`video >= 7010` forbidden), and frozen production prompt/beam-5 settings |
-| `configs/SERVER_ASSET_AUDIT.json` | Verbatim server asset inventory from `992a6f90` distinguishing `VERIFIED_STATIC`, `PARTIAL`, `MISSING` (`reserve 4830 q/I`), `PENDING_V42_ISOLATION`, and `SERVER_RUNTIME_UNVERIFIED` (`E_msrvtt_10k`, `val497 Q-Former`) |
-| `REVISED_COMPUTE_BUDGET.md` | Revokes the earlier unverified `5.5h` draft; provides decomposed Low/Mid/High GPU-hour, VRAM, and disk bounds (`Gate 0+1 = 0.62–1.99h`, `70 MB` disk) to be calibrated empirically in Gate 0 |
+| `configs/PROTOCOL_LOCK_GATES.json` | **Single Source of Truth** for Gate 0–3 thresholds, `train_512`-only IDF split, sealed-test guard (`video >= 7010` forbidden), and frozen production prompt/beam-5 settings |
+| `configs/SERVER_ASSET_AUDIT.json` | Verbatim server asset inventory from `992a6f90` distinguishing `VERIFIED_STATIC`, `PARTIAL`, `MISSING`, `PENDING_V42_ISOLATION`, and `SERVER_RUNTIME_UNVERIFIED` |
+| `REVISED_COMPUTE_BUDGET.md` | Decomposed Low/Mid/High GPU-hour, VRAM, and disk envelope to be calibrated empirically in Gate 0 |
 | `src/uarcap_next_gen/protocol_lock.py` | Sealed-test hard guard + zero-GPU runtime asset auditor (`verify-assets`) |
-| `src/uarcap_next_gen/u_idf_scorer.py` | Production PyTorch `TrainingCorpusIDF` (SentencePiece/BPE multi-subword alignment), `EVCapPromptBuilder` (exact prompt + retrieved token spans), and KV-cached `UIDFReferenceScorer` (legacy tuple AND HF `DynamicCache`) |
-| `src/uarcap_next_gen/sc_vrss_torch.py` | Million-scale chunked `ChunkedCorpusScaleCalibrator` (memmap-safe, zero `[N,N]` allocation), `MultiAspectQueryAdapterTorch` chunked top-M search, real 2-layer `XCLIPStage2Conditioner`, and `VisualResidualSetSelectorTorch` with all **7 explicit ablation arms** (`orig_xclip` through `sc_vrss_full`, incl. `ablation_no_patch_cov`) |
-| `src/uarcap_next_gen/vv_abg_torch.py` | Zero-initialized (`raw_alpha=0` with non-zero step-0 gradient `0.5`) `VisualVerifiedAttentionBiasGateTorch` + universal `VVABGAttentionContext` pre-hook compatible with BOTH `evcap_external/models/modeling_llama.py` AND modern HF `LlamaForCausalLM` (`eager`/`sdpa`, `DynamicCache`, `generate(num_beams=5)`, `gradient_checkpointing`) |
-| `src/uarcap_next_gen/server_loaders.py` | Verified server X-CLIP, EVCap/Vicuna, Q-Former cache resolver, streaming `VideoUFO.csv` loader, and non-blocking `/home/bn/videoufo_research/gpu.lock` guard |
-| `src/uarcap_next_gen/gates_runner.py` | Independent executable Gate 0, Gate 1, and `VV-ABG` compatibility audit runners + prerequisite blockers for Gate 2/3 |
-| `scripts/uarcap_next_gen_cli.py` | Standalone CLI (`verify-assets`, `recompute-budget`, `gate0-u-idf-audit`, `gate1-stage1-recall-audit`, `vv-abg-compat-check`, `gate2-check-ready`, `gate3-check-ready`) |
-| `tests/test_pytorch_models_and_gates.py` | Automated PyTorch real-interface test suite |
+| `src/uarcap_next_gen/gpu_ledger.py` | Independent per-gate GPU authorization JSON verifier + crash-resumable `PersistentGPUBudgetLedger` (wall clock, beam-5 decodes, U-IDF passes, backward steps, cache hits, peak VRAM, output disk bytes) |
+| `src/uarcap_next_gen/cohort_builder.py` | Strict `train_512` / `heldout_dev` source-isolated split resolver, compliant 8-set Gate 0 cohort generator + validator, and mandatory Gate 1–3 media-isolation & `E`-row/CSV mapper |
+| `src/uarcap_next_gen/u_idf_scorer.py` | Production `TrainingCorpusIDF` (SentencePiece/BPE multi-subword alignment), `EVCapPromptBuilder`, and KV-cached `UIDFReferenceScorer` (legacy tuple, HF `4.46.0` `DynamicCache`, and HF `5.x`) |
+| `src/uarcap_next_gen/sc_vrss_torch.py` | Million-scale memmap-chunked `ChunkedCorpusScaleCalibrator`, `MultiAspectQueryAdapterTorch`, real 2-layer `XCLIPStage2Conditioner`, and `VisualResidualSetSelectorTorch` |
+| `src/uarcap_next_gen/vv_abg_torch.py` | Zero-initialized `VisualVerifiedAttentionBiasGateTorch` + universal `VVABGAttentionContext` pre-hook (`evcap_external/models/modeling_llama.py`, HF `4.46.0` SDPA/`DynamicCache`, HF `5.x`, `num_beams=5`, `gradient_checkpointing`) |
+| `src/uarcap_next_gen/server_loaders.py` | Verified server X-CLIP, EVCap/Vicuna, Q-Former cache resolver, `safe_torch_load`, `resolve_v42_ptb_scorer_class`, streaming `VideoUFO.csv` loader, and non-blocking `gpu.lock` |
+| `src/uarcap_next_gen/gates_runner.py` | Tie-aware average-midrank Spearman Gate 0 runner, isolation-bound Gate 1 runner (hard-banning recall-as-U-IDF PASS), `VV-ABG` compatibility auditor, and prerequisite blocker |
+| `src/uarcap_next_gen/gate2_runner.py` | End-to-end Gate 2 runner: resumable teacher labeling, 8-arm training (`orig_xclip`, `replug_nll`, 6 `SC-VRSS` presets), `.pt` checkpoints, slate-deduplicated eval cache, 10,000-resample source-clustered paired bootstrap, and `patch_coverage` component pruning |
+| `src/uarcap_next_gen/gate3_runner.py` | End-to-end Gate 3 runner: 16-video zero-init probe, epoch-checkpointed resumable `VV-ABG` counterfactual training, clean + full dev evaluation, and synergy/retention source-clustered paired bootstrap |
+| `scripts/uarcap_next_gen_cli.py` | Full production CLI covering `verify-assets`, `recompute-budget`, `issue-gpu-auth`, `build-gate0-cohort`, `gate0-u-idf-audit`, `gate1-stage1-recall-audit`, `vv-abg-compat-check`, `gate2-check-ready`, `gate2-run-retriever-shootout`, `gate3-check-ready`, and `gate3-run-vv-abg-audit` |
+| `tests/test_pytorch_models_and_gates.py` | Automated real PyTorch & end-to-end execution-chain test suite |
 
-## Server Execution Sequence (Run ONLY After Authorization & Free `gpu.lock`)
+## Server Execution Sequence (Run ONLY After Media Isolation PASS, Per-Gate Authorization & Free `gpu.lock`)
 
 ```bash
-# Step 0: Zero-GPU runtime asset audit (verifies paths, shapes, SHAs, missing assets)
-/home/bn/uarcap_v3_runtime/venv_preflight/bin/python \
-  research/uarcap_next_gen_pytorch/scripts/uarcap_next_gen_cli.py verify-assets \
-  --output-json /home/bn/videoufo_research/next_gen_runs/ASSET_AUDIT_RUNTIME.json
+PY=/home/bn/uarcap_v3_runtime/venv_preflight/bin/python
+CLI=research/uarcap_next_gen_pytorch/scripts/uarcap_next_gen_cli.py
+CFG=research/uarcap_v42_frozen_pilot/configs/server_asset_paths_from_handoff.json
+RUN=/home/bn/videoufo_research/next_gen_runs
+ISO=/home/bn/videoufo_research/v42_isolation/MEDIA_ISOLATION_RECEIPT.json
 
-# Step 1: Print revised decomposed compute/VRAM/disk envelope
-/home/bn/uarcap_v3_runtime/venv_preflight/bin/python \
-  research/uarcap_next_gen_pytorch/scripts/uarcap_next_gen_cli.py recompute-budget
+# Step 0 (Zero-GPU): Verify server assets & mint explicit per-gate authorization JSONs
+$PY $CLI verify-assets --output-json $RUN/ASSET_AUDIT_RUNTIME.json
+$PY $CLI issue-gpu-auth --gate build_gate0_cohort --max-wall-seconds 1800 --max-beam5-decodes 0 --max-u-idf-passes 0 --output-json $RUN/auth_cohort.json
+$PY $CLI issue-gpu-auth --gate gate0_u_idf_audit --max-wall-seconds 5400 --max-beam5-decodes 1024 --max-u-idf-passes 2300 --output-json $RUN/auth_gate0.json
+$PY $CLI issue-gpu-auth --gate gate1_stage1_recall_audit --max-wall-seconds 7200 --max-beam5-decodes 0 --max-u-idf-passes 4500 --output-json $RUN/auth_gate1.json
+$PY $CLI issue-gpu-auth --gate vv_abg_compat_check --max-wall-seconds 600 --max-beam5-decodes 5 --max-u-idf-passes 0 --max-backward-steps 4 --output-json $RUN/auth_vv_compat.json
 
-# Step 2 (Authorized GPU ~0.31-0.77h): Independent Gate 0 U-IDF alignment + real timing calibration
-/home/bn/uarcap_v3_runtime/venv_preflight/bin/python \
-  research/uarcap_next_gen_pytorch/scripts/uarcap_next_gen_cli.py gate0-u-idf-audit \
-  --server-config research/uarcap_v42_frozen_pilot/configs/server_asset_paths_from_handoff.json \
-  --gate0-cohort-json /home/bn/videoufo_research/next_gen_runs/gate0_cohort.json \
-  --output-dir /home/bn/videoufo_research/next_gen_runs/gate0 \
-  --authorize-gpu
+# Step 1: Build compliant 128-source x 8-set Gate 0 cohort
+$PY $CLI build-gate0-cohort --server-config $CFG --isolation-receipt $ISO \
+  --output-json $RUN/gate0_cohort.json \
+  --auth-token-file $RUN/auth_cohort.json --budget-ledger $RUN/ledger_cohort.json --authorize-gpu
 
-# Step 3 (Authorized GPU ~0.31-1.22h, ONLY if Gate 0 PASS/PIVOT): Independent Gate 1 chunked 1M recall audit
-/home/bn/uarcap_v3_runtime/venv_preflight/bin/python \
-  research/uarcap_next_gen_pytorch/scripts/uarcap_next_gen_cli.py gate1-stage1-recall-audit \
-  --server-config research/uarcap_v42_frozen_pilot/configs/server_asset_paths_from_handoff.json \
-  --output-dir /home/bn/videoufo_research/next_gen_runs/gate1 \
-  --with-u-idf-ceiling \
-  --authorize-gpu
+# Step 2: Gate 0 real-model U-IDF vs 5-beam PTB CIDEr audit (train_512-only IDF)
+$PY $CLI gate0-u-idf-audit --server-config $CFG --gate0-cohort-json $RUN/gate0_cohort.json \
+  --output-dir $RUN/gate0 \
+  --auth-token-file $RUN/auth_gate0.json --budget-ledger $RUN/ledger_gate0.json --authorize-gpu
 
-# Step 4 (Authorized GPU <2 min): Independent VV-ABG zero-init + KV-cache + 5-beam + grad check on real Vicuna-7B
-/home/bn/uarcap_v3_runtime/venv_preflight/bin/python \
-  research/uarcap_next_gen_pytorch/scripts/uarcap_next_gen_cli.py vv-abg-compat-check \
-  --server-config research/uarcap_v42_frozen_pilot/configs/server_asset_paths_from_handoff.json \
-  --output-dir /home/bn/videoufo_research/next_gen_runs/vv_abg_compat \
-  --authorize-gpu
+# Step 3 (ONLY if Gate 0 PASS/PIVOT): Gate 1 chunked 1M recall + mandatory U-IDF ceiling + isolation audit
+$PY $CLI gate1-stage1-recall-audit --server-config $CFG --isolation-receipt $ISO \
+  --output-dir $RUN/gate1 \
+  --auth-token-file $RUN/auth_gate1.json --budget-ledger $RUN/ledger_gate1.json --authorize-gpu
+
+# Step 4: VV-ABG real Vicuna-7B zero-init + KV-cache + 5-beam + grad check
+$PY $CLI vv-abg-compat-check --server-config $CFG --output-dir $RUN/vv_abg_compat \
+  --auth-token-file $RUN/auth_vv_compat.json --budget-ledger $RUN/ledger_vv_compat.json --authorize-gpu
+
+# Step 5 (ONLY after separate Gate 2 authorization & Gate 0+1 PASS): Full 8-arm Gate 2 shootout
+$PY $CLI issue-gpu-auth --gate gate2_retriever_shootout --max-wall-seconds 28800 --max-beam5-decodes 7500 --max-u-idf-passes 19000 --max-backward-steps 45000 --output-json $RUN/auth_gate2.json
+$PY $CLI gate2-run-retriever-shootout --server-config $CFG \
+  --gate0-receipt $RUN/gate0/GATE0_U_IDF_AUDIT_RECEIPT.json \
+  --gate1-receipt $RUN/gate1/GATE1_STAGE1_RECALL_RECEIPT.json \
+  --isolation-receipt $ISO --output-dir $RUN/gate2 \
+  --auth-token-file $RUN/auth_gate2.json --budget-ledger $RUN/ledger_gate2.json --authorize-gpu
+
+# Step 6 (ONLY after separate Gate 3 authorization & Gate 2 + VV-ABG compat PASS): Full Gate 3 VV-ABG audit
+$PY $CLI issue-gpu-auth --gate gate3_vv_abg_dual_side --max-wall-seconds 18000 --max-beam5-decodes 2500 --max-u-idf-passes 0 --max-backward-steps 7000 --output-json $RUN/auth_gate3.json
+$PY $CLI gate3-run-vv-abg-audit --server-config $CFG \
+  --gate2-receipt $RUN/gate2/GATE2_RETRIEVER_SHOOTOUT_RECEIPT.json \
+  --vv-compat-receipt $RUN/vv_abg_compat/VV_ABG_COMPAT_RECEIPT.json \
+  --isolation-receipt $ISO --output-dir $RUN/gate3 --enable-grad-checkpointing \
+  --auth-token-file $RUN/auth_gate3.json --budget-ledger $RUN/ledger_gate3.json --authorize-gpu
 ```
 
-## Local CPU vs. Server GPU Verification Boundary
+## Verification Boundary
 
-- **Verified on Windows laptop (CPU PyTorch)**: Exact PyTorch `nn.Module` interfaces, KV-cache vs full-concat `U-IDF` equivalence (`<1e-5`), memmap chunked `SC-VRSS` equivalence (`0` index diff), 7-arm gradient isolation, `VV-ABG` zero-init (`max_abs_diff=0.0`), KV-cache parity (`<1e-4`), `generate(num_beams=3)` exact parity, gradient-checkpointing backward flow, sealed-test hard blocks, and CLI smoke tests.
-- **Pending real Ubuntu A6000 GPU verification**: Real Vicuna-7B FP16 timings/VRAM, real `U-IDF` vs 5-beam PTB CIDEr correlation (Gate 0), real 1.09M VideoUFO Stage-1 ceiling (Gate 1), and any actual captioning CIDEr improvement on MSR-VTT/VideoUFO.
+- **Verified on Windows laptop (`torch 2.16.0+cpu`, `transformers 5.27.1`)**: All automated PyTorch & end-to-end execution-chain tests, exact `scipy.stats.spearmanr` tie-handling parity, `FrozenPTBCIDErScorer` import & `train_512`-only IDF isolation, Gate 0 cohort builder/validator, Gate 1 isolation & no-U-IDF blocking, Gate 2 & Gate 3 training/checkpoint/crash-resume/bootstrap pipelines, `PersistentGPUBudgetLedger` cap enforcement, and exact server `transformers 4.46.0` `DynamicCache` + SDPA + `safe_torch_load` compatibility replicas.
+- **Pending real Ubuntu A6000 GPU verification (`torch 2.2.0+cu121`, `transformers 4.46.0`)**: Actual server Vicuna-7B FP16 timings/VRAM, Gate 0–3 scientific verdicts, and any real CIDEr improvement. Stop expanding new algorithms until real GPU Gate 0–1 results return.

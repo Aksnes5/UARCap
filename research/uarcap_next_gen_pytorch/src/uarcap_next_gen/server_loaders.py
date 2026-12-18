@@ -8,6 +8,7 @@ Strictly reuses the server-verified loading conventions recorded in:
 
 from __future__ import annotations
 
+import inspect
 import logging
 import os
 import sys
@@ -20,6 +21,35 @@ import torch
 from .protocol_lock import sha256_file, utc_now_iso
 
 DEFAULT_GPU_LOCK_PATH = "/home/bn/videoufo_research/gpu.lock"
+
+
+def safe_torch_load(path: str | Path, *, map_location: str = "cpu") -> Any:
+    """Version-safe torch.load compatible with BOTH server torch 2.2.0 and local torch 2.6-2.16+."""
+    sig = inspect.signature(torch.load)
+    if "weights_only" in sig.parameters:
+        return torch.load(str(path), map_location=map_location, weights_only=False)
+    return torch.load(str(path), map_location=map_location)
+
+
+def resolve_v42_ptb_scorer_class() -> type:
+    """Safely resolve `FrozenPTBCIDErScorer` from `<repo>/research/uarcap_v42_frozen_pilot/src`.
+
+    Fixes the earlier `parents[3]` bug (`scripts/uarcap_next_gen_cli.py` -> `parents[2]` is `research/`!).
+    """
+    # server_loaders.py sits at <repo>/research/uarcap_next_gen_pytorch/src/uarcap_next_gen/server_loaders.py
+    # parents[3] == <repo>/research/!
+    research_dir = Path(__file__).resolve().parents[3]
+    v42_src = research_dir / "uarcap_v42_frozen_pilot" / "src"
+    if not v42_src.exists():
+        raise FileNotFoundError(
+            f"Cannot locate V4.2 frozen_ptb_scorer source directory at {v42_src}"
+        )
+    v42_str = str(v42_src)
+    if v42_str not in sys.path:
+        sys.path.insert(0, v42_str)
+    from uarcap_v42_pilot.frozen_ptb_scorer import FrozenPTBCIDErScorer  # type: ignore
+
+    return FrozenPTBCIDErScorer
 
 
 class NonBlockingGPULock:
@@ -88,7 +118,7 @@ def load_real_xclip_model(
         os.chdir(repo_str)
         from models import xclip_all as xclip  # type: ignore
 
-        sd = torch.load(str(ckpt_p), map_location="cpu")["model"]
+        sd = safe_torch_load(ckpt_p, map_location="cpu")["model"]
         model = xclip.build_model(
             sd,
             T=16,
@@ -181,7 +211,7 @@ def load_real_evcap_and_vicuna(
     finally:
         os.chdir(old_cwd)
 
-    ckpt = torch.load(str(ckpt_p), map_location="cpu")
+    ckpt = safe_torch_load(ckpt_p, map_location="cpu")
     state = ckpt["model"] if isinstance(ckpt, dict) and "model" in ckpt else ckpt
     state = {(k[7:] if str(k).startswith("module.") else str(k)): v for k, v in state.items()}
     model.load_state_dict(state, strict=False)

@@ -358,6 +358,13 @@ class UIDFReferenceScorer:
             }
         )
 
+    def is_cached(self, video_id: str, evidence_captions: Sequence[str], ref_texts: Sequence[str]) -> bool:
+        """Return True iff the exact contrastive U-IDF entry already exists in disk cache."""
+        if self.cache_dir is None:
+            return False
+        key = self._cache_key(video_id, evidence_captions, ref_texts)
+        return (self.cache_dir / f"{key[:2]}" / f"{key}.json").exists()
+
     def _prepare_reference_tensors(
         self,
         references: Sequence[str],

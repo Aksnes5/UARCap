@@ -17,6 +17,8 @@ from typing import Any, Callable, Mapping, Sequence
 import numpy as np
 import torch
 
+from .cohort_builder import validate_gate0_cohort_strict, verify_media_isolation_and_e_row_mapping
+from .gpu_ledger import PersistentGPUBudgetLedger
 from .protocol_lock import (
     assert_not_sealed_video_ids,
     atomic_write_json,
@@ -37,14 +39,43 @@ from .vv_abg_torch import (
 )
 
 
+def average_ranks_1d(x: Sequence[float]) -> np.ndarray:
+    """Exact midrank (average-rank) assignment for tied values (matches scipy.stats.rankdata('average'))."""
+    arr = np.asarray(x, dtype=np.float64)
+    n = len(arr)
+    if n == 0:
+        return np.empty(0, dtype=np.float64)
+    order = np.argsort(arr, kind="mergesort")
+    sorted_vals = arr[order]
+    ranks_sorted = np.empty(n, dtype=np.float64)
+    i = 0
+    while i < n:
+        j = i + 1
+        while j < n and sorted_vals[j] == sorted_vals[i]:
+            j += 1
+        # 1-based average rank for indices [i, j)
+        avg_r = 0.5 * ((i + 1) + j)
+        ranks_sorted[i:j] = avg_r
+        i = j
+    out = np.empty(n, dtype=np.float64)
+    out[order] = ranks_sorted
+    return out
+
+
 def spearman_corr_1d(x: Sequence[float], y: Sequence[float]) -> float:
+    """Exact tie-aware Spearman rank correlation using standard average ranks (midranks)."""
     xa = np.asarray(x, dtype=np.float64)
     ya = np.asarray(y, dtype=np.float64)
-    if len(xa) < 3 or np.std(xa) < 1e-12 or np.std(ya) < 1e-12:
+    if len(xa) < 3 or len(xa) != len(ya):
         return 0.0
-    rx = np.argsort(np.argsort(xa)).astype(np.float64)
-    ry = np.argsort(np.argsort(ya)).astype(np.float64)
-    return float(np.corrcoef(rx, ry)[0, 1])
+    rx = average_ranks_1d(xa)
+    ry = average_ranks_1d(ya)
+    sx = float(np.std(rx))
+    sy = float(np.std(ry))
+    if sx < 1e-12 or sy < 1e-12:
+        return 0.0
+    corr = float(np.corrcoef(rx, ry)[0, 1])
+    return 0.0 if not np.isfinite(corr) else corr
 
 
 def evaluate_gate0_verdict(
@@ -91,35 +122,67 @@ def evaluate_gate0_verdict(
     }
 
 
+def _pair_tie_rate_1d(vals: Sequence[float], *, tol: float = 1e-10) -> float:
+    arr = np.asarray(vals, dtype=np.float64)
+    n = len(arr)
+    if n < 2:
+        return 0.0
+    tied = 0
+    total = 0
+    for i in range(n):
+        for j in range(i + 1, n):
+            total += 1
+            if abs(arr[i] - arr[j]) <= tol:
+                tied += 1
+    return float(tied / max(total, 1))
+
+
 def run_gate0_u_idf_audit(
     *,
-    video_items: Sequence[Mapping[str, Any]],
+    video_items: Mapping[str, Any] | Sequence[Mapping[str, Any]],
     scorer: UIDFReferenceScorer,
     get_visual_embeds_fn: Callable[[str], torch.Tensor],
     generate_and_cider_fn: Callable[[str, Sequence[str], Sequence[str]], float],
     output_dir: str | Path,
     protocol: Mapping[str, Any] | None = None,
+    enforce_full_protocol_size: bool = True,
+    forbidden_source_ids: Sequence[str] | None = None,
+    ledger: PersistentGPUBudgetLedger | None = None,
 ) -> dict[str, Any]:
     """Execute independent Gate 0 U-IDF alignment audit & measure actual on-device sec/op + VRAM.
 
-    Each item in `video_items` MUST provide:
-      - `video_id`: str (strictly verified < 7010; ZERO test2690/test2990!)
-      - `source_id`: str
-      - `references`: list[str] (official training references)
-      - `candidate_sets`: list[dict] each with `captions: list[str]`, `xclip_mean_score: float`,
-        and optional precomputed `cider_5beam: float` (if omitted, invokes `generate_and_cider_fn`).
-        Index 0 MUST be the baseline `Orig-TopK` set!
+    Accepts either a full Gate 0 cohort payload dict (`{"items": [...], "provenance": {...}}`)
+    or a sequence of video items. Strictly validates source exclusivity, cohort size, 8 distinct
+    candidate sets, finite X-CLIP scores, and zero donor-source leakage BEFORE running GPU ops.
     """
-    vids = [str(it["video_id"]) for it in video_items]
-    assert_not_sealed_video_ids(vids, context="run_gate0_u_idf_audit")
+    validation = validate_gate0_cohort_strict(
+        video_items,
+        protocol=protocol,
+        enforce_full_protocol_size=enforce_full_protocol_size,
+        forbidden_source_ids=forbidden_source_ids,
+    )
+    if isinstance(video_items, Mapping):
+        items = list(video_items.get("items", []))
+        cohort_provenance = dict(video_items.get("provenance", {}))
+    else:
+        items = list(video_items)
+        cohort_provenance = {}
 
     dev_is_cuda = torch.cuda.is_available() and next(scorer.llama_model.parameters()).is_cuda
     if dev_is_cuda:
         torch.cuda.reset_peak_memory_stats()
 
+    def _cur_vram_gib() -> float:
+        return float(torch.cuda.max_memory_allocated()) / (1024.0 ** 3) if dev_is_cuda else 0.0
+
     rhos_idf: list[float] = []
     rhos_nll: list[float] = []
     rhos_xc: list[float] = []
+    nondeg_rhos_idf: list[float] = []
+    nondeg_rhos_nll: list[float] = []
+    nondeg_rhos_xc: list[float] = []
+    tie_rates: list[float] = []
+    n_all_tied = 0
     orig_ciders: list[float] = []
     top1_idf_ciders: list[float] = []
     top1_nll_ciders: list[float] = []
@@ -127,12 +190,13 @@ def run_gate0_u_idf_audit(
     beam_latencies: list[float] = []
     per_video_records: list[dict[str, Any]] = []
 
-    for item in video_items:
+    if ledger is not None:
+        ledger.log_event("gate0_start", {"n_videos": len(items)})
+
+    for item in items:
         vid = str(item["video_id"])
         refs = list(item["references"])
         csets = list(item["candidate_sets"])
-        if len(csets) < 3:
-            raise ValueError(f"Gate 0 requires >= 3 candidate sets per video, got {len(csets)} for {vid}")
         vis_emb = get_visual_embeds_fn(vid)
 
         u_idfs: list[float] = []
@@ -142,25 +206,54 @@ def run_gate0_u_idf_audit(
 
         for cs in csets:
             caps = list(cs["captions"])
+            was_cached = scorer.is_cached(vid, caps, refs)
+            if ledger is not None:
+                if was_cached:
+                    ledger.record_u_idf_cache_hit()
+                else:
+                    ledger.reserve_u_idf_pass()
             t0 = time.perf_counter()
             u_res = scorer.score_contrastive_u_idf(vid, vis_emb, caps, refs)
+            dt_u = time.perf_counter() - t0
             if not u_res.get("cache_hit", False):
-                u_idf_latencies.append(time.perf_counter() - t0)
+                u_idf_latencies.append(dt_u)
+                if ledger is not None:
+                    ledger.record_u_idf_completion(dt_u, _cur_vram_gib())
             u_idfs.append(float(u_res["u_idf"]))
             u_nlls.append(float(u_res["u_nll"]))
             xcs.append(float(cs["xclip_mean_score"]))
 
             if "cider_5beam" in cs and cs["cider_5beam"] is not None:
                 c_val = float(cs["cider_5beam"])
+                if ledger is not None:
+                    ledger.record_beam5_cache_hit()
             else:
+                if ledger is not None:
+                    ledger.reserve_beam5_decode()
                 tb0 = time.perf_counter()
                 c_val = float(generate_and_cider_fn(vid, caps, refs))
-                beam_latencies.append(time.perf_counter() - tb0)
+                dt_b = time.perf_counter() - tb0
+                beam_latencies.append(dt_b)
+                if ledger is not None:
+                    ledger.record_beam5_completion(dt_b, _cur_vram_gib())
             ciders.append(c_val)
 
-        rhos_idf.append(spearman_corr_1d(u_idfs, ciders))
-        rhos_nll.append(spearman_corr_1d(u_nlls, ciders))
-        rhos_xc.append(spearman_corr_1d(xcs, ciders))
+        r_idf = spearman_corr_1d(u_idfs, ciders)
+        r_nll = spearman_corr_1d(u_nlls, ciders)
+        r_xc = spearman_corr_1d(xcs, ciders)
+        pair_tie = _pair_tie_rate_1d(ciders)
+        is_all_tied = bool(float(np.std(ciders)) < 1e-12)
+        if is_all_tied:
+            n_all_tied += 1
+        else:
+            nondeg_rhos_idf.append(r_idf)
+            nondeg_rhos_nll.append(r_nll)
+            nondeg_rhos_xc.append(r_xc)
+
+        rhos_idf.append(r_idf)
+        rhos_nll.append(r_nll)
+        rhos_xc.append(r_xc)
+        tie_rates.append(pair_tie)
         orig_ciders.append(ciders[0])
         top1_idf_ciders.append(ciders[int(np.argmax(u_idfs))])
         top1_nll_ciders.append(ciders[int(np.argmax(u_nlls))])
@@ -168,9 +261,11 @@ def run_gate0_u_idf_audit(
             {
                 "video_id": vid,
                 "source_id": str(item.get("source_id", vid)),
-                "rho_u_idf": rhos_idf[-1],
-                "rho_u_nll": rhos_nll[-1],
-                "rho_xclip": rhos_xc[-1],
+                "rho_u_idf": r_idf,
+                "rho_u_nll": r_nll,
+                "rho_xclip": r_xc,
+                "cider_pair_tie_rate": round(pair_tie, 4),
+                "cider_all_tied_degenerate": is_all_tied,
                 "orig_cider": ciders[0],
                 "top1_u_idf_cider": top1_idf_ciders[-1],
                 "top1_u_nll_cider": top1_nll_ciders[-1],
@@ -192,18 +287,24 @@ def run_gate0_u_idf_audit(
         protocol=protocol,
     )
 
-    peak_vram_gib = (
-        float(torch.cuda.max_memory_allocated()) / (1024.0 ** 3) if dev_is_cuda else 0.0
-    )
-    receipt = {
-        "schema_version": "uarcap_next_gen_gate0_receipt_v1",
+    peak_vram_gib = _cur_vram_gib()
+    receipt: dict[str, Any] = {
+        "schema_version": "uarcap_next_gen_gate0_receipt_v2",
         "completed_utc": utc_now_iso(),
-        "n_videos": len(video_items),
-        "n_unique_sources": len({str(it.get("source_id", it["video_id"])) for it in video_items}),
+        "spearman_rank_method": "average_midrank",
+        "cohort_validation": validation,
+        "cohort_provenance": cohort_provenance,
+        "n_videos": len(items),
+        "n_unique_sources": len({str(it.get("source_id", it["video_id"])) for it in items}),
         "metrics": {
             "mean_within_video_spearman_u_idf": round(mean_rho_idf, 6),
             "mean_within_video_spearman_u_nll": round(mean_rho_nll, 6),
             "mean_within_video_spearman_xclip": round(mean_rho_xc, 6),
+            "mean_within_video_spearman_u_idf_non_degenerate": round(float(np.mean(nondeg_rhos_idf)), 6) if nondeg_rhos_idf else None,
+            "mean_within_video_spearman_u_nll_non_degenerate": round(float(np.mean(nondeg_rhos_nll)), 6) if nondeg_rhos_nll else None,
+            "mean_within_video_spearman_xclip_non_degenerate": round(float(np.mean(nondeg_rhos_xc)), 6) if nondeg_rhos_xc else None,
+            "n_all_tied_degenerate_videos": int(n_all_tied),
+            "mean_cider_pair_tie_rate": round(float(np.mean(tie_rates)), 4),
             "mean_orig_cider": round(float(np.mean(orig_ciders)), 4),
             "mean_top1_u_idf_cider": round(float(np.mean(top1_idf_ciders)), 4),
             "mean_top1_u_nll_cider": round(float(np.mean(top1_nll_ciders)), 4),
@@ -222,27 +323,50 @@ def run_gate0_u_idf_audit(
     }
     out_path = Path(output_dir) / "GATE0_U_IDF_AUDIT_RECEIPT.json"
     atomic_write_json(out_path, receipt)
+    if ledger is not None:
+        ledger.log_event("gate0_complete", {"verdict": decision["verdict"]})
+        receipt["budget_ledger_snapshot"] = ledger.snapshot(output_dir_for_disk_audit=output_dir)
+        atomic_write_json(out_path, receipt)
     return receipt
 
 
 def evaluate_gate1_verdict(
     *,
-    u_idf_ceiling_ratio: float,
+    u_idf_ceiling_ratio: float | None,
     recall_at_m_vs_xclip_top20: float,
     mean_stage1_latency_sec: float,
     protocol: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Deterministic Gate 1 PASS / FALLBACK_WIDEN_M / KILL_STAGE1 decision per PROTOCOL_LOCK_GATES.json."""
+    """Deterministic Gate 1 PASS / FALLBACK_WIDEN_M / KILL_STAGE1 / INCOMPLETE_NO_U_IDF decision.
+
+    CRITICAL PROTOCOL GUARANTEE (Requirement 4):
+      Recall alone NEVER substitutes for U-IDF oracle ceiling verification!
+      If `u_idf_ceiling_ratio is None` (or non-finite), unconditionally emits
+      `GATE1_INCOMPLETE_NO_U_IDF_VERIFICATION` with `allow_stage1_static_prefilter = False`.
+    """
     lock = dict(protocol) if protocol is not None else load_protocol_lock()
     th = lock["gate_thresholds"]["gate1_stage1_recall"]
 
+    if u_idf_ceiling_ratio is None or not np.isfinite(float(u_idf_ceiling_ratio)):
+        return {
+            "verdict": "GATE1_INCOMPLETE_NO_U_IDF_VERIFICATION",
+            "allow_stage1_static_prefilter": False,
+            "recommended_pool_size": -1,
+            "reason": (
+                "Real U-IDF oracle ceiling verification was NOT executed. "
+                "Recall against exact X-CLIP CANNOT substitute for U-IDF utility or authorize GATE1_PASS."
+            ),
+            "thresholds_used": th,
+        }
+
+    ceil_val = float(u_idf_ceiling_ratio)
     if (
-        u_idf_ceiling_ratio >= float(th["pass_min_u_idf_oracle_ceiling_ratio_vs_exact_xclip_top128"])
+        ceil_val >= float(th["pass_min_u_idf_oracle_ceiling_ratio_vs_exact_xclip_top128"])
         and recall_at_m_vs_xclip_top20 >= float(th["pass_min_recall_at_128_vs_exact_xclip_top20"])
         and mean_stage1_latency_sec <= float(th["pass_max_stage1_latency_sec_per_video"])
     ):
         verdict = "GATE1_PASS"
-    elif u_idf_ceiling_ratio >= float(th["kill_stage1_ceiling_ratio_below"]):
+    elif ceil_val >= float(th["kill_stage1_ceiling_ratio_below"]):
         verdict = "GATE1_FALLBACK_WIDEN_M"
     else:
         verdict = "GATE1_KILL_STAGE1"
@@ -266,6 +390,10 @@ def run_gate1_stage1_recall_audit(
     u_idf_scorer: UIDFReferenceScorer | None = None,
     get_visual_embeds_fn: Callable[[str], torch.Tensor] | None = None,
     active_row_indices: np.ndarray | None = None,
+    isolation_receipt_path: str | Path | None = None,
+    videoufo_brief_ids_path: str | Path | None = None,
+    caption_csv_check_rows: Mapping[int, str] | None = None,
+    require_media_isolation: bool = True,
     pool_size: int = 128,
     chunk_size: int = 16384,
     xclip_chunk_size: int = 4096,
@@ -273,24 +401,71 @@ def run_gate1_stage1_recall_audit(
     u_idf_top_cands_scored: int = 16,
     output_dir: str | Path,
     protocol: Mapping[str, Any] | None = None,
+    ledger: PersistentGPUBudgetLedger | None = None,
 ) -> dict[str, Any]:
-    """Execute independent Gate 1 chunked million-scale Stage-1 recall & oracle ceiling audit."""
+    """Execute independent Gate 1 chunked million-scale Stage-1 recall & oracle ceiling audit.
+
+    Enforces Requirement 4:
+      1. Formal runs (`require_media_isolation=True`) MUST bind to a PASSED media-isolation receipt
+         and verify exact `E` row <-> `videoufo_brief_ids.txt` <-> `VideoUFO.csv` alignment with
+         ZERO excluded-clip or query-source leakage!
+      2. NEVER substitutes recall for missing U-IDF utility verification: if `u_idf_scorer` is
+         omitted or yields no U-IDF scores, emits `GATE1_INCOMPLETE_NO_U_IDF_VERIFICATION`!
+    """
     vids = [str(q["video_id"]) for q in dev_queries]
     assert_not_sealed_video_ids(vids, context="run_gate1_stage1_recall_audit")
+
+    isolation_binding: dict[str, Any]
+    effective_active_rows = active_row_indices
+    if require_media_isolation:
+        if isolation_receipt_path is None or videoufo_brief_ids_path is None:
+            raise RuntimeError(
+                "ISOLATION_GATE_BLOCKED: Gate 1 formal acceptance requires BOTH "
+                "`isolation_receipt_path` and `videoufo_brief_ids_path`."
+            )
+        query_srcs = [str(q["source_id"]) for q in dev_queries if q.get("source_id")]
+        iso_res = verify_media_isolation_and_e_row_mapping(
+            isolation_receipt_path=isolation_receipt_path,
+            E_shape=E_source.shape,
+            videoufo_brief_ids_path=videoufo_brief_ids_path,
+            active_row_indices=active_row_indices,
+            query_source_ids=query_srcs,
+            caption_csv_check_rows=caption_csv_check_rows,
+        )
+        effective_active_rows = iso_res["compliant_active_rows"]
+        isolation_binding = {
+            "verified": True,
+            "isolation_receipt_path": iso_res["isolation_receipt_path"],
+            "isolation_receipt_sha256": iso_res["isolation_receipt_sha256"],
+            "isolation_verdict": iso_res["isolation_verdict"],
+            "brief_ids_sha256": iso_res["brief_ids_sha256"],
+            "e_rows_total": iso_res["e_rows_total"],
+            "n_compliant_active_rows": iso_res["n_compliant_active_rows"],
+        }
+    else:
+        isolation_binding = {"verified": False, "reason": "require_media_isolation=False (non-formal test only)"}
+
+    dev_is_cuda = torch.cuda.is_available() and stage1_adapter.head_queries.is_cuda
+
+    def _cur_vram_gib() -> float:
+        return float(torch.cuda.max_memory_allocated()) / (1024.0 ** 3) if dev_is_cuda else 0.0
+
+    if ledger is not None:
+        ledger.log_event("gate1_start", {"n_dev_queries": len(dev_queries), "pool_size": int(pool_size)})
 
     # 1. Offline chunked hubness & density calibration
     t_cal0 = time.perf_counter()
     calibrator = ChunkedCorpusScaleCalibrator(
         k_hub=10,
         k_dens=16,
-        n_anchors=min(4096, len(active_row_indices) if active_row_indices is not None else int(E_source.shape[0])),
+        n_anchors=min(4096, len(effective_active_rows) if effective_active_rows is not None else int(E_source.shape[0])),
         chunk_size=chunk_size,
         device=str(stage1_adapter.head_queries.device),
     )
     scale_stats: ScaleStatsBundle = calibrator.compute(
         E_source,
         ref_query_bank,
-        active_row_indices=active_row_indices,
+        active_row_indices=effective_active_rows,
     )
     cal_sec = time.perf_counter() - t_cal0
     scale_stats.save(output_dir, prefix="gate1_scale_stats")
@@ -307,6 +482,9 @@ def run_gate1_stage1_recall_audit(
         q_vec = torch.as_tensor(np.asarray(qitem["q"], dtype=np.float32))
         I_mat = torch.as_tensor(np.asarray(qitem["I"], dtype=np.float32))
 
+        if ledger is not None:
+            ledger.check_limits("gate1_query")
+
         # Stage-1 chunked multi-aspect + hubness pool
         t0 = time.perf_counter()
         s1_out = stage1_adapter.retrieve_chunked_million_scale(
@@ -319,7 +497,10 @@ def run_gate1_stage1_recall_audit(
             use_multiaspect=True,
             use_hubness=True,
         )
-        s1_latencies.append(time.perf_counter() - t0)
+        dt_s1 = time.perf_counter() - t0
+        s1_latencies.append(dt_s1)
+        if ledger is not None:
+            ledger.record_xclip_op(full_scan=False, gpu_sec=dt_s1, peak_vram_gib=_cur_vram_gib())
         s1_globals = set(int(x) for x in s1_out["global_e_indices"])
 
         # Reference exact full-corpus X-CLIP top-M
@@ -332,24 +513,37 @@ def run_gate1_stage1_recall_audit(
             chunk_size=xclip_chunk_size,
             active_row_indices=scale_stats.active_row_indices,
         )
-        exact_xclip_latencies.append(time.perf_counter() - tx0)
+        dt_ex = time.perf_counter() - tx0
+        exact_xclip_latencies.append(dt_ex)
+        if ledger is not None:
+            ledger.record_xclip_op(full_scan=True, gpu_sec=dt_ex, peak_vram_gib=_cur_vram_gib())
         ex_top20 = set(int(x) for x in ex_out["global_e_indices"][:20])
         ex_topM = set(int(x) for x in ex_out["global_e_indices"])
 
         recalls_vs_top20.append(len(s1_globals & ex_top20) / max(len(ex_top20), 1))
         recalls_vs_top128.append(len(s1_globals & ex_topM) / max(len(ex_topM), 1))
 
-        # U-IDF ceiling audit on first `u_idf_ceiling_subset_n` queries (if scorer provided)
+        # U-IDF ceiling audit on first `u_idf_ceiling_subset_n` queries (REQUIRED for GATE1_PASS!)
         if u_idf_scorer is not None and get_visual_embeds_fn is not None and idx_q < u_idf_ceiling_subset_n:
             refs = list(qitem["references"])
             vis_emb = get_visual_embeds_fn(vid)
-            # Score top-K candidates from each pool individually to measure reachable U-IDF ceiling
             s1_list = [int(x) for x in s1_out["global_e_indices"][:u_idf_top_cands_scored]]
             ex_list = [int(x) for x in ex_out["global_e_indices"][:u_idf_top_cands_scored]]
             score_cache: dict[int, float] = {}
-            for gid in set(s1_list) | set(ex_list):
+            for gid in sorted(set(s1_list) | set(ex_list)):
                 cap = caption_lookup_fn(gid)
-                score_cache[gid] = float(u_idf_scorer.score_contrastive_u_idf(vid, vis_emb, [cap], refs)["u_idf"])
+                was_cached = u_idf_scorer.is_cached(vid, [cap], refs)
+                if ledger is not None:
+                    if was_cached:
+                        ledger.record_u_idf_cache_hit()
+                    else:
+                        ledger.reserve_u_idf_pass()
+                tu0 = time.perf_counter()
+                u_res = u_idf_scorer.score_contrastive_u_idf(vid, vis_emb, [cap], refs)
+                dt_u = time.perf_counter() - tu0
+                if ledger is not None and not u_res.get("cache_hit", False):
+                    ledger.record_u_idf_completion(dt_u, _cur_vram_gib())
+                score_cache[gid] = float(u_res["u_idf"])
             s1_ceilings.append(max(score_cache[g] for g in s1_list))
             exact_ceilings.append(max(score_cache[g] for g in ex_list))
 
@@ -359,28 +553,31 @@ def run_gate1_stage1_recall_audit(
     mean_ex_lat = float(np.mean(exact_xclip_latencies))
 
     if s1_ceilings and exact_ceilings:
-        # Shift-safe ratio: if mean exact ceiling > 0 take direct ratio; else compare signed diff
         m_s1 = float(np.mean(s1_ceilings))
         m_ex = float(np.mean(exact_ceilings))
         if m_ex > 1e-6:
-            ceil_ratio = m_s1 / m_ex
+            ceil_ratio: float | None = m_s1 / m_ex
         else:
             ceil_ratio = 1.0 if m_s1 >= m_ex else max(0.0, 1.0 + (m_s1 - m_ex))
     else:
+        # STRICTLY FORBIDDEN to substitute recall for missing U-IDF verification!
         m_s1 = None
         m_ex = None
-        ceil_ratio = mean_rec20  # fallback only when U-IDF scorer omitted
+        ceil_ratio = None
 
     decision = evaluate_gate1_verdict(
-        u_idf_ceiling_ratio=float(ceil_ratio),
+        u_idf_ceiling_ratio=ceil_ratio,
         recall_at_m_vs_xclip_top20=mean_rec20,
         mean_stage1_latency_sec=mean_s1_lat,
         protocol=protocol,
     )
-    receipt = {
-        "schema_version": "uarcap_next_gen_gate1_receipt_v1",
+    receipt: dict[str, Any] = {
+        "schema_version": "uarcap_next_gen_gate1_receipt_v2",
         "completed_utc": utc_now_iso(),
+        "media_isolation_binding": isolation_binding,
+        "u_idf_verification_executed": bool(ceil_ratio is not None),
         "n_dev_queries": len(dev_queries),
+        "n_u_idf_ceiling_queries_verified": len(s1_ceilings),
         "n_corpus_active_rows": int(len(scale_stats.active_row_indices)),
         "pool_size_M": int(pool_size),
         "metrics": {
@@ -388,7 +585,7 @@ def run_gate1_stage1_recall_audit(
             "mean_recall_at_M_vs_exact_xclip_topM": round(mean_recM, 6),
             "u_idf_ceiling_stage1_mean": round(m_s1, 6) if m_s1 is not None else None,
             "u_idf_ceiling_exact_xclip_mean": round(m_ex, 6) if m_ex is not None else None,
-            "u_idf_ceiling_ratio": round(float(ceil_ratio), 6),
+            "u_idf_ceiling_ratio": round(float(ceil_ratio), 6) if ceil_ratio is not None else None,
         },
         "measured_on_device_telemetry": {
             "offline_hubness_density_sec": round(cal_sec, 4),
@@ -398,7 +595,12 @@ def run_gate1_stage1_recall_audit(
         },
         "decision": decision,
     }
-    atomic_write_json(Path(output_dir) / "GATE1_STAGE1_RECALL_RECEIPT.json", receipt)
+    out_path = Path(output_dir) / "GATE1_STAGE1_RECALL_RECEIPT.json"
+    atomic_write_json(out_path, receipt)
+    if ledger is not None:
+        ledger.log_event("gate1_complete", {"verdict": decision["verdict"]})
+        receipt["budget_ledger_snapshot"] = ledger.snapshot(output_dir_for_disk_audit=output_dir)
+        atomic_write_json(out_path, receipt)
     return receipt
 
 
@@ -414,6 +616,7 @@ def run_vv_abg_compatibility_audit(
     beam_width: int = 3,
     max_new_tokens: int = 8,
     output_dir: str | Path | None = None,
+    ledger: PersistentGPUBudgetLedger | None = None,
 ) -> dict[str, Any]:
     """Comprehensive VV-ABG compatibility verification on a real PyTorch Llama/Vicuna model:
       1. Zero-init exact identity (`max_abs_diff == 0.0` on full forward logits);
@@ -424,9 +627,16 @@ def run_vv_abg_compatibility_audit(
          while 100% of Llama parameters stay frozen (`requires_grad=False`)!
     """
     dev = visual_embeds.device
+    dev_is_cuda = torch.cuda.is_available() and dev.type == "cuda"
     llama_model.eval()
     for p in llama_model.parameters():
         p.requires_grad_(False)
+
+    def _vram() -> float:
+        return float(torch.cuda.max_memory_allocated()) / (1024.0 ** 3) if dev_is_cuda else 0.0
+
+    if ledger is not None:
+        ledger.log_event("vv_abg_compat_start", {"beam_width": int(beam_width)})
 
     built = prompt_builder.build(visual_embeds, sample_captions)
     ref_ids_list = tokenizer(sample_reference, add_special_tokens=False)["input_ids"]
@@ -460,9 +670,20 @@ def run_vv_abg_compatibility_audit(
             pad_token_id=tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0,
             eos_token_id=tokenizer.eos_token_id if tokenizer.eos_token_id is not None else 2,
         )
+        if ledger is not None:
+            ledger.reserve_beam5_decode()
+        tb0 = time.perf_counter()
         seq_base = llama_model.generate(**gen_kwargs)
+        if ledger is not None:
+            ledger.record_beam5_completion(time.perf_counter() - tb0, _vram())
+
+        if ledger is not None:
+            ledger.reserve_beam5_decode()
+        tb1 = time.perf_counter()
         with vv_abg.apply_to_llama(llama_model, g0.token_bias, prompt_len=built.prompt_len):
             seq_zero = llama_model.generate(**gen_kwargs)
+        if ledger is not None:
+            ledger.record_beam5_completion(time.perf_counter() - tb1, _vram())
         beam_zero_exact_match = bool(torch.equal(seq_base, seq_zero))
 
         # 3. Active gate (`raw_alpha = 1.5`): Teacher Forcing == KV-Cache Prefill + Step Decode parity!
@@ -492,8 +713,13 @@ def run_vv_abg_compatibility_audit(
         active_changed_logits = float((tf_pred_logits - out_base[:, built.prompt_len - 1 : built.prompt_len + int(ref_ids.shape[1]) - 1, :]).abs().max().item())
 
         # Also confirm beam search executes cleanly with active gate!
+        if ledger is not None:
+            ledger.reserve_beam5_decode()
+        tb2 = time.perf_counter()
         with vv_abg.apply_to_llama(llama_model, g_act.token_bias, prompt_len=built.prompt_len) as ctx_beam:
             seq_act = llama_model.generate(**gen_kwargs)
+        if ledger is not None:
+            ledger.record_beam5_completion(time.perf_counter() - tb2, _vram())
         active_beam_ran_ok = bool(seq_act.shape[0] == 1 and ctx_beam._hook_invocations > 0)
 
     # 4. Autograd gradient propagation check (from exact raw_alpha=0 AND active raw_alpha=0.5)
@@ -502,6 +728,9 @@ def run_vv_abg_compatibility_audit(
     with torch.no_grad():
         vv_abg.raw_alpha.fill_(0.0)
     w_idf = torch.ones((1, int(ref_ids.shape[1])), dtype=torch.float32, device=dev)
+    if ledger is not None:
+        ledger.reserve_backward_step()
+    tw0 = time.perf_counter()
     compute_vv_abg_counterfactual_loss(
         llama_model,
         prompt_builder.embed_tokens,
@@ -514,6 +743,8 @@ def run_vv_abg_compatibility_audit(
         target_idf_weights=w_idf,
         backward_inside_contexts=True,
     )
+    if ledger is not None:
+        ledger.record_backward_completion(time.perf_counter() - tw0, _vram())
     step0_alpha_grad_nonzero = bool(
         vv_abg.raw_alpha.grad is not None and torch.isfinite(vv_abg.raw_alpha.grad) and abs(float(vv_abg.raw_alpha.grad.item())) > 0.0
     )
@@ -522,6 +753,9 @@ def run_vv_abg_compatibility_audit(
     vv_abg.zero_grad(set_to_none=True)
     with torch.no_grad():
         vv_abg.raw_alpha.fill_(0.5)
+    if ledger is not None:
+        ledger.reserve_backward_step()
+    tw1 = time.perf_counter()
     compute_vv_abg_counterfactual_loss(
         llama_model,
         prompt_builder.embed_tokens,
@@ -538,6 +772,8 @@ def run_vv_abg_compatibility_audit(
         clean_caption_spans=built.caption_spans,
         backward_inside_contexts=True,
     )
+    if ledger is not None:
+        ledger.record_backward_completion(time.perf_counter() - tw1, _vram())
     grad_norms = {
         name: float(p.grad.norm().item()) if p.grad is not None else 0.0
         for name, p in vv_abg.named_parameters()
@@ -561,8 +797,8 @@ def run_vv_abg_compatibility_audit(
         and all_params_have_grad
         and llama_grads_none
     )
-    report = {
-        "schema_version": "uarcap_next_gen_vv_abg_compat_v1",
+    report: dict[str, Any] = {
+        "schema_version": "uarcap_next_gen_vv_abg_compat_v2",
         "completed_utc": utc_now_iso(),
         "passed": passed,
         "zero_init_bias_max_abs": zero_init_bias_max_abs,
@@ -577,7 +813,12 @@ def run_vv_abg_compatibility_audit(
         "param_grad_norms": grad_norms,
     }
     if output_dir is not None:
-        atomic_write_json(Path(output_dir) / "VV_ABG_COMPAT_RECEIPT.json", report)
+        out_p = Path(output_dir) / "VV_ABG_COMPAT_RECEIPT.json"
+        atomic_write_json(out_p, report)
+        if ledger is not None:
+            ledger.log_event("vv_abg_compat_complete", {"passed": passed})
+            report["budget_ledger_snapshot"] = ledger.snapshot(output_dir_for_disk_audit=output_dir)
+            atomic_write_json(out_p, report)
     return report
 
 
