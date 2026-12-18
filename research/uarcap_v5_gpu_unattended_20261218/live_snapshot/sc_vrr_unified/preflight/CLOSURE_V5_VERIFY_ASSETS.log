@@ -1,0 +1,179 @@
+{
+  "schema_version": "uarcap_next_gen_runtime_asset_audit_v1",
+  "audited_utc": "2026-12-18T17:08:20Z",
+  "gate0_ready": true,
+  "gate1_ready": true,
+  "gate2_3_paper_lock_ready": false,
+  "blockers_gate0": [],
+  "blockers_gate1": [],
+  "blockers_gate2_3": [
+    "E_msrvtt_10k_static_text_fp16",
+    "media_near_dup_graph_and_compliant_donor_chain"
+  ],
+  "assets": [
+    {
+      "id": "xclip_checkpoint_and_code",
+      "registry_status": "VERIFIED_STATIC",
+      "runtime_status": "VERIFIED_RUNTIME",
+      "details": {
+        "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP/modelpth/k600_16_16.pth",
+        "exists": true,
+        "repo_exists": true
+      }
+    },
+    {
+      "id": "evcap_checkpoint_and_vicuna",
+      "registry_status": "VERIFIED_STATIC",
+      "runtime_status": "VERIFIED_RUNTIME",
+      "details": {
+        "evcap_ckpt_exists": true,
+        "vicuna_dir_exists": true,
+        "prompt_file_exists": true,
+        "prompt_sha_ok": true
+      }
+    },
+    {
+      "id": "E_videoufo_static_text_fp16",
+      "registry_status": "PARTIAL",
+      "runtime_status": "VERIFIED_RUNTIME",
+      "details": {
+        "exists": true,
+        "path": "/home/bn/videoufo_research/embeddings/videoufo_brief_text_fp16.npy",
+        "shape": [
+          1091712,
+          512
+        ],
+        "dtype": "float16",
+        "shape_ok": true,
+        "rows_checked": 512,
+        "full_scan": false,
+        "n_nonfinite_rows": 0,
+        "n_zero_rows": 0,
+        "status": "VERIFIED_RUNTIME",
+        "ids_exists": true,
+        "csv_exists": true
+      }
+    },
+    {
+      "id": "E_msrvtt_10k_static_text_fp16",
+      "registry_status": "SERVER_RUNTIME_UNVERIFIED",
+      "runtime_status": "SERVER_RUNTIME_UNVERIFIED",
+      "details": {
+        "notes": "NOT registered in 992a6f90. Required ONLY for MSR-VTT 10K retention checks in Gate 2/3. Must verify on server OR extract once via frozen X-CLIP encode_text (~20s GPU for unique MSR-VTT train captions)."
+      }
+    },
+    {
+      "id": "q_I_train_split1683_faithful_v2",
+      "registry_status": "VERIFIED_STATIC",
+      "runtime_status": "VERIFIED_RUNTIME",
+      "details": {
+        "q": {
+          "exists": true,
+          "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/msrvtt_train_split1683_xclip_faithful_v2_video_fp16.npy",
+          "shape": [
+            1683,
+            512
+          ],
+          "dtype": "float16",
+          "shape_ok": true,
+          "rows_checked": 1683,
+          "full_scan": true,
+          "n_nonfinite_rows": 0,
+          "n_zero_rows": 0,
+          "status": "VERIFIED_RUNTIME"
+        },
+        "I": {
+          "exists": true,
+          "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/msrvtt_train_split1683_xclip_faithful_v2_imgfeat_fp16.npy",
+          "shape": [
+            1683,
+            196,
+            512
+          ],
+          "dtype": "float16",
+          "shape_ok": true,
+          "rows_checked": 1683,
+          "full_scan": true,
+          "n_nonfinite_rows": 0,
+          "n_zero_rows": 0,
+          "status": "VERIFIED_RUNTIME"
+        },
+        "ids_exists": true
+      }
+    },
+    {
+      "id": "q_I_reserve_4830_msrvtt_train",
+      "registry_status": "MISSING",
+      "runtime_status": "MISSING",
+      "details": {
+        "notes": "The remaining 4,830 MSR-VTT training videos have Q-Former caches ONLY, NOT faithful_v2 X-CLIP q/I. Do NOT assume >1,683 train videos can be trained without first paying ~0.6-0.9 GPU-h extraction cost."
+      }
+    },
+    {
+      "id": "q_I_val497_and_qformer_val497",
+      "registry_status": "PARTIAL",
+      "runtime_status": "VERIFIED_RUNTIME",
+      "details": {
+        "path": "/home/bn/videoufo_research/embeddings/msrvtt_val_video_xclip_faithful_v2_video_fp16.npy",
+        "exists": true
+      }
+    },
+    {
+      "id": "qformer_caches_train_split1683",
+      "registry_status": "VERIFIED_STATIC",
+      "runtime_status": "VERIFIED_RUNTIME",
+      "details": {
+        "primary_dir_exists": true,
+        "fallback_dir_exists": true,
+        "checked_vids": 0,
+        "found_vids": 0
+      }
+    },
+    {
+      "id": "training_references_json",
+      "registry_status": "VERIFIED_STATIC",
+      "runtime_status": "VERIFIED_RUNTIME",
+      "details": {
+        "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/references.json",
+        "exists": true,
+        "sha_ok": true
+      }
+    },
+    {
+      "id": "source_split_manifest",
+      "registry_status": "VERIFIED_STATIC",
+      "runtime_status": "VERIFIED_RUNTIME",
+      "details": {
+        "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/stage0/SOURCE_SPLIT_MANIFEST.json",
+        "exists": true,
+        "sha_ok": true
+      }
+    },
+    {
+      "id": "videoufo_scale_manifests_10k_to_full",
+      "registry_status": "VERIFIED_STATIC",
+      "runtime_status": "VERIFIED_RUNTIME",
+      "details": {
+        "path": "/home/bn/videoufo_research/manifests",
+        "exists": true
+      }
+    },
+    {
+      "id": "media_near_dup_graph_and_compliant_donor_chain",
+      "registry_status": "PENDING_V42_ISOLATION",
+      "runtime_status": "PENDING_V42_ISOLATION",
+      "details": {
+        "notes": "Currently being built by V4.2 multiprocess CPU isolation pipeline. Gate 0 & Gate 1 can run with explicit prefix-source exclusion + provenance flag; Gate 2/3 paper-grade runs MUST consume the finalized media-near-dup closure."
+      }
+    },
+    {
+      "id": "official_pycocoevalcap_scorer",
+      "registry_status": "VERIFIED_STATIC",
+      "runtime_status": "VERIFIED_RUNTIME",
+      "details": {
+        "path": "/home/bn/uarcap_original_baseline_deploy/evaluation",
+        "exists": true
+      }
+    }
+  ]
+}
