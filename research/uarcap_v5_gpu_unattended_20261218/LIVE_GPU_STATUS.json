@@ -1,12 +1,43 @@
 {
   "schema_version": "uarcap_v42_v5_gpu_unattended_live_status_v1",
-  "generated_at_utc": "2026-12-18T14:33:40Z",
+  "generated_at_utc": "2026-12-18T14:53:23Z",
   "host": "bn",
   "pipeline": {
     "schema_version": "uarcap_v42_v5_gpu_orchestrator_state_v1",
-    "pid": 2150914,
+    "pid": 2166536,
     "created_at_utc": "2026-12-18T14:33:38Z",
-    "stages": {},
+    "stages": {
+      "V5_COHORT": {
+        "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+        "blocked": true,
+        "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+      },
+      "V5_GATE0": {
+        "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+        "blocked": true,
+        "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+      },
+      "V5_GATE1": {
+        "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+        "blocked": true,
+        "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+      },
+      "V5_VV_COMPAT": {
+        "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+        "blocked": true,
+        "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+      },
+      "V5_GATE2": {
+        "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+        "blocked": true,
+        "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+      },
+      "V5_GATE3": {
+        "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+        "blocked": true,
+        "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+      }
+    },
     "events": [
       {
         "utc": "2026-12-18T14:33:38Z",
@@ -34,9 +65,60 @@
           "current_stage": "S3a",
           "updated_at_utc": "2026-12-18T13:39:53Z"
         }
+      },
+      {
+        "utc": "2026-12-18T14:53:19Z",
+        "stage": "V5_BLOCK",
+        "event": "v5_formal_stages_blocked",
+        "detail": {
+          "status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+          "audit_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
+          "blocked_stages": [
+            "V5_COHORT",
+            "V5_GATE0",
+            "V5_GATE1",
+            "V5_VV_COMPAT",
+            "V5_GATE2",
+            "V5_GATE3"
+          ],
+          "v4_2_formal_authorization_preserved": true,
+          "cpu_pipeline_untouched": true,
+          "no_auto_unblock": true
+        }
+      },
+      {
+        "utc": "2026-12-18T14:53:21Z",
+        "stage": "pipeline",
+        "event": "orchestrator_start",
+        "detail": {
+          "window_start_utc": "2026-12-18T13:39:52Z",
+          "deadline_epoch": 1798205992.0
+        }
+      },
+      {
+        "utc": "2026-12-18T14:53:21Z",
+        "stage": "WAIT_CPU_ISOLATION",
+        "event": "wait_start",
+        "detail": {
+          "deadline_utc": "2026-12-25T13:39:52Z",
+          "v5_formal_execution_status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+          "v5_block_active": true,
+          "audit_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
+          "v42_formal_authorization_preserved": true
+        }
+      },
+      {
+        "utc": "2026-12-18T14:53:21Z",
+        "stage": "WAIT_CPU_ISOLATION",
+        "event": "cpu_status_change",
+        "detail": {
+          "overall_status": "RUNNING_S3A",
+          "current_stage": "S3a",
+          "updated_at_utc": "2026-12-18T13:39:53Z"
+        }
       }
     ],
-    "revision": 3,
+    "revision": 7,
     "terminal": false,
     "window_start_utc": "2026-12-18T13:39:52Z",
     "deadline_epoch": 1798205992.0,
@@ -44,35 +126,67 @@
     "approval_summary": {
       "cpu_pipeline_unchanged": true,
       "v42_formal_gpu_authorized_4h": true,
-      "v5_gated_stages_authorized_by_table": true,
+      "v5_formal_stages_blocked_emergency": true,
+      "v5_audit_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
       "gpu_early_compat_limit_minutes": 30,
       "global_window_hours": 168,
       "no_extension": true,
       "old_v3_only_seal": true
     },
-    "updated_at_utc": "2026-12-18T14:33:38Z",
+    "updated_at_utc": "2026-12-18T14:53:21Z",
     "current_stage": "WAIT_CPU_ISOLATION",
-    "overall_status": "WAITING_CPU_ISOLATION",
+    "overall_status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
     "cpu_pipeline_status_snapshot": {
       "overall_status": "RUNNING_S3A",
       "current_stage": "S3a",
       "updated_at_utc": "2026-12-18T13:39:53Z"
-    }
+    },
+    "v5_formal_execution_status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+    "v5_block_active": true,
+    "v5_block": {
+      "active": true,
+      "status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "audit_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
+      "blocked_stages": [
+        "V5_COHORT",
+        "V5_GATE0",
+        "V5_GATE1",
+        "V5_VV_COMPAT",
+        "V5_GATE2",
+        "V5_GATE3"
+      ],
+      "reason": "independent V5 scientific self-audit identified V5-S1/S2/S3 validity defects; old V5 formal stages blocked; V4.2 4h authorization preserved; awaiting patched V5 and independent acceptance",
+      "v4_2_formal_authorization_preserved": true
+    },
+    "pipeline_phase": "WAIT_CPU_ISOLATION_FOR_V42",
+    "pipeline_halted_stage_wording": "V5_FORMAL_BLOCKED_CPU_WAIT_AND_V42_AUTHORIZED"
   },
   "live_progress": {},
-  "pusher_pid": 2150979,
+  "pusher_pid": 2166543,
   "uploaded_files": [
     {
       "rel": "GPU_ORCH_STATE.json",
       "skipped": false,
-      "bytes": 1565,
-      "sha256": "4cdb9363be9b63aa43816fc1026fa41e6f348a986340ffaff7c342c2be605107"
+      "bytes": 5184,
+      "sha256": "47c74eb1a9585cb2b4e4a6f43a64b86bcd48f6acf5bb76de94b522bb7c9e1bd6"
     },
     {
       "rel": "GPU_ORCH_EVENTS.jsonl",
       "skipped": false,
-      "bytes": 514,
-      "sha256": "551d27d1d49d3f89c13c0bc7d3093a5bb8073130b7a2ecce353462adad11f599"
+      "bytes": 1636,
+      "sha256": "4e524b3b2f6ae003ed77c8d0c78f006e2081d1384d528d9836b5c6d33d0ca25d"
+    },
+    {
+      "rel": "GPU_PUSH_HISTORY.jsonl",
+      "skipped": false,
+      "bytes": 355,
+      "sha256": "ee51a3c05d0c10684dd9ea6b7387021ba0ddf01330164016f0f3d132f80d57ea"
+    },
+    {
+      "rel": "V5_FORMAL_EXECUTION_BLOCK.json",
+      "skipped": false,
+      "bytes": 955,
+      "sha256": "c845d1a14e78efc8f327b694f0561e777926769a76960c62dc1d599d782155c2"
     },
     {
       "rel": "verification/V5_CODE_VERIFICATION.json",

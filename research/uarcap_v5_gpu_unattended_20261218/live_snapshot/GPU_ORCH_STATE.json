@@ -1,8 +1,39 @@
 {
   "schema_version": "uarcap_v42_v5_gpu_orchestrator_state_v1",
-  "pid": 2150914,
+  "pid": 2166536,
   "created_at_utc": "2026-12-18T14:33:38Z",
-  "stages": {},
+  "stages": {
+    "V5_COHORT": {
+      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "blocked": true,
+      "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+    },
+    "V5_GATE0": {
+      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "blocked": true,
+      "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+    },
+    "V5_GATE1": {
+      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "blocked": true,
+      "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+    },
+    "V5_VV_COMPAT": {
+      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "blocked": true,
+      "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+    },
+    "V5_GATE2": {
+      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "blocked": true,
+      "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+    },
+    "V5_GATE3": {
+      "status": "BLOCKED_WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+      "blocked": true,
+      "block_reason": "V5 validity defects audit commit 742be12ba6a87d71346bf20351f71d5438e6fa77"
+    }
+  },
   "events": [
     {
       "utc": "2026-12-18T14:33:38Z",
@@ -30,9 +61,60 @@
         "current_stage": "S3a",
         "updated_at_utc": "2026-12-18T13:39:53Z"
       }
+    },
+    {
+      "utc": "2026-12-18T14:53:19Z",
+      "stage": "V5_BLOCK",
+      "event": "v5_formal_stages_blocked",
+      "detail": {
+        "status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+        "audit_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
+        "blocked_stages": [
+          "V5_COHORT",
+          "V5_GATE0",
+          "V5_GATE1",
+          "V5_VV_COMPAT",
+          "V5_GATE2",
+          "V5_GATE3"
+        ],
+        "v4_2_formal_authorization_preserved": true,
+        "cpu_pipeline_untouched": true,
+        "no_auto_unblock": true
+      }
+    },
+    {
+      "utc": "2026-12-18T14:53:21Z",
+      "stage": "pipeline",
+      "event": "orchestrator_start",
+      "detail": {
+        "window_start_utc": "2026-12-18T13:39:52Z",
+        "deadline_epoch": 1798205992.0
+      }
+    },
+    {
+      "utc": "2026-12-18T14:53:21Z",
+      "stage": "WAIT_CPU_ISOLATION",
+      "event": "wait_start",
+      "detail": {
+        "deadline_utc": "2026-12-25T13:39:52Z",
+        "v5_formal_execution_status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+        "v5_block_active": true,
+        "audit_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
+        "v42_formal_authorization_preserved": true
+      }
+    },
+    {
+      "utc": "2026-12-18T14:53:21Z",
+      "stage": "WAIT_CPU_ISOLATION",
+      "event": "cpu_status_change",
+      "detail": {
+        "overall_status": "RUNNING_S3A",
+        "current_stage": "S3a",
+        "updated_at_utc": "2026-12-18T13:39:53Z"
+      }
     }
   ],
-  "revision": 3,
+  "revision": 7,
   "terminal": false,
   "window_start_utc": "2026-12-18T13:39:52Z",
   "deadline_epoch": 1798205992.0,
@@ -40,18 +122,38 @@
   "approval_summary": {
     "cpu_pipeline_unchanged": true,
     "v42_formal_gpu_authorized_4h": true,
-    "v5_gated_stages_authorized_by_table": true,
+    "v5_formal_stages_blocked_emergency": true,
+    "v5_audit_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
     "gpu_early_compat_limit_minutes": 30,
     "global_window_hours": 168,
     "no_extension": true,
     "old_v3_only_seal": true
   },
-  "updated_at_utc": "2026-12-18T14:33:38Z",
+  "updated_at_utc": "2026-12-18T14:53:21Z",
   "current_stage": "WAIT_CPU_ISOLATION",
-  "overall_status": "WAITING_CPU_ISOLATION",
+  "overall_status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
   "cpu_pipeline_status_snapshot": {
     "overall_status": "RUNNING_S3A",
     "current_stage": "S3a",
     "updated_at_utc": "2026-12-18T13:39:53Z"
-  }
+  },
+  "v5_formal_execution_status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+  "v5_block_active": true,
+  "v5_block": {
+    "active": true,
+    "status": "WAIT_PATCHED_V5_VALIDITY_ACCEPTANCE",
+    "audit_commit": "742be12ba6a87d71346bf20351f71d5438e6fa77",
+    "blocked_stages": [
+      "V5_COHORT",
+      "V5_GATE0",
+      "V5_GATE1",
+      "V5_VV_COMPAT",
+      "V5_GATE2",
+      "V5_GATE3"
+    ],
+    "reason": "independent V5 scientific self-audit identified V5-S1/S2/S3 validity defects; old V5 formal stages blocked; V4.2 4h authorization preserved; awaiting patched V5 and independent acceptance",
+    "v4_2_formal_authorization_preserved": true
+  },
+  "pipeline_phase": "WAIT_CPU_ISOLATION_FOR_V42",
+  "pipeline_halted_stage_wording": "V5_FORMAL_BLOCKED_CPU_WAIT_AND_V42_AUTHORIZED"
 }
