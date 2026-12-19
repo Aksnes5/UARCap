@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_gpu_idle_priority1_vbf_scale_trainset_v1",
-  "generated_utc": "2026-12-19T10:41:04Z",
+  "generated_utc": "2026-12-19T10:44:35Z",
   "formal_gate_status": "NOT_FORMAL_GATE_VBF0__EXPLORATORY_TRAIN_INTERNAL_ONLY",
   "data_scope": {
     "train_split": "train_512 (709 videos, 512 source clusters)",
@@ -109,7 +109,7 @@
     "auth_file_sha256": "44c173ca1b37cbd9ed1d3432dd39c1b528a5e9f4c4b8458397605b5b2cbd59fb",
     "clock_started_utc": "2026-12-19T10:34:51Z",
     "clock_started_epoch": 1797676491.430674,
-    "resume_count": 3,
+    "resume_count": 4,
     "limits": {
       "max_wall_seconds": 14400.0,
       "max_beam5_decodes": 1200,
@@ -120,9 +120,9 @@
       "max_vram_gib": 42.0
     },
     "counts": {
-      "physical_beam5_decodes": 128,
+      "physical_beam5_decodes": 280,
       "cached_beam5_hits": 0,
-      "physical_u_idf_passes": 0,
+      "physical_u_idf_passes": 288,
       "cached_u_idf_hits": 0,
       "physical_backward_steps": 0,
       "physical_llm_backward_steps": 0,
@@ -134,18 +134,18 @@
     },
     "retriever_backward_by_arm": {},
     "timings_sec": {
-      "cumulative_beam5_gpu_sec": 153.78361,
-      "cumulative_u_idf_gpu_sec": 0.0,
+      "cumulative_beam5_gpu_sec": 207.92526,
+      "cumulative_u_idf_gpu_sec": 67.7344,
       "cumulative_backward_gpu_sec": 0.0,
       "cumulative_llm_backward_gpu_sec": 0.0,
       "cumulative_retriever_backward_gpu_sec": 0.0,
       "cumulative_xclip_gpu_sec": 0.0,
-      "elapsed_wall_sec": 382.4237
+      "elapsed_wall_sec": 593.248
     },
     "peak_cuda_vram_gib": 17.0565,
-    "output_disk_bytes": 17848583,
+    "output_disk_bytes": 18187831,
     "events": [],
-    "updated_utc": "2026-12-19T10:41:13Z",
-    "last_resumed_utc": "2026-12-19T10:36:58Z"
+    "updated_utc": "2026-12-19T10:44:44Z",
+    "last_resumed_utc": "2026-12-19T10:44:05Z"
   }
 }

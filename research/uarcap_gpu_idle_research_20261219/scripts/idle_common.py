@@ -284,7 +284,9 @@ def gpu_lock_session(phase: str):
         try:
             yield
         finally:
-            update_state(phase, "RELEASED_GPU_LOCK", pid=os.getpid())
+            cur = (((read_json(EXPLORATION_STATE, {}) or {}).get("phases") or {}).get(phase) or {}).get("status")
+            if cur not in ("COMPLETE", "PREEMPTED_FOR_FORMAL_GPU", "STOPPED_WALL_CAP_4H", "STOPPED", "BUDGET_STOP", "ERROR", "INCOMPLETE"):
+                update_state(phase, "RELEASED_GPU_LOCK", pid=os.getpid())
 
 
 def check_preempt_or_budget(ledger: Any, phase: str, stage: str = "step") -> bool:
