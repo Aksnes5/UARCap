@@ -1,0 +1,30 @@
+{
+  "schema_version": "uarcap_next_gen_gpu_auth_v1",
+  "approved": true,
+  "authorized_gate": "gpu_idle_research_20261219_4h",
+  "issued_by": "user_approved_independent_gpu_idle_window_20261219",
+  "issued_utc": "2026-12-19T10:34:51Z",
+  "limits": {
+    "max_wall_seconds": 14400.0,
+    "max_beam5_decodes": 1200,
+    "max_u_idf_passes": 1200,
+    "max_backward_steps": 0,
+    "max_llm_backward_steps": 0,
+    "max_retriever_backward_steps": 4096,
+    "max_vram_gib": 42.0
+  },
+  "notes": "Independent GPU idle-window exploration (train_512 / heldout_dev internal only; no external 1.09M pool; no sealed test IDs >=7010; not formal Gate VBF-0 / Phase1 / Phase2). Cumulative wall cap 4h=14400s; LLM backward strictly 0; VRAM <=42GiB; preempt immediately if S4 final isolation passes.",
+  "approval_context": {
+    "user_message_utc": "2026-12-19T10:34:51Z",
+    "priority_tasks": [
+      "VBF-Scale train-set limited exploration (VBF, VBF-Decode, terminator protection, utility)",
+      "U-VBF vs U-SMI vs U-IDF generation utility prediction on legal train-internal candidates",
+      "SC-VRR / lightweight retriever real GPU small-scale training, gradients, convergence, checkpoint resume",
+      "Real generator inference efficiency & safe reusable cache verification"
+    ],
+    "independent_directory": "/home/bn/videoufo_research/gpu_idle_research_20261219",
+    "independent_ledger": "/home/bn/videoufo_research/gpu_idle_research_20261219/state/gpu_budget_ledger.json",
+    "formal_gpu_orchestrator_priority": true,
+    "s4_pass_preempts_immediately": true
+  }
+}
