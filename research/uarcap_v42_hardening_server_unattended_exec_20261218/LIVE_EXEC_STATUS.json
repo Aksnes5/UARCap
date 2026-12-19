@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_v42_unattended_exec_live_status_v1",
-  "generated_at_utc": "2026-12-19T14:22:49Z",
+  "generated_at_utc": "2026-12-19T16:54:08Z",
   "host": "bn",
   "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
   "pipeline": {
@@ -184,15 +184,13 @@
         "receipt_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_validate_fingerprints_v2_1_pdqx.json",
         "report_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/PDQ_VALIDATION_REPORT.json",
         "failed_gates": [],
-        "session_wall_seconds": 224.9683,
+        "session_wall_seconds": 4.4644,
         "workers": 16,
         "production_eligible": true,
         "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
-        "receipt_sha256_canonical": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
-        "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
-        "resumed_skip": true,
-        "receipt_file_sha256": "d788a97b6fe2cc9a5471cf088edee2133830110f4059de21c1cf8e3d898a33d6",
-        "original_full_run_restored_from_git": "6a609df"
+        "receipt_sha256_canonical": "f2db70337b0fa4185c55619d5ab748cea13fc5a5cacb8dca7a8425669fadd0a6",
+        "report_sha256": "d0e7ae42c45f0b2526ce4b7ec01aa6b62c45f63fb51f6b1d1229d008d2b3ed34",
+        "resumed_skip": true
       },
       "S3a_WORKER_BENCHMARK": {
         "status": "PASS",
@@ -264,7 +262,7 @@
           "receipt_sha256": "cb7d0bf4cef7865b9d349a47d6d840a5e2e1bdb61242726b6cc310b75186b1ae",
           "proto_ok": true
         },
-        "status": "RUNNING",
+        "status": "PASS",
         "attempt": 1,
         "started_at_utc": "2026-12-19T08:19:55Z",
         "wall_cap_seconds": 172800,
@@ -312,11 +310,34 @@
         ],
         "log_path": "/home/bn/videoufo_research/v42_hardening_runs/logs/v42_s3b_extract_attempt1.log",
         "pid": 3030903,
-        "exit_code": null,
-        "timed_out": false
+        "exit_code": 0,
+        "timed_out": false,
+        "finished_at_utc": "2026-12-19T16:53:51Z",
+        "elapsed_seconds": 30835.99,
+        "last_receipt_status": "COMPLETE",
+        "last_receipt_summary": {
+          "complete": true,
+          "stopped_reason": null,
+          "n_requested": 1101712,
+          "n_processed_new": 1101712,
+          "n_resumed_cached": 0,
+          "n_ok": 1092136,
+          "n_unchecked": 9576,
+          "n_decode_errors": 0,
+          "n_shards_total": 551,
+          "wall_seconds": 30829.6384,
+          "cpu_seconds": 732383.4862,
+          "bytes_read": 869994037703,
+          "disk_mb_per_sec": 26.912,
+          "avg_iowait_pct": 0.709,
+          "peak_total_rss_gib": 9.9994,
+          "n_timeouts": 0,
+          "worker_failures": 0
+        },
+        "receipt_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_extract_fingerprints.json"
       }
     },
-    "revision": 33,
+    "revision": 35,
     "events": [
       {
         "utc": "2026-12-18T13:39:52Z",
@@ -887,21 +908,40 @@
         }
       },
       {
-        "utc": "2026-12-19T08:22:43Z",
-        "stage": "S3a",
-        "event": "original_v21_receipt_report_restored_and_strict_verified",
+        "utc": "2026-12-19T16:53:51Z",
+        "stage": "S3b",
+        "event": "stage_command_exit",
         "detail": {
-          "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
-          "canonical_receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
-          "receipt_file_sha256": "d788a97b6fe2cc9a5471cf088edee2133830110f4059de21c1cf8e3d898a33d6",
-          "archived_reconfirm_dir": "logs/pdqx_v21_s3a_cached_reconfirm_4p4644s",
-          "live_ledger_cumulative_wall_seconds": 18919.6573,
-          "remaining_wall_seconds": 9880.3427,
-          "note": "No budget reset; extra 4.4644s retained in ledger; original full 224.9683s result is canonical"
+          "attempt": 1,
+          "exit_code": 0,
+          "timed_out": false,
+          "elapsed_seconds": 30835.99
+        }
+      },
+      {
+        "utc": "2026-12-19T16:53:51Z",
+        "stage": "S3b",
+        "event": "stage_complete",
+        "detail": {
+          "n_ok": 1092136,
+          "n_unchecked": 9576,
+          "n_processed_new": 1101712,
+          "n_resumed_cached": 0,
+          "wall_seconds": 30829.6384
+        }
+      },
+      {
+        "utc": "2026-12-19T16:53:51Z",
+        "stage": "S4",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 172800,
+          "workers": 24,
+          "db_chunk_frames": 200000
         }
       }
     ],
-    "overall_status": "RUNNING_S3B",
+    "overall_status": "RUNNING_S4",
     "approved_by_user": true,
     "approval_summary": {
       "approval_text": "formal V4.2 CPU PDQ-X v2.1 (3aa4f07c) S3a/S3b/S4 approved; v1/v2 failures archived not mixed; budget inherited 18690.114s/unchanged caps",
@@ -919,8 +959,8 @@
       "old_v3_only_original_48_seal": true,
       "no_cap_reset_no_cap_increase": true
     },
-    "updated_at_utc": "2026-12-19T08:22:43Z",
-    "current_stage": "S3b",
+    "updated_at_utc": "2026-12-19T16:53:51Z",
+    "current_stage": "S4",
     "s3a_prior_consumed_wall_seconds": 18690.114,
     "s3a_selected_workers": 16,
     "s3a_accel_branch": "antigravity/uarcap-v42-s3a-accel-20261219",
@@ -986,7 +1026,7 @@
       "isolation_protocol": "v2_1_pdqx",
       "cohort_seed_prefix": "iso42-validation-v2-1|",
       "workers": 16,
-      "session_wall_seconds": 224.9683,
+      "session_wall_seconds": 4.4644,
       "budget_inherited_prior_wall_seconds": 18690.114,
       "budget_cumulative_wall_seconds": 18919.6573,
       "remaining_wall_seconds": 9880.3427,
@@ -1001,34 +1041,27 @@
         "initial_report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
         "note": "Initial full v2.1 S3a PASS ran 224.9683s with 0 reused shards; a second idempotent invocation (4.4644s, 343/343 shards reused) occurred because the first restart used Python 3.7 (no PyAV) instead of venv_preflight Python 3.10, causing strict verification toolchain digest mismatch. Budget was NOT reset; cumulative wall updated conservatively to 18919.6573s (remaining 9880.3427s). The latest sealed receipt/report (SHA f5cd8009.../d0e7ae42...) is the valid 343/343 cached reconfirmation of the same VALIDATION_PASS gates. Supervisor interpreter fixed to venv_preflight; strict verifier PASS.",
         "budget_conservative_cumulative_wall_seconds": 18919.6573,
-        "budget_remaining_wall_seconds": 9880.3427,
-        "outcome": "original 224.9683s receipt/report restored from delivery git commit 6a609df; 4.4644s cached reconfirmation artifacts archived at logs/pdqx_v21_s3a_cached_reconfirm_4p4644s; live ledger conservatively retains cumulative 18919.6573s (remaining 9880.3427s); strict_verifier_pass_after_restore=true"
-      },
-      "receipt_file_sha256": "d788a97b6fe2cc9a5471cf088edee2133830110f4059de21c1cf8e3d898a33d6",
-      "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
-      "canonical_receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
-      "budget_cumulative_wall_seconds_live_ledger": 18919.6573,
-      "remaining_wall_seconds_live_ledger": 9880.3427,
-      "budget_snapshot_in_restored_receipt": 18915.1468
+        "budget_remaining_wall_seconds": 9880.3427
+      }
     },
     "s3a_inherited_v1_wall_seconds": 18690.114,
     "s3b_selected_workers": 24
   },
   "live_progress": {
     "schema_version": "uarcap_v42_exec_live_progress_v4_pdqx_v21",
-    "generated_at_utc": "2026-12-19T14:22:40Z",
-    "current_stage": "S3b",
-    "overall_status": "RUNNING_S3B",
+    "generated_at_utc": "2026-12-19T16:54:01Z",
+    "current_stage": "S4",
+    "overall_status": "RUNNING_S4",
     "isolation_protocol": "v2_1_pdqx",
     "campaigndir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_campaign_v2_1_pdqx",
     "valdir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx",
     "pipeline_pid": 3029005,
-    "pipeline_alive": true,
-    "active_stage_pid": 3030903,
-    "active_stage_alive": true,
-    "active_stage_elapsed_seconds": 21765.4,
-    "stage_started_at_utc": "2026-12-19T08:19:55Z",
-    "stage_attempt": 1,
+    "pipeline_alive": false,
+    "active_stage_pid": null,
+    "active_stage_alive": false,
+    "active_stage_elapsed_seconds": null,
+    "stage_started_at_utc": null,
+    "stage_attempt": null,
     "stages": {
       "S3a": {
         "status": "PASS",
@@ -1047,29 +1080,15 @@
         "finished_at_utc": "2026-12-19T08:19:55Z"
       },
       "S3b": {
-        "status": "RUNNING",
+        "status": "PASS",
         "attempt": 1,
-        "exit_code": null,
+        "exit_code": 0,
         "timed_out": false,
-        "started_at_utc": "2026-12-19T08:19:55Z"
+        "started_at_utc": "2026-12-19T08:19:55Z",
+        "finished_at_utc": "2026-12-19T16:53:51Z"
       }
     },
-    "extract_progress": {
-      "ledger_cumulative_wall_seconds": 21746.42,
-      "completed_items_cursor_plus_1": 794000,
-      "progress_fraction": 0.720697,
-      "remaining_items": 307712,
-      "new_shards_count": 393,
-      "total_shards_npz": 397,
-      "sustained_items_per_sec": 36.5118,
-      "sustained_clips_per_sec_note": "includes cached 1024 skip; sustained over ledger cumulative wall (persistent across resumes)",
-      "eta_hours_from_sustained": 2.341,
-      "estimated_completion_utc": "2026-12-19T16:43:08Z",
-      "ledger_updated_at_utc": "2026-12-19T14:22:26Z",
-      "ledger_authorized_wall_seconds": 172800.0,
-      "ledger_last_pause_reason": null,
-      "ledger_resume_count": 0
-    },
+    "extract_progress": {},
     "validation_files_count": 2314,
     "s3a_validation_progress": {
       "progress_file_present": true,
@@ -1603,38 +1622,38 @@
     },
     "sqlite_db_bytes": 0,
     "shards_summary": {
-      "n_npz": 397,
-      "n_meta": 397,
-      "npz_bytes": 3995471309
+      "n_npz": 551,
+      "n_meta": 551,
+      "npz_bytes": 5565678438
     },
     "system": {
-      "iowait_pct": 0.046,
-      "cpu_busy_pct": 86.074,
-      "mem_available_gib": 78.03,
+      "iowait_pct": 5.407,
+      "cpu_busy_pct": 48.848,
+      "mem_available_gib": 82.39,
       "loadavg": [
-        "28.90",
-        "29.14",
-        "29.30"
+        "26.52",
+        "28.84",
+        "29.32"
       ],
-      "disk_free_gib": 1569.07,
+      "disk_free_gib": 1567.36,
       "disk_rates_mb_s": {
         "nvme0n1": {
-          "read_mb_s": 26.282,
-          "write_mb_s": 0.698
+          "read_mb_s": 9.385,
+          "write_mb_s": 0.624
         },
         "sda": {
-          "read_mb_s": 0.0,
-          "write_mb_s": 0.002
+          "read_mb_s": 15.579,
+          "write_mb_s": 0.066
         }
       },
       "disk_cumulative_since_monitor_start_gib": {
         "nvme0n1": {
-          "read": 900.356,
-          "write": 55.072
+          "read": 1271.174,
+          "write": 63.312
         },
         "sda": {
-          "read": 29.184,
-          "write": 2.269
+          "read": 43.4,
+          "write": 2.906
         }
       }
     },
@@ -1648,7 +1667,7 @@
         "worker_activity": "RESEARCH_HOLD"
       },
       "watchdog": {
-        "utc": "2026-12-19T14:19:43.851607+00:00",
+        "utc": "2026-12-19T16:49:47.785632+00:00",
         "worker_alive": false,
         "worker_pid": 2414430,
         "health_status": "AUTHORIZED_RESEARCH_HOLD",
@@ -1656,23 +1675,20 @@
         "actions_taken": [
           "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
         ],
-        "heartbeat_age_sec": 87787.3,
+        "heartbeat_age_sec": 96791.3,
         "actual_completed_gpu_hours": 233.087,
         "remaining_runnable_tasks": 43,
         "remaining_runnable_est_gpu_hours": 53.62,
         "gpu": {
           "available": true,
-          "gpu_util_pct": 69.0,
+          "gpu_util_pct": 73.0,
           "mem_total_mb": 49140.0,
-          "mem_used_mb": 7618.0
+          "mem_used_mb": 7810.0
         }
       }
-    },
-    "active_stage_log_tail": [
-      "CMD [\"nice\", \"-n\", \"19\", \"ionice\", \"-c\", \"3\", \"/home/bn/uarcap_v3_runtime/venv_preflight/bin/python\", \"/home/bn/videoufo_research/v42_pdqx_v21_workspace/repo/research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py\", \"extract-fingerprints\", \"--work-dir\", \"/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01\", \"--media-manifest-json\", \"/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json\", \"--isolation-protocol\", \"v2_1_pdqx\", \"--authorize-cpu-campaign\", \"--workers\", \"24\", \"--shard-size\", \"2000\", \"--max-wall-seconds\", \"172800\", \"--max-ram-fraction\", \"0.50\", \"--per-clip-timeout-sec\", \"120\", \"--pdq-backend-mode\", \"numpy_locked\", \"--min-free-disk-gib\", \"20.0\", \"--old-v3-heartbeat-path\", \"/home/bn/uarcap_v3_runtime/HEARTBEAT.json\", \"--v3-whitelist-json\", \"/home/bn/uarcap_v3_runtime/RESERVE_RECOVERY_AUTHORIZATION_20261215.json\", \"--v3-status-json\", \"/home/bn/videoufo_research/uarcap_v3_reserve_delivery_repo/research/uarcap_v3_reserve_results/live_status/V3_RESERVE_LIVE_STATUS.json\", \"--v3-watchdog-json\", \"/home/bn/uarcap_v3_runtime/WATCHDOG_LATEST.json\", \"--v3-terminal-receipt-json\", \"/home/bn/uarcap_v3_runtime/RESEARCH_HOLD_WATCHDOG_RECEIPT.json\"]"
-    ]
+    }
   },
-  "pipeline_alive": true,
+  "pipeline_alive": false,
   "pusher_pid": 3033738,
   "uploaded_files": [
     {
@@ -1722,6 +1738,18 @@
       "skipped": false,
       "bytes": 9865,
       "sha256": "851bf30151639948899eca1a5ccb7c4c5889b023b4d467fbe66cfea282269ca7"
+    },
+    {
+      "rel": "receipts/receipt_extract_fingerprints.json",
+      "skipped": false,
+      "bytes": 6001,
+      "sha256": "bdb237e0042c051c99434a78df9ba59400bf19bb6d9931e15d62866d9821564e"
+    },
+    {
+      "rel": "receipts/receipt_extract_fingerprints_v2_1_pdqx.json",
+      "skipped": false,
+      "bytes": 6001,
+      "sha256": "bdb237e0042c051c99434a78df9ba59400bf19bb6d9931e15d62866d9821564e"
     },
     {
       "rel": "receipts/receipt_pre_s3a_dependency_check_9139.json",
@@ -1928,16 +1956,28 @@
       "sha256": "ec5ed0a55cf973b6e0674bd6ae74100ca194f5a5c0463ba4d5803f3e50362410"
     },
     {
-      "rel": "pdq_campaign_v2_1_pdqx/cpu_budget_extract_ledger.json",
+      "rel": "pdq_campaign_v2_1_pdqx/CAMPAIGN_SUMMARY_EXTRACT.json",
       "skipped": false,
-      "bytes": 1270,
-      "sha256": "9fbfd6cafe2bbba53cfc445b2f0658f9ab854952e93d5aee2fb8ef1ee77965d6"
+      "bytes": 3317,
+      "sha256": "958f311ca4291a7b104ccab175317c239a1970ded5fb9e3f9a355a9d6c74cf2d"
     },
     {
       "rel": "pdq_campaign_v2_1_pdqx/cpu_budget_extract_ledger.json",
       "skipped": false,
-      "bytes": 1270,
-      "sha256": "9fbfd6cafe2bbba53cfc445b2f0658f9ab854952e93d5aee2fb8ef1ee77965d6"
+      "bytes": 1272,
+      "sha256": "8eb485cae966a2a7f06b5c359475edf8bb0e38e6c93db1e874214e1bc97064a5"
+    },
+    {
+      "rel": "pdq_campaign_v2_1_pdqx/CAMPAIGN_SUMMARY_EXTRACT.json",
+      "skipped": false,
+      "bytes": 3317,
+      "sha256": "958f311ca4291a7b104ccab175317c239a1970ded5fb9e3f9a355a9d6c74cf2d"
+    },
+    {
+      "rel": "pdq_campaign_v2_1_pdqx/cpu_budget_extract_ledger.json",
+      "skipped": false,
+      "bytes": 1272,
+      "sha256": "8eb485cae966a2a7f06b5c359475edf8bb0e38e6c93db1e874214e1bc97064a5"
     },
     {
       "rel": "worker_sweep_v2_1_pdqx/WORKER_SCALING_REPORT.json",
@@ -1960,20 +2000,20 @@
     {
       "rel": "LIVE_PROGRESS.json",
       "skipped": false,
-      "bytes": 22392,
-      "sha256": "55774b4448938dcc50f43925c5e3fb6e4cb6eb0198512e591777acf3999c183b"
+      "bytes": 20423,
+      "sha256": "be135e7a557f4f27c330e35e76438c6be4a0395d5e6ae145c47d245ad7069c5a"
     },
     {
       "rel": "V42_EXEC_EVENTS.jsonl",
       "skipped": false,
-      "bytes": 13110,
-      "sha256": "4891f594df2c44f3ed88e7623dabe8bde4b884fd88dfc0ca5942b1958ac973d2"
+      "bytes": 13632,
+      "sha256": "9b829b22416f54a7004ab4927ff7d88655693014b22d88d4fb108f9f1c8403ca"
     },
     {
       "rel": "V42_EXEC_PUSH_HISTORY.jsonl",
       "skipped": false,
-      "bytes": 4749,
-      "sha256": "64d51bd6e7f89c376c44666796e07ab274f6860a2bcbeb6def85b685118eab23"
+      "bytes": 5076,
+      "sha256": "30bbe35913790e5ed587caf1d440fa7a759d27d67ba6ccb91c58a73a54a0116f"
     },
     {
       "rel": "GPU_PREREQ_ASSET_RESOLUTION.json",

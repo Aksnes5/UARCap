@@ -21,3 +21,6 @@
 {"utc": "2026-12-19T08:19:55Z", "stage": "S3a_WORKER_BENCHMARK", "event": "stage_complete", "detail": {"exit_code": 0, "timed_out": false, "worker_receipt_check": {"recommended_workers": 24, "status": "OPTIMAL_SAFE_SELECTED", "isolation_protocol": "v2_1_pdqx", "receipt_sha256": "cb7d0bf4cef7865b9d349a47d6d840a5e2e1bdb61242726b6cc310b75186b1ae", "proto_ok": true}, "recommended_workers": 24}}
 {"utc": "2026-12-19T08:19:55Z", "stage": "S3b", "event": "stage_start", "detail": {"cap_seconds": 172800, "workers": 24, "reuse_1024_verified": true}}
 {"utc": "2026-12-19T08:19:55Z", "stage": "S3b", "event": "stage_command_start", "detail": {"attempt": 1, "wall_cap_seconds": 172800}}
+{"utc": "2026-12-19T16:53:51Z", "stage": "S3b", "event": "stage_command_exit", "detail": {"attempt": 1, "exit_code": 0, "timed_out": false, "elapsed_seconds": 30835.99}}
+{"utc": "2026-12-19T16:53:51Z", "stage": "S3b", "event": "stage_complete", "detail": {"n_ok": 1092136, "n_unchecked": 9576, "n_processed_new": 1101712, "n_resumed_cached": 0, "wall_seconds": 30829.6384}}
+{"utc": "2026-12-19T16:53:51Z", "stage": "S4", "event": "stage_start", "detail": {"cap_seconds": 172800, "workers": 24, "db_chunk_frames": 200000}}
