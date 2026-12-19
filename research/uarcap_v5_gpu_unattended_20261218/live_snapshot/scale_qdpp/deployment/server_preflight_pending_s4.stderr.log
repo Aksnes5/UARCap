@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/home/bn/videoufo_research/scale_qdpp_formal_workspace/repo/research/uarcap_scale_qdpp_20261220/scripts/uarcap_scale_qdpp_cli.py", line 366, in <module>
+    raise SystemExit(main())
+  File "/home/bn/videoufo_research/scale_qdpp_formal_workspace/repo/research/uarcap_scale_qdpp_20261220/scripts/uarcap_scale_qdpp_cli.py", line 362, in main
+    return int(args.func(args))
+  File "/home/bn/videoufo_research/scale_qdpp_formal_workspace/repo/research/uarcap_scale_qdpp_20261220/scripts/uarcap_scale_qdpp_cli.py", line 209, in cmd_server_preflight
+    seal = verify_s4_isolation_receipt_strict(
+  File "/home/bn/videoufo_research/scale_qdpp_formal_workspace/repo/research/uarcap_scale_qdpp_20261220/src/uarcap_scale_qdpp/server_runner.py", line 290, in verify_s4_isolation_receipt_strict
+    res = verify_s4_receipt_cryptographic_seal(
+  File "/home/bn/videoufo_research/scale_qdpp_formal_workspace/repo/research/uarcap_scale_qdpp_20261220/src/uarcap_scale_qdpp/nested_pool_builder.py", line 129, in verify_s4_receipt_cryptographic_seal
+    raise FileNotFoundError(f"S4_ISOLATION_RECEIPT_MISSING: {rp}")
+FileNotFoundError: S4_ISOLATION_RECEIPT_MISSING: /home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_pdq_isolation_v2_1_pdqx.json

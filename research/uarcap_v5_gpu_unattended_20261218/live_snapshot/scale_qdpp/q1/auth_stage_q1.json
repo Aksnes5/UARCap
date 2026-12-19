@@ -1,0 +1,17 @@
+{
+  "schema_version": "uarcap_next_gen_gpu_auth_v1",
+  "approved": true,
+  "authorized_gate": "scale_qdpp_stage_q1",
+  "issued_by": "user_explicit_approval_scale_qdpp_q1_20261220",
+  "issued_utc": "2026-12-19T19:57:19Z",
+  "limits": {
+    "max_wall_seconds": 3600.0,
+    "max_beam5_decodes": 3200,
+    "max_u_idf_passes": 0,
+    "max_backward_steps": 0,
+    "max_llm_backward_steps": 0,
+    "max_retriever_backward_steps": 2048,
+    "max_vram_gib": 42.0
+  },
+  "notes": "Scale-QDPP stage_q1 independent authorization (strictly after S4 v2_1_pdqx and prior authorized V4.2/SC-VRR queue)."
+}

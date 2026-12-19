@@ -1,0 +1,40 @@
+{
+  "schema_version": "uarcap_scale_qdpp_queue_state_v1",
+  "revision": 2,
+  "queue_priority": [
+    "S4_v2_1_pdqx_final_isolation",
+    "V4.2_formal_4h_GPU",
+    "SC_VRR_unified_Phase1_Phase2",
+    "Scale-QDPP_Q1",
+    "Scale-QDPP_Q2_conditional"
+  ],
+  "q1_approved_limits": {
+    "max_wall_seconds": 3600.0,
+    "max_beam5_decodes": 3200,
+    "max_u_idf_passes": 0,
+    "max_llm_backward_steps": 0,
+    "max_retriever_backward_steps": 2048,
+    "max_vram_gib": 42.0
+  },
+  "q2_conditional_limits": {
+    "max_wall_seconds": 13500.0,
+    "max_beam5_decodes": 17300,
+    "max_u_idf_passes": 0,
+    "max_llm_backward_steps": 0,
+    "max_retriever_backward_steps": 2048,
+    "max_vram_gib": 42.0
+  },
+  "q1_auth_path": "/home/bn/videoufo_research/scale_qdpp_runs_v1/q1/auth_stage_q1.json",
+  "q2_template_path": "/home/bn/videoufo_research/scale_qdpp_runs_v1/q2/auth_stage_q2_TEMPLATE_unsigned.json",
+  "q2_auth_path": "/home/bn/videoufo_research/scale_qdpp_runs_v1/q2/auth_stage_q2.json",
+  "shared_beam5_cache_dir": "/home/bn/videoufo_research/sc_vrr_runs_v1/shared_beam5_gen_cache",
+  "server_config_path": "/home/bn/videoufo_research/scale_qdpp_formal_workspace/repo/research/uarcap_v42_frozen_pilot/configs/server_asset_paths_from_handoff.json",
+  "s4_receipt_expected": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_pdq_isolation_v2_1_pdqx.json",
+  "dependency_audit_path": "/home/bn/videoufo_research/scale_qdpp_formal_workspace/logs/SCALE_QDPP_Q1_Q2_DEPENDENCY_AND_EVIDENCE_AUDIT.json",
+  "terminal": false,
+  "daemon_started_utc": "2026-12-19T19:59:10Z",
+  "updated_at_utc": "2026-12-19T19:59:10Z",
+  "pid": 3626276,
+  "status": "WAIT_S4_ISOLATION",
+  "last_s4_status": "RUNNING_S4/RUNNING"
+}

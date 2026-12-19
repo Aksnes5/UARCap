@@ -1,0 +1,64 @@
+{
+  "schema_version": "uarcap_scale_qdpp_q2_conditional_authorization_policy_v1",
+  "created_utc": "2026-12-19T19:58:37Z",
+  "granting_user_message": "同时提供Q2条件授权：只有Q1全部冻结门禁通过，且全局时间预算允许时，才签发独立Q2令牌并自动接续。",
+  "q1_requires": {
+    "s4_final_isolation": "ISOLATION_VERIFIED with isolation_protocol=v2_1_pdqx + full_closure_sha256 cryptographic seal + E-row mapping",
+    "prior_gpu_tasks_ended": [
+      "V4.2_formal_4h_GPU",
+      "SC-VRR_unified_Phase1_Phase2"
+    ],
+    "gpu_lock_free": true,
+    "gpu_compute_apps_empty": true
+  },
+  "q2_issue_conditions": {
+    "q1_verdict_must_equal": "STAGE_Q1_PASS (all frozen Q1 gates pass: best learned vs large_raw_k5 CI95 low>0; mean>qb_norm_mmr_k5; mean>=small_orig_k5; physical_llm_backward_steps==0; budget limits satisfied)",
+    "global_time_budget": {
+      "deadline_utc": "2026-12-25T13:39:52Z",
+      "deadline_epoch": 1798205992.0,
+      "q2_wall_cap_seconds": 13500.0,
+      "required_safety_margin_seconds": 600.0,
+      "rule": "now + 13500 + 600 <= deadline_epoch"
+    },
+    "issue_independent_signed_token_only_then": true,
+    "token_output_path": "/home/bn/videoufo_research/scale_qdpp_runs_v1/q2/auth_stage_q2.json",
+    "token_template_path": "/home/bn/videoufo_research/scale_qdpp_runs_v1/q2/auth_stage_q2_TEMPLATE_unsigned.json",
+    "token_limits": {
+      "max_wall_seconds": 13500.0,
+      "max_beam5_decodes": 17300,
+      "max_u_idf_passes": 0,
+      "max_llm_backward_steps": 0,
+      "max_retriever_backward_steps": 2048,
+      "max_vram_gib": 42.0
+    },
+    "q2_scale": {
+      "n_train_sources": 512,
+      "n_dev_sources": 256,
+      "eval_scales": [
+        "10k",
+        "100k",
+        "500k",
+        "full_isolated"
+      ],
+      "n_per_scale_eval_arms": 8,
+      "eval_arms": [
+        "raw_k5",
+        "raw_k7",
+        "qb_norm_k5",
+        "qb_norm_mmr_k5",
+        "scale_qdpp_reg_adak",
+        "scale_qdpp_ltr_adak",
+        "scale_qdpp_setdpo_k5_pure_gain",
+        "scale_qdpp_setdpo_adak"
+      ]
+    }
+  },
+  "failure_policy": {
+    "q1_scientific_fail": "stop route; no Q2 token; no retry",
+    "engineering_fail": "auto-repair/retry max 3 using same auth/ledger/checkpoints/cache; preserve scene if still failing",
+    "sealed_test": "NEVER touch sealed test IDs >=7010"
+  },
+  "evidence_dependency_note": "Q1 dev128 is a strict subset of Q2 dev256 and Q1 train128 subset of Q2 train512; Q2 results are selection-informed/exploratory, NOT independent confirmatory significance proof. See dependency audit file.",
+  "dependency_audit_path": "/home/bn/videoufo_research/scale_qdpp_formal_workspace/logs/SCALE_QDPP_Q1_Q2_DEPENDENCY_AND_EVIDENCE_AUDIT.json",
+  "dependency_audit_sha256": "742683e22b1ff33a4bdff9a83043326c764c012cfbbfb091a5d5289024913785"
+}

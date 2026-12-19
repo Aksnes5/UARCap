@@ -1,0 +1,55 @@
+{
+  "schema_version": "uarcap_scale_qdpp_q1_q2_dependency_audit_v1",
+  "generated_utc": "2026-12-19T19:56:57Z",
+  "sources_inspected": {
+    "split_manifest": "/home/bn/videoufo_research/next_method_runs/run_20261214/stage0/SOURCE_SPLIT_MANIFEST.json",
+    "split_manifest_sha256": "8b6206cbd69618cf25c7936ba9a06e9367e54f01db1eb11ce305c5e088f61718",
+    "server_runner_py": "/home/bn/videoufo_research/scale_qdpp_formal_workspace/repo/research/uarcap_scale_qdpp_20261220/src/uarcap_scale_qdpp/server_runner.py",
+    "selection_salts": {
+      "train": "ScaleQDPP_Train_v2",
+      "dev": "ScaleQDPP_Dev_v2"
+    },
+    "server_runner_sha256": "948710b9d5ae69a2335b8c7a146ba0625880ca6e94fd00b1ed7a221a078b02cb"
+  },
+  "q1": {
+    "n_train_videos": 128,
+    "n_train_sources": 128,
+    "n_dev_videos": 128,
+    "n_dev_sources": 128,
+    "train_dev_source_overlap": 0,
+    "train_vids_sha256": "600d1692efe4c7dd7e9767563c2f3d45ba639787ba192a9f7c39114a37a39646",
+    "dev_vids_sha256": "ab3c5b7431bdd846c861113335f60d5ed8cef902d2712f4852293aa2a8d00f60"
+  },
+  "q2": {
+    "n_train_videos": 512,
+    "n_train_sources": 512,
+    "n_dev_videos": 256,
+    "n_dev_sources": 256,
+    "train_dev_source_overlap": 0,
+    "train_vids_sha256": "8e0105b4f39d5aab4b47955b6ad3856982ebf9fe5c009bbc8cf1d461597b2b7f",
+    "dev_vids_sha256": "4a35b7c62c1869704f9a2b408ec1dad0e4c0341c038f1938e1585a0aeca5ecc3"
+  },
+  "dependency": {
+    "q1_train_subset_of_q2_train_videos": true,
+    "q1_train_subset_of_q2_train_sources": true,
+    "q1_dev_subset_of_q2_dev_videos": true,
+    "q1_dev_subset_of_q2_dev_sources": true,
+    "q1_dev_video_overlap_with_q2_dev": 128,
+    "q1_dev_source_overlap_with_q2_dev": 128,
+    "q1_dev_source_overlap_fraction_of_q1_dev": 1.0,
+    "q2_dev_new_sources_vs_q1_dev": 128,
+    "q1_train_source_overlap_with_q2_train": 128
+  },
+  "selection_dependency_finding": "Q1 dev128 is a strict subset (same 128 videos and same 128 sources) of Q2 dev256 because both use select_canonical_one_video_per_source(heldout_dev_vids, salt=\"ScaleQDPP_Dev_v2\") with n_sources 128 vs 256. Q1 best_learned_arm / adapter-gate / objective comparison are selected on dev128, which is 50% of Q2 dev256 (128/256 videos; sources 128/256). Q1 train128 is also a strict subset of Q2 train512 (same salt ScaleQDPP_Train_v2).",
+  "evidence_classification": {
+    "q1": "Exploratory model-selection / discriminator on dev128 (nested inside Q2 dev256); Q1 PASS alone is not independent confirmation.",
+    "q2": "Selection-informed / partially dependent extension: dev256 contains all Q1 dev128 selection sources plus 128 additional unseen dev sources. Paired bootstrap CIs on dev256 are valid conditional on fixed arm definitions, but they do NOT constitute independent out-of-selection confirmation for Q1-selected objective/adapter/arm; Q1 dev128 reuse can inflate/optimistically bias apparent gains.",
+    "independent_confirmatory_evidence": "Requires source-disjoint heldout evaluation pool not used in Q1 selection (e.g., remaining heldout_dev sources outside dev256 or a newly frozen protocol split); current frozen code/protocol does not implement a disjoint Q2 confirmation split. Do not report Q2 dev-set best-arm results as independent significance proof."
+  },
+  "global_time_budget": {
+    "deadline_epoch": 1798205992.0,
+    "deadline_utc": "2026-12-25T13:39:52Z",
+    "q2_wall_cap_seconds": 13500,
+    "q2_required_safety_margin_seconds": 600
+  }
+}

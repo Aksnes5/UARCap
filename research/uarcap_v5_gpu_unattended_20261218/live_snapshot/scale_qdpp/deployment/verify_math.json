@@ -1,0 +1,28 @@
+{
+  "submodularity_and_monotonicity_audit": {
+    "n_trials": 300,
+    "n_violations": 0,
+    "max_violation": 0.0,
+    "strictly_submodular_verified": true,
+    "G_monotone_violations": 0,
+    "G_submodular_violations": 0,
+    "G_monotone_submodular_verified": true,
+    "C_supermodular_violations": 0,
+    "J_submodular_violations": 0,
+    "J_negative_marginals_observed": 290,
+    "J_is_monotone": false,
+    "theoretical_guarantee_scope": {
+      "G_theta_fixed_k_pure_gain": "Exact Nemhauser-Wolsey (1 - 1/e) approximation guarantee.",
+      "J_theta_convex_cost_greedy": "STRICTLY SUBMODULAR but NON-MONOTONE: Nemhauser-Wolsey (1 - 1/e) does NOT apply! Greedy stopping provides an exact Zero-Regret Diminishing-Returns Local Equilibrium Certificate.",
+      "J_theta_modular_cost_distorted_greedy": "Harshaw-Feldman-Ward-Karbasi (ICML 2019) Distorted Greedy bicriteria guarantee: G_theta(S_DG) - C_mod(S_DG) >= (1 - 1/e) G_theta(S*) - C_mod(S*)."
+    }
+  },
+  "schur_vs_slogdet_max_abs_err": 8.34e-07,
+  "schur_exact_verified": true,
+  "cone_centered_clone_cos": 0.971942,
+  "cone_centered_complementary_cos": -0.0,
+  "antipodal_trap_avoided": true,
+  "core_trainable_params": 9,
+  "protocol_arm_and_budget_1to1_parity": true,
+  "all_verified": true
+}

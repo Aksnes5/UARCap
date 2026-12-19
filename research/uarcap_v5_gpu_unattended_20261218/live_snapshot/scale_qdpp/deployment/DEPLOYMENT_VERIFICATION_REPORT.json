@@ -1,0 +1,386 @@
+{
+  "schema_version": "uarcap_scale_qdpp_formal_deployment_verification_v1",
+  "generated_utc": "2026-12-19T19:59:10Z",
+  "branch": "antigravity/uarcap-scale-qdpp-formal-closure-20261220",
+  "sha": "c4a79e943273ac70d895d25d6f9b43458cf5cda4",
+  "remote_sha_verified": true,
+  "independent_worktree": "/home/bn/videoufo_research/scale_qdpp_formal_workspace/repo",
+  "worktree_head": "c4a79e943273ac70d895d25d6f9b43458cf5cda4",
+  "sha256sums": "13/13 passed (SHA256SUMS.txt)",
+  "linux_regression_tests": {
+    "result": "10 passed in 53.65s",
+    "command": "pytest tests/test_scale_qdpp.py -v",
+    "log": "/home/bn/videoufo_research/scale_qdpp_formal_workspace/logs/pytest_scale_qdpp.log"
+  },
+  "verify_math": {
+    "rc": 0,
+    "all_verified": true,
+    "submodularity_verified": true,
+    "G_monotone_submodular_verified": true,
+    "J_is_monotone": false,
+    "schur_exact_verified": true,
+    "antipodal_trap_avoided": true,
+    "core_trainable_params": 9,
+    "protocol_arm_and_budget_1to1_parity": true,
+    "log": "/home/bn/videoufo_research/scale_qdpp_formal_workspace/logs/verify_math.stdout.json"
+  },
+  "budget_plan": {
+    "rc": 0,
+    "command": "budget-plan",
+    "log": "/home/bn/videoufo_research/scale_qdpp_formal_workspace/logs/budget_plan.stdout.json",
+    "q1": {
+      "mode": "stage_q1_minimal_discriminating_128",
+      "n_train_sources": 128,
+      "n_slates_per_train_query": 8,
+      "n_dagger_trained_models": 3,
+      "oof_eval_mode": "cached_slate_rerank",
+      "n_oof_extra_decodes": 0,
+      "n_dev_sources": 128,
+      "n_eval_scales": 1,
+      "eval_arms": [
+        "small_orig_k5",
+        "large_raw_k5",
+        "large_raw_k7",
+        "qb_norm_k5",
+        "qb_norm_mmr_k5",
+        "scale_qdpp_reg_adak",
+        "scale_qdpp_ltr_adak",
+        "scale_qdpp_setdpo_k5_pure_gain",
+        "scale_qdpp_setdpo_adak"
+      ],
+      "n_eval_arms": 9,
+      "adapter_contingency_decodes": 256,
+      "mean_beam5_sec_measured_a6000": 0.36,
+      "estimated_train_decodes": 1024,
+      "estimated_dagger_decodes": 384,
+      "estimated_eval_decodes": 1152,
+      "estimated_total_decodes": 2816,
+      "authorized_max_beam5_decodes": 3200,
+      "estimated_decode_gpu_minutes": 16.9,
+      "estimated_retrieval_and_pool_minutes": 5.05,
+      "estimated_startup_and_ptb_minutes": 1.5,
+      "estimated_training_and_oof_minutes": 1.33,
+      "estimated_total_wall_minutes": 26.78,
+      "recommended_authorized_wall_minutes": 60.0,
+      "estimated_retriever_backward_steps": 1000,
+      "max_retriever_backward_steps": 2048,
+      "max_llm_backward_steps": 0,
+      "max_vram_gib": 42.0
+    },
+    "q2": {
+      "mode": "stage_q2_full_multiscale_512",
+      "n_train_sources": 512,
+      "n_slates_per_train_query": 8,
+      "n_dagger_trained_models": 3,
+      "oof_eval_mode": "cached_slate_rerank",
+      "n_oof_extra_decodes": 0,
+      "n_dev_sources": 256,
+      "n_eval_scales": 4,
+      "eval_arms": [
+        "raw_k5",
+        "raw_k7",
+        "qb_norm_k5",
+        "qb_norm_mmr_k5",
+        "scale_qdpp_reg_adak",
+        "scale_qdpp_ltr_adak",
+        "scale_qdpp_setdpo_k5_pure_gain",
+        "scale_qdpp_setdpo_adak"
+      ],
+      "n_eval_arms": 8,
+      "adapter_contingency_decodes": 1536,
+      "mean_beam5_sec_measured_a6000": 0.36,
+      "estimated_train_decodes": 4096,
+      "estimated_dagger_decodes": 1536,
+      "estimated_eval_decodes": 8192,
+      "estimated_total_decodes": 15360,
+      "authorized_max_beam5_decodes": 17300,
+      "estimated_decode_gpu_minutes": 92.16,
+      "estimated_retrieval_and_pool_minutes": 19.79,
+      "estimated_startup_and_ptb_minutes": 1.5,
+      "estimated_training_and_oof_minutes": 1.33,
+      "estimated_total_wall_minutes": 116.78,
+      "recommended_authorized_wall_minutes": 225.0,
+      "estimated_retriever_backward_steps": 1000,
+      "max_retriever_backward_steps": 2048,
+      "max_llm_backward_steps": 0,
+      "max_vram_gib": 42.0
+    }
+  },
+  "audit_proxy_statistics": {
+    "rc_current": 0,
+    "command": "audit-proxy-statistics",
+    "source_commit": "bf373e5d",
+    "log": "/home/bn/videoufo_research/scale_qdpp_formal_workspace/logs/audit_proxy_statistics.stdout.json",
+    "previous_nonzero_exit_root_cause_audit": {
+      "finding": "Not a statistical/scientific failure. The command requires the server venv with torch+numpy+scipy. Prior nonzero exits reproduce deterministically when invoked with the default/alternate interpreters: /home/bn/anaconda3/bin/python3 (Python 3.7.0) fails at `import torch` with ModuleNotFoundError; /usr/bin/python3 (Python 3.12.3) fails at `import numpy` with ModuleNotFoundError and also lacks scipy. With the actual server venv /home/bn/uarcap_v3_runtime/venv_preflight/bin/python (Python 3.10.8; torch 2.2.0+cu121, numpy 1.26.4, scipy 1.15.2) the command exits 0 and reproduces the bf373e5d report.",
+      "reproduced_alt_interpreter_rc": {
+        "/home/bn/anaconda3/bin/python3": 1,
+        "/usr/bin/python3": 1
+      },
+      "correct_server_venv": "/home/bn/uarcap_v3_runtime/venv_preflight/bin/python"
+    },
+    "citation": "The command was introduced in c4a79e9; parent commit 4f3d6b3 did not have it. Documented 10,000-bootstrap/Wilcoxon/sign-test re-audit is reproducible rc=0 under the correct interpreter."
+  },
+  "real_production_assets": {
+    "actual_server_config_path": "/home/bn/videoufo_research/scale_qdpp_formal_workspace/repo/research/uarcap_v42_frozen_pilot/configs/server_asset_paths_from_handoff.json",
+    "all_exist": true,
+    "checks": {
+      "q_train_split1683": {
+        "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/msrvtt_train_split1683_xclip_faithful_v2_video_fp16.npy",
+        "exists": true,
+        "is_dir": false,
+        "size": 1723520
+      },
+      "I_train_split1683": {
+        "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/msrvtt_train_split1683_xclip_faithful_v2_imgfeat_fp16.npy",
+        "exists": true,
+        "is_dir": false,
+        "size": 337784960
+      },
+      "ids_train_split1683": {
+        "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/msrvtt_train_split1683_xclip_faithful_v2_ids.txt",
+        "exists": true,
+        "is_dir": false,
+        "size": 16554
+      },
+      "E_videoufo": {
+        "path": "/home/bn/videoufo_research/embeddings/videoufo_brief_text_fp16.npy",
+        "exists": true,
+        "is_dir": false,
+        "size": 1117913216
+      },
+      "E_videoufo_ids": {
+        "path": "/home/bn/videoufo_research/embeddings/videoufo_brief_ids.txt",
+        "exists": true,
+        "is_dir": false,
+        "size": 15490270
+      },
+      "videoufo_csv": {
+        "path": "/home/bn/datasets/VideoUFO/metadata/VideoUFO.csv",
+        "exists": true,
+        "is_dir": false,
+        "size": 1234455730
+      },
+      "source_split_manifest": {
+        "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/stage0/SOURCE_SPLIT_MANIFEST.json",
+        "exists": true,
+        "is_dir": false,
+        "size": 597567
+      },
+      "references_json": {
+        "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/references.json",
+        "exists": true,
+        "is_dir": false,
+        "size": 7672413
+      },
+      "qformer_cache_ckpt_dir": {
+        "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/caches/frame_qformer_cache",
+        "exists": true,
+        "is_dir": true,
+        "size": null
+      },
+      "qformer_cache_16x32x768_dir": {
+        "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/caches/frame_qformer_16x32x768",
+        "exists": true,
+        "is_dir": true,
+        "size": null
+      },
+      "evcap_checkpoint": {
+        "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/old/train_evcap_msrvtt_quality/train_evcap_top7_bs1_prompt.pt",
+        "exists": true,
+        "is_dir": false,
+        "size": 38666108
+      },
+      "vicuna_dir": {
+        "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/repro_evcap/models/vicuna-7b-v1.3",
+        "exists": true,
+        "is_dir": true,
+        "size": null
+      },
+      "production_prompt_file": {
+        "path": "/home/bn/uarcap_original_baseline_deploy/prompts/prompt_evcap_msrvtt_detail_smallcap.txt",
+        "exists": true,
+        "is_dir": false,
+        "size": 70
+      },
+      "scorer_dir": {
+        "path": "/home/bn/uarcap_original_baseline_deploy/evaluation",
+        "exists": true,
+        "is_dir": true,
+        "size": null
+      },
+      "xclip_repo_dir": {
+        "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP",
+        "exists": true,
+        "is_dir": true,
+        "size": null
+      },
+      "xclip_checkpoint": {
+        "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/EvcapProject/X-CLIP/modelpth/k600_16_16.pth",
+        "exists": true,
+        "is_dir": false,
+        "size": 779893259
+      },
+      "shared_beam5_cache_dir": {
+        "path": "/home/bn/videoufo_research/sc_vrr_runs_v1/shared_beam5_gen_cache",
+        "exists": true,
+        "is_dir": true,
+        "size": null
+      }
+    },
+    "shared_beam5_cache_dir": "/home/bn/videoufo_research/sc_vrr_runs_v1/shared_beam5_gen_cache",
+    "shared_beam5_cache_dir_created": true,
+    "documented_example_paths_not_used": [
+      "/home/bn/videoufo_research/SERVER_ASSET_AUDIT.json (missing)",
+      "/home/bn/videoufo_research/v42_cpu_prep/... (missing)",
+      "/home/bn/videoufo_research/shared_beam5_gen_cache (not formal SC-VRR path)"
+    ]
+  },
+  "server_preflight": {
+    "command": "server-preflight --s4-receipt <actual pending path> --server-config <actual config> --verify-e-row-mapping",
+    "expected_pending_status": "blocked until S4 final receipt exists: FileNotFoundError S4_ISOLATION_RECEIPT_MISSING: /home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_pdq_isolation_v2_1_pdqx.json",
+    "actual_s4_receipt_path_used": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_pdq_isolation_v2_1_pdqx.json",
+    "log": "/home/bn/videoufo_research/scale_qdpp_formal_workspace/logs/server_preflight_pending_s4.stderr.log",
+    "fail_closed_queue_behavior": "Scale-QDPP queue daemon waits for real S4 receipt; it will run server-preflight with --verify-e-row-mapping after S4 and block Q1 unless rc=0, cryptographic seal verified, protocol v2_1_pdqx, production_eligible true, all assets present, E-row mapping/nested chain verified."
+  },
+  "authorizations": {
+    "q1_approved": {
+      "path": "/home/bn/videoufo_research/scale_qdpp_runs_v1/q1/auth_stage_q1.json",
+      "approved": true,
+      "authorized_gate": "scale_qdpp_stage_q1",
+      "issued_by": "user_explicit_approval_scale_qdpp_q1_20261220",
+      "limits": {
+        "max_wall_seconds": 3600.0,
+        "max_beam5_decodes": 3200,
+        "max_u_idf_passes": 0,
+        "max_backward_steps": 0,
+        "max_llm_backward_steps": 0,
+        "max_retriever_backward_steps": 2048,
+        "max_vram_gib": 42.0
+      },
+      "matches_user_approval": true
+    },
+    "q2_conditional": {
+      "policy_path": "/home/bn/videoufo_research/scale_qdpp_runs_v1/q2/Q2_CONDITIONAL_AUTHORIZATION_POLICY.json",
+      "template_unsigned_path": "/home/bn/videoufo_research/scale_qdpp_runs_v1/q2/auth_stage_q2_TEMPLATE_unsigned.json",
+      "template_approved": false,
+      "template_limits": {
+        "max_wall_seconds": 13500.0,
+        "max_beam5_decodes": 17300,
+        "max_u_idf_passes": 0,
+        "max_backward_steps": 0,
+        "max_llm_backward_steps": 0,
+        "max_retriever_backward_steps": 2048,
+        "max_vram_gib": 42.0
+      },
+      "signed_token_path": "/home/bn/videoufo_research/scale_qdpp_runs_v1/q2/auth_stage_q2.json",
+      "signed_only_after_q1_pass_and_global_budget": true,
+      "policy": {
+        "schema_version": "uarcap_scale_qdpp_q2_conditional_authorization_policy_v1",
+        "created_utc": "2026-12-19T19:58:37Z",
+        "granting_user_message": "同时提供Q2条件授权：只有Q1全部冻结门禁通过，且全局时间预算允许时，才签发独立Q2令牌并自动接续。",
+        "q1_requires": {
+          "s4_final_isolation": "ISOLATION_VERIFIED with isolation_protocol=v2_1_pdqx + full_closure_sha256 cryptographic seal + E-row mapping",
+          "prior_gpu_tasks_ended": [
+            "V4.2_formal_4h_GPU",
+            "SC-VRR_unified_Phase1_Phase2"
+          ],
+          "gpu_lock_free": true,
+          "gpu_compute_apps_empty": true
+        },
+        "q2_issue_conditions": {
+          "q1_verdict_must_equal": "STAGE_Q1_PASS (all frozen Q1 gates pass: best learned vs large_raw_k5 CI95 low>0; mean>qb_norm_mmr_k5; mean>=small_orig_k5; physical_llm_backward_steps==0; budget limits satisfied)",
+          "global_time_budget": {
+            "deadline_utc": "2026-12-25T13:39:52Z",
+            "deadline_epoch": 1798205992.0,
+            "q2_wall_cap_seconds": 13500.0,
+            "required_safety_margin_seconds": 600.0,
+            "rule": "now + 13500 + 600 <= deadline_epoch"
+          },
+          "issue_independent_signed_token_only_then": true,
+          "token_output_path": "/home/bn/videoufo_research/scale_qdpp_runs_v1/q2/auth_stage_q2.json",
+          "token_template_path": "/home/bn/videoufo_research/scale_qdpp_runs_v1/q2/auth_stage_q2_TEMPLATE_unsigned.json",
+          "token_limits": {
+            "max_wall_seconds": 13500.0,
+            "max_beam5_decodes": 17300,
+            "max_u_idf_passes": 0,
+            "max_llm_backward_steps": 0,
+            "max_retriever_backward_steps": 2048,
+            "max_vram_gib": 42.0
+          },
+          "q2_scale": {
+            "n_train_sources": 512,
+            "n_dev_sources": 256,
+            "eval_scales": [
+              "10k",
+              "100k",
+              "500k",
+              "full_isolated"
+            ],
+            "n_per_scale_eval_arms": 8,
+            "eval_arms": [
+              "raw_k5",
+              "raw_k7",
+              "qb_norm_k5",
+              "qb_norm_mmr_k5",
+              "scale_qdpp_reg_adak",
+              "scale_qdpp_ltr_adak",
+              "scale_qdpp_setdpo_k5_pure_gain",
+              "scale_qdpp_setdpo_adak"
+            ]
+          }
+        },
+        "failure_policy": {
+          "q1_scientific_fail": "stop route; no Q2 token; no retry",
+          "engineering_fail": "auto-repair/retry max 3 using same auth/ledger/checkpoints/cache; preserve scene if still failing",
+          "sealed_test": "NEVER touch sealed test IDs >=7010"
+        },
+        "evidence_dependency_note": "Q1 dev128 is a strict subset of Q2 dev256 and Q1 train128 subset of Q2 train512; Q2 results are selection-informed/exploratory, NOT independent confirmatory significance proof. See dependency audit file.",
+        "dependency_audit_path": "/home/bn/videoufo_research/scale_qdpp_formal_workspace/logs/SCALE_QDPP_Q1_Q2_DEPENDENCY_AND_EVIDENCE_AUDIT.json",
+        "dependency_audit_sha256": "742683e22b1ff33a4bdff9a83043326c764c012cfbbfb091a5d5289024913785"
+      }
+    }
+  },
+  "q1_q2_dependency_and_evidence_audit": {
+    "path": "/home/bn/videoufo_research/scale_qdpp_formal_workspace/logs/SCALE_QDPP_Q1_Q2_DEPENDENCY_AND_EVIDENCE_AUDIT.json",
+    "dependency": {
+      "q1_train_subset_of_q2_train_videos": true,
+      "q1_train_subset_of_q2_train_sources": true,
+      "q1_dev_subset_of_q2_dev_videos": true,
+      "q1_dev_subset_of_q2_dev_sources": true,
+      "q1_dev_video_overlap_with_q2_dev": 128,
+      "q1_dev_source_overlap_with_q2_dev": 128,
+      "q1_dev_source_overlap_fraction_of_q1_dev": 1.0,
+      "q2_dev_new_sources_vs_q1_dev": 128,
+      "q1_train_source_overlap_with_q2_train": 128
+    },
+    "selection_dependency_finding": "Q1 dev128 is a strict subset (same 128 videos and same 128 sources) of Q2 dev256 because both use select_canonical_one_video_per_source(heldout_dev_vids, salt=\"ScaleQDPP_Dev_v2\") with n_sources 128 vs 256. Q1 best_learned_arm / adapter-gate / objective comparison are selected on dev128, which is 50% of Q2 dev256 (128/256 videos; sources 128/256). Q1 train128 is also a strict subset of Q2 train512 (same salt ScaleQDPP_Train_v2).",
+    "evidence_classification": {
+      "q1": "Exploratory model-selection / discriminator on dev128 (nested inside Q2 dev256); Q1 PASS alone is not independent confirmation.",
+      "q2": "Selection-informed / partially dependent extension: dev256 contains all Q1 dev128 selection sources plus 128 additional unseen dev sources. Paired bootstrap CIs on dev256 are valid conditional on fixed arm definitions, but they do NOT constitute independent out-of-selection confirmation for Q1-selected objective/adapter/arm; Q1 dev128 reuse can inflate/optimistically bias apparent gains.",
+      "independent_confirmatory_evidence": "Requires source-disjoint heldout evaluation pool not used in Q1 selection (e.g., remaining heldout_dev sources outside dev256 or a newly frozen protocol split); current frozen code/protocol does not implement a disjoint Q2 confirmation split. Do not report Q2 dev-set best-arm results as independent significance proof."
+    }
+  },
+  "queue": {
+    "script": "/home/bn/videoufo_research/scale_qdpp_formal_workspace/scripts/scale_qdpp_queue.py",
+    "state_path": "/home/bn/videoufo_research/scale_qdpp_runs_v1/queue_state.json",
+    "priority_order": [
+      "S4 final v2_1_pdqx ISOLATION_VERIFIED + full closure seal",
+      "Existing authorized V4.2 formal 4h GPU pilot",
+      "Existing authorized SC-VRR unified Phase1 -> conditional Phase2",
+      "Scale-QDPP Q1 (128 train/128 dev, 9 arms, 3600s, 3200 beam5, 2048 retriever backward, 0 LLM backward, 42GiB VRAM)",
+      "Scale-QDPP Q2 conditional (512 train/256 dev, 4 scales x 8 arms, 13500s, 17300 beam5, 2048 retriever backward, 0 LLM backward, 42GiB VRAM)"
+    ],
+    "does_not_interrupt_running_tasks": true,
+    "watchdog_integration": "unattended_watchdog monitors daemon_missing:scale_qdpp_queue with max 3 consecutive auto fixes/fault; scientific failures no restart",
+    "github_push_integration": "gpu_unattended_pusher includes scale_qdpp state/reports under research/uarcap_v5_gpu_unattended_20261218/scale_qdpp/ and triggers on queue status changes"
+  },
+  "no_sealed_test_access": true,
+  "no_frozen_threshold_or_scale_changes": true,
+  "s4_status_at_deploy": {
+    "stage": "S4 RUNNING_S4",
+    "started_utc": "2026-12-19T17:24:26Z",
+    "running": true,
+    "receipts_present": false
+  }
+}

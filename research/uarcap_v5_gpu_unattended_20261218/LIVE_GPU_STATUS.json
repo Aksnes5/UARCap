@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_v42_unified_gpu_unattended_live_status_v2",
-  "generated_at_utc": "2026-12-19T17:25:20Z",
+  "generated_at_utc": "2026-12-19T19:59:29Z",
   "host": "bn",
   "pipeline": {
     "schema_version": "uarcap_v42_unified_gpu_orchestrator_state_v4",
@@ -2089,13 +2089,13 @@
   },
   "live_progress": {
     "schema_version": "uarcap_v42_unified_gpu_live_progress_v3",
-    "generated_at_utc": "2026-12-19T17:24:59Z",
+    "generated_at_utc": "2026-12-19T19:59:01Z",
     "host": {
       "disk_free_gib": 1567.37,
       "loadavg": [
-        "3.88",
-        "3.59",
-        "6.93"
+        "23.17",
+        "22.89",
+        "22.72"
       ]
     },
     "current_stage": "WAIT_CPU_ISOLATION",
@@ -3082,8 +3082,8 @@
       }
     },
     "gpu": {
-      "gpu_csv": "NVIDIA RTX A6000, 93, 7872, 49140, 85, 279.81",
-      "compute_apps_csv": "3223824, python, 7828 MiB"
+      "gpu_csv": "NVIDIA RTX A6000, 0, 33, 49140, 36, 26.40",
+      "compute_apps_csv": ""
     },
     "cpu_pipeline": {
       "exec_state": {
@@ -3092,38 +3092,38 @@
         "updated_at_utc": "2026-12-19T17:24:26Z"
       },
       "live_progress": {
-        "generated_at_utc": "2026-12-19T17:24:33Z",
+        "generated_at_utc": "2026-12-19T19:59:00Z",
         "current_stage": "S4",
         "overall_status": "RUNNING_S4",
         "extract_progress": {},
         "system": {
-          "iowait_pct": 0.106,
-          "cpu_busy_pct": 8.573,
-          "mem_available_gib": 77.35,
+          "iowait_pct": 0.019,
+          "cpu_busy_pct": 69.363,
+          "mem_available_gib": 66.62,
           "loadavg": [
-            "3.60",
-            "3.51",
-            "7.00"
+            "23.17",
+            "22.89",
+            "22.72"
           ],
           "disk_free_gib": 1567.37,
           "disk_rates_mb_s": {
             "nvme0n1": {
-              "read_mb_s": 104.545,
-              "write_mb_s": 11.542
+              "read_mb_s": 0.071,
+              "write_mb_s": 0.17
             },
             "sda": {
               "read_mb_s": 0.0,
-              "write_mb_s": 0.344
+              "write_mb_s": 0.0
             }
           },
           "disk_cumulative_since_monitor_start_gib": {
             "nvme0n1": {
-              "read": 1278.042,
-              "write": 64.525
+              "read": 1320.901,
+              "write": 68.968
             },
             "sda": {
-              "read": 44.037,
-              "write": 3.06
+              "read": 44.782,
+              "write": 3.815
             }
           }
         },
@@ -3137,7 +3137,7 @@
             "worker_activity": "RESEARCH_HOLD"
           },
           "watchdog": {
-            "utc": "2026-12-19T17:19:48.426268+00:00",
+            "utc": "2026-12-19T19:55:40.013648+00:00",
             "worker_alive": false,
             "worker_pid": 2414430,
             "health_status": "AUTHORIZED_RESEARCH_HOLD",
@@ -3145,15 +3145,15 @@
             "actions_taken": [
               "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
             ],
-            "heartbeat_age_sec": 98591.9,
+            "heartbeat_age_sec": 107943.5,
             "actual_completed_gpu_hours": 233.087,
             "remaining_runnable_tasks": 43,
             "remaining_runnable_est_gpu_hours": 53.62,
             "gpu": {
               "available": true,
-              "gpu_util_pct": 96.0,
+              "gpu_util_pct": 0.0,
               "mem_total_mb": 49140.0,
-              "mem_used_mb": 7862.0
+              "mem_used_mb": 33.0
             }
           }
         }
@@ -3161,7 +3161,7 @@
     },
     "old_v3": {
       "watchdog": {
-        "utc": "2026-12-19T17:24:48.554468+00:00",
+        "utc": "2026-12-19T19:55:40.013648+00:00",
         "research_hold_active": true,
         "health_status": "AUTHORIZED_RESEARCH_HOLD",
         "recommended_action": "RESEARCH_HOLD_NO_RESTART",
@@ -3190,7 +3190,7 @@
       "fixed_v5_and_sc_vrr_use_separate_new_run_dirs": true
     }
   },
-  "pusher_pid": 2499688,
+  "pusher_pid": 3626564,
   "branch_policy": "backward-fix SC-VRR 12755337; VBF-Scale predeploy 11aea8a8; S3a accel ba9a1425; old V5 archived/blocked never release basis",
   "uploaded_files": [
     {
@@ -3202,8 +3202,8 @@
     {
       "rel": "gpu_live_progress.json",
       "skipped": false,
-      "bytes": 42129,
-      "sha256": "c50706befc8dfff0a29db0005e2c47b900b6e4e6ab8d6302c21a75f00072e26f"
+      "bytes": 42100,
+      "sha256": "bde17e8019af9e152060bf37192f817267871bba1cbdf8c3eefbeb942679f047"
     },
     {
       "rel": "GPU_ORCH_EVENTS.jsonl",
@@ -3214,8 +3214,8 @@
     {
       "rel": "GPU_PUSH_HISTORY.jsonl",
       "skipped": false,
-      "bytes": 5499,
-      "sha256": "6881212864ad045813868e2567afe06ac4283b1e3a68909bd2d2ab1f113f6fcb"
+      "bytes": 5861,
+      "sha256": "2d671f7fb7775a59f9b4ed8da069d4260a860eb618d55fa545831f6df649b2da"
     },
     {
       "rel": "legacy_v5_archive/V5_FORMAL_EXECUTION_BLOCK.json",
@@ -3546,6 +3546,90 @@
       "skipped": false,
       "bytes": 167,
       "sha256": "033e374e23ed289b5158699c45ede83cfd77f93a21f3e6acb3cfe466470ca429"
+    },
+    {
+      "rel": "scale_qdpp/queue_state.json",
+      "skipped": false,
+      "bytes": 1733,
+      "sha256": "4467a1138ccaaa72098deb1e825a7fb8a816c81da59d3e590b42d6872a175321"
+    },
+    {
+      "rel": "scale_qdpp/heartbeat.json",
+      "skipped": false,
+      "bytes": 135,
+      "sha256": "e702d318040913ad9c887a45a4cf1e3c577486d506c4c030a777952fc24224c7"
+    },
+    {
+      "rel": "scale_qdpp/q1/auth_stage_q1.json",
+      "skipped": false,
+      "bytes": 590,
+      "sha256": "f9dfbc4df26b9531f0f1b6e681b1e9cb73bb94c5bac3e1d28a3b7f407fde9ad9"
+    },
+    {
+      "rel": "scale_qdpp/q2/Q2_CONDITIONAL_AUTHORIZATION_POLICY.json",
+      "skipped": false,
+      "bytes": 2837,
+      "sha256": "c18df6d81287e6eadcbf00f4d0fd425a59a1a5b06f8b180e90a88d823be4743e"
+    },
+    {
+      "rel": "scale_qdpp/q2/auth_stage_q2_TEMPLATE_unsigned.json",
+      "skipped": false,
+      "bytes": 581,
+      "sha256": "3fd666bb62ea7cff95d6b1158980aaeb942b7c291b204966aef73c37d748a1b3"
+    },
+    {
+      "rel": "scale_qdpp/deployment/verify_math.json",
+      "skipped": false,
+      "bytes": 1258,
+      "sha256": "d0f2d85f61b963d314bbb791835eb106db5a68f8eb8de30e7906a1ed35f51bb9"
+    },
+    {
+      "rel": "scale_qdpp/deployment/budget_plan.json",
+      "skipped": false,
+      "bytes": 2574,
+      "sha256": "42cee348aac16cee0727d4eaefa0453a6fb17cfac84e781e461a0f96caf93bc8"
+    },
+    {
+      "rel": "scale_qdpp/deployment/audit_proxy_statistics.json",
+      "skipped": false,
+      "bytes": 7918,
+      "sha256": "d932333ba16bf9b1661395356c42e8ee59caf044fca42424cc6c1b54ad84df68"
+    },
+    {
+      "rel": "scale_qdpp/deployment/pytest_scale_qdpp.log",
+      "skipped": false,
+      "bytes": 1598,
+      "sha256": "3f36d34a70bcc553e5fb05df82e97452431822e8ecd6239b8aca199e75029eef"
+    },
+    {
+      "rel": "scale_qdpp/deployment/Q1_Q2_DEPENDENCY_AUDIT.json",
+      "skipped": false,
+      "bytes": 3439,
+      "sha256": "742683e22b1ff33a4bdff9a83043326c764c012cfbbfb091a5d5289024913785"
+    },
+    {
+      "rel": "scale_qdpp/deployment/real_asset_check.json",
+      "skipped": false,
+      "bytes": 3690,
+      "sha256": "baf2e71b03797405249c2994814240e43d81e3921eedffb707382f967c3ff151"
+    },
+    {
+      "rel": "scale_qdpp/deployment/server_preflight_pending_s4.stderr.log",
+      "skipped": false,
+      "bytes": 1298,
+      "sha256": "7730873b3ec102eb074623a9f0edf2a17e26c97a51d58e5ce3e28da7a6503d9c"
+    },
+    {
+      "rel": "scale_qdpp/deployment/DEPLOYMENT_VERIFICATION_REPORT.json",
+      "skipped": false,
+      "bytes": 18528,
+      "sha256": "7bd9eb054d8ecfa117e488eadb425e365009449fe94645c3011277658ab247a5"
+    },
+    {
+      "rel": "scale_qdpp/deployment/DEPLOYMENT_VERIFICATION_REPORT.md",
+      "skipped": false,
+      "bytes": 1933,
+      "sha256": "5cc72b628790a57659e4c972c04fb0e620ab1d8c60aa7fe9217cf34bf2d4f234"
     }
   ]
 }

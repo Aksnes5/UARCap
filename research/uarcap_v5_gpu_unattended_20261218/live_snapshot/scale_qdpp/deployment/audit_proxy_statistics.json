@@ -1,0 +1,252 @@
+{
+  "schema_version": "uarcap_proxy_statistical_reaudit_v1",
+  "source_commit": "bf373e5d",
+  "audited_reports": {
+    "P2_in_domain_train512": {
+      "candidate_pool_regime": "homogeneous_train512_top12_only",
+      "n_videos_total": 24,
+      "n_slates_per_video": 6,
+      "predictors": {
+        "u_idf": {
+          "n_videos_total": 24,
+          "n_non_tied": 21,
+          "n_constant_tied": 3,
+          "mean_rho": -0.045,
+          "sd_rho": 0.4166,
+          "se_rho": 0.0909,
+          "mean_ci95": [
+            -0.2222,
+            0.1315
+          ],
+          "median_rho": -0.0617,
+          "median_ci95": [
+            -0.207,
+            0.1309
+          ],
+          "iqr": [
+            -0.2942,
+            0.2648
+          ],
+          "min_max": [
+            -0.8024,
+            0.6761
+          ],
+          "n_positive": 9,
+          "n_negative": 11,
+          "n_exact_zero": 1,
+          "frac_strong_pos_gt_030": 0.2381,
+          "frac_strong_neg_lt_m030": 0.2381,
+          "wilcoxon_p_two_sided": 0.6272,
+          "sign_test_p_two_sided": 0.8238,
+          "ci95_spans_zero": true,
+          "ci95_excludes_gate_threshold": true,
+          "gate_threshold_checked": 0.35,
+          "pooled_spearman_rho": -0.2977,
+          "pairwise_concordance": 0.4798,
+          "mean_top1_cider_regret": 12.1062
+        },
+        "u_smi": {
+          "n_videos_total": 24,
+          "n_non_tied": 21,
+          "n_constant_tied": 3,
+          "mean_rho": -0.0678,
+          "sd_rho": 0.439,
+          "se_rho": 0.0958,
+          "mean_ci95": [
+            -0.2533,
+            0.1173
+          ],
+          "median_rho": -0.0617,
+          "median_ci95": [
+            -0.2942,
+            0.1309
+          ],
+          "iqr": [
+            -0.3928,
+            0.2648
+          ],
+          "min_max": [
+            -0.8024,
+            0.6761
+          ],
+          "n_positive": 9,
+          "n_negative": 11,
+          "n_exact_zero": 1,
+          "frac_strong_pos_gt_030": 0.2381,
+          "frac_strong_neg_lt_m030": 0.2857,
+          "wilcoxon_p_two_sided": 0.5253,
+          "sign_test_p_two_sided": 0.8238,
+          "ci95_spans_zero": true,
+          "ci95_excludes_gate_threshold": true,
+          "gate_threshold_checked": 0.35,
+          "pooled_spearman_rho": -0.3113,
+          "pairwise_concordance": 0.4697,
+          "mean_top1_cider_regret": 12.1062
+        },
+        "u_vbf": {
+          "n_videos_total": 24,
+          "n_non_tied": 21,
+          "n_constant_tied": 3,
+          "mean_rho": -0.1293,
+          "sd_rho": 0.4616,
+          "se_rho": 0.1007,
+          "mean_ci95": [
+            -0.3244,
+            0.0637
+          ],
+          "median_rho": -0.1309,
+          "median_ci95": [
+            -0.3928,
+            0.0617
+          ],
+          "iqr": [
+            -0.414,
+            0.2125
+          ],
+          "min_max": [
+            -0.8281,
+            0.6761
+          ],
+          "n_positive": 8,
+          "n_negative": 11,
+          "n_exact_zero": 2,
+          "frac_strong_pos_gt_030": 0.1905,
+          "frac_strong_neg_lt_m030": 0.3333,
+          "wilcoxon_p_two_sided": 0.2271,
+          "sign_test_p_two_sided": 0.6476,
+          "ci95_spans_zero": true,
+          "ci95_excludes_gate_threshold": true,
+          "gate_threshold_checked": 0.35,
+          "pooled_spearman_rho": -0.3146,
+          "pairwise_concordance": 0.4394,
+          "mean_top1_cider_regret": 15.7396
+        }
+      }
+    },
+    "P2_XMODAL_train512": {
+      "candidate_pool_regime": "homogeneous_train512_xmodal_top12_only",
+      "n_videos_total": 24,
+      "n_slates_per_video": 6,
+      "predictors": {
+        "u_idf": {
+          "n_videos_total": 24,
+          "n_non_tied": 20,
+          "n_constant_tied": 4,
+          "mean_rho": 0.0483,
+          "sd_rho": 0.5799,
+          "se_rho": 0.1297,
+          "mean_ci95": [
+            -0.195,
+            0.2981
+          ],
+          "median_rho": 0.0081,
+          "median_ci95": [
+            -0.3654,
+            0.5444
+          ],
+          "iqr": [
+            -0.4298,
+            0.5966
+          ],
+          "min_max": [
+            -0.8281,
+            0.8827
+          ],
+          "n_positive": 10,
+          "n_negative": 10,
+          "n_exact_zero": 0,
+          "frac_strong_pos_gt_030": 0.45,
+          "frac_strong_neg_lt_m030": 0.35,
+          "wilcoxon_p_two_sided": 0.6675,
+          "sign_test_p_two_sided": 1.0,
+          "ci95_spans_zero": true,
+          "ci95_excludes_gate_threshold": true,
+          "gate_threshold_checked": 0.35,
+          "pooled_spearman_rho": -0.1363,
+          "pairwise_concordance": 0.5491,
+          "mean_top1_cider_regret": 29.4808
+        },
+        "u_smi": {
+          "n_videos_total": 24,
+          "n_non_tied": 20,
+          "n_constant_tied": 4,
+          "mean_rho": 0.0466,
+          "sd_rho": 0.596,
+          "se_rho": 0.1333,
+          "mean_ci95": [
+            -0.2024,
+            0.3024
+          ],
+          "median_rho": 0.0081,
+          "median_ci95": [
+            -0.3654,
+            0.5103
+          ],
+          "iqr": [
+            -0.4298,
+            0.5966
+          ],
+          "min_max": [
+            -0.8281,
+            0.971
+          ],
+          "n_positive": 10,
+          "n_negative": 10,
+          "n_exact_zero": 0,
+          "frac_strong_pos_gt_030": 0.45,
+          "frac_strong_neg_lt_m030": 0.4,
+          "wilcoxon_p_two_sided": 0.6675,
+          "sign_test_p_two_sided": 1.0,
+          "ci95_spans_zero": true,
+          "ci95_excludes_gate_threshold": true,
+          "gate_threshold_checked": 0.35,
+          "pooled_spearman_rho": -0.156,
+          "pairwise_concordance": 0.5549,
+          "mean_top1_cider_regret": 28.4012
+        },
+        "u_vbf": {
+          "n_videos_total": 24,
+          "n_non_tied": 20,
+          "n_constant_tied": 4,
+          "mean_rho": 0.0454,
+          "sd_rho": 0.5823,
+          "se_rho": 0.1302,
+          "mean_ci95": [
+            -0.2008,
+            0.2953
+          ],
+          "median_rho": 0.0993,
+          "median_ci95": [
+            -0.3654,
+            0.4906
+          ],
+          "iqr": [
+            -0.4298,
+            0.5957
+          ],
+          "min_max": [
+            -0.8281,
+            0.971
+          ],
+          "n_positive": 11,
+          "n_negative": 9,
+          "n_exact_zero": 0,
+          "frac_strong_pos_gt_030": 0.35,
+          "frac_strong_neg_lt_m030": 0.35,
+          "wilcoxon_p_two_sided": 0.7651,
+          "sign_test_p_two_sided": 0.8238,
+          "ci95_spans_zero": true,
+          "ci95_excludes_gate_threshold": true,
+          "gate_threshold_checked": 0.35,
+          "pooled_spearman_rho": -0.1408,
+          "pairwise_concordance": 0.5549,
+          "mean_top1_cider_regret": 27.3276
+        }
+      }
+    }
+  },
+  "scientific_interpretation": {
+    "what_is_established": "Within the homogeneous train_512 top-12 in-domain regime (N=24 videos, 6 slates/video), U-IDF, U-SMI, and U-VBF all have near-zero mean per-video Spearman rho (-0.129 to +0.048), 95% bootstrap CIs that span zero and lie strictly below the 0.35 Gate-0 threshold (upper bounds <= +0.295), massive cross-source variance (SD 0.45-0.59, spanning -0.83 to +0.97), and large top-1 CIDEr regret (12.1-29.5 CIDEr), while costing 0.16-0.31s vs 0.34s for real 5-beam!",
+    "what_is_not_yet_established": "Because bf373e5d was limited to N=24 videos with homogeneous short in-domain train_512 captions (narrow 0.034 X-CLIP spread and zero 20-token off-topic VideoUFO web hubs), it does NOT prove that U-IDF/U-SMI have zero correlation on a heterogeneous 1M-scale VideoUFO pool. Formal Gate-0R on real S4-isolated 1M pools remains the authoritative test for U-IDF/U-SMI; meanwhile, direct real 5-beam rollout supervision (Scale-SetDPO / RealUtility-Reg) avoids proxy risk altogether at nearly identical compute cost (~0.34s/decode)."
+  }
+}
