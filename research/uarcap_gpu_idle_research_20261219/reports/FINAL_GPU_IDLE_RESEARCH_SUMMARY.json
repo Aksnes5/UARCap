@@ -1,0 +1,412 @@
+{
+  "schema_version": "uarcap_gpu_idle_research_final_summary_v1",
+  "generated_utc": "2026-12-19T10:55:38Z",
+  "user_authorization": "Independent GPU idle-window research, cumulative wall cap 4h (14400s), formal GPU priority, LLM frozen, VRAM<=42GiB, no external unisolated pool, no sealed test IDs >=7010, zero new annotation.",
+  "formal_gate_status": "EXPLORATORY_IDLE_WINDOW_ONLY__NOT_FORMAL_GATE_VBF0_OR_PHASE1_PHASE2",
+  "execution": {
+    "workspace": "/home/bn/videoufo_research/gpu_idle_research_20261219",
+    "ledger_path": "/home/bn/videoufo_research/gpu_idle_research_20261219/state/gpu_budget_ledger.json",
+    "ledger_gate_name": "gpu_idle_research_20261219_4h",
+    "clock_started_utc": "2026-12-19T10:34:51Z",
+    "elapsed_wall_seconds": 1179.9619,
+    "wall_cap_seconds": 14400.0,
+    "counts": {
+      "physical_beam5_decodes": 560,
+      "cached_beam5_hits": 0,
+      "physical_u_idf_passes": 576,
+      "cached_u_idf_hits": 0,
+      "physical_backward_steps": 0,
+      "physical_llm_backward_steps": 0,
+      "llm_backward_failures": 0,
+      "physical_retriever_backward_steps": 1536,
+      "retriever_backward_failures": 0,
+      "xclip_full_scans": 0,
+      "xclip_stage1_queries": 0
+    },
+    "peak_cuda_vram_gib": 17.8896,
+    "llm_frozen_backward_steps": 0,
+    "gpu_lock_path": "/home/bn/videoufo_research/gpu.lock",
+    "gpu_lock_released_verified": true,
+    "formal_preemption_triggered": false,
+    "all_exploration_phases": {
+      "vbf_scale_trainset": "COMPLETE",
+      "scvrr_real_gpu_training": "COMPLETE",
+      "vbf_scale_trainset_xmodal": "COMPLETE"
+    },
+    "phase_dirs": {
+      "reports": "/home/bn/videoufo_research/gpu_idle_research_20261219/reports",
+      "caches": "/home/bn/videoufo_research/gpu_idle_research_20261219/cache",
+      "checkpoints": "/home/bn/videoufo_research/gpu_idle_research_20261219/checkpoints",
+      "auth": "/home/bn/videoufo_research/gpu_idle_research_20261219/AUTH_GPU_IDLE_4H.json"
+    },
+    "exploratory_weights_never_used_by_formal_experiments": true,
+    "cpu_load_limits": "nice -n 10, ionice -c 3, OMP/MKL/OpenBLAS/NumExpr/torch threads=2; S3b unaffected"
+  },
+  "data_scope": {
+    "train_split": "train_512 (709 videos / 512 sources, X-CLIP faithful_v2 q/I + Q-Former + references)",
+    "internal_eval": "dev64 deterministic canonical one-per-source subset of heldout_dev (split1683 minus train_512; 974 videos / 696 sources)",
+    "candidate_knowledge": "train_512 references only; two legal retrieval variants: (v1) q_dev vs q_train512 video-feature similarity; (v2/xmodal) real X-CLIP text embeddings of train_512 references retrieved by q_dev visual cosine",
+    "forbidden_assets_never_loaded": [
+      "E_videoufo [1091712,512] un-isolated external pool",
+      "VideoUFO.csv external captions",
+      "sealed test IDs >=7010 (test2690/test2990/msvd_test670)"
+    ],
+    "source_disjoint_verified": true,
+    "zero_new_manual_annotation": true
+  },
+  "priority1_vbf_scale_trainset": {
+    "v1_video_feature_candidates": {
+      "vbf_token_auroc": {
+        "auroc": 0.471461,
+        "pass_threshold": 0.7,
+        "pass": false,
+        "status": "GATE_VBF0_FAIL",
+        "n_pos": 292,
+        "n_neg": 12,
+        "pos_mean_vbf": 1.061378,
+        "neg_mean_vbf": 0.991005,
+        "pos_median_vbf": 0.40265,
+        "neg_median_vbf": 0.443238,
+        "mean_separation": 0.070373
+      },
+      "cider_std_mean": 75.850107,
+      "cider_vbf_mean": 25.766944,
+      "paired_cider_delta_vbf_minus_std": {
+        "n_videos": 64,
+        "n_unique_sources": 64,
+        "n_boot": 10000,
+        "seed": 20261219,
+        "mean_a": 25.766944,
+        "mean_b": 75.850107,
+        "mean_diff": -50.083163,
+        "ci95_low": -63.589028,
+        "ci95_high": -37.460289,
+        "ci95_excludes_zero": true,
+        "ci95_strictly_positive": false,
+        "p_one_sided_a_gt_b": 1.0,
+        "p_two_sided": 0.0
+      },
+      "lexical_std": {
+        "mean_word_len": 7.03125,
+        "zero_ref_intrusion_word_rate": 0.085417,
+        "terminated_fraction": 1.0,
+        "mean_generated_tokens": 8.640625
+      },
+      "lexical_vbf": {
+        "mean_word_len": 1.875,
+        "zero_ref_intrusion_word_rate": 0.016927,
+        "terminated_fraction": 1.0,
+        "mean_generated_tokens": 3.09375
+      },
+      "mean_std_decode_sec": 1.21935,
+      "mean_vbf_decode_sec": 1.18352,
+      "ptb_official_verified": true,
+      "status": "COMPLETE",
+      "n_completed": 64,
+      "terminator_protection_check": {
+        "stop_ids": [
+          2,
+          13
+        ],
+        "eos_max_drop": 0.0,
+        "min_delta_tilde_on_stop_ids": -0.0,
+        "all_stop_tokens_never_penalized_negative": true,
+        "pass": true,
+        "note": "eos_max_drop=0 clamps delta_tilde[stop] to >=0, so retrieved captions can never lower EOS/newline log-prob relative to video-only decoding."
+      }
+    },
+    "v2_xmodal_text_retrieval_candidates": {
+      "vbf_token_auroc": {
+        "auroc": 0.494328,
+        "pass_threshold": 0.7,
+        "pass": false,
+        "status": "GATE_VBF0_FAIL",
+        "n_pos": 283,
+        "n_neg": 19,
+        "pos_mean_vbf": 1.027244,
+        "neg_mean_vbf": 0.931538,
+        "pos_median_vbf": 0.344873,
+        "neg_median_vbf": 0.323814,
+        "mean_separation": 0.095707
+      },
+      "cider_std_mean": 71.41616,
+      "cider_vbf_mean": 28.986284,
+      "paired_cider_delta_vbf_minus_std": {
+        "n_videos": 64,
+        "n_unique_sources": 64,
+        "n_boot": 10000,
+        "seed": 20261219,
+        "mean_a": 28.986284,
+        "mean_b": 71.41616,
+        "mean_diff": -42.429876,
+        "ci95_low": -56.52579,
+        "ci95_high": -29.386967,
+        "ci95_excludes_zero": true,
+        "ci95_strictly_positive": false,
+        "p_one_sided_a_gt_b": 1.0,
+        "p_two_sided": 0.0
+      },
+      "lexical_std": {
+        "mean_word_len": 7.15625,
+        "zero_ref_intrusion_word_rate": 0.115551,
+        "terminated_fraction": 1.0,
+        "mean_generated_tokens": 8.90625
+      },
+      "lexical_vbf": {
+        "mean_word_len": 2.09375,
+        "zero_ref_intrusion_word_rate": 0.026042,
+        "terminated_fraction": 1.0,
+        "mean_generated_tokens": 3.390625
+      },
+      "mean_std_decode_sec": 1.24595,
+      "mean_vbf_decode_sec": 1.17494,
+      "ptb_official_verified": true,
+      "status": "COMPLETE",
+      "n_completed": 64,
+      "terminator_protection_check": {
+        "stop_ids": [
+          2,
+          13
+        ],
+        "eos_max_drop": 0.0,
+        "min_delta_tilde_on_stop_ids": -0.0,
+        "all_stop_tokens_never_penalized_negative": true,
+        "pass": true,
+        "note": "eos_max_drop=0 clamps delta_tilde[stop] to >=0, so retrieved captions can never lower EOS/newline log-prob relative to video-only decoding."
+      }
+    },
+    "conclusion": "Terminator/EOS protection verified PASS (eos_max_drop=0 clamps stop-token delta to >=0; 100% terminated) and zero-reference intrusion rate dropped, but VBF token AUROC was near/below chance (0.471/0.494) and default VBF-Decode severely over-shortened captions (word length 7.0-7.2 -> 1.9-2.1; tokens 8.6-8.9 -> 3.1-3.4), reducing official PTB CIDEr by -50.08 [-63.59,-37.46] (v1) and -42.43 [-56.53,-29.39] (xmodal). Exploratory negative signal against default VBF-Decode; NOT formal Gate VBF-0 result."
+  },
+  "priority2_utility_predictors_trainset_internal": {
+    "v1_video_feature_candidates": {
+      "status": "COMPLETE",
+      "n_completed": 144,
+      "n_expected": 144,
+      "max_abs_u_idf_diff_between_scorers": 5e-07,
+      "mean_times_sec": {
+        "u_vbf_score": 0.30805,
+        "u_smi_score": 0.16233,
+        "standard_beam5_decode": 0.35612
+      },
+      "metrics": {
+        "u_vbf": {
+          "pooled_spearman_rho": -0.314569,
+          "per_video_spearman_mean": -0.129317,
+          "top1_selection_accuracy": 0.333333,
+          "mean_top1_cider_regret": 15.739579,
+          "pairwise_concordance": 0.439394,
+          "n_observations": 144,
+          "n_videos": 24
+        },
+        "u_smi": {
+          "pooled_spearman_rho": -0.311315,
+          "per_video_spearman_mean": -0.067804,
+          "top1_selection_accuracy": 0.458333,
+          "mean_top1_cider_regret": 12.106229,
+          "pairwise_concordance": 0.469697,
+          "n_observations": 144,
+          "n_videos": 24
+        },
+        "u_idf": {
+          "pooled_spearman_rho": -0.297651,
+          "per_video_spearman_mean": -0.045048,
+          "top1_selection_accuracy": 0.458333,
+          "mean_top1_cider_regret": 12.106229,
+          "pairwise_concordance": 0.479798,
+          "n_observations": 144,
+          "n_videos": 24
+        },
+        "u_idf_alt_from_usmi": {
+          "pooled_spearman_rho": -0.297651,
+          "per_video_spearman_mean": -0.045048,
+          "top1_selection_accuracy": 0.458333,
+          "mean_top1_cider_regret": 12.106229,
+          "pairwise_concordance": 0.479798,
+          "n_observations": 144,
+          "n_videos": 24
+        }
+      },
+      "ptb_official_verified": true
+    },
+    "v2_xmodal_text_retrieval_candidates": {
+      "status": "COMPLETE",
+      "n_completed": 144,
+      "n_expected": 144,
+      "max_abs_u_idf_diff_between_scorers": 5e-07,
+      "mean_times_sec": {
+        "u_vbf_score": 0.30435,
+        "u_smi_score": 0.15968,
+        "standard_beam5_decode": 0.34049
+      },
+      "metrics": {
+        "u_vbf": {
+          "pooled_spearman_rho": -0.140836,
+          "per_video_spearman_mean": 0.045351,
+          "top1_selection_accuracy": 0.458333,
+          "mean_top1_cider_regret": 27.327616,
+          "pairwise_concordance": 0.554913,
+          "n_observations": 144,
+          "n_videos": 24
+        },
+        "u_smi": {
+          "pooled_spearman_rho": -0.155963,
+          "per_video_spearman_mean": 0.046609,
+          "top1_selection_accuracy": 0.416667,
+          "mean_top1_cider_regret": 28.401242,
+          "pairwise_concordance": 0.554913,
+          "n_observations": 144,
+          "n_videos": 24
+        },
+        "u_idf": {
+          "pooled_spearman_rho": -0.136272,
+          "per_video_spearman_mean": 0.048279,
+          "top1_selection_accuracy": 0.333333,
+          "mean_top1_cider_regret": 29.480785,
+          "pairwise_concordance": 0.549133,
+          "n_observations": 144,
+          "n_videos": 24
+        },
+        "u_idf_alt_from_usmi": {
+          "pooled_spearman_rho": -0.136272,
+          "per_video_spearman_mean": 0.048279,
+          "top1_selection_accuracy": 0.333333,
+          "mean_top1_cider_regret": 29.480785,
+          "pairwise_concordance": 0.549133,
+          "n_observations": 144,
+          "n_videos": 24
+        }
+      },
+      "ptb_official_verified": true
+    },
+    "conclusion": "On 24 source-isolated dev videos x 6 train_512-internal candidate slates (144 actual frozen 5-beam decodes each variant), pooled Spearman correlations with real generated CIDEr were weak and negative for U-VBF/U-SMI/U-IDF in both variants (v1: -0.315/-0.311/-0.298; xmodal: -0.141/-0.156/-0.136), with per-video mean rho near zero (+0.045..+0.048 xmodal) and modest top-1 accuracy (0.33-0.46). U-VBF vs U-SMI vs U-IDF differences are inconclusive on this legal train-internal proxy; no predictor reliably selects generation-utility slates here. NOT formal Gate 0R (which requires isolated full pool)."
+  },
+  "priority3_scvrr_lightweight_retriever_training_resume": {
+    "data_scope": "real X-CLIP faithful_v2 q/I on source-disjoint train_512 canonical pool/query subsets (128 pool videos + 128 query videos) + real X-CLIP text embeddings of train_512 reference captions; exploratory IDF-weighted lexical teacher (not formal U-VBF/U-SMI teacher)",
+    "arms": {
+      "sc_vrr_u_smi": {
+        "status": "COMPLETE",
+        "n_train_queries": 128,
+        "n_pool_candidates": 128,
+        "n_trainable_params": 65552,
+        "loss_history_uninterrupted": [
+          0.02337012,
+          0.02088278,
+          0.01955042
+        ],
+        "loss_decreased": true,
+        "loss_first": 0.02337012,
+        "loss_last": 0.01955042,
+        "retriever_backward_steps_uninterrupted": 384,
+        "llm_backward_steps": 0,
+        "resume_final_state_max_abs_param_diff_vs_uninterrupted": 0.0,
+        "resume_loss_history_match": true,
+        "resume_exact_verified": true,
+        "initial_gradient_check": {
+          "arm": "sc_vrr_u_smi",
+          "epoch": 0,
+          "query_index": 0,
+          "n_trainable_tensors_with_grad": 12,
+          "n_finite_grad_tensors": 12,
+          "n_nonzero_grad_tensors": 9,
+          "per_param_grad_norm": {
+            "step_eta": 0.0,
+            "step_res_logits": 0.00284893,
+            "raw_explain_gamma": 2.82e-06,
+            "explain_beta": 6.303e-05,
+            "patch_salience_temp": 0.0,
+            "raw_res_sharpness": 3.147e-05,
+            "raw_lambda_hub": 0.71131063,
+            "raw_lambda_red": 0.0348366,
+            "res_down.weight": 0.0,
+            "res_up.weight": 0.00293121,
+            "patch_proj.weight": 0.00083094,
+            "text_proj.weight": 0.00095334
+          },
+          "loss_before_backward": 0.02811323
+        }
+      },
+      "equal_param_global_adapter_wres0": {
+        "status": "COMPLETE",
+        "n_train_queries": 128,
+        "n_pool_candidates": 128,
+        "n_trainable_params": 65552,
+        "loss_history_uninterrupted": [
+          0.04605568,
+          0.0258553,
+          0.0151399
+        ],
+        "loss_decreased": true,
+        "loss_first": 0.04605568,
+        "loss_last": 0.0151399,
+        "retriever_backward_steps_uninterrupted": 384,
+        "llm_backward_steps": 0,
+        "resume_final_state_max_abs_param_diff_vs_uninterrupted": 0.0,
+        "resume_loss_history_match": true,
+        "resume_exact_verified": true,
+        "initial_gradient_check": {
+          "arm": "equal_param_global_adapter_wres0",
+          "epoch": 0,
+          "query_index": 0,
+          "n_trainable_tensors_with_grad": 4,
+          "n_finite_grad_tensors": 4,
+          "n_nonzero_grad_tensors": 2,
+          "per_param_grad_norm": {
+            "step_eta": 0.0,
+            "raw_lambda_hub": 1.63176548,
+            "res_down.weight": 0.0,
+            "res_up.weight": 0.01249405
+          },
+          "loss_before_backward": 0.06897616
+        }
+      }
+    },
+    "conclusion": "Real GPU backward on both SC-VRR primary arm and equal-parameter lightweight retriever (65,552 trainable params each) showed finite gradients, strictly decreasing training loss over 3 epochs, and bit-exact checkpoint resume (final parameter max-abs diff 0.0 and identical loss histories between uninterrupted run and epoch-1-checkpoint + resume run). LLM backward remained 0; all retriever backward steps ledger-accounted (1536 total across reference + resume experiments). Exploratory checkpoints are isolated and never used by formal experiments."
+  },
+  "priority4_generator_efficiency_and_safe_cache": {
+    "summary": {
+      "n_items": 8,
+      "mean_first_decode_sec": 0.33349,
+      "mean_cache_hit_lookup_sec": 6.9e-05,
+      "all_cache_hits_identical": true,
+      "all_invalidation_checks_pass": true,
+      "priority1_beam5_decodes": 280,
+      "priority2_standard_decodes": 144
+    },
+    "identity_axes": [
+      "model_ckpt_sha256",
+      "prompt_template_sha256",
+      "video_id",
+      "evidence_captions_exact_order",
+      "beam_cfg",
+      "end_sym",
+      "refs_sha256",
+      "schema",
+      "salt"
+    ],
+    "optimizations_verified": [
+      "p_m0 (train_512 mean visual empty prompt) precomputed ONCE per model session and reused across all videos/slates",
+      "p_v0 (per-video empty prompt) computed ONCE per video and reused across all 6 evidence slates in priority 2 (saves redundant LLM prefill), while preserving exact semantics",
+      "safe 7-axis identity JSON cache: identical second lookup returns identical caption without GPU decode; reordered evidence yields a different key (no unsafe reuse)"
+    ],
+    "conclusion": "Real frozen EVCap+Vicuna generation efficiency: reused p_m0 once per model session and p_v0 once per video across 6 evidence slates; verified safe independent cache with 7-axis identity returns identical captions on repeated lookup (~69us lookup vs ~0.33s first decode) and misses after evidence reordering; formal shared beam5 cache untouched."
+  },
+  "orchestration": {
+    "idle_patrol_daemon": "/usr/bin/python3 /home/bn/videoufo_research/gpu_idle_research_20261219/scripts/idle_patrol.py --daemon",
+    "patrol_cron": "*/30 * * * * flock -n /home/bn/videoufo_research/gpu_idle_research_20261219/state/patrol.lock /home/bn/videoufo_research/gpu_idle_research_20261219/scripts/idle_patrol.py --once",
+    "ensure_cron": "* * * * * /home/bn/videoufo_research/gpu_idle_research_20261219/scripts/idle_patrol.py --ensure-daemon",
+    "patrol_interval_minutes": 30,
+    "preemption": "Immediate SIGTERM/SIGKILL and gpu.lock release if S4 final ISOLATION_VERIFIED(v2_1_pdqx) or formal GPU orchestrator leaves WAIT_CPU_ISOLATION; verified gpu.lock free at completion.",
+    "engineering_fixes_applied": [
+      "helper module renamed to avoid shadowing EVCap common package",
+      "offline TORCH_HOME/HF_HOME caches set to prevent network download errors",
+      "X-CLIP tokenize cut=True keyword fixed",
+      "phase status preserved across gpu.lock release",
+      "xmodal preemption coverage added",
+      "patrol preserves COMPLETE after wall cap/preemption"
+    ],
+    "max_consecutive_auto_fixes_per_fault": 3,
+    "results_branch": "bn/uarcap-gpu-idle-research-20261219",
+    "results_delivery_repo": "/home/bn/videoufo_research/gpu_idle_research_delivery_repo",
+    "raw_media_weights_large_matrices_pushed": false
+  }
+}
