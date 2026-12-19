@@ -180,9 +180,14 @@ def check_and_repair(full: bool = False):
     phases = state.get("phases", {}) or {}
     pv_status = str((phases.get("vbf_scale_trainset") or {}).get("status", ""))
     ps_status = str((phases.get("scvrr_real_gpu_training") or {}).get("status", ""))
+    px_status = str((phases.get("vbf_scale_trainset_xmodal") or {}).get("status", ""))
+    all_done = (pv_status == "COMPLETE" and ps_status == "COMPLETE" and px_status in ("COMPLETE", ""))
     running_vbf = find_procs("phase_vbf.py")
     running_scvrr = find_procs("phase_scvrr.py")
 
+    if preempt and all_done:
+        log_event("formal_gpu_priority_observed_after_all_exploration_complete", {"reason": why, "gpu_lock_free": True})
+        return
     if preempt:
         anomalies.append({"type": "FORMAL_GPU_PRIORITY_PREEMPT", "reason": why})
         if running_vbf or running_scvrr:
@@ -213,6 +218,10 @@ def check_and_repair(full: bool = False):
         C.atomic_write_json(PATROL_STATE, s)
         return
     if elapsed >= C.WALL_CAP_SEC or "BUDGET_STOP" in str(state.get("status", "")):
+        if all_done:
+            log_event("wall_cap_reached_after_all_exploration_complete", {"elapsed_wall_sec": round(elapsed, 2)})
+            C.atomic_write_json(PATROL_STATE, s)
+            return
         if running_vbf or running_scvrr:
             killed = kill_phase_procs("wall_cap_4h_reached")
             actions.append({"action": "budget_stop_kill", "killed": killed})

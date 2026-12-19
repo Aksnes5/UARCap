@@ -1,7 +1,7 @@
 {
   "schema_version": "uarcap_gpu_idle_research_state_v1",
-  "updated_at_utc": "2026-12-19T10:47:41Z",
-  "phase": "scvrr_real_gpu_training",
+  "updated_at_utc": "2026-12-19T10:54:31Z",
+  "phase": "vbf_scale_trainset_xmodal",
   "status": "COMPLETE",
   "phases": {
     "vbf_scale_trainset": {
@@ -12,10 +12,14 @@
       "status": "COMPLETE",
       "updated_at_utc": "2026-12-19T10:47:41Z",
       "report_path": "/home/bn/videoufo_research/gpu_idle_research_20261219/reports/PRIORITY3_SCVRR_REAL_GPU_TRAINING_RESUME_REPORT.json"
+    },
+    "vbf_scale_trainset_xmodal": {
+      "status": "COMPLETE",
+      "updated_at_utc": "2026-12-19T10:54:31Z"
     }
   },
-  "pid": 3159138,
-  "last_heartbeat_epoch": 1797677261.8690357,
+  "pid": 3160538,
+  "last_heartbeat_epoch": 1797677671.3999784,
   "window_start_utc": "2026-12-19T10:34:51Z",
   "wall_cap_seconds": 14400.0,
   "preempt_reason": null,
@@ -25,7 +29,7 @@
     "auth_file_sha256": "44c173ca1b37cbd9ed1d3432dd39c1b528a5e9f4c4b8458397605b5b2cbd59fb",
     "clock_started_utc": "2026-12-19T10:34:51Z",
     "clock_started_epoch": 1797676491.430674,
-    "resume_count": 7,
+    "resume_count": 8,
     "limits": {
       "max_wall_seconds": 14400.0,
       "max_beam5_decodes": 1200,
@@ -36,9 +40,9 @@
       "max_vram_gib": 42.0
     },
     "counts": {
-      "physical_beam5_decodes": 288,
+      "physical_beam5_decodes": 560,
       "cached_beam5_hits": 0,
-      "physical_u_idf_passes": 288,
+      "physical_u_idf_passes": 576,
       "cached_u_idf_hits": 0,
       "physical_backward_steps": 0,
       "physical_llm_backward_steps": 0,
@@ -53,18 +57,18 @@
       "equal_param_global_adapter_wres0": 768
     },
     "timings_sec": {
-      "cumulative_beam5_gpu_sec": 210.59322,
-      "cumulative_u_idf_gpu_sec": 67.7344,
+      "cumulative_beam5_gpu_sec": 414.55998,
+      "cumulative_u_idf_gpu_sec": 134.55463,
       "cumulative_backward_gpu_sec": 0.0,
       "cumulative_llm_backward_gpu_sec": 0.0,
       "cumulative_retriever_backward_gpu_sec": 10.94553,
       "cumulative_xclip_gpu_sec": 0.0,
-      "elapsed_wall_sec": 770.4314
+      "elapsed_wall_sec": 1179.9619
     },
-    "peak_cuda_vram_gib": 17.0565,
-    "output_disk_bytes": 20377122,
+    "peak_cuda_vram_gib": 17.8896,
+    "output_disk_bytes": 50064720,
     "events": [],
-    "updated_utc": "2026-12-19T10:47:41Z",
-    "last_resumed_utc": "2026-12-19T10:47:12Z"
+    "updated_utc": "2026-12-19T10:54:31Z",
+    "last_resumed_utc": "2026-12-19T10:48:47Z"
   }
 }
