@@ -1,12 +1,12 @@
 {
   "schema_version": "uarcap_v42_unified_gpu_live_progress_v3",
-  "generated_at_utc": "2026-12-18T21:22:27Z",
+  "generated_at_utc": "2026-12-19T03:22:47Z",
   "host": {
-    "disk_free_gib": 1573.86,
+    "disk_free_gib": 1573.81,
     "loadavg": [
-      "1.45",
-      "2.57",
-      "4.12"
+      "1.13",
+      "1.15",
+      "1.10"
     ]
   },
   "current_stage": "WAIT_CPU_ISOLATION",
@@ -993,7 +993,7 @@
     }
   },
   "gpu": {
-    "gpu_csv": "NVIDIA RTX A6000, 0, 33, 49140, 35, 25.45",
+    "gpu_csv": "NVIDIA RTX A6000, 0, 33, 49140, 37, 25.69",
     "compute_apps_csv": ""
   },
   "cpu_pipeline": {
@@ -1003,24 +1003,24 @@
       "updated_at_utc": "2026-12-18T21:21:29Z"
     },
     "live_progress": {
-      "generated_at_utc": "2026-12-18T21:22:01Z",
+      "generated_at_utc": "2026-12-19T03:22:29Z",
       "current_stage": "S3a",
       "overall_status": "STOPPED_S3A_PDQX_V2_SCIENTIFIC_GATE_FAILED",
       "extract_progress": {},
       "system": {
-        "iowait_pct": 0.016,
-        "cpu_busy_pct": 0.769,
-        "mem_available_gib": 89.61,
+        "iowait_pct": 0.011,
+        "cpu_busy_pct": 0.328,
+        "mem_available_gib": 89.53,
         "loadavg": [
-          "1.34",
-          "2.65",
-          "4.19"
+          "1.07",
+          "1.14",
+          "1.10"
         ],
-        "disk_free_gib": 1573.86,
+        "disk_free_gib": 1573.81,
         "disk_rates_mb_s": {
           "nvme0n1": {
-            "read_mb_s": 0.008,
-            "write_mb_s": 0.196
+            "read_mb_s": 0.0,
+            "write_mb_s": 0.209
           },
           "sda": {
             "read_mb_s": 0.0,
@@ -1029,8 +1029,8 @@
         },
         "disk_cumulative_since_monitor_start_gib": {
           "nvme0n1": {
-            "read": 0.948,
-            "write": 14.62
+            "read": 1.084,
+            "write": 23.98
           },
           "sda": {
             "read": 0.396,
@@ -1048,7 +1048,7 @@
           "worker_activity": "RESEARCH_HOLD"
         },
         "watchdog": {
-          "utc": "2026-12-18T21:17:19.940395+00:00",
+          "utc": "2026-12-19T03:22:09.935420+00:00",
           "worker_alive": false,
           "worker_pid": 2414430,
           "health_status": "AUTHORIZED_RESEARCH_HOLD",
@@ -1056,7 +1056,7 @@
           "actions_taken": [
             "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
           ],
-          "heartbeat_age_sec": 26443.4,
+          "heartbeat_age_sec": 48333.4,
           "actual_completed_gpu_hours": 233.087,
           "remaining_runnable_tasks": 43,
           "remaining_runnable_est_gpu_hours": 53.62,
@@ -1072,7 +1072,7 @@
   },
   "old_v3": {
     "watchdog": {
-      "utc": "2026-12-18T21:17:19.940395+00:00",
+      "utc": "2026-12-19T03:22:09.935420+00:00",
       "research_hold_active": true,
       "health_status": "AUTHORIZED_RESEARCH_HOLD",
       "recommended_action": "RESEARCH_HOLD_NO_RESTART",
