@@ -1,20 +1,63 @@
 {
   "schema_version": "uarcap_gpu_idle_research_state_v1",
-  "updated_at_utc": "2026-12-19T10:41:54Z",
+  "updated_at_utc": "2026-12-19T10:44:04Z",
   "phase": "vbf_scale_trainset",
-  "status": "RUNNING_PRIORITY2_UTILITY_COMPARISON",
+  "status": "RESTARTING_AFTER_ENGINEERING_FAULT",
   "phases": {
     "vbf_scale_trainset": {
-      "status": "RUNNING_PRIORITY2_UTILITY_COMPARISON",
-      "updated_at_utc": "2026-12-19T10:41:54Z",
-      "progress": "43/144",
-      "items_done": 43,
-      "items_total": 144
+      "status": "RESTARTING_AFTER_ENGINEERING_FAULT",
+      "updated_at_utc": "2026-12-19T10:44:04Z",
+      "note": "auto-restart attempt 1 by idle_patrol"
     }
   },
-  "pid": 3140948,
-  "last_heartbeat_epoch": 1797676914.3509257,
+  "pid": 3142636,
+  "last_heartbeat_epoch": 1797677044.6723118,
   "window_start_utc": "2026-12-19T10:34:51Z",
   "wall_cap_seconds": 14400.0,
-  "preempt_reason": null
+  "preempt_reason": null,
+  "last_ledger_snapshot": {
+    "schema_version": "uarcap_next_gen_gpu_budget_ledger_v2",
+    "gate_name": "gpu_idle_research_20261219_4h",
+    "auth_file_sha256": "44c173ca1b37cbd9ed1d3432dd39c1b528a5e9f4c4b8458397605b5b2cbd59fb",
+    "clock_started_utc": "2026-12-19T10:34:51Z",
+    "clock_started_epoch": 1797676491.430674,
+    "resume_count": 3,
+    "limits": {
+      "max_wall_seconds": 14400.0,
+      "max_beam5_decodes": 1200,
+      "max_u_idf_passes": 1200,
+      "max_backward_steps": 0,
+      "max_llm_backward_steps": 0,
+      "max_retriever_backward_steps": 4096,
+      "max_vram_gib": 42.0
+    },
+    "counts": {
+      "physical_beam5_decodes": 280,
+      "cached_beam5_hits": 0,
+      "physical_u_idf_passes": 288,
+      "cached_u_idf_hits": 0,
+      "physical_backward_steps": 0,
+      "physical_llm_backward_steps": 0,
+      "llm_backward_failures": 0,
+      "physical_retriever_backward_steps": 0,
+      "retriever_backward_failures": 0,
+      "xclip_full_scans": 0,
+      "xclip_stage1_queries": 0
+    },
+    "retriever_backward_by_arm": {},
+    "timings_sec": {
+      "cumulative_beam5_gpu_sec": 207.92526,
+      "cumulative_u_idf_gpu_sec": 67.7344,
+      "cumulative_backward_gpu_sec": 0.0,
+      "cumulative_llm_backward_gpu_sec": 0.0,
+      "cumulative_retriever_backward_gpu_sec": 0.0,
+      "cumulative_xclip_gpu_sec": 0.0,
+      "elapsed_wall_sec": 529.1459
+    },
+    "peak_cuda_vram_gib": 17.0565,
+    "output_disk_bytes": 18172419,
+    "events": [],
+    "updated_utc": "2026-12-19T10:43:40Z",
+    "last_resumed_utc": "2026-12-19T10:36:58Z"
+  }
 }
