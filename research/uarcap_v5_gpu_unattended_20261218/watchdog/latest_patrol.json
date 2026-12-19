@@ -1,35 +1,35 @@
 {
-  "utc": "2026-12-19T08:11:35Z",
+  "utc": "2026-12-19T08:23:45Z",
   "quick": false,
   "resources": {
-    "utc": "2026-12-19T08:11:35Z",
-    "cpu_ticks_sample": null,
+    "utc": "2026-12-19T08:23:45Z",
+    "cpu_ticks_sample": 285,
     "nvidia": {
       "util_pct": 0.0,
       "mem_used_mb": 33.0,
       "mem_total_mb": 49140.0
     },
-    "mem_available_gib": 86.61,
+    "mem_available_gib": 83.66,
     "disk_free_gib": 1573.65,
     "gpu_lock_held": false,
     "loadavg": [
-      "6.27",
-      "2.79",
-      "1.84"
+      "24.72",
+      "15.46",
+      "8.23"
     ]
   },
   "cpu": {
-    "status": "STOPPED_S3A_PDQX_V2_SCIENTIFIC_GATE_FAILED",
-    "current_stage": "S3a",
-    "pipeline_pid": 2347404,
-    "pipeline_alive": false
+    "status": "RUNNING_S3B",
+    "current_stage": "S3b",
+    "pipeline_pid": 3029005,
+    "pipeline_alive": true
   },
   "gpu": {
-    "status": "STOPPED_CPU_ISOLATION_NOT_VERIFIED",
+    "status": "WAIT_S4_FINAL_ISOLATION_FOR_V42_PRIORITY",
     "current_stage": "WAIT_CPU_ISOLATION",
-    "pid": 2498789,
-    "alive": false,
-    "terminal": true
+    "pid": 3029536,
+    "alive": true,
+    "terminal": false
   },
   "anomalies": [
     {
@@ -46,71 +46,71 @@
   "repairs": {},
   "stage_changed": false,
   "s3a_v2_progress": {
-    "status": "RUNNING",
-    "current_phase": "transform:byte_copy",
+    "status": "VALIDATION_PASS",
+    "current_phase": "complete",
     "workers": 16,
-    "session_wall_seconds": 30.657,
-    "throughput_new_tasks_per_sec": 17.288,
-    "dynamic_eta_seconds": 81.73,
+    "session_wall_seconds": 4.459,
+    "throughput_new_tasks_per_sec": 0.0,
+    "dynamic_eta_seconds": 0.0,
     "phases_done": {
       "orig": true,
-      "transforms": false,
-      "synth_true_neg": false,
-      "real_alarm_proxy": false,
-      "shuffled_order_stress": false
+      "transforms": true,
+      "synth_true_neg": true,
+      "real_alarm_proxy": true,
+      "shuffled_order_stress": true
     },
     "orig_clips": {
       "total": 343,
       "completed": 343,
       "remaining": 0,
-      "reused_total": 0,
+      "reused_total": 343,
       "reused_from_shards": 0,
-      "reused_from_checkpoints": 0,
-      "newly_computed": 343,
+      "reused_from_checkpoints": 343,
+      "newly_computed": 0,
       "latency_sec": {
-        "count": 343,
-        "mean_sec": 0.7711,
-        "p50_sec": 0.3725,
-        "p95_sec": 2.868,
-        "p99_sec": 6.0247,
-        "max_sec": 10.6459
+        "count": 0,
+        "mean_sec": 0.0,
+        "p50_sec": 0.0,
+        "p95_sec": 0.0,
+        "p99_sec": 0.0,
+        "max_sec": 0.0
       }
     },
     "transforms": {
       "total_tasks": 1600,
-      "completed_tasks": 187,
-      "remaining_tasks": 1413,
-      "reused_from_checkpoints": 0,
-      "newly_computed": 187,
+      "completed_tasks": 1600,
+      "remaining_tasks": 0,
+      "reused_from_checkpoints": 1600,
+      "newly_computed": 0,
       "latency_sec": {
-        "count": 187,
-        "mean_sec": 0.3275,
-        "p50_sec": 0.2159,
-        "p95_sec": 1.0185,
-        "p99_sec": 1.5047,
-        "max_sec": 1.9176
+        "count": 0,
+        "mean_sec": 0.0,
+        "p50_sec": 0.0,
+        "p95_sec": 0.0,
+        "p99_sec": 0.0,
+        "max_sec": 0.0
       },
       "per_transform": {
         "byte_copy": {
           "total": 200,
-          "completed": 187,
-          "remaining": 13,
-          "reused_from_checkpoints": 0,
-          "newly_computed": 187,
+          "completed": 200,
+          "remaining": 0,
+          "reused_from_checkpoints": 200,
+          "newly_computed": 0,
           "latency_sec": {
-            "count": 187,
-            "mean_sec": 0.3275,
-            "p50_sec": 0.2159,
-            "p95_sec": 1.0185,
-            "p99_sec": 1.5047,
-            "max_sec": 1.9176
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
           }
         },
         "h264_crf28_aac": {
           "total": 200,
-          "completed": 0,
-          "remaining": 200,
-          "reused_from_checkpoints": 0,
+          "completed": 200,
+          "remaining": 0,
+          "reused_from_checkpoints": 200,
           "newly_computed": 0,
           "latency_sec": {
             "count": 0,
@@ -123,9 +123,9 @@
         },
         "scale_240p_15fps": {
           "total": 200,
-          "completed": 0,
-          "remaining": 200,
-          "reused_from_checkpoints": 0,
+          "completed": 200,
+          "remaining": 0,
+          "reused_from_checkpoints": 200,
           "newly_computed": 0,
           "latency_sec": {
             "count": 0,
@@ -138,9 +138,9 @@
         },
         "hflip": {
           "total": 200,
-          "completed": 0,
-          "remaining": 200,
-          "reused_from_checkpoints": 0,
+          "completed": 200,
+          "remaining": 0,
+          "reused_from_checkpoints": 200,
           "newly_computed": 0,
           "latency_sec": {
             "count": 0,
@@ -153,9 +153,9 @@
         },
         "center_crop_90_resize": {
           "total": 200,
-          "completed": 0,
-          "remaining": 200,
-          "reused_from_checkpoints": 0,
+          "completed": 200,
+          "remaining": 0,
+          "reused_from_checkpoints": 200,
           "newly_computed": 0,
           "latency_sec": {
             "count": 0,
@@ -168,9 +168,9 @@
         },
         "speed_0_9x": {
           "total": 200,
-          "completed": 0,
-          "remaining": 200,
-          "reused_from_checkpoints": 0,
+          "completed": 200,
+          "remaining": 0,
+          "reused_from_checkpoints": 200,
           "newly_computed": 0,
           "latency_sec": {
             "count": 0,
@@ -183,9 +183,9 @@
         },
         "speed_1_1x": {
           "total": 200,
-          "completed": 0,
-          "remaining": 200,
-          "reused_from_checkpoints": 0,
+          "completed": 200,
+          "remaining": 0,
+          "reused_from_checkpoints": 200,
           "newly_computed": 0,
           "latency_sec": {
             "count": 0,
@@ -198,9 +198,9 @@
         },
         "subclip_5s_at_25pct": {
           "total": 200,
-          "completed": 0,
-          "remaining": 200,
-          "reused_from_checkpoints": 0,
+          "completed": 200,
+          "remaining": 0,
+          "reused_from_checkpoints": 200,
           "newly_computed": 0,
           "latency_sec": {
             "count": 0,
@@ -216,31 +216,31 @@
     "budget": {
       "authorized_wall_seconds": 28800.0,
       "inherited_prior_wall_seconds": 18690.114,
-      "cumulative_wall_seconds": 18720.8362,
-      "cumulative_cpu_seconds": 330.2187,
-      "remaining_wall_seconds": 10079.1638
+      "cumulative_wall_seconds": 18919.6518,
+      "cumulative_cpu_seconds": 1541.8366,
+      "remaining_wall_seconds": 9880.3482
     },
     "long_tail_event_count": 0
   },
   "cpu_live_progress": {
-    "generated_at_utc": "2026-12-19T08:11:20Z",
-    "current_stage": "S3a",
-    "overall_status": "STOPPED_S3A_PDQX_V2_SCIENTIFIC_GATE_FAILED",
-    "active_stage_elapsed_seconds": null,
+    "generated_at_utc": "2026-12-19T08:23:28Z",
+    "current_stage": "S3b",
+    "overall_status": "RUNNING_S3B",
+    "active_stage_elapsed_seconds": 213.2,
     "system": {
-      "iowait_pct": 0.183,
-      "cpu_busy_pct": 22.066,
-      "mem_available_gib": 86.71,
+      "iowait_pct": 0.06,
+      "cpu_busy_pct": 76.79,
+      "mem_available_gib": 83.7,
       "loadavg": [
-        "4.35",
-        "2.27",
-        "1.66"
+        "24.64",
+        "14.97",
+        "7.95"
       ],
-      "disk_free_gib": 1573.71,
+      "disk_free_gib": 1573.65,
       "disk_rates_mb_s": {
         "nvme0n1": {
-          "read_mb_s": 9.784,
-          "write_mb_s": 0.811
+          "read_mb_s": 30.087,
+          "write_mb_s": 0.856
         },
         "sda": {
           "read_mb_s": 0.0,
@@ -249,8 +249,8 @@
       },
       "disk_cumulative_since_monitor_start_gib": {
         "nvme0n1": {
-          "read": 1.38,
-          "write": 31.71
+          "read": 7.467,
+          "write": 32.564
         },
         "sda": {
           "read": 0.396,
@@ -258,20 +258,43 @@
         }
       }
     },
-    "extract_progress": {}
+    "extract_progress": {
+      "ledger_cumulative_wall_seconds": 207.41,
+      "completed_items_cursor_plus_1": 8000,
+      "progress_fraction": 0.007261,
+      "remaining_items": 1093712,
+      "new_shards_count": 0,
+      "total_shards_npz": 4,
+      "sustained_items_per_sec": 38.5702,
+      "sustained_clips_per_sec_note": "includes cached 1024 skip; sustained over ledger cumulative wall (persistent across resumes)",
+      "eta_hours_from_sustained": 7.877,
+      "estimated_completion_utc": "2026-12-19T16:16:04Z",
+      "ledger_updated_at_utc": "2026-12-19T08:23:27Z",
+      "ledger_authorized_wall_seconds": 172800.0,
+      "ledger_last_pause_reason": null,
+      "ledger_resume_count": 0
+    }
   },
   "s3a_v2_report_meta": {
-    "v2_1_exists": false,
+    "v2_1_exists": true,
     "v2_exists": true
   },
   "progress_signature": {
     "s3a_v2": {
-      "mtime": 1797667895.6,
-      "size": 10547
+      "mtime": 1797668196.6,
+      "size": 4535
     },
     "pdq_validation_v2_1_pdqx/checkpoints": {
       "mtime": 1797667864.8,
-      "n": 886
+      "n": 2300
+    },
+    "pdq_campaign_v2_1_pdqx/shards": {
+      "mtime": 1797668607.3,
+      "n": 8
+    },
+    "pdq_campaign_v2_1_pdqx": {
+      "mtime": 1797668607.3,
+      "n": 10
     },
     "pdq_validation_v2_pdqx/checkpoints": {
       "mtime": 1797627705.5,
