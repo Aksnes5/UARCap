@@ -1,10 +1,10 @@
 # UARCap V4.2 + 修复版 V5 + 统一纯检索器 SC-VRR/EC-MULD 无人值守科研总结（中文）
 
-- 生成时间（UTC）：`2026-12-18T21:22:40Z`
-- 总编排状态：`STOPPED_CPU_ISOLATION_NOT_VERIFIED`；阶段=`WAIT_CPU_ISOLATION`；terminal=`True`；revision=`35`
+- 生成时间（UTC）：`2026-12-19T17:24:15Z`
+- 总编排状态：`STOPPED_CPU_ISOLATION_NOT_VERIFIED`；阶段=`WAIT_CPU_ISOLATION`；terminal=`False`；revision=`43`
 - 168小时窗口截止（未延长）：`2026-12-25T13:39:52Z`
 - V4.2 正式先导 verdict：`NOT_AVAILABLE`（优先执行）
-- V4.2 CPU 流水线状态：`STOPPED_S3A_PDQX_V2_SCIENTIFIC_GATE_FAILED`；S3a PDQ-X v2 科学验收：`VALIDATION_FAILED_HOLD`，protocol=`v2_pdqx`，failed_gates=`['wide_center_crop_90_resize:185/200']`；S3b/S4/GPU 未启动
+- V4.2 CPU 流水线状态：`STOPPED_S4_UNRECOVERABLE_OR_FAILED`；S3a PDQ-X v2 科学验收：`VALIDATION_FAILED_HOLD`，protocol=`v2_pdqx`，failed_gates=`['wide_center_crop_90_resize:185/200']`；S3b/S4/GPU 未启动
 - 修复版 V5 base：`118c483f...`；最新 closure SC-VRR：`56520e99...`（替代 `bb34febf`）；旧 V5：`BLOCKED_OLD_V5_ARCHIVED_NEVER_USE`（归档、禁止自动启动）
 - Phase1 GPU墙钟：已记账 `20.0` / 上限 `2700.0` 秒；Gate1b=`None`，Gate0R=`None`；Phase2=`PENDING_PHASE1_CONDITIONAL_APPROVAL`
 
