@@ -1,0 +1,31 @@
+{
+  "schema_version": "uarcap_v42_s3a_phase_ckpt_v1",
+  "contract_version": "uarcap_v42_s3a_ckpt_contract_v1",
+  "isolation_protocol": "v2_pdqx",
+  "phase": "real_alarm_proxy",
+  "toolchain_digest": "602074e35924306208c681e6ce71f06457f883ec43a99d24855b95cebb8af257",
+  "all_orig_views_digest": "44d770fcd96c98cba4a200bc23879054f02377520586233e2503be49a8f2b436",
+  "n_pairs": 10000,
+  "seed": 421216,
+  "result": {
+    "claimed_true_negative": false,
+    "note": "Cross-source real-video pairs are an alarm-rate proxy ONLY (real datasets contain genuine cross-source reposts).",
+    "n_pairs_requested": 10000,
+    "n_pairs_evaluated": 10000,
+    "wide_strong": 0,
+    "wide_suspect": 0,
+    "wide_alarm_wilson_95": {
+      "rate": 0.0,
+      "low_95": 0.0,
+      "high_95": 0.00038399837067659573
+    },
+    "narrow_strong": 0,
+    "narrow_suspect": 0,
+    "narrow_alarm_wilson_95": {
+      "rate": 0.0,
+      "low_95": 0.0,
+      "high_95": 0.00038399837067659573
+    }
+  },
+  "checkpoint_sha256": "a104442747f46963247c5cba3bfc056cad9fb2028af73a404978170944438479"
+}

@@ -1,0 +1,558 @@
+{
+  "schema_version": "uarcap_v42_pdq_scientific_validation_v2",
+  "isolation_protocol": "v2_pdqx",
+  "cohort_seed_prefix": "iso42-validation-v2|",
+  "generated_at_utc": "2026-12-18T21:20:00Z",
+  "status": "VALIDATION_FAILED_HOLD",
+  "all_gates_passed": false,
+  "failed_gates": [
+    "wide_center_crop_90_resize:185/200"
+  ],
+  "threshold_note": "All validation thresholds are pre-specified admission gates from Codex addendum 9d583c91 (unchanged in Protocol Addendum v2), NOT a corpus-wide false-negative guarantee. No threshold auto-tuning or sample filtering is permitted.",
+  "toolchain": {
+    "isolation_protocol": "v2_pdqx",
+    "pdq_backend": "pdqx256_gw_mcdct_v2:numpy_exact_v2",
+    "pdq_algorithm_version": "pdqx256_gw_mcdct_v2",
+    "ffmpeg_bin": "/home/bn/uarcap_v42_tools/bin/ffmpeg",
+    "ffmpeg_version": "ffmpeg version 4.2.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2019 the FFmpeg developers",
+    "pyav_version": "11.0.0",
+    "decode_threads": 1,
+    "hwaccel": "disabled_cpu_only"
+  },
+  "toolchain_digest": "602074e35924306208c681e6ce71f06457f883ec43a99d24855b95cebb8af257",
+  "cohorts": {
+    "cohort_seed_prefix": "iso42-validation-v2|",
+    "main_count": 200,
+    "subclip_count": 200,
+    "quartile_boundaries": [
+      3.467,
+      5.2,
+      10.633
+    ],
+    "main_clip_ids_digest": "be88063e145f98df007f59565cee378a5f190a50a445b6ee077c45b41b737419",
+    "subclip_clip_ids_digest": "a30274962e7c8690cab840b94e6b4ce636a0848727440eabb9134f9fa944be4f"
+  },
+  "positive_transforms": {
+    "byte_copy": {
+      "denominator": 200,
+      "byte_exact_hits": 200,
+      "byte_exact_gate_pass": true,
+      "wide_path": {
+        "index_recall_hits": 196,
+        "strong": 196,
+        "suspect": 0,
+        "isolated_total": 196,
+        "missed": 0,
+        "failed_or_unchecked": 4,
+        "isolation_wilson_95": {
+          "rate": 0.98,
+          "low_95": 0.9497129130941735,
+          "high_95": 0.9921955735836505
+        },
+        "gate_pass": true
+      },
+      "narrow_path": {
+        "index_recall_hits": 196,
+        "strong": 196,
+        "suspect": 0,
+        "isolated_total": 196,
+        "missed": 0,
+        "failed_or_unchecked": 4,
+        "isolation_wilson_95": {
+          "rate": 0.98,
+          "low_95": 0.9497129130941735,
+          "high_95": 0.9921955735836505
+        },
+        "gate_pass": true
+      }
+    },
+    "h264_crf28_aac": {
+      "denominator": 200,
+      "byte_exact_hits": null,
+      "byte_exact_gate_pass": null,
+      "wide_path": {
+        "index_recall_hits": 195,
+        "strong": 193,
+        "suspect": 2,
+        "isolated_total": 195,
+        "missed": 0,
+        "failed_or_unchecked": 5,
+        "isolation_wilson_95": {
+          "rate": 0.975,
+          "low_95": 0.942821659593358,
+          "high_95": 0.9892752803482386
+        },
+        "gate_pass": true
+      },
+      "narrow_path": {
+        "index_recall_hits": 195,
+        "strong": 193,
+        "suspect": 2,
+        "isolated_total": 195,
+        "missed": 0,
+        "failed_or_unchecked": 5,
+        "isolation_wilson_95": {
+          "rate": 0.975,
+          "low_95": 0.942821659593358,
+          "high_95": 0.9892752803482386
+        },
+        "gate_pass": true
+      }
+    },
+    "scale_240p_15fps": {
+      "denominator": 200,
+      "byte_exact_hits": null,
+      "byte_exact_gate_pass": null,
+      "wide_path": {
+        "index_recall_hits": 195,
+        "strong": 182,
+        "suspect": 12,
+        "isolated_total": 194,
+        "missed": 1,
+        "failed_or_unchecked": 5,
+        "isolation_wilson_95": {
+          "rate": 0.97,
+          "low_95": 0.9361057075454807,
+          "high_95": 0.9861796856598887
+        },
+        "gate_pass": true
+      },
+      "narrow_path": {
+        "index_recall_hits": 194,
+        "strong": 182,
+        "suspect": 11,
+        "isolated_total": 193,
+        "missed": 2,
+        "failed_or_unchecked": 5,
+        "isolation_wilson_95": {
+          "rate": 0.965,
+          "low_95": 0.9295293884777092,
+          "high_95": 0.9829444579914328
+        },
+        "gate_pass": true
+      }
+    },
+    "hflip": {
+      "denominator": 200,
+      "byte_exact_hits": null,
+      "byte_exact_gate_pass": null,
+      "wide_path": {
+        "index_recall_hits": 196,
+        "strong": 193,
+        "suspect": 3,
+        "isolated_total": 196,
+        "missed": 0,
+        "failed_or_unchecked": 4,
+        "isolation_wilson_95": {
+          "rate": 0.98,
+          "low_95": 0.9497129130941735,
+          "high_95": 0.9921955735836505
+        },
+        "gate_pass": true
+      },
+      "narrow_path": {
+        "index_recall_hits": 196,
+        "strong": 193,
+        "suspect": 3,
+        "isolated_total": 196,
+        "missed": 0,
+        "failed_or_unchecked": 4,
+        "isolation_wilson_95": {
+          "rate": 0.98,
+          "low_95": 0.9497129130941735,
+          "high_95": 0.9921955735836505
+        },
+        "gate_pass": true
+      }
+    },
+    "center_crop_90_resize": {
+      "denominator": 200,
+      "byte_exact_hits": null,
+      "byte_exact_gate_pass": null,
+      "wide_path": {
+        "index_recall_hits": 190,
+        "strong": 132,
+        "suspect": 53,
+        "isolated_total": 185,
+        "missed": 10,
+        "failed_or_unchecked": 5,
+        "isolation_wilson_95": {
+          "rate": 0.925,
+          "low_95": 0.8799563897637055,
+          "high_95": 0.954025082815618
+        },
+        "gate_pass": false
+      },
+      "narrow_path": {
+        "index_recall_hits": 182,
+        "strong": 132,
+        "suspect": 49,
+        "isolated_total": 181,
+        "missed": 14,
+        "failed_or_unchecked": 5,
+        "isolation_wilson_95": {
+          "rate": 0.905,
+          "low_95": 0.8563983883518006,
+          "high_95": 0.9383368972826135
+        },
+        "gate_pass": true
+      }
+    },
+    "speed_0_9x": {
+      "denominator": 200,
+      "byte_exact_hits": null,
+      "byte_exact_gate_pass": null,
+      "wide_path": {
+        "index_recall_hits": 195,
+        "strong": 185,
+        "suspect": 10,
+        "isolated_total": 195,
+        "missed": 0,
+        "failed_or_unchecked": 5,
+        "isolation_wilson_95": {
+          "rate": 0.975,
+          "low_95": 0.942821659593358,
+          "high_95": 0.9892752803482386
+        },
+        "gate_pass": true
+      },
+      "narrow_path": {
+        "index_recall_hits": 195,
+        "strong": 185,
+        "suspect": 10,
+        "isolated_total": 195,
+        "missed": 0,
+        "failed_or_unchecked": 5,
+        "isolation_wilson_95": {
+          "rate": 0.975,
+          "low_95": 0.942821659593358,
+          "high_95": 0.9892752803482386
+        },
+        "gate_pass": true
+      }
+    },
+    "speed_1_1x": {
+      "denominator": 200,
+      "byte_exact_hits": null,
+      "byte_exact_gate_pass": null,
+      "wide_path": {
+        "index_recall_hits": 195,
+        "strong": 184,
+        "suspect": 11,
+        "isolated_total": 195,
+        "missed": 0,
+        "failed_or_unchecked": 5,
+        "isolation_wilson_95": {
+          "rate": 0.975,
+          "low_95": 0.942821659593358,
+          "high_95": 0.9892752803482386
+        },
+        "gate_pass": true
+      },
+      "narrow_path": {
+        "index_recall_hits": 195,
+        "strong": 184,
+        "suspect": 11,
+        "isolated_total": 195,
+        "missed": 0,
+        "failed_or_unchecked": 5,
+        "isolation_wilson_95": {
+          "rate": 0.975,
+          "low_95": 0.942821659593358,
+          "high_95": 0.9892752803482386
+        },
+        "gate_pass": true
+      }
+    },
+    "subclip_5s_at_25pct": {
+      "denominator": 200,
+      "byte_exact_hits": null,
+      "byte_exact_gate_pass": null,
+      "wide_path": {
+        "index_recall_hits": 197,
+        "strong": 177,
+        "suspect": 19,
+        "isolated_total": 196,
+        "missed": 2,
+        "failed_or_unchecked": 2,
+        "isolation_wilson_95": {
+          "rate": 0.98,
+          "low_95": 0.9497129130941735,
+          "high_95": 0.9921955735836505
+        },
+        "gate_pass": true
+      },
+      "narrow_path": {
+        "index_recall_hits": 197,
+        "strong": 177,
+        "suspect": 19,
+        "isolated_total": 196,
+        "missed": 2,
+        "failed_or_unchecked": 2,
+        "isolation_wilson_95": {
+          "rate": 0.98,
+          "low_95": 0.9497129130941735,
+          "high_95": 0.9921955735836505
+        },
+        "gate_pass": true
+      }
+    }
+  },
+  "synthetic_true_negatives": {
+    "seed": 421216,
+    "n_distinct_sequences": 142,
+    "n_sequences_fp_ok": 142,
+    "n_pairs": 10000,
+    "wide_path": {
+      "n_pairs": 10000,
+      "index_hits": 0,
+      "strong": 0,
+      "suspect": 0,
+      "no_match": 10000,
+      "isolated_total": 0,
+      "strong_rate_wilson_95": {
+        "rate": 0.0,
+        "low_95": 0.0,
+        "high_95": 0.00038399837067659573
+      },
+      "isolated_rate_wilson_95": {
+        "rate": 0.0,
+        "low_95": 0.0,
+        "high_95": 0.00038399837067659573
+      },
+      "gate_strong_pass": true,
+      "gate_isolated_pass": true,
+      "gate_pass": true
+    },
+    "narrow_path": {
+      "n_pairs": 10000,
+      "index_hits": 0,
+      "strong": 0,
+      "suspect": 0,
+      "no_match": 10000,
+      "isolated_total": 0,
+      "strong_rate_wilson_95": {
+        "rate": 0.0,
+        "low_95": 0.0,
+        "high_95": 0.00038399837067659573
+      },
+      "isolated_rate_wilson_95": {
+        "rate": 0.0,
+        "low_95": 0.0,
+        "high_95": 0.00038399837067659573
+      },
+      "gate_strong_pass": true,
+      "gate_isolated_pass": true,
+      "gate_pass": true
+    }
+  },
+  "real_cross_source_alarm_proxy": {
+    "claimed_true_negative": false,
+    "note": "Cross-source real-video pairs are an alarm-rate proxy ONLY (real datasets contain genuine cross-source reposts).",
+    "n_pairs_requested": 10000,
+    "n_pairs_evaluated": 10000,
+    "wide_strong": 0,
+    "wide_suspect": 0,
+    "wide_alarm_wilson_95": {
+      "rate": 0.0,
+      "low_95": 0.0,
+      "high_95": 0.00038399837067659573
+    },
+    "narrow_strong": 0,
+    "narrow_suspect": 0,
+    "narrow_alarm_wilson_95": {
+      "rate": 0.0,
+      "low_95": 0.0,
+      "high_95": 0.00038399837067659573
+    }
+  },
+  "shuffled_frame_order_stress_test": {
+    "counted_as_true_negative": false,
+    "note": "Shuffled-frame order stress test reported separately per Codex protocol; NOT counted as true negative.",
+    "seed": 421218,
+    "n_clips_tested": 334,
+    "strong": 89,
+    "suspect": 245,
+    "no_match": 0,
+    "strong_rate_wilson_95": {
+      "rate": 0.26646706586826346,
+      "low_95": 0.2219041002941594,
+      "high_95": 0.3163408488469246
+    }
+  },
+  "execution_telemetry": {
+    "workers": 16,
+    "per_worker_decode_threads": 1,
+    "session_wall_seconds": 1094.8917,
+    "budget_snapshot": {
+      "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+      "phase": "s3a_scientific_validation",
+      "created_at_utc": "2026-12-18T21:01:45Z",
+      "authorized_wall_seconds": 28800.0,
+      "inherited_prior_wall_seconds": 17595.1709,
+      "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+      "cumulative_wall_seconds": 18690.114,
+      "cumulative_cpu_seconds": 5515.1575,
+      "prior_ledgers": [],
+      "prior_cumulative_wall_seconds": 0,
+      "prior_cumulative_cpu_seconds": 0,
+      "combined_cumulative_wall_seconds": 18690.114,
+      "combined_cumulative_cpu_seconds": 5515.1575,
+      "resume_count": 0,
+      "last_pause_reason": null,
+      "resumable_cursor": {},
+      "stage_events": [
+        {
+          "utc": "2026-12-18T21:03:53Z",
+          "stage": "s3a_orig_fingerprints_done",
+          "cumulative_wall_seconds": 17722.8754,
+          "cumulative_cpu_seconds": 1842.2464,
+          "combined_cumulative_wall_seconds": 17722.8754,
+          "remaining_wall_seconds": 11077.1246,
+          "detail": {
+            "total": 338,
+            "reused": 0,
+            "newly_computed": 338
+          }
+        },
+        {
+          "utc": "2026-12-18T21:20:00Z",
+          "stage": "s3a_validation_complete",
+          "cumulative_wall_seconds": 18690.0999,
+          "cumulative_cpu_seconds": 5515.1557,
+          "combined_cumulative_wall_seconds": 18690.0999,
+          "remaining_wall_seconds": 10109.9001,
+          "detail": {
+            "status": "VALIDATION_FAILED_HOLD",
+            "workers": 16,
+            "isolation_protocol": "v2_pdqx"
+          }
+        }
+      ],
+      "updated_at_utc": "2026-12-18T21:20:00Z",
+      "remaining_wall_seconds": 10109.886
+    },
+    "inherit_audit": {
+      "explicit_inherit_wall_seconds": 0.0,
+      "parsed_prior_state_wall_seconds": 17595.1709,
+      "parsed_method": "direct_field:cumulative_wall_seconds",
+      "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation/cpu_budget_s3a_ledger.json",
+      "prior_state_sha256": "42ec143b167b9ede54a0dcd8e6e7ae5cd4cbe50613f36a7155a00757d54117e0",
+      "effective_inherited_wall_seconds": 17595.1709
+    },
+    "legacy_recovery_summary": {
+      "reused_orig_from_checkpoints": 0,
+      "reused_orig_from_shards": 0,
+      "unverifiable_legacy_temp_media_count": 0,
+      "reused_transforms_from_checkpoints": 0,
+      "newly_computed_transforms": 1600
+    },
+    "latency_summary_new_transforms_sec": {
+      "count": 1600,
+      "mean_sec": 3.0919,
+      "p50_sec": 1.5,
+      "p95_sec": 11.7832,
+      "p99_sec": 26.929,
+      "max_sec": 73.5765
+    },
+    "slowest_top10_tasks": [
+      {
+        "phase": "speed_0_9x",
+        "clip_id": "hOPZGT58RqE.0",
+        "total_sec": 73.5765,
+        "timings_sec": {
+          "ffmpeg_sec": 7.9458,
+          "pdq_sec": 17.9424,
+          "mih_sec": 0.0475,
+          "temporal_sec": 47.6404,
+          "total_sec": 73.5765
+        }
+      },
+      {
+        "phase": "orig",
+        "clip_id": "dTvd3ezeSCM.0",
+        "total_sec": 65.3546,
+        "timings_sec": {}
+      },
+      {
+        "phase": "orig",
+        "clip_id": "6lmcnh3FGOM.0",
+        "total_sec": 63.964,
+        "timings_sec": {}
+      },
+      {
+        "phase": "speed_0_9x",
+        "clip_id": "XBYciv3RntY.0",
+        "total_sec": 61.1397,
+        "timings_sec": {
+          "ffmpeg_sec": 6.7604,
+          "pdq_sec": 37.2723,
+          "mih_sec": 0.2124,
+          "temporal_sec": 16.8938,
+          "total_sec": 61.1397
+        }
+      },
+      {
+        "phase": "orig",
+        "clip_id": "4v8X05PcG8A.0",
+        "total_sec": 60.3988,
+        "timings_sec": {}
+      },
+      {
+        "phase": "orig",
+        "clip_id": "hWaF8YdW2m4.0",
+        "total_sec": 59.5423,
+        "timings_sec": {}
+      },
+      {
+        "phase": "byte_copy",
+        "clip_id": "4v8X05PcG8A.0",
+        "total_sec": 58.7172,
+        "timings_sec": {
+          "ffmpeg_sec": 0.0095,
+          "pdq_sec": 58.1994,
+          "mih_sec": 0.4585,
+          "temporal_sec": 0.0403,
+          "total_sec": 58.7172
+        }
+      },
+      {
+        "phase": "hflip",
+        "clip_id": "4v8X05PcG8A.0",
+        "total_sec": 56.9303,
+        "timings_sec": {
+          "ffmpeg_sec": 15.7943,
+          "pdq_sec": 40.6815,
+          "mih_sec": 0.372,
+          "temporal_sec": 0.0804,
+          "total_sec": 56.9303
+        }
+      },
+      {
+        "phase": "center_crop_90_resize",
+        "clip_id": "4v8X05PcG8A.0",
+        "total_sec": 53.585,
+        "timings_sec": {
+          "ffmpeg_sec": 20.3322,
+          "pdq_sec": 31.4508,
+          "mih_sec": 0.1976,
+          "temporal_sec": 1.6023,
+          "total_sec": 53.585
+        }
+      },
+      {
+        "phase": "hflip",
+        "clip_id": "XBYciv3RntY.0",
+        "total_sec": 49.5838,
+        "timings_sec": {
+          "ffmpeg_sec": 7.2223,
+          "pdq_sec": 36.9786,
+          "mih_sec": 0.1684,
+          "temporal_sec": 5.2137,
+          "total_sec": 49.5838
+        }
+      }
+    ],
+    "long_tail_event_count": 19
+  }
+}

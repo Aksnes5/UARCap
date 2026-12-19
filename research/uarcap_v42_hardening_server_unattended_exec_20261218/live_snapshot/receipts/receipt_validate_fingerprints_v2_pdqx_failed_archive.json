@@ -1,0 +1,208 @@
+{
+  "schema_version": "uarcap_v42_validate_fingerprints_receipt_v3",
+  "isolation_protocol": "v2_pdqx",
+  "cohort_seed_prefix": "iso42-validation-v2|",
+  "generated_at_utc": "2026-12-18T21:20:00Z",
+  "status": "VALIDATION_FAILED_HOLD",
+  "workers": 16,
+  "auto_workers_from_receipt": false,
+  "per_worker_decode_threads": 1,
+  "execution_scope": "production",
+  "production_eligible": false,
+  "all_gates_passed": false,
+  "full_protocol_scale": true,
+  "failed_gates": [
+    "wide_center_crop_90_resize:185/200"
+  ],
+  "outside_4h_pilot_clock": true,
+  "gpu_used": false,
+  "v3_touched": false,
+  "code_version": "uarcap_v42_frozen_pilot_v0.2.0",
+  "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+  "frozen_protocol_sha256": "0b76d93474c496a8263a8b3c9d88267d81bf8464eafff45ee60a64d9ec3d3363",
+  "isolation_addendum_sha256": "8986a607492c679c2502494be9691d11ace627786f77acd6b808aca08ca44539",
+  "isolation_addendum_v2_sha256": "692abb3f6d4cf22ad3fe59c7a030bc75b70a5d8565814610ec6360262f6f4fae",
+  "toolchain_digest": "602074e35924306208c681e6ce71f06457f883ec43a99d24855b95cebb8af257",
+  "media_manifest_sha256": "69b7bc50a6a11da4edaca00421f36f7edbd0e7eb87a6d91aedd1119526339f1a",
+  "report_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/PDQ_VALIDATION_REPORT.json",
+  "report_sha256": "e7a402592b376f596086229c64f456a26f3fb4db87d43a2038b567dfc3218435",
+  "live_progress_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/S3A_LIVE_PROGRESS.json",
+  "legacy_recovery_audit_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/S3A_LEGACY_RECOVERY_AUDIT.json",
+  "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+  "execution_telemetry": {
+    "workers": 16,
+    "per_worker_decode_threads": 1,
+    "session_wall_seconds": 1094.8917,
+    "budget_snapshot": {
+      "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+      "phase": "s3a_scientific_validation",
+      "created_at_utc": "2026-12-18T21:01:45Z",
+      "authorized_wall_seconds": 28800.0,
+      "inherited_prior_wall_seconds": 17595.1709,
+      "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+      "cumulative_wall_seconds": 18690.114,
+      "cumulative_cpu_seconds": 5515.1575,
+      "prior_ledgers": [],
+      "prior_cumulative_wall_seconds": 0,
+      "prior_cumulative_cpu_seconds": 0,
+      "combined_cumulative_wall_seconds": 18690.114,
+      "combined_cumulative_cpu_seconds": 5515.1575,
+      "resume_count": 0,
+      "last_pause_reason": null,
+      "resumable_cursor": {},
+      "stage_events": [
+        {
+          "utc": "2026-12-18T21:03:53Z",
+          "stage": "s3a_orig_fingerprints_done",
+          "cumulative_wall_seconds": 17722.8754,
+          "cumulative_cpu_seconds": 1842.2464,
+          "combined_cumulative_wall_seconds": 17722.8754,
+          "remaining_wall_seconds": 11077.1246,
+          "detail": {
+            "total": 338,
+            "reused": 0,
+            "newly_computed": 338
+          }
+        },
+        {
+          "utc": "2026-12-18T21:20:00Z",
+          "stage": "s3a_validation_complete",
+          "cumulative_wall_seconds": 18690.0999,
+          "cumulative_cpu_seconds": 5515.1557,
+          "combined_cumulative_wall_seconds": 18690.0999,
+          "remaining_wall_seconds": 10109.9001,
+          "detail": {
+            "status": "VALIDATION_FAILED_HOLD",
+            "workers": 16,
+            "isolation_protocol": "v2_pdqx"
+          }
+        }
+      ],
+      "updated_at_utc": "2026-12-18T21:20:00Z",
+      "remaining_wall_seconds": 10109.886
+    },
+    "inherit_audit": {
+      "explicit_inherit_wall_seconds": 0.0,
+      "parsed_prior_state_wall_seconds": 17595.1709,
+      "parsed_method": "direct_field:cumulative_wall_seconds",
+      "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation/cpu_budget_s3a_ledger.json",
+      "prior_state_sha256": "42ec143b167b9ede54a0dcd8e6e7ae5cd4cbe50613f36a7155a00757d54117e0",
+      "effective_inherited_wall_seconds": 17595.1709
+    },
+    "legacy_recovery_summary": {
+      "reused_orig_from_checkpoints": 0,
+      "reused_orig_from_shards": 0,
+      "unverifiable_legacy_temp_media_count": 0,
+      "reused_transforms_from_checkpoints": 0,
+      "newly_computed_transforms": 1600
+    },
+    "latency_summary_new_transforms_sec": {
+      "count": 1600,
+      "mean_sec": 3.0919,
+      "p50_sec": 1.5,
+      "p95_sec": 11.7832,
+      "p99_sec": 26.929,
+      "max_sec": 73.5765
+    },
+    "slowest_top10_tasks": [
+      {
+        "phase": "speed_0_9x",
+        "clip_id": "hOPZGT58RqE.0",
+        "total_sec": 73.5765,
+        "timings_sec": {
+          "ffmpeg_sec": 7.9458,
+          "pdq_sec": 17.9424,
+          "mih_sec": 0.0475,
+          "temporal_sec": 47.6404,
+          "total_sec": 73.5765
+        }
+      },
+      {
+        "phase": "orig",
+        "clip_id": "dTvd3ezeSCM.0",
+        "total_sec": 65.3546,
+        "timings_sec": {}
+      },
+      {
+        "phase": "orig",
+        "clip_id": "6lmcnh3FGOM.0",
+        "total_sec": 63.964,
+        "timings_sec": {}
+      },
+      {
+        "phase": "speed_0_9x",
+        "clip_id": "XBYciv3RntY.0",
+        "total_sec": 61.1397,
+        "timings_sec": {
+          "ffmpeg_sec": 6.7604,
+          "pdq_sec": 37.2723,
+          "mih_sec": 0.2124,
+          "temporal_sec": 16.8938,
+          "total_sec": 61.1397
+        }
+      },
+      {
+        "phase": "orig",
+        "clip_id": "4v8X05PcG8A.0",
+        "total_sec": 60.3988,
+        "timings_sec": {}
+      },
+      {
+        "phase": "orig",
+        "clip_id": "hWaF8YdW2m4.0",
+        "total_sec": 59.5423,
+        "timings_sec": {}
+      },
+      {
+        "phase": "byte_copy",
+        "clip_id": "4v8X05PcG8A.0",
+        "total_sec": 58.7172,
+        "timings_sec": {
+          "ffmpeg_sec": 0.0095,
+          "pdq_sec": 58.1994,
+          "mih_sec": 0.4585,
+          "temporal_sec": 0.0403,
+          "total_sec": 58.7172
+        }
+      },
+      {
+        "phase": "hflip",
+        "clip_id": "4v8X05PcG8A.0",
+        "total_sec": 56.9303,
+        "timings_sec": {
+          "ffmpeg_sec": 15.7943,
+          "pdq_sec": 40.6815,
+          "mih_sec": 0.372,
+          "temporal_sec": 0.0804,
+          "total_sec": 56.9303
+        }
+      },
+      {
+        "phase": "center_crop_90_resize",
+        "clip_id": "4v8X05PcG8A.0",
+        "total_sec": 53.585,
+        "timings_sec": {
+          "ffmpeg_sec": 20.3322,
+          "pdq_sec": 31.4508,
+          "mih_sec": 0.1976,
+          "temporal_sec": 1.6023,
+          "total_sec": 53.585
+        }
+      },
+      {
+        "phase": "hflip",
+        "clip_id": "XBYciv3RntY.0",
+        "total_sec": 49.5838,
+        "timings_sec": {
+          "ffmpeg_sec": 7.2223,
+          "pdq_sec": 36.9786,
+          "mih_sec": 0.1684,
+          "temporal_sec": 5.2137,
+          "total_sec": 49.5838
+        }
+      }
+    ],
+    "long_tail_event_count": 19
+  },
+  "receipt_sha256": "3115a9f284122eec26770ed5e2152a33eb662d25831587ab8821a497ba84339b"
+}
