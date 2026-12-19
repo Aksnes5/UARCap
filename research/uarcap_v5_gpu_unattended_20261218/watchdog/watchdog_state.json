@@ -2,10 +2,18 @@
   "consecutive_fixes": {
     "gpu_orchestrator_missing": 1
   },
-  "last_stage_sig": "cpu=RUNNING_S4/S4|gpu=WAIT_S4_FINAL_ISOLATION_FOR_V42_PRIORITY/WAIT_CPU_ISOLATION|terminal=False",
+  "last_stage_sig": "cpu=RUNNING_S4/S4|gpu=STOPPED_CPU_ISOLATION_NOT_VERIFIED/WAIT_CPU_ISOLATION|terminal=True",
   "last_full_patrol_epoch": 1797699352.4226508,
-  "proc_samples": {},
+  "proc_samples": {
+    "3497666": {
+      "ts": 1797701094.6504798,
+      "ticks": 3573,
+      "sig": "c9c23b844821ca03",
+      "kind": "cpu_stage",
+      "stage": "S4"
+    }
+  },
   "history": [],
-  "updated_at_utc": "2026-12-19T17:25:03Z",
-  "last_anomaly_sig": null
+  "updated_at_utc": "2026-12-19T17:25:14Z",
+  "last_anomaly_sig": "bf3487a5f82b9f07"
 }
