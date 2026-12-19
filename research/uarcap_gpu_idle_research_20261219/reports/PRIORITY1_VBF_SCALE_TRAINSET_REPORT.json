@@ -1,0 +1,151 @@
+{
+  "schema_version": "uarcap_gpu_idle_priority1_vbf_scale_trainset_v1",
+  "generated_utc": "2026-12-19T10:41:04Z",
+  "formal_gate_status": "NOT_FORMAL_GATE_VBF0__EXPLORATORY_TRAIN_INTERNAL_ONLY",
+  "data_scope": {
+    "train_split": "train_512 (709 videos, 512 source clusters)",
+    "eval_split": "dev64 deterministic canonical one-per-source subset of heldout_dev (split1683 minus train_512; 974 videos / 696 sources)",
+    "candidate_knowledge": "top-7 train_512 references selected by X-CLIP global q cosine similarity; strictly train_512 only",
+    "forbidden_assets_never_loaded": [
+      "E_videoufo 1.09M external pool",
+      "VideoUFO CSV",
+      "sealed test IDs >=7010"
+    ],
+    "dev_vids_sha256": "785f6108d986569c2cd455c91d3c553b09081931e3a0b58a83d8063d045ef50b",
+    "train_vids_sha256": "ddeb92f1f18af6d2b012f7158d80d7d3c8f4fa391034440116ab66947b2eb253"
+  },
+  "config": {
+    "std": {
+      "tau_v": 0.5,
+      "kappa_v": 1.0,
+      "eta_neg": 0.8,
+      "eos_max_drop": 0.0,
+      "plausibility_alpha": 0.0,
+      "num_beams": 5,
+      "max_new_tokens": 20,
+      "length_penalty": 1.0,
+      "disabled_passthrough": true
+    },
+    "vbf": {
+      "tau_v": 0.5,
+      "kappa_v": 1.0,
+      "eta_neg": 0.8,
+      "eos_max_drop": 0.0,
+      "plausibility_alpha": 0.0,
+      "num_beams": 5,
+      "max_new_tokens": 20,
+      "length_penalty": 1.0,
+      "disabled_passthrough": false
+    },
+    "prompt_template_sha256": "119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc"
+  },
+  "terminator_protection_check": {
+    "stop_ids": [
+      2,
+      13
+    ],
+    "eos_max_drop": 0.0,
+    "min_delta_tilde_on_stop_ids": -0.0,
+    "all_stop_tokens_never_penalized_negative": true,
+    "pass": true,
+    "note": "eos_max_drop=0 clamps delta_tilde[stop] to >=0, so retrieved captions can never lower EOS/newline log-prob relative to video-only decoding."
+  },
+  "n_completed": 64,
+  "n_total": 64,
+  "status": "COMPLETE",
+  "results": {
+    "vbf_token_auroc": {
+      "auroc": 0.471461,
+      "pass_threshold": 0.7,
+      "pass": false,
+      "status": "GATE_VBF0_FAIL",
+      "n_pos": 292,
+      "n_neg": 12,
+      "pos_mean_vbf": 1.061378,
+      "neg_mean_vbf": 0.991005,
+      "pos_median_vbf": 0.40265,
+      "neg_median_vbf": 0.443238,
+      "mean_separation": 0.070373
+    },
+    "n_pos_tokens": 292,
+    "n_neg_tokens": 12,
+    "cider_std_mean": 75.850107,
+    "cider_vbf_mean": 25.766944,
+    "paired_cider_delta_vbf_minus_std": {
+      "n_videos": 64,
+      "n_unique_sources": 64,
+      "n_boot": 10000,
+      "seed": 20261219,
+      "mean_a": 25.766944,
+      "mean_b": 75.850107,
+      "mean_diff": -50.083163,
+      "ci95_low": -63.589028,
+      "ci95_high": -37.460289,
+      "ci95_excludes_zero": true,
+      "ci95_strictly_positive": false,
+      "p_one_sided_a_gt_b": 1.0,
+      "p_two_sided": 0.0
+    },
+    "lexical_std": {
+      "mean_word_len": 7.03125,
+      "zero_ref_intrusion_word_rate": 0.085417,
+      "terminated_fraction": 1.0,
+      "mean_generated_tokens": 8.640625
+    },
+    "lexical_vbf": {
+      "mean_word_len": 1.875,
+      "zero_ref_intrusion_word_rate": 0.016927,
+      "terminated_fraction": 1.0,
+      "mean_generated_tokens": 3.09375
+    },
+    "mean_std_decode_sec": 1.21935,
+    "mean_vbf_decode_sec": 1.18352,
+    "ptb_official_verified": true,
+    "ptb_df_sha256": "e442b68770d73df664473d3c3d9ffc413747ba97dc183a3e30910daf35a7b3e0"
+  },
+  "ledger_snapshot": {
+    "schema_version": "uarcap_next_gen_gpu_budget_ledger_v2",
+    "gate_name": "gpu_idle_research_20261219_4h",
+    "auth_file_sha256": "44c173ca1b37cbd9ed1d3432dd39c1b528a5e9f4c4b8458397605b5b2cbd59fb",
+    "clock_started_utc": "2026-12-19T10:34:51Z",
+    "clock_started_epoch": 1797676491.430674,
+    "resume_count": 3,
+    "limits": {
+      "max_wall_seconds": 14400.0,
+      "max_beam5_decodes": 1200,
+      "max_u_idf_passes": 1200,
+      "max_backward_steps": 0,
+      "max_llm_backward_steps": 0,
+      "max_retriever_backward_steps": 4096,
+      "max_vram_gib": 42.0
+    },
+    "counts": {
+      "physical_beam5_decodes": 128,
+      "cached_beam5_hits": 0,
+      "physical_u_idf_passes": 0,
+      "cached_u_idf_hits": 0,
+      "physical_backward_steps": 0,
+      "physical_llm_backward_steps": 0,
+      "llm_backward_failures": 0,
+      "physical_retriever_backward_steps": 0,
+      "retriever_backward_failures": 0,
+      "xclip_full_scans": 0,
+      "xclip_stage1_queries": 0
+    },
+    "retriever_backward_by_arm": {},
+    "timings_sec": {
+      "cumulative_beam5_gpu_sec": 153.78361,
+      "cumulative_u_idf_gpu_sec": 0.0,
+      "cumulative_backward_gpu_sec": 0.0,
+      "cumulative_llm_backward_gpu_sec": 0.0,
+      "cumulative_retriever_backward_gpu_sec": 0.0,
+      "cumulative_xclip_gpu_sec": 0.0,
+      "elapsed_wall_sec": 382.4237
+    },
+    "peak_cuda_vram_gib": 17.0565,
+    "output_disk_bytes": 17848583,
+    "events": [],
+    "updated_utc": "2026-12-19T10:41:13Z",
+    "last_resumed_utc": "2026-12-19T10:36:58Z"
+  }
+}

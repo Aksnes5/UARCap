@@ -207,7 +207,7 @@ def _train_run(
     grad_stats: list[dict[str, Any]] = []
     n_backward = 0
     if resume_ckpt_path is not None and resume_ckpt_path.exists():
-        saved = safe_torch_load(resume_ckpt_path, map_location="cpu")
+        saved = safe_torch_load(resume_ckpt_path, map_location=device)
         model.load_state_dict(saved["state_dict"])
         opt.load_state_dict(saved["optimizer_state_dict"])
         if saved.get("torch_rng_state") is not None:
@@ -318,9 +318,17 @@ def _train_run(
         model.train()
         if save_stage1_path is not None and (ep + 1) == int(resume_after_epoch):
             _save_ckpt(ep + 1, save_stage1_path, extra={"stage": "stage1_before_simulated_crash"})
-        if qi == 0 and ep == start_epoch:
-            # second gradient check after optimizer step to confirm res_down receives nonzero grad
-            pass
+            model.eval()
+            return {
+                "status": "STAGE1_SAVED",
+                "completed_epochs": ep + 1,
+                "loss_history": loss_history,
+                "n_backward": int(n_backward),
+                "grad_stats": grad_stats,
+                "summary": model.export_summary(),
+                "state_dict": {k: v.detach().cpu().clone() for k, v in model.state_dict().items()},
+                "final_loss": loss_history[-1] if loss_history else None,
+            }
     model.eval()
     # check all grads finite after training and res_down/res_up changed from init
     summary = model.export_summary()
@@ -421,7 +429,7 @@ def main() -> int:
                     ledger=ledger, phase=phase, device=dev, epochs=epochs, seed=seed, lr=lr, rank=rank, k_max=k_max,
                     resume_after_epoch=1, save_stage1_path=stage1_path,
                 )
-                if stage1["status"] != "COMPLETE":
+                if stage1["status"] not in ("STAGE1_SAVED", "COMPLETE"):
                     arm_results[arm] = {"status": "STOPPED", "reference_run": {k: v for k, v in ref_run.items() if k != "model"}}
                     break
                 C.update_state(phase, "RUNNING_SCVRR_TRAINING", progress=f"arm={arm} resume_experiment_resume_from_ckpt")
