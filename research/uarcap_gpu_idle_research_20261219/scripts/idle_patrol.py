@@ -129,7 +129,7 @@ def gpu_util_mem() -> dict:
 
 def kill_phase_procs(reason: str, graceful_sec: int = 20):
     killed = []
-    for script in ("phase_vbf.py", "phase_scvrr.py"):
+    for script in ("phase_vbf.py", "phase_vbf_xmodal.py", "phase_scvrr.py"):
         for pid in find_procs(script):
             try:
                 pgid = os.getpgid(pid)
@@ -145,10 +145,10 @@ def kill_phase_procs(reason: str, graceful_sec: int = 20):
                 killed.append({"pid": pid, "script": script, "error": str(exc), "reason": reason})
     deadline = time.time() + graceful_sec
     while time.time() < deadline:
-        if not find_procs("phase_vbf.py") and not find_procs("phase_scvrr.py"):
+        if not find_procs("phase_vbf.py") and not find_procs("phase_vbf_xmodal.py") and not find_procs("phase_scvrr.py"):
             break
         time.sleep(1)
-    for script in ("phase_vbf.py", "phase_scvrr.py"):
+    for script in ("phase_vbf.py", "phase_vbf_xmodal.py", "phase_scvrr.py"):
         for pid in find_procs(script):
             try:
                 os.killpg(os.getpgid(pid), signal.SIGKILL)

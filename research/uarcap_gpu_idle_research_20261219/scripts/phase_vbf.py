@@ -59,6 +59,9 @@ P1_REPORT = C.REPORTS / "PRIORITY1_VBF_SCALE_TRAINSET_REPORT.json"
 P2_ITEMS = C.REPORTS / "priority2_utility_items.jsonl"
 P2_REPORT = C.REPORTS / "PRIORITY2_UTILITY_PREDICTOR_COMPARISON_REPORT.json"
 P4_REPORT = C.REPORTS / "PRIORITY4_GENERATOR_EFFICIENCY_SAFE_CACHE_REPORT.json"
+CACHE_U_VBF_DIR = C.CACHE / "u_vbf_cache"
+CACHE_U_SMI_DIR = C.CACHE / "u_smi_cache"
+MODEL_IDENTITY_TAG = "evcap_vicuna7b_fp16_train512_internal_explore_v1"
 CANDIDATES_REPORT = C.REPORTS / "TRAIN_INTERNAL_CANDIDATES.json"
 VIS_MEAN_CACHE = C.CACHE / "train512_mean_visual_embeds.pt"
 VIS_DEV_CACHE = C.CACHE / "dev64_visual_embeds.pt"
@@ -551,8 +554,8 @@ def run_priority2(
         pb,
         lambda_intrusion=1.5,
         lambda_eos=0.5,
-        cache_dir=C.CACHE / "u_vbf_cache",
-        model_identity_tag="evcap_vicuna7b_fp16_train512_internal_explore_v1",
+        cache_dir=CACHE_U_VBF_DIR,
+        model_identity_tag=MODEL_IDENTITY_TAG,
     )
     usmi = USMIGenerationUtilityScorer(
         llama,
@@ -560,8 +563,8 @@ def run_priority2(
         idf,
         pb,
         lambda_intrusion=1.5,
-        cache_dir=C.CACHE / "u_smi_cache",
-        model_identity_tag="evcap_vicuna7b_fp16_train512_internal_explore_v1",
+        cache_dir=CACHE_U_SMI_DIR,
+        model_identity_tag=MODEL_IDENTITY_TAG,
     )
     cfg_std = _decode_std_cfg()
     stop_ids = _extract_stop_token_ids(tok, end_sym="\n")
