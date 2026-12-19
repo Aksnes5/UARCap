@@ -11,3 +11,5 @@
 - Q2 conditional policy: `/home/bn/videoufo_research/scale_qdpp_runs_v1/q2/Q2_CONDITIONAL_AUTHORIZATION_POLICY.json`; unsigned template `/home/bn/videoufo_research/scale_qdpp_runs_v1/q2/auth_stage_q2_TEMPLATE_unsigned.json`; signed only after Q1 PASS + global budget.
 - Q1/Q2 dependency: Q1 dev128 is a strict subset of Q2 dev256 (128/128 sources); Q1 train128 subset of Q2 train512. Q2 is selection-informed/exploratory, NOT independent confirmatory significance proof.
 - Queue order: S4 -> V4.2 4h -> SC-VRR Phase1/Phase2 -> Scale-QDPP Q1 -> conditional Q2.
+
+- Real asset SHA256 verification: all_hash_match=True (evcap checkpoint, production prompt, source split manifest, references.json, ids_train_split1683, q_train_split1683); shapes E=[1091712, 512], E_ids=1091712 match=True, q=[1683, 512], I=[1683, 196, 512].

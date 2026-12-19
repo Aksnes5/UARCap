@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_scale_qdpp_formal_deployment_verification_v1",
-  "generated_utc": "2026-12-19T19:59:10Z",
+  "generated_utc": "2026-12-19T20:00:43Z",
   "branch": "antigravity/uarcap-scale-qdpp-formal-closure-20261220",
   "sha": "c4a79e943273ac70d895d25d6f9b43458cf5cda4",
   "remote_sha_verified": true,
@@ -234,7 +234,66 @@
       "/home/bn/videoufo_research/SERVER_ASSET_AUDIT.json (missing)",
       "/home/bn/videoufo_research/v42_cpu_prep/... (missing)",
       "/home/bn/videoufo_research/shared_beam5_gen_cache (not formal SC-VRR path)"
-    ]
+    ],
+    "hash_verification": {
+      "utc": "2026-12-19T20:00:33Z",
+      "hash_checks": {
+        "evcap_checkpoint": {
+          "path": "/media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/Display/lj/EVCapCode/outputs/old/train_evcap_msrvtt_quality/train_evcap_top7_bs1_prompt.pt",
+          "expected": "0bb883f88db8a9292e27e19e000a7cd06b37d9fabc728d65568e2d19d851673e",
+          "actual": "0bb883f88db8a9292e27e19e000a7cd06b37d9fabc728d65568e2d19d851673e",
+          "match": true
+        },
+        "production_prompt_file": {
+          "path": "/home/bn/uarcap_original_baseline_deploy/prompts/prompt_evcap_msrvtt_detail_smallcap.txt",
+          "expected": "119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc",
+          "actual": "119769a19d782a6c61394c013e5d38a815fe3e9a8ca3baae87698f2c819ae4dc",
+          "match": true
+        },
+        "source_split_manifest": {
+          "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/stage0/SOURCE_SPLIT_MANIFEST.json",
+          "expected": "8b6206cbd69618cf25c7936ba9a06e9367e54f01db1eb11ce305c5e088f61718",
+          "actual": "8b6206cbd69618cf25c7936ba9a06e9367e54f01db1eb11ce305c5e088f61718",
+          "match": true
+        },
+        "references_json": {
+          "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/references.json",
+          "expected": "df3ecfa490d41755fb47a858150741fea6e713cf2cb3da639b9a07ef4e16007f",
+          "actual": "df3ecfa490d41755fb47a858150741fea6e713cf2cb3da639b9a07ef4e16007f",
+          "match": true
+        },
+        "ids_train_split1683": {
+          "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/msrvtt_train_split1683_xclip_faithful_v2_ids.txt",
+          "expected": "cbd51a8aceda85f2ef77f37759548b244fbf1b5372d3a45a915b229cac6aa948",
+          "actual": "cbd51a8aceda85f2ef77f37759548b244fbf1b5372d3a45a915b229cac6aa948",
+          "match": true
+        },
+        "q_train_split1683": {
+          "path": "/home/bn/videoufo_research/next_method_runs/run_20261214/assets/msrvtt_train_split1683_xclip_faithful_v2_video_fp16.npy",
+          "expected": "cf3f8da993bf004f4049687d61ac07f64a0f6bc31bcb1a7bb149027a12d1a957",
+          "actual": "cf3f8da993bf004f4049687d61ac07f64a0f6bc31bcb1a7bb149027a12d1a957",
+          "match": true
+        }
+      },
+      "all_hash_match": true,
+      "shapes": {
+        "E_shape": [
+          1091712,
+          512
+        ],
+        "E_ids_lines": 1091712,
+        "E_ids_match": true,
+        "q_shape": [
+          1683,
+          512
+        ],
+        "I_shape": [
+          1683,
+          196,
+          512
+        ]
+      }
+    }
   },
   "server_preflight": {
     "command": "server-preflight --s4-receipt <actual pending path> --server-config <actual config> --verify-e-row-mapping",
