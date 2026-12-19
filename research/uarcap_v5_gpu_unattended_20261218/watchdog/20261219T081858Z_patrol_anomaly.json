@@ -1,0 +1,290 @@
+{
+  "utc": "2026-12-19T08:18:58Z",
+  "quick": true,
+  "resources": {
+    "utc": "2026-12-19T08:18:58Z",
+    "cpu_ticks_sample": 283,
+    "nvidia": {
+      "util_pct": 0.0,
+      "mem_used_mb": 33.0,
+      "mem_total_mb": 49140.0
+    },
+    "mem_available_gib": 88.71,
+    "disk_free_gib": 1573.7,
+    "gpu_lock_held": false,
+    "loadavg": [
+      "2.13",
+      "4.14",
+      "3.40"
+    ]
+  },
+  "cpu": {
+    "status": "RUNNING_S3A_WORKER_BENCHMARK",
+    "current_stage": "S3a_WORKER_BENCHMARK",
+    "pipeline_pid": 3029005,
+    "pipeline_alive": true
+  },
+  "gpu": {
+    "status": "WAIT_S4_FINAL_ISOLATION_FOR_V42_PRIORITY",
+    "current_stage": "WAIT_CPU_ISOLATION",
+    "pid": 3029536,
+    "alive": true,
+    "terminal": false
+  },
+  "anomalies": [
+    {
+      "type": "SCIENTIFIC_GATE_FAILURE_OBSERVED",
+      "hits": [
+        {
+          "file": "/home/bn/videoufo_research/v42_hardening_runs/logs/v42_exec_pipeline.log",
+          "line": "[2026-12-18T18:37:44Z] S3a FAILED gate check: {\"verified\": false, \"full_protocol_scale\": true, \"violations\": [\"VALIDATION_RECEIPT_NOT_PRODUCTION_ELIGIBLE\", \"REPORT_STATUS_NOT_PASS:VALIDATION_FAILED_HOLD\", \"REPORT_HAS_FAILED_GATES:['wide_center_crop_90_resize:6/200', 'narrow_center_crop_90_resize:5/200', 'wide_speed_0_9x:188/200', 'wide_subclip_5s_at_25pct:174/200', 'narrow_subclip_5s_at_25pct:164/200']\", \"TOOLCHAIN_DIGEST_MISMATCH:fed19701f260019ba55cb0b5c64bbc6cfec735bbce4e44b576605bed81259475!"
+        }
+      ],
+      "action": "NO_AUTO_RESTART_NO_THRESHOLD_CHANGE"
+    }
+  ],
+  "repairs": {},
+  "stage_changed": true,
+  "s3a_v2_progress": {
+    "status": "VALIDATION_PASS",
+    "current_phase": "complete",
+    "workers": 16,
+    "session_wall_seconds": 4.459,
+    "throughput_new_tasks_per_sec": 0.0,
+    "dynamic_eta_seconds": 0.0,
+    "phases_done": {
+      "orig": true,
+      "transforms": true,
+      "synth_true_neg": true,
+      "real_alarm_proxy": true,
+      "shuffled_order_stress": true
+    },
+    "orig_clips": {
+      "total": 343,
+      "completed": 343,
+      "remaining": 0,
+      "reused_total": 343,
+      "reused_from_shards": 0,
+      "reused_from_checkpoints": 343,
+      "newly_computed": 0,
+      "latency_sec": {
+        "count": 0,
+        "mean_sec": 0.0,
+        "p50_sec": 0.0,
+        "p95_sec": 0.0,
+        "p99_sec": 0.0,
+        "max_sec": 0.0
+      }
+    },
+    "transforms": {
+      "total_tasks": 1600,
+      "completed_tasks": 1600,
+      "remaining_tasks": 0,
+      "reused_from_checkpoints": 1600,
+      "newly_computed": 0,
+      "latency_sec": {
+        "count": 0,
+        "mean_sec": 0.0,
+        "p50_sec": 0.0,
+        "p95_sec": 0.0,
+        "p99_sec": 0.0,
+        "max_sec": 0.0
+      },
+      "per_transform": {
+        "byte_copy": {
+          "total": 200,
+          "completed": 200,
+          "remaining": 0,
+          "reused_from_checkpoints": 200,
+          "newly_computed": 0,
+          "latency_sec": {
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
+          }
+        },
+        "h264_crf28_aac": {
+          "total": 200,
+          "completed": 200,
+          "remaining": 0,
+          "reused_from_checkpoints": 200,
+          "newly_computed": 0,
+          "latency_sec": {
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
+          }
+        },
+        "scale_240p_15fps": {
+          "total": 200,
+          "completed": 200,
+          "remaining": 0,
+          "reused_from_checkpoints": 200,
+          "newly_computed": 0,
+          "latency_sec": {
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
+          }
+        },
+        "hflip": {
+          "total": 200,
+          "completed": 200,
+          "remaining": 0,
+          "reused_from_checkpoints": 200,
+          "newly_computed": 0,
+          "latency_sec": {
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
+          }
+        },
+        "center_crop_90_resize": {
+          "total": 200,
+          "completed": 200,
+          "remaining": 0,
+          "reused_from_checkpoints": 200,
+          "newly_computed": 0,
+          "latency_sec": {
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
+          }
+        },
+        "speed_0_9x": {
+          "total": 200,
+          "completed": 200,
+          "remaining": 0,
+          "reused_from_checkpoints": 200,
+          "newly_computed": 0,
+          "latency_sec": {
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
+          }
+        },
+        "speed_1_1x": {
+          "total": 200,
+          "completed": 200,
+          "remaining": 0,
+          "reused_from_checkpoints": 200,
+          "newly_computed": 0,
+          "latency_sec": {
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
+          }
+        },
+        "subclip_5s_at_25pct": {
+          "total": 200,
+          "completed": 200,
+          "remaining": 0,
+          "reused_from_checkpoints": 200,
+          "newly_computed": 0,
+          "latency_sec": {
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
+          }
+        }
+      }
+    },
+    "budget": {
+      "authorized_wall_seconds": 28800.0,
+      "inherited_prior_wall_seconds": 18690.114,
+      "cumulative_wall_seconds": 18919.6518,
+      "cumulative_cpu_seconds": 1541.8366,
+      "remaining_wall_seconds": 9880.3482
+    },
+    "long_tail_event_count": 0
+  },
+  "cpu_live_progress": {
+    "generated_at_utc": "2026-12-19T08:18:57Z",
+    "current_stage": "S3a_WORKER_BENCHMARK",
+    "overall_status": "RUNNING_S3A_WORKER_BENCHMARK",
+    "active_stage_elapsed_seconds": 48.8,
+    "system": {
+      "iowait_pct": 0.032,
+      "cpu_busy_pct": 4.538,
+      "mem_available_gib": 88.79,
+      "loadavg": [
+        "2.13",
+        "4.14",
+        "3.40"
+      ],
+      "disk_free_gib": 1573.7,
+      "disk_rates_mb_s": {
+        "nvme0n1": {
+          "read_mb_s": 0.0,
+          "write_mb_s": 0.172
+        },
+        "sda": {
+          "read_mb_s": 0.0,
+          "write_mb_s": 0.0
+        }
+      },
+      "disk_cumulative_since_monitor_start_gib": {
+        "nvme0n1": {
+          "read": 1.473,
+          "write": 32.106
+        },
+        "sda": {
+          "read": 0.396,
+          "write": 0.0
+        }
+      }
+    },
+    "extract_progress": {}
+  },
+  "s3a_v2_report_meta": {
+    "v2_1_exists": true,
+    "v2_exists": true
+  },
+  "progress_signature": {
+    "s3a_v2": {
+      "mtime": 1797668196.6,
+      "size": 4535
+    },
+    "pdq_validation_v2_1_pdqx/checkpoints": {
+      "mtime": 1797667864.8,
+      "n": 2300
+    },
+    "pdq_validation_v2_pdqx/checkpoints": {
+      "mtime": 1797627705.5,
+      "n": 2290
+    },
+    "pdq_campaign/shards": {
+      "mtime": 1797595018.0,
+      "n": 8
+    },
+    "pdq_validation": {
+      "mtime": 1797619062.4,
+      "n": 2314
+    }
+  },
+  "errors_recent_count": 1
+}
