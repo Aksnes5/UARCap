@@ -1,29 +1,38 @@
-"""Cone-Centered Quality-Weighted L-Ensemble Retriever (`Scale-QDPP`) with Adaptive Context-Equilibrium Stopping.
+"""Cone-Centered Quality-Weighted L-Ensemble Retriever (`Scale-QDPP`) with Context-Equilibrium Stopping.
 
-Designed from Round-2 empirical & mathematical falsification of V4.2, Fixed-V5, SC-VRR, and VBF-Scale:
-  1. Fixes the Unweighted-DPP Garbage-Pull Defect (Round 1 `SR-Net` / Round 3-4 falsification):
-       Unweighted `0.5 log det(I + eps^-1 E_S E_S^T)` rewards irrelevant orthogonal items by `+1.52`,
-       overwhelming X-CLIP's real `0.034` cosine spread (measured on legal `dev64` `bf373e5d`).
-       Using exact Kulesza-Taskar log-linear Quality-Weighted L-Ensemble `V_S = diag(q_S) E_tilde_S`
-       with `q_i = exp(0.5 * tau_q * s_i)` guarantees:
-         - Zero top saturation (unlike sigmoid),
-         - Exponential suppression of irrelevant items (`q_i -> 0 => delta_DPP -> 0`),
-         - Strict monotone submodularity of the gain term (`Theorem 2`).
-  2. Fixes the Query-Orthogonal Antipodal Trap (Round 5 linear-algebra counterexample):
-       Projecting out the query `q = (e_1 + e_2)/sqrt(2)` maps complementary video aspects `e_1, e_2`
-       to antipodal vectors (`cos = -1 => cos^2 = +1`), causing DPP to treat complementary aspects as
-       duplicates! Projecting out ONLY the global CLIP modality-gap anisotropy axis `mu_corpus`
-       (`e_tilde_i = norm(e_i - (e_i^T mu_corpus) mu_corpus)`) strips cone anisotropy while preserving
-       strict orthogonality between complementary aspects (`cos = 0`) and collinearity among duplicates!
-  3. Eliminates 512-Source Query-Adapter Overfitting (confirmed in real V2 N1D & Round 5):
-       Core `ScaleQDPPNet` has ONLY 9 interpretable geometric scalars (`use_adapter=False` default),
-       achieving near-zero generalization gap on 128-512 independent training sources. An optional
-       regularized rank-16 query adapter (`use_adapter=True`) is strictly gated by 5-fold source-grouped OOF!
-  4. Adaptive Context-Equilibrium Stopping (`AdaK`):
-       `J_theta(S) = 0.5 log det(I + V_S V_S^T) + alpha_cov * Phi_Qtemp(S) - tau_slot * |S| - lambda_ctx * Omega_ctx(tok(S))`
-       Monotone submodular gain MINUS convex increasing context-contagion cost yields a strictly
-       submodular objective whose greedy selection naturally stops when marginal gain <= marginal cost,
-       adapting automatically across MSR-VTT (~5.4), VideoUFO 1M (~3.9), and MSVD (~3.5) at 1.0x decode latency!
+Rigorous Theoretical Decomposition (Item 5 Audit — Separating Submodularity, Monotonicity & Bounds):
+  Let the candidate pool be `C_N(v)` (`|C_N(v)| = M`). We decompose the objective into TWO exact parts:
+
+  1. Normalized Monotone Submodular Gain `G_theta(S)`:
+       G_theta(S) = 0.5 * log det(I_|S| + V_S V_S^T) + alpha_cov * Phi_Qaspect(S)
+     where `V_S = diag(q_S) E_tilde_S`, `q_i = exp(0.5 * tau_q * s_i) > 0`, `E_tilde_S` are corpus-cone-
+     centered unit embeddings (`e_tilde_i = norm(e_i - (e_i^T mu_corpus) mu_corpus)`), and `Phi_Qaspect`
+     is quality-gated multi-aspect visual facility location (`w_m >= 0, u_{i,m} >= 0`).
+     -> Exact theorem: `G_theta(empty) = 0`, `G_theta` is MONOTONE (`Delta G >= 0`) and SUBMODULAR
+        (`Delta G(x|A) >= Delta G(x|B)` for `A subset B`).
+     -> Therefore, standard greedy maximization of `G_theta(S)` subject to `|S| <= k` (i.e. `fixed_k`
+        pure-gain mode) satisfies the EXACT Nemhauser-Wolsey (1978) `(1 - 1/e)` approximation guarantee!
+
+  2. Monotone Supermodular Context-Contagion Cost `C_theta(S)`:
+       C_theta(S) = tau_slot * |S| + lambda_ctx * Omega_ctx(sum_{i in S} l_i)
+     where `tau_slot, lambda_ctx >= 0`, `l_i > 0`, and `Omega_ctx` is convex non-decreasing on R_+.
+     -> Because `Omega_ctx` is convex non-decreasing composed with a nonnegative modular sum, `C_theta`
+        is MONOTONE and SUPERMODULAR (`Delta C(x|A) <= Delta C(x|B)` for `A subset B`).
+
+  3. Combined Context-Equilibrium Objective `J_theta(S) = G_theta(S) - C_theta(S)`:
+     -> `J_theta` IS STRICTLY SUBMODULAR (`Delta J(x|A) >= Delta J(x|B)` for `A subset B`, since `-C_theta`
+        is submodular), **HOWEVER `J_theta` IS NON-MONOTONE** (adding a verbose or low-quality caption yields
+        `Delta J_theta < 0`!).
+     -> CRITICAL BOUND BOUNDARY: The Nemhauser-Wolsey `(1 - 1/e)` global approximation theorem **DOES NOT
+        APPLY** to non-monotone `J_theta(S)`!
+     -> Valid provable certificates for `J_theta(S)`:
+        (a) Zero-Regret Stopping Certificate (convex cost): because `Delta G` is non-increasing and `Delta C`
+            is non-decreasing along any chain `S_0 subset S_1 subset ...`, once greedy stopping reaches
+            `max_{i not in S_t} Delta J(i|S_t) <= 0`, no single-item addition improves `J_theta` (local
+            maximum) and NO superset `S' supset S_t` can ever regain positive marginal gain for any element.
+        (b) Harshaw-Feldman-Ward-Karbasi (ICML 2019, Thm. 1) Distorted Greedy (modular linear cost):
+            available via `select_slate(..., inference_mode="distorted_greedy")`, proving the bicriteria bound
+            `G_theta(S_DG) - C_mod(S_DG) >= (1 - 1/e) * G_theta(S*) - C_mod(S*)`!
 """
 
 from __future__ import annotations
@@ -41,16 +50,16 @@ import torch.nn.functional as F
 @dataclass(frozen=True)
 class ScaleQDPPConfig:
     embed_dim: int = 512
-    b0_ref_tokens: float = 52.0       # MSR-VTT in-domain k=5 token length reference (~52 Vicuna tokens)
-    single_cap_ref_tokens: float = 10.4  # MSR-VTT single-caption token reference
+    b0_ref_tokens: float = 52.0         # MSR-VTT in-domain k=5 token length reference (~52 Vicuna tokens)
+    single_cap_ref_tokens: float = 10.4 # MSR-VTT single-caption token reference
     k_min: int = 2
     k_max: int = 7
     use_corpus_cone_centering: bool = True
     use_qdpp: bool = True
-    use_temporal_coverage: bool = True
+    use_visual_aspect_coverage: bool = True
     use_length_context_cost: bool = True
     use_hubness_density: bool = True
-    use_query_adapter: bool = False   # Default FALSE (9-scalar core avoids 512-source overfitting; OOF-gated opt-in!)
+    use_query_adapter: bool = False     # Default FALSE (9-scalar core avoids 128-512-source overfitting; OOF-gated!)
     adapter_rank: int = 16
     init_tau_q: float = 1.8
     init_alpha_h: float = 0.55
@@ -62,8 +71,23 @@ class ScaleQDPPConfig:
     init_eta_ctx: float = 0.10
     init_b0: float = -0.60
 
+    @property
+    def use_temporal_coverage(self) -> bool:
+        """Backward-compatible alias for `use_visual_aspect_coverage`."""
+        return self.use_visual_aspect_coverage
+
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> "ScaleQDPPConfig":
+        d = dict(raw)
+        if "use_temporal_coverage" in d and "use_visual_aspect_coverage" not in d:
+            d["use_visual_aspect_coverage"] = bool(d.pop("use_temporal_coverage"))
+        else:
+            d.pop("use_temporal_coverage", None)
+        valid = set(cls.__dataclass_fields__.keys())
+        return cls(**{k: v for k, v in d.items() if k in valid})
 
 
 def _inv_softplus(y: float) -> float:
@@ -155,8 +179,8 @@ def compute_pool_local_density_z(pool_embs_unit: torch.Tensor, k_nbr: int = 5) -
 
 
 def corpus_cone_center_embeddings(
-    pool_embs_unit: torch.Tensor,       # [M, D]
-    mu_corpus_unit: torch.Tensor | None,  # [D] or None (falls back to pool mean if None)
+    pool_embs_unit: torch.Tensor,         # [M, D]
+    mu_corpus_unit: torch.Tensor | None,  # [D] or None
     *,
     eps: float = 1e-6,
 ) -> torch.Tensor:
@@ -191,11 +215,7 @@ def qdpp_schur_marginal_gains(
         delta_i = 0.5 * [log det(I + V_{S U {i}} V_{S U {i}}^T) - log det(I + V_S V_S^T)]
                 = 0.5 * log(1 + ||v_i||^2 - v_i^T V_S^T (I_t + V_S V_S^T)^{-1} V_S v_i)
 
-    Properties:
-      - Exact O(t^2 M + t M D) complexity (t <= 7 -> sub-millisecond!).
-      - Numerically exact vs direct `0.5 * slogdet(I + V V^T)` to < 1e-5.
-      - Monotone submodular (`Kulesza & Taskar 2012`), 100% differentiable w.r.t. `V_mat`.
-      - Irrelevant items (`||v_i|| = q_i -> 0`) receive identically `0.0` gain!
+    Exact `O(t^2 M + t M D)` complexity (`t <= 7` -> sub-millisecond), monotone submodular, differentiable.
     """
     sq_norms = (V_mat * V_mat).sum(dim=1).clamp(min=0.0)
     if not selected_indices:
@@ -211,14 +231,14 @@ def qdpp_schur_marginal_gains(
 
 
 class ScaleQDPPNet(nn.Module):
-    """Cone-Centered Quality-Weighted L-Ensemble (`Scale-QDPP`) with Adaptive Context-Equilibrium Stopping."""
+    """Cone-Centered Quality-Weighted L-Ensemble (`Scale-QDPP`) with Context-Equilibrium Stopping."""
 
     def __init__(self, cfg: ScaleQDPPConfig | None = None) -> None:
         super().__init__()
         self.cfg = cfg or ScaleQDPPConfig()
         c = self.cfg
 
-        # Core 9 interpretable scalar parameters (zero-overfit VC dimension = 9 on 128-512 sources!)
+        # Core 9 interpretable scalar parameters (low-variance on 128-512 independent training sources!)
         self.raw_tau_q = nn.Parameter(torch.tensor(_inv_softplus(c.init_tau_q), dtype=torch.float32))
         self.raw_alpha_h = nn.Parameter(torch.tensor(_inv_softplus(c.init_alpha_h), dtype=torch.float32))
         self.raw_alpha_rho = nn.Parameter(torch.tensor(_inv_softplus(c.init_alpha_rho), dtype=torch.float32))
@@ -260,6 +280,7 @@ class ScaleQDPPNet(nn.Module):
         return q
 
     def context_cost(self, total_tokens: torch.Tensor) -> torch.Tensor:
+        """Convex non-decreasing excess context-contagion cost `lambda_ctx * (ex + eta_ctx * ex^2)`."""
         if not self.cfg.use_length_context_cost:
             return total_tokens * 0.0
         excess = torch.relu(total_tokens - float(self.cfg.b0_ref_tokens)) / 10.0
@@ -268,14 +289,16 @@ class ScaleQDPPNet(nn.Module):
     def prepare_pool_fields(
         self,
         *,
-        q_unit: torch.Tensor,                  # [D]
-        pool_embs_unit: torch.Tensor,          # [M, D]
-        z_hub: torch.Tensor,                   # [M]
-        cap_tokens: torch.Tensor,              # [M] token length of each candidate caption
-        z_dens: torch.Tensor | None = None,    # [M] optional precomputed local density z-score
+        q_unit: torch.Tensor,                      # [D]
+        pool_embs_unit: torch.Tensor,              # [M, D]
+        z_hub: torch.Tensor,                       # [M]
+        cap_tokens: torch.Tensor,                  # [M] token length of each candidate caption
+        z_dens: torch.Tensor | None = None,        # [M] optional precomputed local density z-score
         mu_corpus_unit: torch.Tensor | None = None,  # [D] global CLIP cone axis
-        temporal_windows: torch.Tensor | None = None,  # [T_w, D] X-CLIP temporal window embeddings
-        window_weights: torch.Tensor | None = None,    # [T_w] nonnegative weights summing to 1
+        visual_aspects: torch.Tensor | None = None,  # [P_a, D] pooled spatial/temporal visual aspect tokens
+        aspect_weights: torch.Tensor | None = None,  # [P_a] nonnegative weights summing to 1
+        temporal_windows: torch.Tensor | None = None,  # backward-compatible alias for `visual_aspects`
+        window_weights: torch.Tensor | None = None,    # backward-compatible alias for `aspect_weights`
     ) -> dict[str, torch.Tensor]:
         E = F.normalize(pool_embs_unit.float(), dim=-1)
         q_tilde = self.adapt_query(q_unit)
@@ -301,15 +324,18 @@ class ScaleQDPPNet(nn.Module):
         E_div = corpus_cone_center_embeddings(E, mu_corpus_unit) if self.cfg.use_corpus_cone_centering else E
         V_all = E_div * qual.unsqueeze(1)
 
-        if self.cfg.use_temporal_coverage and temporal_windows is not None and int(temporal_windows.shape[0]) > 0:
-            W = F.normalize(temporal_windows.to(device=E.device, dtype=torch.float32), dim=-1)
-            u_raw = torch.matmul(E, W.transpose(0, 1))  # [M, T_w]
-            # Center per window so CLIP cone baseline does not inflate coverage!
+        aspects = visual_aspects if visual_aspects is not None else temporal_windows
+        a_weights = aspect_weights if aspect_weights is not None else window_weights
+
+        if self.cfg.use_visual_aspect_coverage and aspects is not None and int(aspects.shape[0]) > 0:
+            W = F.normalize(aspects.to(device=E.device, dtype=torch.float32), dim=-1)
+            u_raw = torch.matmul(E, W.transpose(0, 1))  # [M, P_a]
+            # Center per aspect so CLIP cone baseline does not inflate facility-location coverage!
             u_rel = torch.relu(u_raw - u_raw.mean(dim=0, keepdim=True)) * qual.unsqueeze(1)
-            if window_weights is None:
+            if a_weights is None:
                 ww = torch.full((int(W.shape[0]),), 1.0 / float(W.shape[0]), device=E.device, dtype=torch.float32)
             else:
-                ww = window_weights.to(device=E.device, dtype=torch.float32).clamp(min=0.0)
+                ww = a_weights.to(device=E.device, dtype=torch.float32).clamp(min=0.0)
                 ww = ww / ww.sum().clamp(min=1e-8)
         else:
             u_rel = torch.zeros((int(E.shape[0]), 1), device=E.device, dtype=torch.float32)
@@ -324,6 +350,69 @@ class ScaleQDPPNet(nn.Module):
             "cap_tokens": ctok,
         }
 
+    def score_slates_decomposed(
+        self,
+        *,
+        q_unit: torch.Tensor,
+        pool_embs_unit: torch.Tensor,
+        z_hub: torch.Tensor,
+        cap_tokens: torch.Tensor,
+        slates: Sequence[Sequence[int]],
+        z_dens: torch.Tensor | None = None,
+        mu_corpus_unit: torch.Tensor | None = None,
+        visual_aspects: torch.Tensor | None = None,
+        aspect_weights: torch.Tensor | None = None,
+        temporal_windows: torch.Tensor | None = None,
+        window_weights: torch.Tensor | None = None,
+    ) -> tuple[list[torch.Tensor], list[torch.Tensor], list[torch.Tensor]]:
+        """Return exact decomposed `(G_gain, C_cost, J_total = G - C)` for each slate."""
+        f = self.prepare_pool_fields(
+            q_unit=q_unit,
+            pool_embs_unit=pool_embs_unit,
+            z_hub=z_hub,
+            cap_tokens=cap_tokens,
+            z_dens=z_dens,
+            mu_corpus_unit=mu_corpus_unit,
+            visual_aspects=visual_aspects,
+            aspect_weights=aspect_weights,
+            temporal_windows=temporal_windows,
+            window_weights=window_weights,
+        )
+        V_all, qual, u_rel, ww, ctok = f["V_all"], f["qual"], f["u_rel"], f["window_weights"], f["cap_tokens"]
+        acov = (
+            F.softplus(self.raw_alpha_cov)
+            if self.cfg.use_visual_aspect_coverage
+            else torch.tensor(0.0, device=V_all.device)
+        )
+        tau_slot = F.softplus(self.raw_tau_slot)
+        g_out: list[torch.Tensor] = []
+        c_out: list[torch.Tensor] = []
+        j_out: list[torch.Tensor] = []
+        for sl in slates:
+            idx = list(sl)
+            if not idx:
+                z0 = qual.sum() * 0.0
+                g_out.append(z0)
+                c_out.append(z0)
+                j_out.append(z0)
+                continue
+            if self.cfg.use_qdpp:
+                V_s = V_all[idx]
+                G = torch.eye(len(idx), device=V_all.device, dtype=V_all.dtype) + torch.matmul(V_s, V_s.transpose(0, 1))
+                _, logdet = torch.linalg.slogdet(G)
+                # Analytically logdet(I + V V^T) >= 0 since V V^T >= 0; clamp guards float32 roundoff only
+                main_term = 0.5 * torch.clamp(logdet, min=0.0)
+            else:
+                main_term = 0.5 * torch.log1p(qual[idx] * qual[idx]).sum()
+            qcov = (u_rel[idx].max(dim=0).values * ww).sum()
+            g_val = main_term + acov * qcov
+            tot_tok = ctok[idx].sum()
+            c_val = tau_slot * float(len(idx)) + self.context_cost(tot_tok)
+            g_out.append(g_val)
+            c_out.append(c_val)
+            j_out.append(g_val - c_val)
+        return g_out, c_out, j_out
+
     def score_slates(
         self,
         *,
@@ -334,40 +423,26 @@ class ScaleQDPPNet(nn.Module):
         slates: Sequence[Sequence[int]],
         z_dens: torch.Tensor | None = None,
         mu_corpus_unit: torch.Tensor | None = None,
+        visual_aspects: torch.Tensor | None = None,
+        aspect_weights: torch.Tensor | None = None,
         temporal_windows: torch.Tensor | None = None,
         window_weights: torch.Tensor | None = None,
     ) -> list[torch.Tensor]:
-        """Exact differentiable set objective `J_theta(S)` for a batch of candidate slates on query `q`."""
-        f = self.prepare_pool_fields(
+        """Exact differentiable non-monotone submodular set objective `J_theta(S) = G_theta(S) - C_theta(S)`."""
+        _, _, j_out = self.score_slates_decomposed(
             q_unit=q_unit,
             pool_embs_unit=pool_embs_unit,
             z_hub=z_hub,
             cap_tokens=cap_tokens,
+            slates=slates,
             z_dens=z_dens,
             mu_corpus_unit=mu_corpus_unit,
+            visual_aspects=visual_aspects,
+            aspect_weights=aspect_weights,
             temporal_windows=temporal_windows,
             window_weights=window_weights,
         )
-        V_all, qual, u_rel, ww, ctok = f["V_all"], f["qual"], f["u_rel"], f["window_weights"], f["cap_tokens"]
-        acov = F.softplus(self.raw_alpha_cov) if self.cfg.use_temporal_coverage else torch.tensor(0.0, device=V_all.device)
-        tau_slot = F.softplus(self.raw_tau_slot)
-        out: list[torch.Tensor] = []
-        for sl in slates:
-            idx = list(sl)
-            if not idx:
-                out.append(qual.sum() * 0.0)
-                continue
-            if self.cfg.use_qdpp:
-                V_s = V_all[idx]
-                G = torch.eye(len(idx), device=V_all.device, dtype=V_all.dtype) + torch.matmul(V_s, V_s.transpose(0, 1))
-                _, logdet = torch.linalg.slogdet(G)
-                main_term = 0.5 * torch.clamp(logdet, min=0.0)
-            else:
-                main_term = 0.5 * torch.log1p(qual[idx] * qual[idx]).sum()
-            qcov = (u_rel[idx].max(dim=0).values * ww).sum()
-            tot_tok = ctok[idx].sum()
-            out.append(main_term + acov * qcov - tau_slot * float(len(idx)) - self.context_cost(tot_tok))
-        return out
+        return j_out
 
     @torch.no_grad()
     def select_slate(
@@ -379,13 +454,32 @@ class ScaleQDPPNet(nn.Module):
         cap_tokens: torch.Tensor,
         z_dens: torch.Tensor | None = None,
         mu_corpus_unit: torch.Tensor | None = None,
+        visual_aspects: torch.Tensor | None = None,
+        aspect_weights: torch.Tensor | None = None,
         temporal_windows: torch.Tensor | None = None,
         window_weights: torch.Tensor | None = None,
         fixed_k: int | None = None,
         k_min: int | None = None,
         k_max: int | None = None,
+        inference_mode: str = "greedy_equilibrium",
     ) -> dict[str, Any]:
-        """Greedy Schur-complement submodular selection with natural diminishing-returns stopping (`AdaK`)."""
+        """Select a retrieval slate under one of three rigorously characterized inference modes:
+
+          - `"greedy_equilibrium"` (default):
+              * When `fixed_k is None`: greedy maximization of non-monotone submodular `J_theta = G - C`
+                with diminishing-returns Zero-Regret Stopping Certificate (`Delta J <= 0`, `k_min <= |S| <= k_max`).
+              * When `fixed_k is not None`: greedy maximization of `J_theta` for `fixed_k` steps.
+          - `"fixed_k_pure_gain"`:
+              * Maximizes ONLY the normalized monotone submodular gain `G_theta(S)` for `|S| = fixed_k`
+                (retaining per-caption length calibration inside `q_i`, omitting set cost `C_theta`).
+              * Enjoys the EXACT Nemhauser-Wolsey (1978) `(1 - 1/e)` approximation guarantee!
+          - `"distorted_greedy"`:
+              * Harshaw-Feldman-Ward-Karbasi (ICML 2019) Distorted Greedy for `G_theta(S) - C_mod(S)` with
+                linear modular token cost, enjoying `(1 - 1/e) G_theta(S*) - C_mod(S*)` bicriteria bound!
+        """
+        if inference_mode not in ("greedy_equilibrium", "fixed_k_pure_gain", "distorted_greedy"):
+            raise ValueError(f"Unsupported inference_mode: {inference_mode!r}")
+
         f = self.prepare_pool_fields(
             q_unit=q_unit,
             pool_embs_unit=pool_embs_unit,
@@ -393,12 +487,15 @@ class ScaleQDPPNet(nn.Module):
             cap_tokens=cap_tokens,
             z_dens=z_dens,
             mu_corpus_unit=mu_corpus_unit,
+            visual_aspects=visual_aspects,
+            aspect_weights=aspect_weights,
             temporal_windows=temporal_windows,
             window_weights=window_weights,
         )
         V_all, qual, u_rel, ww, ctok = f["V_all"], f["qual"], f["u_rel"], f["window_weights"], f["cap_tokens"]
-        acov = float(F.softplus(self.raw_alpha_cov).item()) if self.cfg.use_temporal_coverage else 0.0
+        acov = float(F.softplus(self.raw_alpha_cov).item()) if self.cfg.use_visual_aspect_coverage else 0.0
         tau_slot = float(F.softplus(self.raw_tau_slot).item())
+        lam_ctx = float(F.softplus(self.raw_lambda_ctx).item()) if self.cfg.use_length_context_cost else 0.0
         M = int(V_all.shape[0])
         km = int(self.cfg.k_min if k_min is None else k_min)
         kx = int(self.cfg.k_max if k_max is None else k_max)
@@ -411,16 +508,29 @@ class ScaleQDPPNet(nn.Module):
         cur_tok = torch.tensor(0.0, device=V_all.device, dtype=V_all.dtype)
         stopped_early = False
 
+        # Linear modular cost for Harshaw Distorted Greedy
+        mod_cost = tau_slot + lam_ctx * (ctok / 10.0) * 0.45
+
         for step in range(target_max):
             g_main = qdpp_schur_marginal_gains(V_all, selected) if self.cfg.use_qdpp else 0.5 * torch.log1p(qual * qual)
             g_cov = (torch.clamp(u_rel - cur_max.unsqueeze(0), min=0.0) * ww.unsqueeze(0)).sum(dim=1)
-            d_cost = tau_slot + (self.context_cost(cur_tok + ctok) - self.context_cost(cur_tok))
-            net_gain = g_main + acov * g_cov - d_cost
+            d_gain = g_main + acov * g_cov
+
+            if inference_mode == "fixed_k_pure_gain":
+                net_gain = d_gain
+            elif inference_mode == "distorted_greedy":
+                w_dist = (1.0 - 1.0 / float(max(1, target_max))) ** max(0, target_max - step - 1)
+                net_gain = w_dist * d_gain - mod_cost
+            else:
+                d_cost = tau_slot + (self.context_cost(cur_tok + ctok) - self.context_cost(cur_tok))
+                net_gain = d_gain - d_cost
+
             net_gain[used] = -1e9
             best_val_t, best_idx_t = torch.max(net_gain, dim=0)
             best_val = float(best_val_t.item())
             best_idx = int(best_idx_t.item())
-            if fixed_k is None and step >= km and best_val <= 0.0:
+
+            if fixed_k is None and inference_mode != "fixed_k_pure_gain" and step >= km and best_val <= 0.0:
                 stopped_early = True
                 break
             selected.append(best_idx)
@@ -435,6 +545,7 @@ class ScaleQDPPNet(nn.Module):
             "total_tokens": float(cur_tok.item()),
             "marginal_gains": marginal_gains,
             "stopped_by_equilibrium": stopped_early,
+            "inference_mode": inference_mode,
         }
 
 
@@ -444,25 +555,31 @@ def verify_exact_submodularity_empirical(
     n_trials: int = 200,
     seed: int = 20261220,
 ) -> dict[str, Any]:
-    """Empirically verify Theorem 2: diminishing marginal returns `J(A U {x}) - J(A) >= J(B U {x}) - J(B)`
-    for all random subsets `A subset B` and `x not in B`!
+    """Rigorously audit submodularity vs monotonicity separately on `G_theta`, `C_theta`, and `J_theta = G - C`.
+
+    Explicitly verifies:
+      1. `G_theta(S)` is normalized, MONOTONE (`Delta G >= 0`), and SUBMODULAR -> `(1 - 1/e)` applies ONLY here!
+      2. `C_theta(S)` is MONOTONE and SUPERMODULAR (`Delta C(x|A) <= Delta C(x|B)`).
+      3. `J_theta(S) = G_theta - C_theta` is SUBMODULAR (`Delta J(x|A) >= Delta J(x|B)`),
+         AND NON-MONOTONE (detects negative marginals `Delta J < 0`, so global `(1 - 1/e)` does NOT apply!).
     """
     rng = np.random.default_rng(seed)
     D = int(model.cfg.embed_dim)
     M = 16
-    q = torch.from_numpy(rng.normal(0, 1, size=D).astype(np.float32))
-    q = F.normalize(q, dim=-1)
-    E = torch.from_numpy(rng.normal(0, 1, size=(M, D)).astype(np.float32))
-    E = F.normalize(E, dim=-1)
-    mu = torch.from_numpy(rng.normal(0, 1, size=D).astype(np.float32))
-    mu = F.normalize(mu, dim=-1)
-    W = torch.from_numpy(rng.normal(0, 1, size=(4, D)).astype(np.float32))
-    W = F.normalize(W, dim=-1)
+    q = F.normalize(torch.from_numpy(rng.normal(0, 1, size=D).astype(np.float32)), dim=-1)
+    E = F.normalize(torch.from_numpy(rng.normal(0, 1, size=(M, D)).astype(np.float32)), dim=-1)
+    mu = F.normalize(torch.from_numpy(rng.normal(0, 1, size=D).astype(np.float32)), dim=-1)
+    W = F.normalize(torch.from_numpy(rng.normal(0, 1, size=(4, D)).astype(np.float32)), dim=-1)
     zh = torch.from_numpy(rng.normal(0, 1, size=M).astype(np.float32))
-    ctok = torch.from_numpy(rng.uniform(7.0, 22.0, size=M).astype(np.float32))
+    ctok = torch.from_numpy(rng.uniform(10.0, 26.0, size=M).astype(np.float32))
 
-    max_violation = 0.0
-    n_violations = 0
+    max_j_viol = 0.0
+    g_mono_viol = 0
+    g_sub_viol = 0
+    c_super_viol = 0
+    j_sub_viol = 0
+    j_neg_marginals = 0
+
     with torch.no_grad():
         for _ in range(int(n_trials)):
             perm = rng.permutation(M).tolist()
@@ -471,27 +588,56 @@ def verify_exact_submodularity_empirical(
             A = perm[:sz_a]
             B = perm[:sz_b]
             x = perm[sz_b]
-            jA, jAx, jB, jBx = [
-                float(t.item())
-                for t in model.score_slates(
-                    q_unit=q,
-                    pool_embs_unit=E,
-                    z_hub=zh,
-                    cap_tokens=ctok,
-                    mu_corpus_unit=mu,
-                    temporal_windows=W,
-                    slates=[A, A + [x], B, B + [x]],
-                )
-            ]
-            dA = jAx - jA
-            dB = jBx - jB
-            viol = dB - dA
-            if viol > 1e-4:
-                n_violations += 1
-                max_violation = max(max_violation, viol)
+            g_l, c_l, j_l = model.score_slates_decomposed(
+                q_unit=q,
+                pool_embs_unit=E,
+                z_hub=zh,
+                cap_tokens=ctok,
+                mu_corpus_unit=mu,
+                visual_aspects=W,
+                slates=[A, A + [x], B, B + [x]],
+            )
+            gA, gAx, gB, gBx = [float(t.item()) for t in g_l]
+            cA, cAx, cB, cBx = [float(t.item()) for t in c_l]
+            jA, jAx, jB, jBx = [float(t.item()) for t in j_l]
+
+            dGA, dGB = gAx - gA, gBx - gB
+            dCA, dCB = cAx - cA, cBx - cB
+            dJA, dJB = jAx - jA, jBx - jB
+
+            if dGA < -1e-5 or dGB < -1e-5:
+                g_mono_viol += 1
+            if dGB - dGA > 1e-4:
+                g_sub_viol += 1
+            if dCA - dCB > 1e-4:
+                c_super_viol += 1
+            if dJB - dJA > 1e-4:
+                j_sub_viol += 1
+                max_j_viol = max(max_j_viol, dJB - dJA)
+            if dJB < -1e-4:
+                j_neg_marginals += 1
+
     return {
         "n_trials": int(n_trials),
-        "n_violations": int(n_violations),
-        "max_violation": round(float(max_violation), 8),
-        "strictly_submodular_verified": bool(n_violations == 0),
+        "n_violations": int(j_sub_viol),
+        "max_violation": round(float(max_j_viol), 8),
+        "strictly_submodular_verified": bool(g_sub_viol == 0 and c_super_viol == 0 and j_sub_viol == 0),
+        "G_monotone_violations": int(g_mono_viol),
+        "G_submodular_violations": int(g_sub_viol),
+        "G_monotone_submodular_verified": bool(g_mono_viol == 0 and g_sub_viol == 0),
+        "C_supermodular_violations": int(c_super_viol),
+        "J_submodular_violations": int(j_sub_viol),
+        "J_negative_marginals_observed": int(j_neg_marginals),
+        "J_is_monotone": bool(j_neg_marginals == 0),
+        "theoretical_guarantee_scope": {
+            "G_theta_fixed_k_pure_gain": "Exact Nemhauser-Wolsey (1 - 1/e) approximation guarantee.",
+            "J_theta_convex_cost_greedy": (
+                "STRICTLY SUBMODULAR but NON-MONOTONE: Nemhauser-Wolsey (1 - 1/e) does NOT apply! "
+                "Greedy stopping provides an exact Zero-Regret Diminishing-Returns Local Equilibrium Certificate."
+            ),
+            "J_theta_modular_cost_distorted_greedy": (
+                "Harshaw-Feldman-Ward-Karbasi (ICML 2019) Distorted Greedy bicriteria guarantee: "
+                "G_theta(S_DG) - C_mod(S_DG) >= (1 - 1/e) G_theta(S*) - C_mod(S*)."
+            ),
+        },
     }

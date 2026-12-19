@@ -1,0 +1,158 @@
+{
+  "schema_version": "uarcap_scale_qdpp_frozen_protocol_v2_20261220",
+  "protocol_revision": "scale_qdpp_closure_v2_20261220",
+  "base_commit_sha": "4f3d6b3197a6ba4f7623426fe1ff9f31dbb04159",
+  "research_goal": "Demonstrate true database-scale monotonic captioning gains (10K -> 100K -> 500K -> Full Isolated 1.09M) on frozen EVCap+Vicuna-7B without human annotation, LLM backward steps, or broken TF surrogates.",
+  "queue_priority_policy": {
+    "disturb_running_v42_or_scvrr": false,
+    "modify_frozen_v42_or_scvrr_code": false,
+    "execution_order": "Strictly AFTER S4 v2_1_pdqx completes AND existing authorized V4.2 / SC-VRR runs finish, subject to independent GPU authorization token."
+  },
+  "data_and_isolation_contract": {
+    "required_s4_isolation_protocol": "v2_1_pdqx",
+    "require_cryptographic_receipt_seal": true,
+    "require_full_closure_sha256_match": true,
+    "require_production_eligible_receipt": true,
+    "require_mih_100pct_recall_verified": true,
+    "nested_scale_chain_ordering": "component_atomic_42a_sha256_canonical_source_key",
+    "nested_scale_tiers": [
+      ["10k", 10000],
+      ["100k", 100000],
+      ["500k", 500000]
+    ],
+    "full_scale_tier_name": "full_isolated",
+    "small_anchor_tier_stage_q1": "100k",
+    "small_anchor_tier_stage_q2": "10k",
+    "independent_small_retrieval_required": true,
+    "forbid_small_to_large_fallback": true,
+    "min_independent_small_candidates": 5,
+    "sealed_test_min_video_num": 7010,
+    "forbid_sealed_test_during_train_dev_oof": true,
+    "zero_human_annotation": true,
+    "zero_human_arbitration": true
+  },
+  "candidate_pool_spec": {
+    "m_small_independent": 24,
+    "m_large_top": 48,
+    "m_visual_aspect_deep": 16,
+    "max_pool_size": 88,
+    "visual_aspect_source": "real_xclip_faithful_v2_I_196x512_adaptive_avg_pool_4x4",
+    "chunk_size": 65536,
+    "hubness_reference_query_bank": "train_512_strictly_no_dev_no_test",
+    "hubness_top_q": 20
+  },
+  "training_and_oof_spec": {
+    "n_structured_train_slates_with_aspects": 8,
+    "structured_train_slate_names": [
+      "small_orig_k5",
+      "large_raw_k5",
+      "large_raw_k7",
+      "large_hub_k3",
+      "large_hub_k5",
+      "large_concise_k3",
+      "large_concise_k2",
+      "large_aspect_lowred_k4"
+    ],
+    "direct_real_feedback_objectives": [
+      "real_utility_reg",
+      "listwise_ltr",
+      "uniform_dpo",
+      "expansion_setdpo"
+    ],
+    "primary_objective": "expansion_setdpo",
+    "dagger_rounds": 1,
+    "epochs_round1": 24,
+    "epochs_dagger": 16,
+    "oof_folds": 5,
+    "oof_grouping": "source_id_disjoint",
+    "oof_eval_mode_default": "cached_slate_rerank",
+    "oof_extra_decodes_in_cached_mode": 0,
+    "adapter_oof_approval_min_cider_gain": 0.30
+  },
+  "theoretical_guarantee_contract": {
+    "G_theta_monotone_submodular": true,
+    "G_theta_fixed_k_pure_gain_guarantee": "Nemhauser-Wolsey (1 - 1/e) applies strictly to pure-gain fixed-k maximization of G_theta(S).",
+    "C_theta_monotone_supermodular": true,
+    "J_theta_submodular": true,
+    "J_theta_monotone": false,
+    "J_theta_valid_certificate": "Zero-Regret Diminishing-Returns Local Equilibrium Certificate (NOT global 1-1/e); optional Harshaw et al. ICML 2019 Distorted Greedy for modular cost."
+  },
+  "default_stage_q1_eval_arms": [
+    "small_orig_k5",
+    "large_raw_k5",
+    "large_raw_k7",
+    "qb_norm_k5",
+    "qb_norm_mmr_k5",
+    "scale_qdpp_reg_adak",
+    "scale_qdpp_ltr_adak",
+    "scale_qdpp_setdpo_k5_pure_gain",
+    "scale_qdpp_setdpo_adak"
+  ],
+  "default_stage_q2_per_scale_eval_arms": [
+    "raw_k5",
+    "raw_k7",
+    "qb_norm_k5",
+    "qb_norm_mmr_k5",
+    "scale_qdpp_reg_adak",
+    "scale_qdpp_ltr_adak",
+    "scale_qdpp_setdpo_k5_pure_gain",
+    "scale_qdpp_setdpo_adak"
+  ],
+  "stage_q2_evaluation_scales": [
+    "10k",
+    "100k",
+    "500k",
+    "full_isolated"
+  ],
+  "honest_a6000_budget_authorization": {
+    "measured_beam5_sec_upper_bound": 0.36,
+    "stage_q1_minimal_discriminating_128": {
+      "n_train_sources": 128,
+      "n_dev_sources": 128,
+      "n_structured_slates": 8,
+      "n_dagger_trained_models": 3,
+      "n_eval_arms": 9,
+      "adapter_contingency_decodes": 256,
+      "oof_eval_mode": "cached_slate_rerank",
+      "oof_extra_decodes": 0,
+      "worst_case_physical_beam5_decodes": 2816,
+      "authorized_max_beam5_decodes": 3200,
+      "estimated_wall_minutes_expected": 26.78,
+      "authorized_max_wall_minutes": 60.0,
+      "authorized_max_wall_seconds": 3600.0,
+      "authorized_max_llm_backward_steps": 0,
+      "authorized_max_retriever_backward_steps": 2048,
+      "authorized_max_vram_gib": 42.0,
+      "pass_criteria": {
+        "best_learned_beats_large_raw_k5_ci95_low_gt_0": true,
+        "best_learned_beats_qb_norm_mmr_k5_mean": true,
+        "best_learned_ge_small_orig_k5_mean": true,
+        "zero_llm_backward_steps": true
+      }
+    },
+    "stage_q2_full_multiscale_512": {
+      "n_train_sources": 512,
+      "n_dev_sources": 256,
+      "n_structured_slates": 8,
+      "n_dagger_trained_models": 3,
+      "n_eval_scales": 4,
+      "n_per_scale_eval_arms": 8,
+      "adapter_contingency_decodes": 1536,
+      "oof_eval_mode": "cached_slate_rerank",
+      "oof_extra_decodes": 0,
+      "worst_case_physical_beam5_decodes": 15360,
+      "authorized_max_beam5_decodes": 17300,
+      "estimated_wall_minutes_expected": 116.78,
+      "authorized_max_wall_minutes": 225.0,
+      "authorized_max_wall_seconds": 13500.0,
+      "authorized_max_llm_backward_steps": 0,
+      "authorized_max_retriever_backward_steps": 2048,
+      "authorized_max_vram_gib": 42.0,
+      "pass_criteria": {
+        "monotonic_net_gain_10k_to_full_isolated_ci95_low_gt_0": true,
+        "beats_raw_and_qb_norm_mmr_at_full_isolated": true,
+        "sealed_test_single_shot_only_after_stage_q2_dev_pass": true
+      }
+    }
+  }
+}

@@ -17,7 +17,7 @@
 |---|---|---|---|
 | **1. V3 `QFES` (`F1`–`F5`)** | 句法依赖 + 局部 X-CLIP 删减修饰片段可治大库污染 | `test2690`：`F5 (70.39)` 未胜过随机删减 `F2A (70.43)`；P6 跨融合权重上 `F5 (71.40)` 仍输给 `F2A (71.51)`。随机删减涨分本质上只是粗暴截短了冗长 Prompt。 | **移出核心方法**（仅保留为失败基线/动机） |
 | **2. V2 `C1` (MRRB) / `N3` (ECAI) 直接微调生成器** | 小批 SFT/LoRA 微调 EVCap 投影层可实现角色绑定或冲突免疫 | `379bd14f`：直接微调全部崩盘至 **`7.79`–`14.53` CIDEr**（原冻结 `67.99`），引发灾难性遗忘。 | **彻底放弃**（保持 LLM 与投影层冻结） |
-| **3. 全部三代教师强制效用代理：`U-IDF`（Fixed-V5）、`U-SMI`（SC-VRR）、`U-VBF`（VBF-Scale）** | 20 参考教师强制对数似然增益是真实 5-beam CIDEr 的低成本忠实代理 | **`bf373e5d`（288 次真实 A6000 5-beam 解码）彻底击穿**：<br>• `U-IDF`：pooled $\rho = \mathbf{-0.298 / -0.136}$，per-video $\rho = \mathbf{-0.045 / +0.048}$；<br>• `U-SMI`：pooled $\rho = \mathbf{-0.311 / -0.156}$，per-video $\rho = \mathbf{-0.068 / +0.047}$；<br>• `U-VBF`：pooled $\rho = \mathbf{-0.315 / -0.141}$，per-video $\rho = \mathbf{-0.129 / +0.045}$；<br>• **算力幻觉破灭**：`U-VBF` 耗时 **`0.308s`**，`U-SMI` 耗时 **`0.162s`**，而**真实 5-beam 自由生成 + 官方 CIDEr 仅耗时 `0.340s`**！ | **核心理论证伪（见定理 1）**：彻底放弃教师强制多参考平均 LL 代理，转向真实自由生成效用！ |
+| **3. 三代教师强制效用代理：`U-IDF`（Fixed-V5）、`U-SMI`（SC-VRR）、`U-VBF`（VBF-Scale）** | 20 参考教师强制对数似然增益是真实 5-beam CIDEr 的低成本忠实代理 | **`bf373e5d`（24 视频 × 6 组 = 144×2 次真实 A6000 解码，`train_512` 同质 top-12 池）严格重审**：<br>• `U-IDF`：per-video $\bar{\rho} = \mathbf{-0.045}$ (`95% CI [-0.222, +0.132]`) / $\mathbf{+0.048}$ (`95% CI [-0.203, +0.287]`, SD `0.580`, Wilcoxon $p=0.668$, 10 正 / 10 负)；<br>• `U-SMI`：per-video $\bar{\rho} = \mathbf{-0.068}$ (`[-0.250, +0.110]`) / $\mathbf{+0.047}$ (`[-0.210, +0.302]`)；<br>• `U-VBF`：per-video $\bar{\rho} = \mathbf{-0.129}$ / $\mathbf{+0.045}$，Top-1 后悔 `12.1–29.5` CIDEr；<br>• **算力边界**：`U-VBF` 耗时 `0.308s`、`U-SMI` 耗时 `0.162s`，与真实 5-beam 生成 `0.340s` 同量级。 | **审慎科学定位（不越界外推）**：在同质化 `train_512` 池中 CI 全部跨零且排除 `0.35` 门禁；但在异质百万级网络池中代理可能因粗粒度去离题恢复部分正相关（留待已排队的正式 Gate 0R 裁决）。`Scale-QDPP` 直接使用真实 5-beam 反馈，彻底规避代理风险。 |
 | **4. `VBF-Decode`（视觉贝叶斯因子三分支解码）** | 用 `(v, empty)` vs `(v_bar, empty)` 的词元级视觉贝叶斯因子过滤大库幻觉 | **`bf373e5d`（128 条真实视频）灾难性崩盘**：<br>• CIDEr 从 `75.85 → 25.77`（**`-50.08`**），跨模态 `71.42 → 28.99`（**`-42.43`**），平均词长坍缩至 **`1.875` 词**；<br>• **`vbf_token_auroc = 0.4715 / 0.4943`**（差于随机抛硬币 `0.50`！`pos_mean=1.061` vs `neg_mean=0.991`）。<br>**双根因**：① 真实错误是**视觉可混淆干扰词**（如爬墙机器人视频里的 `"robotic arm"`），其 VBF 同样为正；② `(v, empty)` 对 EVCap 属于 OOD，锁定 EOS 不衰减同时压低低 VBF 语法功能词（`"is"`, `"a"`），导致第 2 个词直接触发 `\n` 终止！ | **彻底淘汰 `VBF-Decode` 与 `U-VBF`**，严禁在 OOD 空证据分支上做词元级 logit 手术！ |
 | **5. Round-1 `SR-Net` 无权 DPP 缺陷** | 在原始 X-CLIP 余弦上加无权 `0.5 log det(I + 20 E_S E_S^T)` | **合法 `dev64` (`bf373e5d`) 实测**：真实 X-CLIP Top-1 到 Top-12 余弦展宽仅 **`0.0342`**（`0.2529 → 0.2187`），而无权 DPP 对任意**无关正交噪声**奖励 **`+1.52`**（比 X-CLIP 信号大 **`44×`**！），在本轮 CLIP-cone 仿真中比 `QB-Norm` 暴跌 **`-10.1` CIDEr**！ | **已定性为数学建模缺陷**，必须替换为质量加权对数线性 L-Ensemble（Kulesza-Taskar）。 |
 | **6. `SC-VRR` 11 旋钮与 V4.2 独立单条 REINFORCE** | `SC-VRR` 用未对齐空间块 + 11 个耦合模块；V4.2 用全库独立单条 Plackett-Luce 梯度 | `SC-VRR` 实测（`bf373e5d` Priority 3）：`patch_salience_temp` 梯度为 `0.0`，`raw_lambda_hub` 梯度比视觉投影大 `1000×`，且依赖已失效的 `U-SMI` 教师；V4.2 独立单条打分无法建模集合级高阶冗余（P8A `-2.89`）与 Prompt 长度传染，且全库扫描方差大、存在随机采样训练 vs 确定性 Top-5 推理错位。 | **V4.2 保留「真实 5-beam + 嵌套扩库配对对比」精华**，用极简次模集合偏好学习替代高方差单条 REINFORCE 与 11 旋钮。 |
@@ -37,8 +37,8 @@
 
 1. **是否把扩库问题简单理解成了检索排序？** 是。扩库同时改变了**集合内高阶冗余（M1）**与**送入冻结生成器的上下文长度/风格分布（M2）**。纯单条排序无法同时解决集合冗余和上下文容量失配。
 2. **大库独有知识能否通过冻结生成器转化为字幕收益？** 能。P4B `k=5` 在 `10K→500K` 已单调涨 `+1.17/+1.65`，且 `dev64` 6 组候选中冻结 EVCap 自身具有 `29.5` CIDEr 收益空间。
-3. **当前代理指标是否遗漏了自由生成行为？** 彻底遗漏并反向误导（`bf373e5d` $\rho = -0.129 \sim +0.048$）。**定理 1** 从数学上证明多参考平均教师强制 LL 度量前向 KL（奖励高熵对冲），而 5-beam CIDEr 奖励模态锐化。
-4. **能否直接学习扩库增益？** 能！直接以真实 5-beam 自由生成 CIDEr 作为监督，用**跨规模配对偏好损失（`Scale-SetDPO`）**直接最大化 $R(\mathcal{D}_{\text{large}}) > R(\mathcal{D}_{\text{small}})$，全流程仅需 `10–20` 分钟 A6000，彻底绕开所有代理偏差。
+3. **当前代理指标是否遗漏了自由生成行为？** 在 `bf373e5d` 同质化 `train_512` 池（$N=24$）上 95% CI 跨零且排除 `0.35` 门禁（`[-0.222, +0.287]`，跨源 SD `0.58`）；**定理 1** 解释了多参考平均 LL 的前向 KL 对冲机制。虽在异质百万级网络池中可能恢复部分粗粒度正相关（留待正式 Gate 0R 最终裁决），但直接真实生成反馈彻底绕开了代理风险。
+4. **能否直接学习扩库增益？** 能！直接以真实 5-beam 自由生成 CIDEr 作为监督，同时支持 `RealUtility-HuberReg`、`Listwise-LTR`、`Uniform-DPO` 与跨规模 `Scale-SetDPO` 公平对比，全流程（含检索建池与安全余量）Stage Q1 预计 `26.8` 分钟（60 分钟硬上限），彻底绕开代理偏差。
 5. **VBF-Scale 视觉先验是否抑制困难真词？** 不仅抑制语法词引发 `1.875` 词坍缩，更因视觉可混淆干扰词（`"robotic arm"`）VBF 同样为正导致 `AUROC = 0.4715` 彻底失效。
 6. **SC-VRR 是否存在模块冗余？** 严重冗余（11 个耦合模块、梯度量纲失衡 `1000×`、`patch_salience_temp` 零梯度、无次模界）。完全可以被一个 **9 标量严格次模均衡目标** 替代。
 7. **V4.2 竞争配对是否有未利用的理论优势？** 有！嵌套扩库配对 $\Delta R(v) = R(v, S_{\text{large}}) - R(v, S_{\text{small}})$ 是天然的**视频难度方差消除控制变量**；把该配对信号从高方差单条 REINFORCE 迁移到确定性集合偏好学习 `Scale-SetDPO`，无需扫描百万全库即可直接获得低方差集合级梯度。
@@ -87,15 +87,17 @@
    $$q_\theta(i \mid v, \mathcal{D}_N) = \exp\!\left(\frac{\tau_q}{2}\left[z_{\text{sim}}(i) - \alpha_h z_N^{\text{hub}}(i) - \alpha_\rho z_N^{\text{dens}}(i) - \alpha_\ell \max(0, \log(\ell_i / L_{\text{ref}})) + b_0\right]\right)$$
 2. **语料锥中心化质量加权特征**（剔除全局 CLIP 模态间隙锥轴 $\hat{\mu}_{\text{corpus}}$，避免查询正交反极陷阱）：
    $$\tilde{e}_i = \operatorname{norm}\!\left(e_i - (e_i^\top \hat{\mu}_{\text{corpus}})\hat{\mu}_{\text{corpus}}\right), \qquad \mathbf{v}_i(\theta) = q_\theta(i \mid v, \mathcal{D}_N)\,\tilde{e}_i$$
-3. **严格次模自适应均衡目标**（单调次模收益 $-$ 凸递增上下文传染代价）：
-   $$J_\theta(S \mid v; \mathcal{D}_N) = \underbrace{\frac{1}{2}\log\det\!\left(I_{|S|} + V_S(\theta)V_S(\theta)^\top\right)}_{\text{锥中心化质量加权 L-Ensemble DPP}} + \underbrace{\alpha_{\text{cov}}\sum_{m=1}^{T_w} w_m \max_{i\in S}\!\left(q_\theta(i)\,\operatorname{relu}(e_i^\top u_m - \bar{u}_m)\right)}_{\text{质量门控时序事件覆盖}} - \underbrace{\left[\tau_{\text{slot}}|S| + \lambda_{\text{ctx}}\Omega_{\text{ctx}}\!\left(\sum_{i\in S}\ell_i\right)\right]}_{\text{凸上下文传染代价}}$$
-   推理阶段采用精确 Schur 补贪心算法（$O(k^2 M + k M D)$，单视频 `< 0.5 ms`），在满足 $\max_{i \notin S} \Delta J_\theta(i \mid S) \le 0$ 时自然停机（$k_{\min}=2 \le |S| \le k_{\max}=7$），推理期保持原 EVCap 生成器 **`1.0×` 原生延迟**。
+3. **严格理论分解：单调次模收益 $G_\theta(S)$ 与非单调次模总目标 $J_\theta(S) = G_\theta(S) - C_\theta(S)$**（严格区分次模性、单调性与近似界）：
+   $$J_\theta(S \mid v; \mathcal{D}_N) = \underbrace{\frac{1}{2}\log\det\!\left(I_{|S|} + V_S(\theta)V_S(\theta)^\top\right) + \alpha_{\text{cov}}\sum_{m=1}^{P_a} w_m \max_{i\in S}\!\left(q_\theta(i)\,\operatorname{relu}(e_i^\top u_m - \bar{u}_m)\right)}_{G_\theta(S)\text{：归一化单调次模收益（固定 }k\text{ 纯收益模式享精确 }(1-1/e)\text{ 近似界）}} - \underbrace{\left[\tau_{\text{slot}}|S| + \lambda_{\text{ctx}}\Omega_{\text{ctx}}\!\left(\sum_{i\in S}\ell_i\right)\right]}_{C_\theta(S)\text{：单调超模上下文传染代价}}$$
+   - **理论界边界声明**：因为 $C_\theta(S)$ 为单调超模函数，$-C_\theta(S)$ 次模，故总目标 $J_\theta(S) = G_\theta - C_\theta$ **严格次模但非单调**（300 次随机检验中 0 次次模违例、294 次负边际收益），**不可直接套用 Nemhauser-Wolsey $(1 - 1/e)$ 全局近似定理**！
+   - **有效数学保证**：① 固定 $k$ 纯收益模式（`inference_mode="fixed_k_pure_gain"`）仅最大化 $G_\theta(S)$，享受精确 $(1 - 1/e)$ 界；② 凸代价自适应停机（`greedy_equilibrium`）享受**零后悔递减边际局部均衡证书**（一旦 $\max_{i \notin S_t} \Delta J_\theta(i|S_t) \le 0$，任意超集均不可能再获得正边际收益）；③ 模代价下提供 **Harshaw et al. (ICML 2019) Distorted Greedy**（`inference_mode="distorted_greedy"`），享 $(1 - 1/e)G_\theta(S^*) - C_{\text{mod}}(S^*)$ 双准则界。
+   - 另注：真实服务器 X-CLIP `I [1683, 196, 512]` 为 14×14 时序均值池化空间块（非时序帧），代码诚实池化为 `4×4 = 16` 区域视觉方面向量，并通过零额外解码 5 折 OOF 直接对比含覆盖 9 标量 vs **极简 8 标量无覆盖纯 Q-DPP**。
 
-### 4.2 真实自由生成驱动的 `Scale-SetDPO` + 1 轮 On-Policy DAgger
+### 4.2 真实自由生成直接训练：多目标公平对比与 1 轮 On-Policy DAgger
 
-- **Round 1**：对每个源隔离训练视频 $v$，构造 7 组跨规模、跨长度候选集（`small_orig_k5`, `large_raw_k5`, `large_raw_k7`, `large_hub_k3`, `large_hub_k5`, `large_concise_k3`, `large_concise_k2`，可选第 8 组 `large_temp_lowred_k4`），全部执行**真实冻结 EVCap 5-beam 解码**获得精确官方 CIDEr 奖励 $R(v, S_g)$，用跨规模加权边界偏好损失拟合 9 标量 $\theta^{(1)}$（耗时 `< 2s`）。
-- **Round 2 (On-Policy DAgger)**：运行 $\theta^{(1)}$ 的自适应贪心选择得到在策略集合 $S_{\theta^{(1)}}(v)$，若未命中缓存则补跑 1 次真实 5-beam 解码并重新拟合 $\theta^{(2)}$，彻底消除训练-推理分布偏移。
-- **5 折按源分组 OOF 仲裁**：严格按 `source_id` 划分 5 折，仅当可选低秩查询适配器（rank-16）OOF 净胜 9 标量核心 $\ge +0.30$ CIDEr 时才启用，否则锁定零过拟合 9 标量核心。
+- **Round 1**：通过 [`IndependentNestedPoolBuilder`](src/uarcap_scale_qdpp/nested_pool_builder.py) 在 S4 `v2_1_pdqx` 完整密码学封签的分量原子嵌套链上**独立执行小库与大库检索**（杜绝小库缺失静默退化至大库的缺陷），为每个训练视频构造 8 组跨规模、跨长度候选集并执行真实冻结 EVCap 5-beam 解码（路由至与 `SC-VRR` 互通的 7 轴 `PersistentBeam5GenerationCache`）。
+- **多目标公平对比（Item 6）**：在同一组真实 rollout 与参数预算下，零额外解码 5 折按源分组 OOF 对比 **`RealUtility-HuberReg`**（$O(G)$ 极简回归）、**`Listwise-LTR`**（Plackett-Luce 列表排序）、**`Uniform-DPO`**（$\omega_{\text{exp}}=1$）与 **`Expansion-SetDPO`**（$\omega_{\text{exp}}=2$）以及**8 标量无覆盖纯 Q-DPP**，并在真实 dev 评估中同步评测 `reg`、`ltr`、`setdpo` 三组 1 轮 On-Policy DAgger 模型，不预设某一种损失必然大幅领先。
+- **5 折按源分组 OOF 仲裁**：默认使用 `cached_slate_rerank`（严格 0 额外 GPU 解码），仅当可选 rank-16 查询适配器 OOF 净胜核心 $\ge +0.30$ CIDEr 时才启用。
 
 ---
 
@@ -106,32 +108,33 @@
 - **大幅压缩**：V3 233 小时诊断结果浓缩为论文 **Section 1–2（约 1.5 页）** 的三大定量研究动机（1.49× 稀有实体召回悖论、P8A/P8B 枢纽冗余反转、+75% 冗长风格传染 + `bf373e5d` 多参考 TF 代理失效实证），**绝不写成诊断型论文**。
 
 ### 5.2 论文核心主线与三大方法型贡献
-1. **理论贡献**：提出并证明多参考视频字幕 RAG 中的**前向 KL 教师强制对冲悖论（Theorem 1）**与**CLIP 模态间隙锥下的查询正交反极陷阱（Theorem 3）**，揭示为何传统 LM 困惑度监督（REPLUG/U-IDF）与朴素多样性方法（MMR/无权 DPP）在百万级外部库下失效。
-2. **方法贡献（`Scale-QDPP` + `Scale-SetDPO`）**：提出首个将**语料锥中心化质量加权 L-Ensemble DPP**、**质量门控时序事件覆盖**与**凸上下文传染停机**统一为严格次模均衡（Theorem 2）的极简检索框架（仅 9 个标量、`1.0×` 推理延迟、零生成器微调），并提出分钟级真实自由生成驱动的跨规模偏好学习 + On-Policy DAgger。
+1. **理论贡献**：提出并证明多参考视频字幕 RAG 中的**前向 KL 教师强制对冲机制（Theorem 1）**与**CLIP 模态间隙锥下的查询正交反极陷阱（Theorem 3）**，并严格刻画质量加权 DPP 单调次模收益 $G_\theta$（固定 $k$ 享精确 $(1-1/e)$ 界）与凸代价非单调次模均衡目标 $J_\theta = G_\theta - C_\theta$（零后悔局部均衡证书 / 模代价 Harshaw Distorted Greedy 界）的理论边界。
+2. **方法贡献（`Scale-QDPP` + 直接真实生成反馈学习）**：提出首个将**语料锥中心化质量加权 L-Ensemble DPP**与**凸上下文传染自适应停机**统一的极简检索框架（核心仅 8–9 个标量、`1.0×` 推理延迟、零生成器微调），并对比验证了直接真实自由生成反馈（`RealUtility-HuberReg` / `Listwise-LTR` / `Scale-SetDPO` + On-Policy DAgger）。
 3. **系统验证闭环（证明收益真正来自扩库知识利用）**：
-   - **严格去泄漏嵌套规模链**（依托 `PDQ-X v2.1` 全库媒体隔离：`10K → 100K → 500K → 1.09M`）：展示原始方法退化/见顶，而 `Scale-QDPP` 随库扩大**持续单调攀升并超越同域小库基线**；
+   - **严格去泄漏嵌套规模链**（依托 `PDQ-X v2.1` 完整密码学封签的分量原子媒体隔离：`10K → 100K → 500K → 1.09M`）：在每尺度完全独立检索与独立几何统计下，展示原始方法退化/见顶，而 `Scale-QDPP` 随库扩大**持续攀升并超越独立小库基线**；
    - **微观机理归因**：同步报告 `CIDEr / METEOR / BLEU-4`、**稀有实体唯一命中保持率**、**零参考词侵入下降幅度**、**生成词长回归分布**及不同规模下的自动 `AdaK` 变化；
    - **跨权重与零样本泛化**：直接迁移至更强跨融合权重（P6）及零样本 MSVD（反转 `-7.46` 暴跌），证明方法不依赖特定生成权重或单一数据集。
 
 ### 5.3 若现有排队实验（V4.2 / SC-VRR / VBF-Scale）均未达预期时的最佳接续方案
-- **不干扰、不取消当前服务器排队任务**（S4 `v2_1_pdqx` 完成后按原计划执行 V4.2 先导与 Phase 1/2 门禁，其真实结果将直接作为本文最硬核的对比基线表！）。
-- **低成本即时接续**：一旦 S4 产出的 `receipt_pdq_isolation.json`（`v2_1_pdqx`）落盘且现有队列空窗/结束，`Scale-QDPP` 仅需申请 **`10.2 分钟`（最小 128 源判别验证，1,792 次 5-beam，0 次 LLM 反向）** 即可在真实 A6000 上完成端到端科学判别；若通过即以 **`29 分钟`** 扩展至 512 源全量训练与跨规模评估！
+- **不干扰、不取消当前服务器排队任务**（S4 `v2_1_pdqx` 完成后按原计划执行 V4.2 先导与 SC-VRR 门禁，其真实结果将直接作为本文最硬核的对比基线表！）。
+- **低成本即时接续**：一旦 S4 产出的 `receipt_pdq_isolation_v2_1_pdqx.json` 完整封签落盘且现有队列空窗/结束，`Scale-QDPP` 仅需申请 **Stage Q1 `60 分钟` 硬上限（预计 `26.8 分钟`，9 臂全量对比含 `reg`/`ltr`/`setdpo`，0 次 LLM 反向）** 即可在真实 A6000 上完成端到端科学判别；若通过即以 **Stage Q2 `225 分钟` 硬上限（预计 `116.8 分钟`）** 扩展至 512 源全量训练与四尺度严格嵌套曲线评估！
 
 ---
 
-## 六、最低成本 Ubuntu A6000 验证方案与预算表（待 S4 完成后另行授权执行）
+## 六、诚实全链路 Ubuntu A6000 验证方案与预算表（严格排在 V4.2 / SC-VRR 之后，详见 [`SERVER_DEPLOYMENT_AND_FROZEN_PROTOCOL_ZH.md`](SERVER_DEPLOYMENT_AND_FROZEN_PROTOCOL_ZH.md)）
 
-基于真实 `bf373e5d` A6000 实测单次 5-beam 耗时 `0.345s`（且可复用 7 轴严格 `SharedBeam5GenerationCache`）：
+基于真实 `bf373e5d` A6000 实测上界 `0.36s / 5-beam decode`，1:1 绑定 [`FROZEN_SCALE_QDPP_PROTOCOL.json`](configs/FROZEN_SCALE_QDPP_PROTOCOL.json) 全部评估臂、检索建池、OOF（0 额外解码）、DAgger（3 目标）、适配器余量与 `>= 1.8×` 墙钟安全余量：
 
-| 验证阶段 | 独立训练源 | 每源候选组 + DAgger | 独立验证源 × 评估臂 | 总 5-beam 解码 | LLM 反向 | 检索器反向 | 预计 A6000 GPU 耗时 | 通过门槛 |
+| 验证阶段 | 训练/验证源 | 评估尺度 × 评估臂 | 最坏总 5-beam 解码（含适配器余量） | 授权解码上限 | LLM 反向 | 检索器反向预算 | 预计总墙钟 / 建议授权硬上限 | 通过门槛 |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| **Stage Q1：最小判别验证** | `128` | `7 + 1` (`1,024`) | `128 × 6` (`768`) | **`1,792`** | **`0`** | `<= 64` | **`~10.3 分钟`** | 在 `dev128` 上显著击败 `LargeRaw k=5` 与 `QB-Norm+MMR k=5`，且 `>= SmallDB k=5`（95% 源聚类 bootstrap CI 下界 `> 0`） |
-| **Stage Q2：全量训练与跨规模链评估** | `512` | `7 + 1` (`4,096`) | `256 × 6` (`1,536`) | **`5,632`** | **`0`** | `<= 128` | **`~32.4 分钟`** | 嵌套链 `10K→100K→500K→1.09M` 单调净增 + 5 折 OOF 仲裁最终模型 + 最终仅单次解封 `test2690` & `MSVD test670` |
+| **Stage Q1：最小判别验证** | `128 / 128` | `1 × 9` 臂（含 `reg`/`ltr`/`setdpo` 公平对比） | `1,024 + 0 + 384 + 1,152 + 256 = 2,816` | **`3,200`** | **`0`** | `2,048` | **`26.8 min` / `60.0 min` (`3,600s`)** | 最优直接学习臂在 `dev128` 上显著击败 `large_raw_k5`（95% CI `> 0`）、胜过 `qb_norm_mmr_k5` 且 `>= small_orig_k5` |
+| **Stage Q2：全量训练与四尺度嵌套曲线** | `512 / 256` | `4 × 8` 臂 (`10k→100k→500k→full`) | `4,096 + 0 + 1,536 + 8,192 + 1,536 = 15,360` | **`17,300`** | **`0`** | `2,048` | **`116.8 min` / `225.0 min` (`13,500s`)** | 严格独立四尺度嵌套链 `full_isolated` 显著超越 `10k raw_k5`（95% CI `> 0`）并胜过同尺度 `qb_norm_mmr_k5` |
 
 本地可复现预检命令（零 GPU，独立 worktree）：
 ```bash
 cd research/uarcap_scale_qdpp_20261220
 python scripts/uarcap_scale_qdpp_cli.py verify-math --trials 300
 python scripts/uarcap_scale_qdpp_cli.py budget-plan
+python scripts/uarcap_scale_qdpp_cli.py audit-proxy-statistics
 python -m pytest tests/test_scale_qdpp.py -v
 ```
