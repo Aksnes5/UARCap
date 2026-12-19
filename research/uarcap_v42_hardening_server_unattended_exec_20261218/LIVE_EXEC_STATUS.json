@@ -1,11 +1,11 @@
 {
   "schema_version": "uarcap_v42_unattended_exec_live_status_v1",
-  "generated_at_utc": "2026-12-19T16:54:08Z",
+  "generated_at_utc": "2026-12-19T17:24:20Z",
   "host": "bn",
   "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
   "pipeline": {
     "schema_version": "uarcap_v42_exec_pipeline_state_v3_pdqx_v21",
-    "pid": 3029005,
+    "pid": 3497276,
     "started_at_utc": "2026-12-18T13:39:52Z",
     "approved_caps_seconds": {
       "S3a": 28800,
@@ -66,8 +66,8 @@
           "verified": true,
           "full_protocol_scale": true,
           "violations": [],
-          "receipt_sha256": "f2db70337b0fa4185c55619d5ab748cea13fc5a5cacb8dca7a8425669fadd0a6",
-          "report_sha256": "d0e7ae42c45f0b2526ce4b7ec01aa6b62c45f63fb51f6b1d1229d008d2b3ed34",
+          "receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
+          "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
           "status": "VALIDATION_PASS",
           "production_eligible": true,
           "isolation_protocol": "v2_1_pdqx",
@@ -78,7 +78,7 @@
           "execution_telemetry": {
             "workers": 16,
             "per_worker_decode_threads": 1,
-            "session_wall_seconds": 4.4644,
+            "session_wall_seconds": 224.9683,
             "budget_snapshot": {
               "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
               "phase": "s3a_scientific_validation",
@@ -86,14 +86,14 @@
               "authorized_wall_seconds": 28800.0,
               "inherited_prior_wall_seconds": 18690.114,
               "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
-              "cumulative_wall_seconds": 18919.6573,
-              "cumulative_cpu_seconds": 1541.8368,
+              "cumulative_wall_seconds": 18915.1468,
+              "cumulative_cpu_seconds": 1537.362,
               "prior_ledgers": [],
               "prior_cumulative_wall_seconds": 0,
               "prior_cumulative_cpu_seconds": 0,
-              "combined_cumulative_wall_seconds": 18919.6573,
-              "combined_cumulative_cpu_seconds": 1541.8368,
-              "resume_count": 1,
+              "combined_cumulative_wall_seconds": 18915.1468,
+              "combined_cumulative_cpu_seconds": 1537.362,
+              "resume_count": 0,
               "last_pause_reason": null,
               "resumable_cursor": {},
               "stage_events": [
@@ -122,36 +122,10 @@
                     "workers": 16,
                     "isolation_protocol": "v2_1_pdqx"
                   }
-                },
-                {
-                  "utc": "2026-12-19T08:16:36Z",
-                  "stage": "s3a_orig_fingerprints_done",
-                  "cumulative_wall_seconds": 18919.5871,
-                  "cumulative_cpu_seconds": 1541.7864,
-                  "combined_cumulative_wall_seconds": 18919.5871,
-                  "remaining_wall_seconds": 9880.4129,
-                  "detail": {
-                    "total": 343,
-                    "reused": 343,
-                    "newly_computed": 0
-                  }
-                },
-                {
-                  "utc": "2026-12-19T08:16:36Z",
-                  "stage": "s3a_validation_complete",
-                  "cumulative_wall_seconds": 18919.647,
-                  "cumulative_cpu_seconds": 1541.8363,
-                  "combined_cumulative_wall_seconds": 18919.647,
-                  "remaining_wall_seconds": 9880.353,
-                  "detail": {
-                    "status": "VALIDATION_PASS",
-                    "workers": 16,
-                    "isolation_protocol": "v2_1_pdqx"
-                  }
                 }
               ],
-              "updated_at_utc": "2026-12-19T08:16:36Z",
-              "remaining_wall_seconds": 9880.3427
+              "updated_at_utc": "2026-12-19T08:14:49Z",
+              "remaining_wall_seconds": 9884.8532
             },
             "inherit_audit": {
               "explicit_inherit_wall_seconds": 18690.114,
@@ -162,22 +136,143 @@
               "effective_inherited_wall_seconds": 18690.114
             },
             "legacy_recovery_summary": {
-              "reused_orig_from_checkpoints": 343,
+              "reused_orig_from_checkpoints": 0,
               "reused_orig_from_shards": 0,
               "unverifiable_legacy_temp_media_count": 0,
-              "reused_transforms_from_checkpoints": 1600,
-              "newly_computed_transforms": 0
+              "reused_transforms_from_checkpoints": 0,
+              "newly_computed_transforms": 1600
             },
             "latency_summary_new_transforms_sec": {
-              "count": 0,
-              "mean_sec": 0.0,
-              "p50_sec": 0.0,
-              "p95_sec": 0.0,
-              "p99_sec": 0.0,
-              "max_sec": 0.0
+              "count": 1600,
+              "mean_sec": 1.4127,
+              "p50_sec": 0.6464,
+              "p95_sec": 4.3273,
+              "p99_sec": 15.6254,
+              "max_sec": 78.8102
             },
-            "slowest_top10_tasks": [],
-            "long_tail_event_count": 0
+            "slowest_top10_tasks": [
+              {
+                "phase": "speed_0_9x",
+                "clip_id": "8maojwXy6cg.0",
+                "total_sec": 78.8102,
+                "timings_sec": {
+                  "ffmpeg_sec": 7.5925,
+                  "pdq_sec": 13.3142,
+                  "mih_sec": 0.0269,
+                  "temporal_sec": 57.8759,
+                  "total_sec": 78.8102
+                }
+              },
+              {
+                "phase": "speed_1_1x",
+                "clip_id": "8maojwXy6cg.0",
+                "total_sec": 47.1354,
+                "timings_sec": {
+                  "ffmpeg_sec": 6.086,
+                  "pdq_sec": 7.0219,
+                  "mih_sec": 0.0281,
+                  "temporal_sec": 33.9986,
+                  "total_sec": 47.1354
+                }
+              },
+              {
+                "phase": "scale_240p_15fps",
+                "clip_id": "JfgvEcaH7rs.2",
+                "total_sec": 40.9653,
+                "timings_sec": {
+                  "ffmpeg_sec": 0.1078,
+                  "pdq_sec": 1.0107,
+                  "mih_sec": 0.0051,
+                  "temporal_sec": 39.8415,
+                  "total_sec": 40.9653
+                }
+              },
+              {
+                "phase": "speed_1_1x",
+                "clip_id": "JfgvEcaH7rs.2",
+                "total_sec": 35.3259,
+                "timings_sec": {
+                  "ffmpeg_sec": 0.2718,
+                  "pdq_sec": 1.4048,
+                  "mih_sec": 0.0051,
+                  "temporal_sec": 33.644,
+                  "total_sec": 35.3259
+                }
+              },
+              {
+                "phase": "scale_240p_15fps",
+                "clip_id": "8maojwXy6cg.0",
+                "total_sec": 30.0212,
+                "timings_sec": {
+                  "ffmpeg_sec": 3.1004,
+                  "pdq_sec": 5.1221,
+                  "mih_sec": 0.0171,
+                  "temporal_sec": 21.7812,
+                  "total_sec": 30.0212
+                }
+              },
+              {
+                "phase": "center_crop_90_resize",
+                "clip_id": "8maojwXy6cg.0",
+                "total_sec": 21.4987,
+                "timings_sec": {
+                  "ffmpeg_sec": 7.8277,
+                  "pdq_sec": 7.7671,
+                  "mih_sec": 0.0282,
+                  "temporal_sec": 5.8748,
+                  "total_sec": 21.4987
+                }
+              },
+              {
+                "phase": "hflip",
+                "clip_id": "8maojwXy6cg.0",
+                "total_sec": 20.5684,
+                "timings_sec": {
+                  "ffmpeg_sec": 7.9157,
+                  "pdq_sec": 12.5184,
+                  "mih_sec": 0.0365,
+                  "temporal_sec": 0.0967,
+                  "total_sec": 20.5684
+                }
+              },
+              {
+                "phase": "speed_0_9x",
+                "clip_id": "AlTr4reLyvE.1",
+                "total_sec": 20.2176,
+                "timings_sec": {
+                  "ffmpeg_sec": 9.6374,
+                  "pdq_sec": 8.9257,
+                  "mih_sec": 0.122,
+                  "temporal_sec": 1.5321,
+                  "total_sec": 20.2176
+                }
+              },
+              {
+                "phase": "center_crop_90_resize",
+                "clip_id": "iuU51QYuGUM.3",
+                "total_sec": 20.1806,
+                "timings_sec": {
+                  "ffmpeg_sec": 11.9127,
+                  "pdq_sec": 8.092,
+                  "mih_sec": 0.1454,
+                  "temporal_sec": 0.029,
+                  "total_sec": 20.1806
+                }
+              },
+              {
+                "phase": "hflip",
+                "clip_id": "nYlIROu2Y-Q.2",
+                "total_sec": 19.0147,
+                "timings_sec": {
+                  "ffmpeg_sec": 5.5915,
+                  "pdq_sec": 12.1435,
+                  "mih_sec": 0.1112,
+                  "temporal_sec": 1.1681,
+                  "total_sec": 19.0147
+                }
+              }
+            ],
+            "long_tail_event_count": 5
           }
         },
         "protocol": "v2_1_pdqx",
@@ -334,10 +429,57 @@
           "n_timeouts": 0,
           "worker_failures": 0
         },
-        "receipt_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_extract_fingerprints.json"
+        "receipt_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_extract_fingerprints.json",
+        "resumed_skip": true
+      },
+      "S4": {
+        "msvd_manifest_status": "msvd_manifest_passed_path=/home/bn/videoufo_research/v42_hardening_runs/inputs/msvd_authoritative_manifest.json_n=670",
+        "status": "FAILED_UNRECOVERABLE_OR_SCIENTIFIC",
+        "attempt": 1,
+        "started_at_utc": "2026-12-19T17:24:00Z",
+        "wall_cap_seconds": 172800,
+        "command": [
+          "nice",
+          "-n",
+          "19",
+          "ionice",
+          "-c",
+          "3",
+          "/home/bn/uarcap_v3_runtime/venv_preflight/bin/python",
+          "/home/bn/videoufo_research/v42_pdqx_v21_workspace/repo/research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py",
+          "run-pdq-isolation",
+          "--work-dir",
+          "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "--media-manifest-json",
+          "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json",
+          "--isolation-protocol",
+          "v2_1_pdqx",
+          "--target-small",
+          "100000",
+          "--target-large",
+          "500000",
+          "--workers",
+          "24",
+          "--parallel-mih-query",
+          "--db-chunk-frames",
+          "200000",
+          "--max-wall-seconds",
+          "172800",
+          "--msvd-manifest-json",
+          "/home/bn/videoufo_research/v42_hardening_runs/inputs/msvd_authoritative_manifest.json"
+        ],
+        "log_path": "/home/bn/videoufo_research/v42_hardening_runs/logs/v42_s4_run_pdq_isolation.log",
+        "pid": 3497278,
+        "exit_code": 2,
+        "timed_out": false,
+        "finished_at_utc": "2026-12-19T17:24:02Z",
+        "elapsed_seconds": 2.01,
+        "receipt_status": null,
+        "chain_feasible": null,
+        "production_eligible": null
       }
     },
-    "revision": 35,
+    "revision": 104,
     "events": [
       {
         "utc": "2026-12-18T13:39:52Z",
@@ -939,9 +1081,3999 @@
           "workers": 24,
           "db_chunk_frames": 200000
         }
+      },
+      {
+        "utc": "2026-12-19T16:54:36Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-19T16:54:37Z",
+        "stage": "S3a",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "receipt_check": {
+            "verified": true,
+            "full_protocol_scale": true,
+            "violations": [],
+            "receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
+            "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
+            "status": "VALIDATION_PASS",
+            "production_eligible": true,
+            "isolation_protocol": "v2_1_pdqx",
+            "workers": 16,
+            "failed_gates": [],
+            "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+            "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+            "execution_telemetry": {
+              "workers": 16,
+              "per_worker_decode_threads": 1,
+              "session_wall_seconds": 224.9683,
+              "budget_snapshot": {
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": "s3a_scientific_validation",
+                "created_at_utc": "2026-12-19T08:11:04Z",
+                "authorized_wall_seconds": 28800.0,
+                "inherited_prior_wall_seconds": 18690.114,
+                "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+                "cumulative_wall_seconds": 18915.1468,
+                "cumulative_cpu_seconds": 1537.362,
+                "prior_ledgers": [],
+                "prior_cumulative_wall_seconds": 0,
+                "prior_cumulative_cpu_seconds": 0,
+                "combined_cumulative_wall_seconds": 18915.1468,
+                "combined_cumulative_cpu_seconds": 1537.362,
+                "resume_count": 0,
+                "last_pause_reason": null,
+                "resumable_cursor": {},
+                "stage_events": [
+                  {
+                    "utc": "2026-12-19T08:11:29Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18714.8919,
+                    "cumulative_cpu_seconds": 268.7208,
+                    "combined_cumulative_wall_seconds": 18714.8919,
+                    "remaining_wall_seconds": 10085.1081,
+                    "detail": {
+                      "total": 343,
+                      "reused": 0,
+                      "newly_computed": 343
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:14:49Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18915.1333,
+                    "cumulative_cpu_seconds": 1537.3587,
+                    "combined_cumulative_wall_seconds": 18915.1333,
+                    "remaining_wall_seconds": 9884.8667,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  }
+                ],
+                "updated_at_utc": "2026-12-19T08:14:49Z",
+                "remaining_wall_seconds": 9884.8532
+              },
+              "inherit_audit": {
+                "explicit_inherit_wall_seconds": 18690.114,
+                "parsed_prior_state_wall_seconds": 18690.114,
+                "parsed_method": "direct_field:cumulative_wall_seconds",
+                "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+                "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+                "effective_inherited_wall_seconds": 18690.114
+              },
+              "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": 0,
+                "reused_orig_from_shards": 0,
+                "unverifiable_legacy_temp_media_count": 0,
+                "reused_transforms_from_checkpoints": 0,
+                "newly_computed_transforms": 1600
+              },
+              "latency_summary_new_transforms_sec": {
+                "count": 1600,
+                "mean_sec": 1.4127,
+                "p50_sec": 0.6464,
+                "p95_sec": 4.3273,
+                "p99_sec": 15.6254,
+                "max_sec": 78.8102
+              },
+              "slowest_top10_tasks": [
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 78.8102,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.5925,
+                    "pdq_sec": 13.3142,
+                    "mih_sec": 0.0269,
+                    "temporal_sec": 57.8759,
+                    "total_sec": 78.8102
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 47.1354,
+                  "timings_sec": {
+                    "ffmpeg_sec": 6.086,
+                    "pdq_sec": 7.0219,
+                    "mih_sec": 0.0281,
+                    "temporal_sec": 33.9986,
+                    "total_sec": 47.1354
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 40.9653,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.1078,
+                    "pdq_sec": 1.0107,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 39.8415,
+                    "total_sec": 40.9653
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 35.3259,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.2718,
+                    "pdq_sec": 1.4048,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 33.644,
+                    "total_sec": 35.3259
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 30.0212,
+                  "timings_sec": {
+                    "ffmpeg_sec": 3.1004,
+                    "pdq_sec": 5.1221,
+                    "mih_sec": 0.0171,
+                    "temporal_sec": 21.7812,
+                    "total_sec": 30.0212
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 21.4987,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.8277,
+                    "pdq_sec": 7.7671,
+                    "mih_sec": 0.0282,
+                    "temporal_sec": 5.8748,
+                    "total_sec": 21.4987
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 20.5684,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.9157,
+                    "pdq_sec": 12.5184,
+                    "mih_sec": 0.0365,
+                    "temporal_sec": 0.0967,
+                    "total_sec": 20.5684
+                  }
+                },
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "AlTr4reLyvE.1",
+                  "total_sec": 20.2176,
+                  "timings_sec": {
+                    "ffmpeg_sec": 9.6374,
+                    "pdq_sec": 8.9257,
+                    "mih_sec": 0.122,
+                    "temporal_sec": 1.5321,
+                    "total_sec": 20.2176
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "iuU51QYuGUM.3",
+                  "total_sec": 20.1806,
+                  "timings_sec": {
+                    "ffmpeg_sec": 11.9127,
+                    "pdq_sec": 8.092,
+                    "mih_sec": 0.1454,
+                    "temporal_sec": 0.029,
+                    "total_sec": 20.1806
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "nYlIROu2Y-Q.2",
+                  "total_sec": 19.0147,
+                  "timings_sec": {
+                    "ffmpeg_sec": 5.5915,
+                    "pdq_sec": 12.1435,
+                    "mih_sec": 0.1112,
+                    "temporal_sec": 1.1681,
+                    "total_sec": 19.0147
+                  }
+                }
+              ],
+              "long_tail_event_count": 5
+            }
+          }
+        }
+      },
+      {
+        "utc": "2026-12-19T16:54:37Z",
+        "stage": "S3b",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "status": "COMPLETE"
+        }
+      },
+      {
+        "utc": "2026-12-19T16:54:37Z",
+        "stage": "S4",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 172800,
+          "workers": 24,
+          "db_chunk_frames": 200000
+        }
+      },
+      {
+        "utc": "2026-12-19T16:56:36Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-19T16:56:37Z",
+        "stage": "S3a",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "receipt_check": {
+            "verified": true,
+            "full_protocol_scale": true,
+            "violations": [],
+            "receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
+            "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
+            "status": "VALIDATION_PASS",
+            "production_eligible": true,
+            "isolation_protocol": "v2_1_pdqx",
+            "workers": 16,
+            "failed_gates": [],
+            "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+            "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+            "execution_telemetry": {
+              "workers": 16,
+              "per_worker_decode_threads": 1,
+              "session_wall_seconds": 224.9683,
+              "budget_snapshot": {
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": "s3a_scientific_validation",
+                "created_at_utc": "2026-12-19T08:11:04Z",
+                "authorized_wall_seconds": 28800.0,
+                "inherited_prior_wall_seconds": 18690.114,
+                "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+                "cumulative_wall_seconds": 18915.1468,
+                "cumulative_cpu_seconds": 1537.362,
+                "prior_ledgers": [],
+                "prior_cumulative_wall_seconds": 0,
+                "prior_cumulative_cpu_seconds": 0,
+                "combined_cumulative_wall_seconds": 18915.1468,
+                "combined_cumulative_cpu_seconds": 1537.362,
+                "resume_count": 0,
+                "last_pause_reason": null,
+                "resumable_cursor": {},
+                "stage_events": [
+                  {
+                    "utc": "2026-12-19T08:11:29Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18714.8919,
+                    "cumulative_cpu_seconds": 268.7208,
+                    "combined_cumulative_wall_seconds": 18714.8919,
+                    "remaining_wall_seconds": 10085.1081,
+                    "detail": {
+                      "total": 343,
+                      "reused": 0,
+                      "newly_computed": 343
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:14:49Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18915.1333,
+                    "cumulative_cpu_seconds": 1537.3587,
+                    "combined_cumulative_wall_seconds": 18915.1333,
+                    "remaining_wall_seconds": 9884.8667,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  }
+                ],
+                "updated_at_utc": "2026-12-19T08:14:49Z",
+                "remaining_wall_seconds": 9884.8532
+              },
+              "inherit_audit": {
+                "explicit_inherit_wall_seconds": 18690.114,
+                "parsed_prior_state_wall_seconds": 18690.114,
+                "parsed_method": "direct_field:cumulative_wall_seconds",
+                "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+                "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+                "effective_inherited_wall_seconds": 18690.114
+              },
+              "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": 0,
+                "reused_orig_from_shards": 0,
+                "unverifiable_legacy_temp_media_count": 0,
+                "reused_transforms_from_checkpoints": 0,
+                "newly_computed_transforms": 1600
+              },
+              "latency_summary_new_transforms_sec": {
+                "count": 1600,
+                "mean_sec": 1.4127,
+                "p50_sec": 0.6464,
+                "p95_sec": 4.3273,
+                "p99_sec": 15.6254,
+                "max_sec": 78.8102
+              },
+              "slowest_top10_tasks": [
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 78.8102,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.5925,
+                    "pdq_sec": 13.3142,
+                    "mih_sec": 0.0269,
+                    "temporal_sec": 57.8759,
+                    "total_sec": 78.8102
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 47.1354,
+                  "timings_sec": {
+                    "ffmpeg_sec": 6.086,
+                    "pdq_sec": 7.0219,
+                    "mih_sec": 0.0281,
+                    "temporal_sec": 33.9986,
+                    "total_sec": 47.1354
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 40.9653,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.1078,
+                    "pdq_sec": 1.0107,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 39.8415,
+                    "total_sec": 40.9653
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 35.3259,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.2718,
+                    "pdq_sec": 1.4048,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 33.644,
+                    "total_sec": 35.3259
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 30.0212,
+                  "timings_sec": {
+                    "ffmpeg_sec": 3.1004,
+                    "pdq_sec": 5.1221,
+                    "mih_sec": 0.0171,
+                    "temporal_sec": 21.7812,
+                    "total_sec": 30.0212
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 21.4987,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.8277,
+                    "pdq_sec": 7.7671,
+                    "mih_sec": 0.0282,
+                    "temporal_sec": 5.8748,
+                    "total_sec": 21.4987
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 20.5684,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.9157,
+                    "pdq_sec": 12.5184,
+                    "mih_sec": 0.0365,
+                    "temporal_sec": 0.0967,
+                    "total_sec": 20.5684
+                  }
+                },
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "AlTr4reLyvE.1",
+                  "total_sec": 20.2176,
+                  "timings_sec": {
+                    "ffmpeg_sec": 9.6374,
+                    "pdq_sec": 8.9257,
+                    "mih_sec": 0.122,
+                    "temporal_sec": 1.5321,
+                    "total_sec": 20.2176
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "iuU51QYuGUM.3",
+                  "total_sec": 20.1806,
+                  "timings_sec": {
+                    "ffmpeg_sec": 11.9127,
+                    "pdq_sec": 8.092,
+                    "mih_sec": 0.1454,
+                    "temporal_sec": 0.029,
+                    "total_sec": 20.1806
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "nYlIROu2Y-Q.2",
+                  "total_sec": 19.0147,
+                  "timings_sec": {
+                    "ffmpeg_sec": 5.5915,
+                    "pdq_sec": 12.1435,
+                    "mih_sec": 0.1112,
+                    "temporal_sec": 1.1681,
+                    "total_sec": 19.0147
+                  }
+                }
+              ],
+              "long_tail_event_count": 5
+            }
+          }
+        }
+      },
+      {
+        "utc": "2026-12-19T16:56:37Z",
+        "stage": "S3b",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "status": "COMPLETE"
+        }
+      },
+      {
+        "utc": "2026-12-19T16:56:37Z",
+        "stage": "S4",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 172800,
+          "workers": 24,
+          "db_chunk_frames": 200000
+        }
+      },
+      {
+        "utc": "2026-12-19T16:58:36Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-19T16:58:37Z",
+        "stage": "S3a",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "receipt_check": {
+            "verified": true,
+            "full_protocol_scale": true,
+            "violations": [],
+            "receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
+            "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
+            "status": "VALIDATION_PASS",
+            "production_eligible": true,
+            "isolation_protocol": "v2_1_pdqx",
+            "workers": 16,
+            "failed_gates": [],
+            "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+            "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+            "execution_telemetry": {
+              "workers": 16,
+              "per_worker_decode_threads": 1,
+              "session_wall_seconds": 224.9683,
+              "budget_snapshot": {
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": "s3a_scientific_validation",
+                "created_at_utc": "2026-12-19T08:11:04Z",
+                "authorized_wall_seconds": 28800.0,
+                "inherited_prior_wall_seconds": 18690.114,
+                "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+                "cumulative_wall_seconds": 18915.1468,
+                "cumulative_cpu_seconds": 1537.362,
+                "prior_ledgers": [],
+                "prior_cumulative_wall_seconds": 0,
+                "prior_cumulative_cpu_seconds": 0,
+                "combined_cumulative_wall_seconds": 18915.1468,
+                "combined_cumulative_cpu_seconds": 1537.362,
+                "resume_count": 0,
+                "last_pause_reason": null,
+                "resumable_cursor": {},
+                "stage_events": [
+                  {
+                    "utc": "2026-12-19T08:11:29Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18714.8919,
+                    "cumulative_cpu_seconds": 268.7208,
+                    "combined_cumulative_wall_seconds": 18714.8919,
+                    "remaining_wall_seconds": 10085.1081,
+                    "detail": {
+                      "total": 343,
+                      "reused": 0,
+                      "newly_computed": 343
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:14:49Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18915.1333,
+                    "cumulative_cpu_seconds": 1537.3587,
+                    "combined_cumulative_wall_seconds": 18915.1333,
+                    "remaining_wall_seconds": 9884.8667,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  }
+                ],
+                "updated_at_utc": "2026-12-19T08:14:49Z",
+                "remaining_wall_seconds": 9884.8532
+              },
+              "inherit_audit": {
+                "explicit_inherit_wall_seconds": 18690.114,
+                "parsed_prior_state_wall_seconds": 18690.114,
+                "parsed_method": "direct_field:cumulative_wall_seconds",
+                "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+                "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+                "effective_inherited_wall_seconds": 18690.114
+              },
+              "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": 0,
+                "reused_orig_from_shards": 0,
+                "unverifiable_legacy_temp_media_count": 0,
+                "reused_transforms_from_checkpoints": 0,
+                "newly_computed_transforms": 1600
+              },
+              "latency_summary_new_transforms_sec": {
+                "count": 1600,
+                "mean_sec": 1.4127,
+                "p50_sec": 0.6464,
+                "p95_sec": 4.3273,
+                "p99_sec": 15.6254,
+                "max_sec": 78.8102
+              },
+              "slowest_top10_tasks": [
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 78.8102,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.5925,
+                    "pdq_sec": 13.3142,
+                    "mih_sec": 0.0269,
+                    "temporal_sec": 57.8759,
+                    "total_sec": 78.8102
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 47.1354,
+                  "timings_sec": {
+                    "ffmpeg_sec": 6.086,
+                    "pdq_sec": 7.0219,
+                    "mih_sec": 0.0281,
+                    "temporal_sec": 33.9986,
+                    "total_sec": 47.1354
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 40.9653,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.1078,
+                    "pdq_sec": 1.0107,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 39.8415,
+                    "total_sec": 40.9653
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 35.3259,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.2718,
+                    "pdq_sec": 1.4048,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 33.644,
+                    "total_sec": 35.3259
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 30.0212,
+                  "timings_sec": {
+                    "ffmpeg_sec": 3.1004,
+                    "pdq_sec": 5.1221,
+                    "mih_sec": 0.0171,
+                    "temporal_sec": 21.7812,
+                    "total_sec": 30.0212
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 21.4987,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.8277,
+                    "pdq_sec": 7.7671,
+                    "mih_sec": 0.0282,
+                    "temporal_sec": 5.8748,
+                    "total_sec": 21.4987
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 20.5684,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.9157,
+                    "pdq_sec": 12.5184,
+                    "mih_sec": 0.0365,
+                    "temporal_sec": 0.0967,
+                    "total_sec": 20.5684
+                  }
+                },
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "AlTr4reLyvE.1",
+                  "total_sec": 20.2176,
+                  "timings_sec": {
+                    "ffmpeg_sec": 9.6374,
+                    "pdq_sec": 8.9257,
+                    "mih_sec": 0.122,
+                    "temporal_sec": 1.5321,
+                    "total_sec": 20.2176
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "iuU51QYuGUM.3",
+                  "total_sec": 20.1806,
+                  "timings_sec": {
+                    "ffmpeg_sec": 11.9127,
+                    "pdq_sec": 8.092,
+                    "mih_sec": 0.1454,
+                    "temporal_sec": 0.029,
+                    "total_sec": 20.1806
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "nYlIROu2Y-Q.2",
+                  "total_sec": 19.0147,
+                  "timings_sec": {
+                    "ffmpeg_sec": 5.5915,
+                    "pdq_sec": 12.1435,
+                    "mih_sec": 0.1112,
+                    "temporal_sec": 1.1681,
+                    "total_sec": 19.0147
+                  }
+                }
+              ],
+              "long_tail_event_count": 5
+            }
+          }
+        }
+      },
+      {
+        "utc": "2026-12-19T16:58:37Z",
+        "stage": "S3b",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "status": "COMPLETE"
+        }
+      },
+      {
+        "utc": "2026-12-19T16:58:37Z",
+        "stage": "S4",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 172800,
+          "workers": 24,
+          "db_chunk_frames": 200000
+        }
+      },
+      {
+        "utc": "2026-12-19T17:00:36Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:00:37Z",
+        "stage": "S3a",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "receipt_check": {
+            "verified": true,
+            "full_protocol_scale": true,
+            "violations": [],
+            "receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
+            "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
+            "status": "VALIDATION_PASS",
+            "production_eligible": true,
+            "isolation_protocol": "v2_1_pdqx",
+            "workers": 16,
+            "failed_gates": [],
+            "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+            "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+            "execution_telemetry": {
+              "workers": 16,
+              "per_worker_decode_threads": 1,
+              "session_wall_seconds": 224.9683,
+              "budget_snapshot": {
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": "s3a_scientific_validation",
+                "created_at_utc": "2026-12-19T08:11:04Z",
+                "authorized_wall_seconds": 28800.0,
+                "inherited_prior_wall_seconds": 18690.114,
+                "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+                "cumulative_wall_seconds": 18915.1468,
+                "cumulative_cpu_seconds": 1537.362,
+                "prior_ledgers": [],
+                "prior_cumulative_wall_seconds": 0,
+                "prior_cumulative_cpu_seconds": 0,
+                "combined_cumulative_wall_seconds": 18915.1468,
+                "combined_cumulative_cpu_seconds": 1537.362,
+                "resume_count": 0,
+                "last_pause_reason": null,
+                "resumable_cursor": {},
+                "stage_events": [
+                  {
+                    "utc": "2026-12-19T08:11:29Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18714.8919,
+                    "cumulative_cpu_seconds": 268.7208,
+                    "combined_cumulative_wall_seconds": 18714.8919,
+                    "remaining_wall_seconds": 10085.1081,
+                    "detail": {
+                      "total": 343,
+                      "reused": 0,
+                      "newly_computed": 343
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:14:49Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18915.1333,
+                    "cumulative_cpu_seconds": 1537.3587,
+                    "combined_cumulative_wall_seconds": 18915.1333,
+                    "remaining_wall_seconds": 9884.8667,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  }
+                ],
+                "updated_at_utc": "2026-12-19T08:14:49Z",
+                "remaining_wall_seconds": 9884.8532
+              },
+              "inherit_audit": {
+                "explicit_inherit_wall_seconds": 18690.114,
+                "parsed_prior_state_wall_seconds": 18690.114,
+                "parsed_method": "direct_field:cumulative_wall_seconds",
+                "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+                "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+                "effective_inherited_wall_seconds": 18690.114
+              },
+              "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": 0,
+                "reused_orig_from_shards": 0,
+                "unverifiable_legacy_temp_media_count": 0,
+                "reused_transforms_from_checkpoints": 0,
+                "newly_computed_transforms": 1600
+              },
+              "latency_summary_new_transforms_sec": {
+                "count": 1600,
+                "mean_sec": 1.4127,
+                "p50_sec": 0.6464,
+                "p95_sec": 4.3273,
+                "p99_sec": 15.6254,
+                "max_sec": 78.8102
+              },
+              "slowest_top10_tasks": [
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 78.8102,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.5925,
+                    "pdq_sec": 13.3142,
+                    "mih_sec": 0.0269,
+                    "temporal_sec": 57.8759,
+                    "total_sec": 78.8102
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 47.1354,
+                  "timings_sec": {
+                    "ffmpeg_sec": 6.086,
+                    "pdq_sec": 7.0219,
+                    "mih_sec": 0.0281,
+                    "temporal_sec": 33.9986,
+                    "total_sec": 47.1354
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 40.9653,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.1078,
+                    "pdq_sec": 1.0107,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 39.8415,
+                    "total_sec": 40.9653
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 35.3259,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.2718,
+                    "pdq_sec": 1.4048,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 33.644,
+                    "total_sec": 35.3259
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 30.0212,
+                  "timings_sec": {
+                    "ffmpeg_sec": 3.1004,
+                    "pdq_sec": 5.1221,
+                    "mih_sec": 0.0171,
+                    "temporal_sec": 21.7812,
+                    "total_sec": 30.0212
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 21.4987,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.8277,
+                    "pdq_sec": 7.7671,
+                    "mih_sec": 0.0282,
+                    "temporal_sec": 5.8748,
+                    "total_sec": 21.4987
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 20.5684,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.9157,
+                    "pdq_sec": 12.5184,
+                    "mih_sec": 0.0365,
+                    "temporal_sec": 0.0967,
+                    "total_sec": 20.5684
+                  }
+                },
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "AlTr4reLyvE.1",
+                  "total_sec": 20.2176,
+                  "timings_sec": {
+                    "ffmpeg_sec": 9.6374,
+                    "pdq_sec": 8.9257,
+                    "mih_sec": 0.122,
+                    "temporal_sec": 1.5321,
+                    "total_sec": 20.2176
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "iuU51QYuGUM.3",
+                  "total_sec": 20.1806,
+                  "timings_sec": {
+                    "ffmpeg_sec": 11.9127,
+                    "pdq_sec": 8.092,
+                    "mih_sec": 0.1454,
+                    "temporal_sec": 0.029,
+                    "total_sec": 20.1806
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "nYlIROu2Y-Q.2",
+                  "total_sec": 19.0147,
+                  "timings_sec": {
+                    "ffmpeg_sec": 5.5915,
+                    "pdq_sec": 12.1435,
+                    "mih_sec": 0.1112,
+                    "temporal_sec": 1.1681,
+                    "total_sec": 19.0147
+                  }
+                }
+              ],
+              "long_tail_event_count": 5
+            }
+          }
+        }
+      },
+      {
+        "utc": "2026-12-19T17:00:37Z",
+        "stage": "S3b",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "status": "COMPLETE"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:00:37Z",
+        "stage": "S4",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 172800,
+          "workers": 24,
+          "db_chunk_frames": 200000
+        }
+      },
+      {
+        "utc": "2026-12-19T17:02:37Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:02:37Z",
+        "stage": "S3a",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "receipt_check": {
+            "verified": true,
+            "full_protocol_scale": true,
+            "violations": [],
+            "receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
+            "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
+            "status": "VALIDATION_PASS",
+            "production_eligible": true,
+            "isolation_protocol": "v2_1_pdqx",
+            "workers": 16,
+            "failed_gates": [],
+            "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+            "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+            "execution_telemetry": {
+              "workers": 16,
+              "per_worker_decode_threads": 1,
+              "session_wall_seconds": 224.9683,
+              "budget_snapshot": {
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": "s3a_scientific_validation",
+                "created_at_utc": "2026-12-19T08:11:04Z",
+                "authorized_wall_seconds": 28800.0,
+                "inherited_prior_wall_seconds": 18690.114,
+                "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+                "cumulative_wall_seconds": 18915.1468,
+                "cumulative_cpu_seconds": 1537.362,
+                "prior_ledgers": [],
+                "prior_cumulative_wall_seconds": 0,
+                "prior_cumulative_cpu_seconds": 0,
+                "combined_cumulative_wall_seconds": 18915.1468,
+                "combined_cumulative_cpu_seconds": 1537.362,
+                "resume_count": 0,
+                "last_pause_reason": null,
+                "resumable_cursor": {},
+                "stage_events": [
+                  {
+                    "utc": "2026-12-19T08:11:29Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18714.8919,
+                    "cumulative_cpu_seconds": 268.7208,
+                    "combined_cumulative_wall_seconds": 18714.8919,
+                    "remaining_wall_seconds": 10085.1081,
+                    "detail": {
+                      "total": 343,
+                      "reused": 0,
+                      "newly_computed": 343
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:14:49Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18915.1333,
+                    "cumulative_cpu_seconds": 1537.3587,
+                    "combined_cumulative_wall_seconds": 18915.1333,
+                    "remaining_wall_seconds": 9884.8667,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  }
+                ],
+                "updated_at_utc": "2026-12-19T08:14:49Z",
+                "remaining_wall_seconds": 9884.8532
+              },
+              "inherit_audit": {
+                "explicit_inherit_wall_seconds": 18690.114,
+                "parsed_prior_state_wall_seconds": 18690.114,
+                "parsed_method": "direct_field:cumulative_wall_seconds",
+                "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+                "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+                "effective_inherited_wall_seconds": 18690.114
+              },
+              "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": 0,
+                "reused_orig_from_shards": 0,
+                "unverifiable_legacy_temp_media_count": 0,
+                "reused_transforms_from_checkpoints": 0,
+                "newly_computed_transforms": 1600
+              },
+              "latency_summary_new_transforms_sec": {
+                "count": 1600,
+                "mean_sec": 1.4127,
+                "p50_sec": 0.6464,
+                "p95_sec": 4.3273,
+                "p99_sec": 15.6254,
+                "max_sec": 78.8102
+              },
+              "slowest_top10_tasks": [
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 78.8102,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.5925,
+                    "pdq_sec": 13.3142,
+                    "mih_sec": 0.0269,
+                    "temporal_sec": 57.8759,
+                    "total_sec": 78.8102
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 47.1354,
+                  "timings_sec": {
+                    "ffmpeg_sec": 6.086,
+                    "pdq_sec": 7.0219,
+                    "mih_sec": 0.0281,
+                    "temporal_sec": 33.9986,
+                    "total_sec": 47.1354
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 40.9653,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.1078,
+                    "pdq_sec": 1.0107,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 39.8415,
+                    "total_sec": 40.9653
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 35.3259,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.2718,
+                    "pdq_sec": 1.4048,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 33.644,
+                    "total_sec": 35.3259
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 30.0212,
+                  "timings_sec": {
+                    "ffmpeg_sec": 3.1004,
+                    "pdq_sec": 5.1221,
+                    "mih_sec": 0.0171,
+                    "temporal_sec": 21.7812,
+                    "total_sec": 30.0212
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 21.4987,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.8277,
+                    "pdq_sec": 7.7671,
+                    "mih_sec": 0.0282,
+                    "temporal_sec": 5.8748,
+                    "total_sec": 21.4987
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 20.5684,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.9157,
+                    "pdq_sec": 12.5184,
+                    "mih_sec": 0.0365,
+                    "temporal_sec": 0.0967,
+                    "total_sec": 20.5684
+                  }
+                },
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "AlTr4reLyvE.1",
+                  "total_sec": 20.2176,
+                  "timings_sec": {
+                    "ffmpeg_sec": 9.6374,
+                    "pdq_sec": 8.9257,
+                    "mih_sec": 0.122,
+                    "temporal_sec": 1.5321,
+                    "total_sec": 20.2176
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "iuU51QYuGUM.3",
+                  "total_sec": 20.1806,
+                  "timings_sec": {
+                    "ffmpeg_sec": 11.9127,
+                    "pdq_sec": 8.092,
+                    "mih_sec": 0.1454,
+                    "temporal_sec": 0.029,
+                    "total_sec": 20.1806
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "nYlIROu2Y-Q.2",
+                  "total_sec": 19.0147,
+                  "timings_sec": {
+                    "ffmpeg_sec": 5.5915,
+                    "pdq_sec": 12.1435,
+                    "mih_sec": 0.1112,
+                    "temporal_sec": 1.1681,
+                    "total_sec": 19.0147
+                  }
+                }
+              ],
+              "long_tail_event_count": 5
+            }
+          }
+        }
+      },
+      {
+        "utc": "2026-12-19T17:02:37Z",
+        "stage": "S3b",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "status": "COMPLETE"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:02:37Z",
+        "stage": "S4",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 172800,
+          "workers": 24,
+          "db_chunk_frames": 200000
+        }
+      },
+      {
+        "utc": "2026-12-19T17:04:37Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:04:37Z",
+        "stage": "S3a",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "receipt_check": {
+            "verified": true,
+            "full_protocol_scale": true,
+            "violations": [],
+            "receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
+            "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
+            "status": "VALIDATION_PASS",
+            "production_eligible": true,
+            "isolation_protocol": "v2_1_pdqx",
+            "workers": 16,
+            "failed_gates": [],
+            "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+            "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+            "execution_telemetry": {
+              "workers": 16,
+              "per_worker_decode_threads": 1,
+              "session_wall_seconds": 224.9683,
+              "budget_snapshot": {
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": "s3a_scientific_validation",
+                "created_at_utc": "2026-12-19T08:11:04Z",
+                "authorized_wall_seconds": 28800.0,
+                "inherited_prior_wall_seconds": 18690.114,
+                "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+                "cumulative_wall_seconds": 18915.1468,
+                "cumulative_cpu_seconds": 1537.362,
+                "prior_ledgers": [],
+                "prior_cumulative_wall_seconds": 0,
+                "prior_cumulative_cpu_seconds": 0,
+                "combined_cumulative_wall_seconds": 18915.1468,
+                "combined_cumulative_cpu_seconds": 1537.362,
+                "resume_count": 0,
+                "last_pause_reason": null,
+                "resumable_cursor": {},
+                "stage_events": [
+                  {
+                    "utc": "2026-12-19T08:11:29Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18714.8919,
+                    "cumulative_cpu_seconds": 268.7208,
+                    "combined_cumulative_wall_seconds": 18714.8919,
+                    "remaining_wall_seconds": 10085.1081,
+                    "detail": {
+                      "total": 343,
+                      "reused": 0,
+                      "newly_computed": 343
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:14:49Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18915.1333,
+                    "cumulative_cpu_seconds": 1537.3587,
+                    "combined_cumulative_wall_seconds": 18915.1333,
+                    "remaining_wall_seconds": 9884.8667,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  }
+                ],
+                "updated_at_utc": "2026-12-19T08:14:49Z",
+                "remaining_wall_seconds": 9884.8532
+              },
+              "inherit_audit": {
+                "explicit_inherit_wall_seconds": 18690.114,
+                "parsed_prior_state_wall_seconds": 18690.114,
+                "parsed_method": "direct_field:cumulative_wall_seconds",
+                "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+                "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+                "effective_inherited_wall_seconds": 18690.114
+              },
+              "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": 0,
+                "reused_orig_from_shards": 0,
+                "unverifiable_legacy_temp_media_count": 0,
+                "reused_transforms_from_checkpoints": 0,
+                "newly_computed_transforms": 1600
+              },
+              "latency_summary_new_transforms_sec": {
+                "count": 1600,
+                "mean_sec": 1.4127,
+                "p50_sec": 0.6464,
+                "p95_sec": 4.3273,
+                "p99_sec": 15.6254,
+                "max_sec": 78.8102
+              },
+              "slowest_top10_tasks": [
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 78.8102,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.5925,
+                    "pdq_sec": 13.3142,
+                    "mih_sec": 0.0269,
+                    "temporal_sec": 57.8759,
+                    "total_sec": 78.8102
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 47.1354,
+                  "timings_sec": {
+                    "ffmpeg_sec": 6.086,
+                    "pdq_sec": 7.0219,
+                    "mih_sec": 0.0281,
+                    "temporal_sec": 33.9986,
+                    "total_sec": 47.1354
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 40.9653,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.1078,
+                    "pdq_sec": 1.0107,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 39.8415,
+                    "total_sec": 40.9653
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 35.3259,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.2718,
+                    "pdq_sec": 1.4048,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 33.644,
+                    "total_sec": 35.3259
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 30.0212,
+                  "timings_sec": {
+                    "ffmpeg_sec": 3.1004,
+                    "pdq_sec": 5.1221,
+                    "mih_sec": 0.0171,
+                    "temporal_sec": 21.7812,
+                    "total_sec": 30.0212
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 21.4987,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.8277,
+                    "pdq_sec": 7.7671,
+                    "mih_sec": 0.0282,
+                    "temporal_sec": 5.8748,
+                    "total_sec": 21.4987
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 20.5684,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.9157,
+                    "pdq_sec": 12.5184,
+                    "mih_sec": 0.0365,
+                    "temporal_sec": 0.0967,
+                    "total_sec": 20.5684
+                  }
+                },
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "AlTr4reLyvE.1",
+                  "total_sec": 20.2176,
+                  "timings_sec": {
+                    "ffmpeg_sec": 9.6374,
+                    "pdq_sec": 8.9257,
+                    "mih_sec": 0.122,
+                    "temporal_sec": 1.5321,
+                    "total_sec": 20.2176
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "iuU51QYuGUM.3",
+                  "total_sec": 20.1806,
+                  "timings_sec": {
+                    "ffmpeg_sec": 11.9127,
+                    "pdq_sec": 8.092,
+                    "mih_sec": 0.1454,
+                    "temporal_sec": 0.029,
+                    "total_sec": 20.1806
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "nYlIROu2Y-Q.2",
+                  "total_sec": 19.0147,
+                  "timings_sec": {
+                    "ffmpeg_sec": 5.5915,
+                    "pdq_sec": 12.1435,
+                    "mih_sec": 0.1112,
+                    "temporal_sec": 1.1681,
+                    "total_sec": 19.0147
+                  }
+                }
+              ],
+              "long_tail_event_count": 5
+            }
+          }
+        }
+      },
+      {
+        "utc": "2026-12-19T17:04:37Z",
+        "stage": "S3b",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "status": "COMPLETE"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:04:37Z",
+        "stage": "S4",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 172800,
+          "workers": 24,
+          "db_chunk_frames": 200000
+        }
+      },
+      {
+        "utc": "2026-12-19T17:06:37Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:06:37Z",
+        "stage": "S3a",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "receipt_check": {
+            "verified": true,
+            "full_protocol_scale": true,
+            "violations": [],
+            "receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
+            "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
+            "status": "VALIDATION_PASS",
+            "production_eligible": true,
+            "isolation_protocol": "v2_1_pdqx",
+            "workers": 16,
+            "failed_gates": [],
+            "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+            "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+            "execution_telemetry": {
+              "workers": 16,
+              "per_worker_decode_threads": 1,
+              "session_wall_seconds": 224.9683,
+              "budget_snapshot": {
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": "s3a_scientific_validation",
+                "created_at_utc": "2026-12-19T08:11:04Z",
+                "authorized_wall_seconds": 28800.0,
+                "inherited_prior_wall_seconds": 18690.114,
+                "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+                "cumulative_wall_seconds": 18915.1468,
+                "cumulative_cpu_seconds": 1537.362,
+                "prior_ledgers": [],
+                "prior_cumulative_wall_seconds": 0,
+                "prior_cumulative_cpu_seconds": 0,
+                "combined_cumulative_wall_seconds": 18915.1468,
+                "combined_cumulative_cpu_seconds": 1537.362,
+                "resume_count": 0,
+                "last_pause_reason": null,
+                "resumable_cursor": {},
+                "stage_events": [
+                  {
+                    "utc": "2026-12-19T08:11:29Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18714.8919,
+                    "cumulative_cpu_seconds": 268.7208,
+                    "combined_cumulative_wall_seconds": 18714.8919,
+                    "remaining_wall_seconds": 10085.1081,
+                    "detail": {
+                      "total": 343,
+                      "reused": 0,
+                      "newly_computed": 343
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:14:49Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18915.1333,
+                    "cumulative_cpu_seconds": 1537.3587,
+                    "combined_cumulative_wall_seconds": 18915.1333,
+                    "remaining_wall_seconds": 9884.8667,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  }
+                ],
+                "updated_at_utc": "2026-12-19T08:14:49Z",
+                "remaining_wall_seconds": 9884.8532
+              },
+              "inherit_audit": {
+                "explicit_inherit_wall_seconds": 18690.114,
+                "parsed_prior_state_wall_seconds": 18690.114,
+                "parsed_method": "direct_field:cumulative_wall_seconds",
+                "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+                "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+                "effective_inherited_wall_seconds": 18690.114
+              },
+              "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": 0,
+                "reused_orig_from_shards": 0,
+                "unverifiable_legacy_temp_media_count": 0,
+                "reused_transforms_from_checkpoints": 0,
+                "newly_computed_transforms": 1600
+              },
+              "latency_summary_new_transforms_sec": {
+                "count": 1600,
+                "mean_sec": 1.4127,
+                "p50_sec": 0.6464,
+                "p95_sec": 4.3273,
+                "p99_sec": 15.6254,
+                "max_sec": 78.8102
+              },
+              "slowest_top10_tasks": [
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 78.8102,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.5925,
+                    "pdq_sec": 13.3142,
+                    "mih_sec": 0.0269,
+                    "temporal_sec": 57.8759,
+                    "total_sec": 78.8102
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 47.1354,
+                  "timings_sec": {
+                    "ffmpeg_sec": 6.086,
+                    "pdq_sec": 7.0219,
+                    "mih_sec": 0.0281,
+                    "temporal_sec": 33.9986,
+                    "total_sec": 47.1354
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 40.9653,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.1078,
+                    "pdq_sec": 1.0107,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 39.8415,
+                    "total_sec": 40.9653
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 35.3259,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.2718,
+                    "pdq_sec": 1.4048,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 33.644,
+                    "total_sec": 35.3259
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 30.0212,
+                  "timings_sec": {
+                    "ffmpeg_sec": 3.1004,
+                    "pdq_sec": 5.1221,
+                    "mih_sec": 0.0171,
+                    "temporal_sec": 21.7812,
+                    "total_sec": 30.0212
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 21.4987,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.8277,
+                    "pdq_sec": 7.7671,
+                    "mih_sec": 0.0282,
+                    "temporal_sec": 5.8748,
+                    "total_sec": 21.4987
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 20.5684,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.9157,
+                    "pdq_sec": 12.5184,
+                    "mih_sec": 0.0365,
+                    "temporal_sec": 0.0967,
+                    "total_sec": 20.5684
+                  }
+                },
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "AlTr4reLyvE.1",
+                  "total_sec": 20.2176,
+                  "timings_sec": {
+                    "ffmpeg_sec": 9.6374,
+                    "pdq_sec": 8.9257,
+                    "mih_sec": 0.122,
+                    "temporal_sec": 1.5321,
+                    "total_sec": 20.2176
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "iuU51QYuGUM.3",
+                  "total_sec": 20.1806,
+                  "timings_sec": {
+                    "ffmpeg_sec": 11.9127,
+                    "pdq_sec": 8.092,
+                    "mih_sec": 0.1454,
+                    "temporal_sec": 0.029,
+                    "total_sec": 20.1806
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "nYlIROu2Y-Q.2",
+                  "total_sec": 19.0147,
+                  "timings_sec": {
+                    "ffmpeg_sec": 5.5915,
+                    "pdq_sec": 12.1435,
+                    "mih_sec": 0.1112,
+                    "temporal_sec": 1.1681,
+                    "total_sec": 19.0147
+                  }
+                }
+              ],
+              "long_tail_event_count": 5
+            }
+          }
+        }
+      },
+      {
+        "utc": "2026-12-19T17:06:37Z",
+        "stage": "S3b",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "status": "COMPLETE"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:06:37Z",
+        "stage": "S4",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 172800,
+          "workers": 24,
+          "db_chunk_frames": 200000
+        }
+      },
+      {
+        "utc": "2026-12-19T17:08:37Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:08:37Z",
+        "stage": "S3a",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "receipt_check": {
+            "verified": true,
+            "full_protocol_scale": true,
+            "violations": [],
+            "receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
+            "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
+            "status": "VALIDATION_PASS",
+            "production_eligible": true,
+            "isolation_protocol": "v2_1_pdqx",
+            "workers": 16,
+            "failed_gates": [],
+            "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+            "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+            "execution_telemetry": {
+              "workers": 16,
+              "per_worker_decode_threads": 1,
+              "session_wall_seconds": 224.9683,
+              "budget_snapshot": {
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": "s3a_scientific_validation",
+                "created_at_utc": "2026-12-19T08:11:04Z",
+                "authorized_wall_seconds": 28800.0,
+                "inherited_prior_wall_seconds": 18690.114,
+                "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+                "cumulative_wall_seconds": 18915.1468,
+                "cumulative_cpu_seconds": 1537.362,
+                "prior_ledgers": [],
+                "prior_cumulative_wall_seconds": 0,
+                "prior_cumulative_cpu_seconds": 0,
+                "combined_cumulative_wall_seconds": 18915.1468,
+                "combined_cumulative_cpu_seconds": 1537.362,
+                "resume_count": 0,
+                "last_pause_reason": null,
+                "resumable_cursor": {},
+                "stage_events": [
+                  {
+                    "utc": "2026-12-19T08:11:29Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18714.8919,
+                    "cumulative_cpu_seconds": 268.7208,
+                    "combined_cumulative_wall_seconds": 18714.8919,
+                    "remaining_wall_seconds": 10085.1081,
+                    "detail": {
+                      "total": 343,
+                      "reused": 0,
+                      "newly_computed": 343
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:14:49Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18915.1333,
+                    "cumulative_cpu_seconds": 1537.3587,
+                    "combined_cumulative_wall_seconds": 18915.1333,
+                    "remaining_wall_seconds": 9884.8667,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  }
+                ],
+                "updated_at_utc": "2026-12-19T08:14:49Z",
+                "remaining_wall_seconds": 9884.8532
+              },
+              "inherit_audit": {
+                "explicit_inherit_wall_seconds": 18690.114,
+                "parsed_prior_state_wall_seconds": 18690.114,
+                "parsed_method": "direct_field:cumulative_wall_seconds",
+                "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+                "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+                "effective_inherited_wall_seconds": 18690.114
+              },
+              "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": 0,
+                "reused_orig_from_shards": 0,
+                "unverifiable_legacy_temp_media_count": 0,
+                "reused_transforms_from_checkpoints": 0,
+                "newly_computed_transforms": 1600
+              },
+              "latency_summary_new_transforms_sec": {
+                "count": 1600,
+                "mean_sec": 1.4127,
+                "p50_sec": 0.6464,
+                "p95_sec": 4.3273,
+                "p99_sec": 15.6254,
+                "max_sec": 78.8102
+              },
+              "slowest_top10_tasks": [
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 78.8102,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.5925,
+                    "pdq_sec": 13.3142,
+                    "mih_sec": 0.0269,
+                    "temporal_sec": 57.8759,
+                    "total_sec": 78.8102
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 47.1354,
+                  "timings_sec": {
+                    "ffmpeg_sec": 6.086,
+                    "pdq_sec": 7.0219,
+                    "mih_sec": 0.0281,
+                    "temporal_sec": 33.9986,
+                    "total_sec": 47.1354
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 40.9653,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.1078,
+                    "pdq_sec": 1.0107,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 39.8415,
+                    "total_sec": 40.9653
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 35.3259,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.2718,
+                    "pdq_sec": 1.4048,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 33.644,
+                    "total_sec": 35.3259
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 30.0212,
+                  "timings_sec": {
+                    "ffmpeg_sec": 3.1004,
+                    "pdq_sec": 5.1221,
+                    "mih_sec": 0.0171,
+                    "temporal_sec": 21.7812,
+                    "total_sec": 30.0212
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 21.4987,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.8277,
+                    "pdq_sec": 7.7671,
+                    "mih_sec": 0.0282,
+                    "temporal_sec": 5.8748,
+                    "total_sec": 21.4987
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 20.5684,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.9157,
+                    "pdq_sec": 12.5184,
+                    "mih_sec": 0.0365,
+                    "temporal_sec": 0.0967,
+                    "total_sec": 20.5684
+                  }
+                },
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "AlTr4reLyvE.1",
+                  "total_sec": 20.2176,
+                  "timings_sec": {
+                    "ffmpeg_sec": 9.6374,
+                    "pdq_sec": 8.9257,
+                    "mih_sec": 0.122,
+                    "temporal_sec": 1.5321,
+                    "total_sec": 20.2176
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "iuU51QYuGUM.3",
+                  "total_sec": 20.1806,
+                  "timings_sec": {
+                    "ffmpeg_sec": 11.9127,
+                    "pdq_sec": 8.092,
+                    "mih_sec": 0.1454,
+                    "temporal_sec": 0.029,
+                    "total_sec": 20.1806
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "nYlIROu2Y-Q.2",
+                  "total_sec": 19.0147,
+                  "timings_sec": {
+                    "ffmpeg_sec": 5.5915,
+                    "pdq_sec": 12.1435,
+                    "mih_sec": 0.1112,
+                    "temporal_sec": 1.1681,
+                    "total_sec": 19.0147
+                  }
+                }
+              ],
+              "long_tail_event_count": 5
+            }
+          }
+        }
+      },
+      {
+        "utc": "2026-12-19T17:08:37Z",
+        "stage": "S3b",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "status": "COMPLETE"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:08:37Z",
+        "stage": "S4",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 172800,
+          "workers": 24,
+          "db_chunk_frames": 200000
+        }
+      },
+      {
+        "utc": "2026-12-19T17:10:37Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:10:37Z",
+        "stage": "S3a",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "receipt_check": {
+            "verified": true,
+            "full_protocol_scale": true,
+            "violations": [],
+            "receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
+            "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
+            "status": "VALIDATION_PASS",
+            "production_eligible": true,
+            "isolation_protocol": "v2_1_pdqx",
+            "workers": 16,
+            "failed_gates": [],
+            "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+            "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+            "execution_telemetry": {
+              "workers": 16,
+              "per_worker_decode_threads": 1,
+              "session_wall_seconds": 224.9683,
+              "budget_snapshot": {
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": "s3a_scientific_validation",
+                "created_at_utc": "2026-12-19T08:11:04Z",
+                "authorized_wall_seconds": 28800.0,
+                "inherited_prior_wall_seconds": 18690.114,
+                "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+                "cumulative_wall_seconds": 18915.1468,
+                "cumulative_cpu_seconds": 1537.362,
+                "prior_ledgers": [],
+                "prior_cumulative_wall_seconds": 0,
+                "prior_cumulative_cpu_seconds": 0,
+                "combined_cumulative_wall_seconds": 18915.1468,
+                "combined_cumulative_cpu_seconds": 1537.362,
+                "resume_count": 0,
+                "last_pause_reason": null,
+                "resumable_cursor": {},
+                "stage_events": [
+                  {
+                    "utc": "2026-12-19T08:11:29Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18714.8919,
+                    "cumulative_cpu_seconds": 268.7208,
+                    "combined_cumulative_wall_seconds": 18714.8919,
+                    "remaining_wall_seconds": 10085.1081,
+                    "detail": {
+                      "total": 343,
+                      "reused": 0,
+                      "newly_computed": 343
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:14:49Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18915.1333,
+                    "cumulative_cpu_seconds": 1537.3587,
+                    "combined_cumulative_wall_seconds": 18915.1333,
+                    "remaining_wall_seconds": 9884.8667,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  }
+                ],
+                "updated_at_utc": "2026-12-19T08:14:49Z",
+                "remaining_wall_seconds": 9884.8532
+              },
+              "inherit_audit": {
+                "explicit_inherit_wall_seconds": 18690.114,
+                "parsed_prior_state_wall_seconds": 18690.114,
+                "parsed_method": "direct_field:cumulative_wall_seconds",
+                "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+                "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+                "effective_inherited_wall_seconds": 18690.114
+              },
+              "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": 0,
+                "reused_orig_from_shards": 0,
+                "unverifiable_legacy_temp_media_count": 0,
+                "reused_transforms_from_checkpoints": 0,
+                "newly_computed_transforms": 1600
+              },
+              "latency_summary_new_transforms_sec": {
+                "count": 1600,
+                "mean_sec": 1.4127,
+                "p50_sec": 0.6464,
+                "p95_sec": 4.3273,
+                "p99_sec": 15.6254,
+                "max_sec": 78.8102
+              },
+              "slowest_top10_tasks": [
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 78.8102,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.5925,
+                    "pdq_sec": 13.3142,
+                    "mih_sec": 0.0269,
+                    "temporal_sec": 57.8759,
+                    "total_sec": 78.8102
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 47.1354,
+                  "timings_sec": {
+                    "ffmpeg_sec": 6.086,
+                    "pdq_sec": 7.0219,
+                    "mih_sec": 0.0281,
+                    "temporal_sec": 33.9986,
+                    "total_sec": 47.1354
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 40.9653,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.1078,
+                    "pdq_sec": 1.0107,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 39.8415,
+                    "total_sec": 40.9653
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 35.3259,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.2718,
+                    "pdq_sec": 1.4048,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 33.644,
+                    "total_sec": 35.3259
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 30.0212,
+                  "timings_sec": {
+                    "ffmpeg_sec": 3.1004,
+                    "pdq_sec": 5.1221,
+                    "mih_sec": 0.0171,
+                    "temporal_sec": 21.7812,
+                    "total_sec": 30.0212
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 21.4987,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.8277,
+                    "pdq_sec": 7.7671,
+                    "mih_sec": 0.0282,
+                    "temporal_sec": 5.8748,
+                    "total_sec": 21.4987
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 20.5684,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.9157,
+                    "pdq_sec": 12.5184,
+                    "mih_sec": 0.0365,
+                    "temporal_sec": 0.0967,
+                    "total_sec": 20.5684
+                  }
+                },
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "AlTr4reLyvE.1",
+                  "total_sec": 20.2176,
+                  "timings_sec": {
+                    "ffmpeg_sec": 9.6374,
+                    "pdq_sec": 8.9257,
+                    "mih_sec": 0.122,
+                    "temporal_sec": 1.5321,
+                    "total_sec": 20.2176
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "iuU51QYuGUM.3",
+                  "total_sec": 20.1806,
+                  "timings_sec": {
+                    "ffmpeg_sec": 11.9127,
+                    "pdq_sec": 8.092,
+                    "mih_sec": 0.1454,
+                    "temporal_sec": 0.029,
+                    "total_sec": 20.1806
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "nYlIROu2Y-Q.2",
+                  "total_sec": 19.0147,
+                  "timings_sec": {
+                    "ffmpeg_sec": 5.5915,
+                    "pdq_sec": 12.1435,
+                    "mih_sec": 0.1112,
+                    "temporal_sec": 1.1681,
+                    "total_sec": 19.0147
+                  }
+                }
+              ],
+              "long_tail_event_count": 5
+            }
+          }
+        }
+      },
+      {
+        "utc": "2026-12-19T17:10:37Z",
+        "stage": "S3b",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "status": "COMPLETE"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:10:37Z",
+        "stage": "S4",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 172800,
+          "workers": 24,
+          "db_chunk_frames": 200000
+        }
+      },
+      {
+        "utc": "2026-12-19T17:12:37Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:12:37Z",
+        "stage": "S3a",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "receipt_check": {
+            "verified": true,
+            "full_protocol_scale": true,
+            "violations": [],
+            "receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
+            "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
+            "status": "VALIDATION_PASS",
+            "production_eligible": true,
+            "isolation_protocol": "v2_1_pdqx",
+            "workers": 16,
+            "failed_gates": [],
+            "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+            "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+            "execution_telemetry": {
+              "workers": 16,
+              "per_worker_decode_threads": 1,
+              "session_wall_seconds": 224.9683,
+              "budget_snapshot": {
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": "s3a_scientific_validation",
+                "created_at_utc": "2026-12-19T08:11:04Z",
+                "authorized_wall_seconds": 28800.0,
+                "inherited_prior_wall_seconds": 18690.114,
+                "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+                "cumulative_wall_seconds": 18915.1468,
+                "cumulative_cpu_seconds": 1537.362,
+                "prior_ledgers": [],
+                "prior_cumulative_wall_seconds": 0,
+                "prior_cumulative_cpu_seconds": 0,
+                "combined_cumulative_wall_seconds": 18915.1468,
+                "combined_cumulative_cpu_seconds": 1537.362,
+                "resume_count": 0,
+                "last_pause_reason": null,
+                "resumable_cursor": {},
+                "stage_events": [
+                  {
+                    "utc": "2026-12-19T08:11:29Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18714.8919,
+                    "cumulative_cpu_seconds": 268.7208,
+                    "combined_cumulative_wall_seconds": 18714.8919,
+                    "remaining_wall_seconds": 10085.1081,
+                    "detail": {
+                      "total": 343,
+                      "reused": 0,
+                      "newly_computed": 343
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:14:49Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18915.1333,
+                    "cumulative_cpu_seconds": 1537.3587,
+                    "combined_cumulative_wall_seconds": 18915.1333,
+                    "remaining_wall_seconds": 9884.8667,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  }
+                ],
+                "updated_at_utc": "2026-12-19T08:14:49Z",
+                "remaining_wall_seconds": 9884.8532
+              },
+              "inherit_audit": {
+                "explicit_inherit_wall_seconds": 18690.114,
+                "parsed_prior_state_wall_seconds": 18690.114,
+                "parsed_method": "direct_field:cumulative_wall_seconds",
+                "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+                "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+                "effective_inherited_wall_seconds": 18690.114
+              },
+              "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": 0,
+                "reused_orig_from_shards": 0,
+                "unverifiable_legacy_temp_media_count": 0,
+                "reused_transforms_from_checkpoints": 0,
+                "newly_computed_transforms": 1600
+              },
+              "latency_summary_new_transforms_sec": {
+                "count": 1600,
+                "mean_sec": 1.4127,
+                "p50_sec": 0.6464,
+                "p95_sec": 4.3273,
+                "p99_sec": 15.6254,
+                "max_sec": 78.8102
+              },
+              "slowest_top10_tasks": [
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 78.8102,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.5925,
+                    "pdq_sec": 13.3142,
+                    "mih_sec": 0.0269,
+                    "temporal_sec": 57.8759,
+                    "total_sec": 78.8102
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 47.1354,
+                  "timings_sec": {
+                    "ffmpeg_sec": 6.086,
+                    "pdq_sec": 7.0219,
+                    "mih_sec": 0.0281,
+                    "temporal_sec": 33.9986,
+                    "total_sec": 47.1354
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 40.9653,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.1078,
+                    "pdq_sec": 1.0107,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 39.8415,
+                    "total_sec": 40.9653
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 35.3259,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.2718,
+                    "pdq_sec": 1.4048,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 33.644,
+                    "total_sec": 35.3259
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 30.0212,
+                  "timings_sec": {
+                    "ffmpeg_sec": 3.1004,
+                    "pdq_sec": 5.1221,
+                    "mih_sec": 0.0171,
+                    "temporal_sec": 21.7812,
+                    "total_sec": 30.0212
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 21.4987,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.8277,
+                    "pdq_sec": 7.7671,
+                    "mih_sec": 0.0282,
+                    "temporal_sec": 5.8748,
+                    "total_sec": 21.4987
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 20.5684,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.9157,
+                    "pdq_sec": 12.5184,
+                    "mih_sec": 0.0365,
+                    "temporal_sec": 0.0967,
+                    "total_sec": 20.5684
+                  }
+                },
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "AlTr4reLyvE.1",
+                  "total_sec": 20.2176,
+                  "timings_sec": {
+                    "ffmpeg_sec": 9.6374,
+                    "pdq_sec": 8.9257,
+                    "mih_sec": 0.122,
+                    "temporal_sec": 1.5321,
+                    "total_sec": 20.2176
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "iuU51QYuGUM.3",
+                  "total_sec": 20.1806,
+                  "timings_sec": {
+                    "ffmpeg_sec": 11.9127,
+                    "pdq_sec": 8.092,
+                    "mih_sec": 0.1454,
+                    "temporal_sec": 0.029,
+                    "total_sec": 20.1806
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "nYlIROu2Y-Q.2",
+                  "total_sec": 19.0147,
+                  "timings_sec": {
+                    "ffmpeg_sec": 5.5915,
+                    "pdq_sec": 12.1435,
+                    "mih_sec": 0.1112,
+                    "temporal_sec": 1.1681,
+                    "total_sec": 19.0147
+                  }
+                }
+              ],
+              "long_tail_event_count": 5
+            }
+          }
+        }
+      },
+      {
+        "utc": "2026-12-19T17:12:37Z",
+        "stage": "S3b",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "status": "COMPLETE"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:12:37Z",
+        "stage": "S4",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 172800,
+          "workers": 24,
+          "db_chunk_frames": 200000
+        }
+      },
+      {
+        "utc": "2026-12-19T17:14:37Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:14:37Z",
+        "stage": "S3a",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "receipt_check": {
+            "verified": true,
+            "full_protocol_scale": true,
+            "violations": [],
+            "receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
+            "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
+            "status": "VALIDATION_PASS",
+            "production_eligible": true,
+            "isolation_protocol": "v2_1_pdqx",
+            "workers": 16,
+            "failed_gates": [],
+            "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+            "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+            "execution_telemetry": {
+              "workers": 16,
+              "per_worker_decode_threads": 1,
+              "session_wall_seconds": 224.9683,
+              "budget_snapshot": {
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": "s3a_scientific_validation",
+                "created_at_utc": "2026-12-19T08:11:04Z",
+                "authorized_wall_seconds": 28800.0,
+                "inherited_prior_wall_seconds": 18690.114,
+                "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+                "cumulative_wall_seconds": 18915.1468,
+                "cumulative_cpu_seconds": 1537.362,
+                "prior_ledgers": [],
+                "prior_cumulative_wall_seconds": 0,
+                "prior_cumulative_cpu_seconds": 0,
+                "combined_cumulative_wall_seconds": 18915.1468,
+                "combined_cumulative_cpu_seconds": 1537.362,
+                "resume_count": 0,
+                "last_pause_reason": null,
+                "resumable_cursor": {},
+                "stage_events": [
+                  {
+                    "utc": "2026-12-19T08:11:29Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18714.8919,
+                    "cumulative_cpu_seconds": 268.7208,
+                    "combined_cumulative_wall_seconds": 18714.8919,
+                    "remaining_wall_seconds": 10085.1081,
+                    "detail": {
+                      "total": 343,
+                      "reused": 0,
+                      "newly_computed": 343
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:14:49Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18915.1333,
+                    "cumulative_cpu_seconds": 1537.3587,
+                    "combined_cumulative_wall_seconds": 18915.1333,
+                    "remaining_wall_seconds": 9884.8667,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  }
+                ],
+                "updated_at_utc": "2026-12-19T08:14:49Z",
+                "remaining_wall_seconds": 9884.8532
+              },
+              "inherit_audit": {
+                "explicit_inherit_wall_seconds": 18690.114,
+                "parsed_prior_state_wall_seconds": 18690.114,
+                "parsed_method": "direct_field:cumulative_wall_seconds",
+                "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+                "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+                "effective_inherited_wall_seconds": 18690.114
+              },
+              "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": 0,
+                "reused_orig_from_shards": 0,
+                "unverifiable_legacy_temp_media_count": 0,
+                "reused_transforms_from_checkpoints": 0,
+                "newly_computed_transforms": 1600
+              },
+              "latency_summary_new_transforms_sec": {
+                "count": 1600,
+                "mean_sec": 1.4127,
+                "p50_sec": 0.6464,
+                "p95_sec": 4.3273,
+                "p99_sec": 15.6254,
+                "max_sec": 78.8102
+              },
+              "slowest_top10_tasks": [
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 78.8102,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.5925,
+                    "pdq_sec": 13.3142,
+                    "mih_sec": 0.0269,
+                    "temporal_sec": 57.8759,
+                    "total_sec": 78.8102
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 47.1354,
+                  "timings_sec": {
+                    "ffmpeg_sec": 6.086,
+                    "pdq_sec": 7.0219,
+                    "mih_sec": 0.0281,
+                    "temporal_sec": 33.9986,
+                    "total_sec": 47.1354
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 40.9653,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.1078,
+                    "pdq_sec": 1.0107,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 39.8415,
+                    "total_sec": 40.9653
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 35.3259,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.2718,
+                    "pdq_sec": 1.4048,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 33.644,
+                    "total_sec": 35.3259
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 30.0212,
+                  "timings_sec": {
+                    "ffmpeg_sec": 3.1004,
+                    "pdq_sec": 5.1221,
+                    "mih_sec": 0.0171,
+                    "temporal_sec": 21.7812,
+                    "total_sec": 30.0212
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 21.4987,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.8277,
+                    "pdq_sec": 7.7671,
+                    "mih_sec": 0.0282,
+                    "temporal_sec": 5.8748,
+                    "total_sec": 21.4987
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 20.5684,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.9157,
+                    "pdq_sec": 12.5184,
+                    "mih_sec": 0.0365,
+                    "temporal_sec": 0.0967,
+                    "total_sec": 20.5684
+                  }
+                },
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "AlTr4reLyvE.1",
+                  "total_sec": 20.2176,
+                  "timings_sec": {
+                    "ffmpeg_sec": 9.6374,
+                    "pdq_sec": 8.9257,
+                    "mih_sec": 0.122,
+                    "temporal_sec": 1.5321,
+                    "total_sec": 20.2176
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "iuU51QYuGUM.3",
+                  "total_sec": 20.1806,
+                  "timings_sec": {
+                    "ffmpeg_sec": 11.9127,
+                    "pdq_sec": 8.092,
+                    "mih_sec": 0.1454,
+                    "temporal_sec": 0.029,
+                    "total_sec": 20.1806
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "nYlIROu2Y-Q.2",
+                  "total_sec": 19.0147,
+                  "timings_sec": {
+                    "ffmpeg_sec": 5.5915,
+                    "pdq_sec": 12.1435,
+                    "mih_sec": 0.1112,
+                    "temporal_sec": 1.1681,
+                    "total_sec": 19.0147
+                  }
+                }
+              ],
+              "long_tail_event_count": 5
+            }
+          }
+        }
+      },
+      {
+        "utc": "2026-12-19T17:14:37Z",
+        "stage": "S3b",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "status": "COMPLETE"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:14:37Z",
+        "stage": "S4",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 172800,
+          "workers": 24,
+          "db_chunk_frames": 200000
+        }
+      },
+      {
+        "utc": "2026-12-19T17:16:37Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:16:37Z",
+        "stage": "S3a",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "receipt_check": {
+            "verified": true,
+            "full_protocol_scale": true,
+            "violations": [],
+            "receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
+            "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
+            "status": "VALIDATION_PASS",
+            "production_eligible": true,
+            "isolation_protocol": "v2_1_pdqx",
+            "workers": 16,
+            "failed_gates": [],
+            "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+            "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+            "execution_telemetry": {
+              "workers": 16,
+              "per_worker_decode_threads": 1,
+              "session_wall_seconds": 224.9683,
+              "budget_snapshot": {
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": "s3a_scientific_validation",
+                "created_at_utc": "2026-12-19T08:11:04Z",
+                "authorized_wall_seconds": 28800.0,
+                "inherited_prior_wall_seconds": 18690.114,
+                "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+                "cumulative_wall_seconds": 18915.1468,
+                "cumulative_cpu_seconds": 1537.362,
+                "prior_ledgers": [],
+                "prior_cumulative_wall_seconds": 0,
+                "prior_cumulative_cpu_seconds": 0,
+                "combined_cumulative_wall_seconds": 18915.1468,
+                "combined_cumulative_cpu_seconds": 1537.362,
+                "resume_count": 0,
+                "last_pause_reason": null,
+                "resumable_cursor": {},
+                "stage_events": [
+                  {
+                    "utc": "2026-12-19T08:11:29Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18714.8919,
+                    "cumulative_cpu_seconds": 268.7208,
+                    "combined_cumulative_wall_seconds": 18714.8919,
+                    "remaining_wall_seconds": 10085.1081,
+                    "detail": {
+                      "total": 343,
+                      "reused": 0,
+                      "newly_computed": 343
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:14:49Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18915.1333,
+                    "cumulative_cpu_seconds": 1537.3587,
+                    "combined_cumulative_wall_seconds": 18915.1333,
+                    "remaining_wall_seconds": 9884.8667,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  }
+                ],
+                "updated_at_utc": "2026-12-19T08:14:49Z",
+                "remaining_wall_seconds": 9884.8532
+              },
+              "inherit_audit": {
+                "explicit_inherit_wall_seconds": 18690.114,
+                "parsed_prior_state_wall_seconds": 18690.114,
+                "parsed_method": "direct_field:cumulative_wall_seconds",
+                "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+                "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+                "effective_inherited_wall_seconds": 18690.114
+              },
+              "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": 0,
+                "reused_orig_from_shards": 0,
+                "unverifiable_legacy_temp_media_count": 0,
+                "reused_transforms_from_checkpoints": 0,
+                "newly_computed_transforms": 1600
+              },
+              "latency_summary_new_transforms_sec": {
+                "count": 1600,
+                "mean_sec": 1.4127,
+                "p50_sec": 0.6464,
+                "p95_sec": 4.3273,
+                "p99_sec": 15.6254,
+                "max_sec": 78.8102
+              },
+              "slowest_top10_tasks": [
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 78.8102,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.5925,
+                    "pdq_sec": 13.3142,
+                    "mih_sec": 0.0269,
+                    "temporal_sec": 57.8759,
+                    "total_sec": 78.8102
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 47.1354,
+                  "timings_sec": {
+                    "ffmpeg_sec": 6.086,
+                    "pdq_sec": 7.0219,
+                    "mih_sec": 0.0281,
+                    "temporal_sec": 33.9986,
+                    "total_sec": 47.1354
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 40.9653,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.1078,
+                    "pdq_sec": 1.0107,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 39.8415,
+                    "total_sec": 40.9653
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 35.3259,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.2718,
+                    "pdq_sec": 1.4048,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 33.644,
+                    "total_sec": 35.3259
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 30.0212,
+                  "timings_sec": {
+                    "ffmpeg_sec": 3.1004,
+                    "pdq_sec": 5.1221,
+                    "mih_sec": 0.0171,
+                    "temporal_sec": 21.7812,
+                    "total_sec": 30.0212
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 21.4987,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.8277,
+                    "pdq_sec": 7.7671,
+                    "mih_sec": 0.0282,
+                    "temporal_sec": 5.8748,
+                    "total_sec": 21.4987
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 20.5684,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.9157,
+                    "pdq_sec": 12.5184,
+                    "mih_sec": 0.0365,
+                    "temporal_sec": 0.0967,
+                    "total_sec": 20.5684
+                  }
+                },
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "AlTr4reLyvE.1",
+                  "total_sec": 20.2176,
+                  "timings_sec": {
+                    "ffmpeg_sec": 9.6374,
+                    "pdq_sec": 8.9257,
+                    "mih_sec": 0.122,
+                    "temporal_sec": 1.5321,
+                    "total_sec": 20.2176
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "iuU51QYuGUM.3",
+                  "total_sec": 20.1806,
+                  "timings_sec": {
+                    "ffmpeg_sec": 11.9127,
+                    "pdq_sec": 8.092,
+                    "mih_sec": 0.1454,
+                    "temporal_sec": 0.029,
+                    "total_sec": 20.1806
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "nYlIROu2Y-Q.2",
+                  "total_sec": 19.0147,
+                  "timings_sec": {
+                    "ffmpeg_sec": 5.5915,
+                    "pdq_sec": 12.1435,
+                    "mih_sec": 0.1112,
+                    "temporal_sec": 1.1681,
+                    "total_sec": 19.0147
+                  }
+                }
+              ],
+              "long_tail_event_count": 5
+            }
+          }
+        }
+      },
+      {
+        "utc": "2026-12-19T17:16:37Z",
+        "stage": "S3b",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "status": "COMPLETE"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:16:37Z",
+        "stage": "S4",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 172800,
+          "workers": 24,
+          "db_chunk_frames": 200000
+        }
+      },
+      {
+        "utc": "2026-12-19T17:18:37Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:18:37Z",
+        "stage": "S3a",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "receipt_check": {
+            "verified": true,
+            "full_protocol_scale": true,
+            "violations": [],
+            "receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
+            "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
+            "status": "VALIDATION_PASS",
+            "production_eligible": true,
+            "isolation_protocol": "v2_1_pdqx",
+            "workers": 16,
+            "failed_gates": [],
+            "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+            "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+            "execution_telemetry": {
+              "workers": 16,
+              "per_worker_decode_threads": 1,
+              "session_wall_seconds": 224.9683,
+              "budget_snapshot": {
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": "s3a_scientific_validation",
+                "created_at_utc": "2026-12-19T08:11:04Z",
+                "authorized_wall_seconds": 28800.0,
+                "inherited_prior_wall_seconds": 18690.114,
+                "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+                "cumulative_wall_seconds": 18915.1468,
+                "cumulative_cpu_seconds": 1537.362,
+                "prior_ledgers": [],
+                "prior_cumulative_wall_seconds": 0,
+                "prior_cumulative_cpu_seconds": 0,
+                "combined_cumulative_wall_seconds": 18915.1468,
+                "combined_cumulative_cpu_seconds": 1537.362,
+                "resume_count": 0,
+                "last_pause_reason": null,
+                "resumable_cursor": {},
+                "stage_events": [
+                  {
+                    "utc": "2026-12-19T08:11:29Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18714.8919,
+                    "cumulative_cpu_seconds": 268.7208,
+                    "combined_cumulative_wall_seconds": 18714.8919,
+                    "remaining_wall_seconds": 10085.1081,
+                    "detail": {
+                      "total": 343,
+                      "reused": 0,
+                      "newly_computed": 343
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:14:49Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18915.1333,
+                    "cumulative_cpu_seconds": 1537.3587,
+                    "combined_cumulative_wall_seconds": 18915.1333,
+                    "remaining_wall_seconds": 9884.8667,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  }
+                ],
+                "updated_at_utc": "2026-12-19T08:14:49Z",
+                "remaining_wall_seconds": 9884.8532
+              },
+              "inherit_audit": {
+                "explicit_inherit_wall_seconds": 18690.114,
+                "parsed_prior_state_wall_seconds": 18690.114,
+                "parsed_method": "direct_field:cumulative_wall_seconds",
+                "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+                "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+                "effective_inherited_wall_seconds": 18690.114
+              },
+              "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": 0,
+                "reused_orig_from_shards": 0,
+                "unverifiable_legacy_temp_media_count": 0,
+                "reused_transforms_from_checkpoints": 0,
+                "newly_computed_transforms": 1600
+              },
+              "latency_summary_new_transforms_sec": {
+                "count": 1600,
+                "mean_sec": 1.4127,
+                "p50_sec": 0.6464,
+                "p95_sec": 4.3273,
+                "p99_sec": 15.6254,
+                "max_sec": 78.8102
+              },
+              "slowest_top10_tasks": [
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 78.8102,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.5925,
+                    "pdq_sec": 13.3142,
+                    "mih_sec": 0.0269,
+                    "temporal_sec": 57.8759,
+                    "total_sec": 78.8102
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 47.1354,
+                  "timings_sec": {
+                    "ffmpeg_sec": 6.086,
+                    "pdq_sec": 7.0219,
+                    "mih_sec": 0.0281,
+                    "temporal_sec": 33.9986,
+                    "total_sec": 47.1354
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 40.9653,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.1078,
+                    "pdq_sec": 1.0107,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 39.8415,
+                    "total_sec": 40.9653
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 35.3259,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.2718,
+                    "pdq_sec": 1.4048,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 33.644,
+                    "total_sec": 35.3259
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 30.0212,
+                  "timings_sec": {
+                    "ffmpeg_sec": 3.1004,
+                    "pdq_sec": 5.1221,
+                    "mih_sec": 0.0171,
+                    "temporal_sec": 21.7812,
+                    "total_sec": 30.0212
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 21.4987,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.8277,
+                    "pdq_sec": 7.7671,
+                    "mih_sec": 0.0282,
+                    "temporal_sec": 5.8748,
+                    "total_sec": 21.4987
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 20.5684,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.9157,
+                    "pdq_sec": 12.5184,
+                    "mih_sec": 0.0365,
+                    "temporal_sec": 0.0967,
+                    "total_sec": 20.5684
+                  }
+                },
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "AlTr4reLyvE.1",
+                  "total_sec": 20.2176,
+                  "timings_sec": {
+                    "ffmpeg_sec": 9.6374,
+                    "pdq_sec": 8.9257,
+                    "mih_sec": 0.122,
+                    "temporal_sec": 1.5321,
+                    "total_sec": 20.2176
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "iuU51QYuGUM.3",
+                  "total_sec": 20.1806,
+                  "timings_sec": {
+                    "ffmpeg_sec": 11.9127,
+                    "pdq_sec": 8.092,
+                    "mih_sec": 0.1454,
+                    "temporal_sec": 0.029,
+                    "total_sec": 20.1806
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "nYlIROu2Y-Q.2",
+                  "total_sec": 19.0147,
+                  "timings_sec": {
+                    "ffmpeg_sec": 5.5915,
+                    "pdq_sec": 12.1435,
+                    "mih_sec": 0.1112,
+                    "temporal_sec": 1.1681,
+                    "total_sec": 19.0147
+                  }
+                }
+              ],
+              "long_tail_event_count": 5
+            }
+          }
+        }
+      },
+      {
+        "utc": "2026-12-19T17:18:37Z",
+        "stage": "S3b",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "status": "COMPLETE"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:18:37Z",
+        "stage": "S4",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 172800,
+          "workers": 24,
+          "db_chunk_frames": 200000
+        }
+      },
+      {
+        "utc": "2026-12-19T17:20:37Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:20:37Z",
+        "stage": "S3a",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "receipt_check": {
+            "verified": true,
+            "full_protocol_scale": true,
+            "violations": [],
+            "receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
+            "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
+            "status": "VALIDATION_PASS",
+            "production_eligible": true,
+            "isolation_protocol": "v2_1_pdqx",
+            "workers": 16,
+            "failed_gates": [],
+            "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+            "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+            "execution_telemetry": {
+              "workers": 16,
+              "per_worker_decode_threads": 1,
+              "session_wall_seconds": 224.9683,
+              "budget_snapshot": {
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": "s3a_scientific_validation",
+                "created_at_utc": "2026-12-19T08:11:04Z",
+                "authorized_wall_seconds": 28800.0,
+                "inherited_prior_wall_seconds": 18690.114,
+                "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+                "cumulative_wall_seconds": 18915.1468,
+                "cumulative_cpu_seconds": 1537.362,
+                "prior_ledgers": [],
+                "prior_cumulative_wall_seconds": 0,
+                "prior_cumulative_cpu_seconds": 0,
+                "combined_cumulative_wall_seconds": 18915.1468,
+                "combined_cumulative_cpu_seconds": 1537.362,
+                "resume_count": 0,
+                "last_pause_reason": null,
+                "resumable_cursor": {},
+                "stage_events": [
+                  {
+                    "utc": "2026-12-19T08:11:29Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18714.8919,
+                    "cumulative_cpu_seconds": 268.7208,
+                    "combined_cumulative_wall_seconds": 18714.8919,
+                    "remaining_wall_seconds": 10085.1081,
+                    "detail": {
+                      "total": 343,
+                      "reused": 0,
+                      "newly_computed": 343
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:14:49Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18915.1333,
+                    "cumulative_cpu_seconds": 1537.3587,
+                    "combined_cumulative_wall_seconds": 18915.1333,
+                    "remaining_wall_seconds": 9884.8667,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  }
+                ],
+                "updated_at_utc": "2026-12-19T08:14:49Z",
+                "remaining_wall_seconds": 9884.8532
+              },
+              "inherit_audit": {
+                "explicit_inherit_wall_seconds": 18690.114,
+                "parsed_prior_state_wall_seconds": 18690.114,
+                "parsed_method": "direct_field:cumulative_wall_seconds",
+                "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+                "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+                "effective_inherited_wall_seconds": 18690.114
+              },
+              "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": 0,
+                "reused_orig_from_shards": 0,
+                "unverifiable_legacy_temp_media_count": 0,
+                "reused_transforms_from_checkpoints": 0,
+                "newly_computed_transforms": 1600
+              },
+              "latency_summary_new_transforms_sec": {
+                "count": 1600,
+                "mean_sec": 1.4127,
+                "p50_sec": 0.6464,
+                "p95_sec": 4.3273,
+                "p99_sec": 15.6254,
+                "max_sec": 78.8102
+              },
+              "slowest_top10_tasks": [
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 78.8102,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.5925,
+                    "pdq_sec": 13.3142,
+                    "mih_sec": 0.0269,
+                    "temporal_sec": 57.8759,
+                    "total_sec": 78.8102
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 47.1354,
+                  "timings_sec": {
+                    "ffmpeg_sec": 6.086,
+                    "pdq_sec": 7.0219,
+                    "mih_sec": 0.0281,
+                    "temporal_sec": 33.9986,
+                    "total_sec": 47.1354
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 40.9653,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.1078,
+                    "pdq_sec": 1.0107,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 39.8415,
+                    "total_sec": 40.9653
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 35.3259,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.2718,
+                    "pdq_sec": 1.4048,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 33.644,
+                    "total_sec": 35.3259
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 30.0212,
+                  "timings_sec": {
+                    "ffmpeg_sec": 3.1004,
+                    "pdq_sec": 5.1221,
+                    "mih_sec": 0.0171,
+                    "temporal_sec": 21.7812,
+                    "total_sec": 30.0212
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 21.4987,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.8277,
+                    "pdq_sec": 7.7671,
+                    "mih_sec": 0.0282,
+                    "temporal_sec": 5.8748,
+                    "total_sec": 21.4987
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 20.5684,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.9157,
+                    "pdq_sec": 12.5184,
+                    "mih_sec": 0.0365,
+                    "temporal_sec": 0.0967,
+                    "total_sec": 20.5684
+                  }
+                },
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "AlTr4reLyvE.1",
+                  "total_sec": 20.2176,
+                  "timings_sec": {
+                    "ffmpeg_sec": 9.6374,
+                    "pdq_sec": 8.9257,
+                    "mih_sec": 0.122,
+                    "temporal_sec": 1.5321,
+                    "total_sec": 20.2176
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "iuU51QYuGUM.3",
+                  "total_sec": 20.1806,
+                  "timings_sec": {
+                    "ffmpeg_sec": 11.9127,
+                    "pdq_sec": 8.092,
+                    "mih_sec": 0.1454,
+                    "temporal_sec": 0.029,
+                    "total_sec": 20.1806
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "nYlIROu2Y-Q.2",
+                  "total_sec": 19.0147,
+                  "timings_sec": {
+                    "ffmpeg_sec": 5.5915,
+                    "pdq_sec": 12.1435,
+                    "mih_sec": 0.1112,
+                    "temporal_sec": 1.1681,
+                    "total_sec": 19.0147
+                  }
+                }
+              ],
+              "long_tail_event_count": 5
+            }
+          }
+        }
+      },
+      {
+        "utc": "2026-12-19T17:20:37Z",
+        "stage": "S3b",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "status": "COMPLETE"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:20:37Z",
+        "stage": "S4",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 172800,
+          "workers": 24,
+          "db_chunk_frames": 200000
+        }
+      },
+      {
+        "utc": "2026-12-19T17:22:37Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:22:37Z",
+        "stage": "S3a",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "receipt_check": {
+            "verified": true,
+            "full_protocol_scale": true,
+            "violations": [],
+            "receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
+            "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
+            "status": "VALIDATION_PASS",
+            "production_eligible": true,
+            "isolation_protocol": "v2_1_pdqx",
+            "workers": 16,
+            "failed_gates": [],
+            "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+            "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+            "execution_telemetry": {
+              "workers": 16,
+              "per_worker_decode_threads": 1,
+              "session_wall_seconds": 224.9683,
+              "budget_snapshot": {
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": "s3a_scientific_validation",
+                "created_at_utc": "2026-12-19T08:11:04Z",
+                "authorized_wall_seconds": 28800.0,
+                "inherited_prior_wall_seconds": 18690.114,
+                "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+                "cumulative_wall_seconds": 18915.1468,
+                "cumulative_cpu_seconds": 1537.362,
+                "prior_ledgers": [],
+                "prior_cumulative_wall_seconds": 0,
+                "prior_cumulative_cpu_seconds": 0,
+                "combined_cumulative_wall_seconds": 18915.1468,
+                "combined_cumulative_cpu_seconds": 1537.362,
+                "resume_count": 0,
+                "last_pause_reason": null,
+                "resumable_cursor": {},
+                "stage_events": [
+                  {
+                    "utc": "2026-12-19T08:11:29Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18714.8919,
+                    "cumulative_cpu_seconds": 268.7208,
+                    "combined_cumulative_wall_seconds": 18714.8919,
+                    "remaining_wall_seconds": 10085.1081,
+                    "detail": {
+                      "total": 343,
+                      "reused": 0,
+                      "newly_computed": 343
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:14:49Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18915.1333,
+                    "cumulative_cpu_seconds": 1537.3587,
+                    "combined_cumulative_wall_seconds": 18915.1333,
+                    "remaining_wall_seconds": 9884.8667,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  }
+                ],
+                "updated_at_utc": "2026-12-19T08:14:49Z",
+                "remaining_wall_seconds": 9884.8532
+              },
+              "inherit_audit": {
+                "explicit_inherit_wall_seconds": 18690.114,
+                "parsed_prior_state_wall_seconds": 18690.114,
+                "parsed_method": "direct_field:cumulative_wall_seconds",
+                "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+                "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+                "effective_inherited_wall_seconds": 18690.114
+              },
+              "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": 0,
+                "reused_orig_from_shards": 0,
+                "unverifiable_legacy_temp_media_count": 0,
+                "reused_transforms_from_checkpoints": 0,
+                "newly_computed_transforms": 1600
+              },
+              "latency_summary_new_transforms_sec": {
+                "count": 1600,
+                "mean_sec": 1.4127,
+                "p50_sec": 0.6464,
+                "p95_sec": 4.3273,
+                "p99_sec": 15.6254,
+                "max_sec": 78.8102
+              },
+              "slowest_top10_tasks": [
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 78.8102,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.5925,
+                    "pdq_sec": 13.3142,
+                    "mih_sec": 0.0269,
+                    "temporal_sec": 57.8759,
+                    "total_sec": 78.8102
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 47.1354,
+                  "timings_sec": {
+                    "ffmpeg_sec": 6.086,
+                    "pdq_sec": 7.0219,
+                    "mih_sec": 0.0281,
+                    "temporal_sec": 33.9986,
+                    "total_sec": 47.1354
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 40.9653,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.1078,
+                    "pdq_sec": 1.0107,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 39.8415,
+                    "total_sec": 40.9653
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 35.3259,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.2718,
+                    "pdq_sec": 1.4048,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 33.644,
+                    "total_sec": 35.3259
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 30.0212,
+                  "timings_sec": {
+                    "ffmpeg_sec": 3.1004,
+                    "pdq_sec": 5.1221,
+                    "mih_sec": 0.0171,
+                    "temporal_sec": 21.7812,
+                    "total_sec": 30.0212
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 21.4987,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.8277,
+                    "pdq_sec": 7.7671,
+                    "mih_sec": 0.0282,
+                    "temporal_sec": 5.8748,
+                    "total_sec": 21.4987
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 20.5684,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.9157,
+                    "pdq_sec": 12.5184,
+                    "mih_sec": 0.0365,
+                    "temporal_sec": 0.0967,
+                    "total_sec": 20.5684
+                  }
+                },
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "AlTr4reLyvE.1",
+                  "total_sec": 20.2176,
+                  "timings_sec": {
+                    "ffmpeg_sec": 9.6374,
+                    "pdq_sec": 8.9257,
+                    "mih_sec": 0.122,
+                    "temporal_sec": 1.5321,
+                    "total_sec": 20.2176
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "iuU51QYuGUM.3",
+                  "total_sec": 20.1806,
+                  "timings_sec": {
+                    "ffmpeg_sec": 11.9127,
+                    "pdq_sec": 8.092,
+                    "mih_sec": 0.1454,
+                    "temporal_sec": 0.029,
+                    "total_sec": 20.1806
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "nYlIROu2Y-Q.2",
+                  "total_sec": 19.0147,
+                  "timings_sec": {
+                    "ffmpeg_sec": 5.5915,
+                    "pdq_sec": 12.1435,
+                    "mih_sec": 0.1112,
+                    "temporal_sec": 1.1681,
+                    "total_sec": 19.0147
+                  }
+                }
+              ],
+              "long_tail_event_count": 5
+            }
+          }
+        }
+      },
+      {
+        "utc": "2026-12-19T17:22:37Z",
+        "stage": "S3b",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "status": "COMPLETE"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:22:37Z",
+        "stage": "S4",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 172800,
+          "workers": 24,
+          "db_chunk_frames": 200000
+        }
+      },
+      {
+        "utc": "2026-12-19T17:24:00Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:24:00Z",
+        "stage": "S3a",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "receipt_check": {
+            "verified": true,
+            "full_protocol_scale": true,
+            "violations": [],
+            "receipt_sha256": "dde01a5cb52e84f0e531381162e19b51fbc12a4aac6a2a0413f14a145ba06327",
+            "report_sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126",
+            "status": "VALIDATION_PASS",
+            "production_eligible": true,
+            "isolation_protocol": "v2_1_pdqx",
+            "workers": 16,
+            "failed_gates": [],
+            "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+            "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+            "execution_telemetry": {
+              "workers": 16,
+              "per_worker_decode_threads": 1,
+              "session_wall_seconds": 224.9683,
+              "budget_snapshot": {
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": "s3a_scientific_validation",
+                "created_at_utc": "2026-12-19T08:11:04Z",
+                "authorized_wall_seconds": 28800.0,
+                "inherited_prior_wall_seconds": 18690.114,
+                "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+                "cumulative_wall_seconds": 18915.1468,
+                "cumulative_cpu_seconds": 1537.362,
+                "prior_ledgers": [],
+                "prior_cumulative_wall_seconds": 0,
+                "prior_cumulative_cpu_seconds": 0,
+                "combined_cumulative_wall_seconds": 18915.1468,
+                "combined_cumulative_cpu_seconds": 1537.362,
+                "resume_count": 0,
+                "last_pause_reason": null,
+                "resumable_cursor": {},
+                "stage_events": [
+                  {
+                    "utc": "2026-12-19T08:11:29Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18714.8919,
+                    "cumulative_cpu_seconds": 268.7208,
+                    "combined_cumulative_wall_seconds": 18714.8919,
+                    "remaining_wall_seconds": 10085.1081,
+                    "detail": {
+                      "total": 343,
+                      "reused": 0,
+                      "newly_computed": 343
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:14:49Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18915.1333,
+                    "cumulative_cpu_seconds": 1537.3587,
+                    "combined_cumulative_wall_seconds": 18915.1333,
+                    "remaining_wall_seconds": 9884.8667,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  }
+                ],
+                "updated_at_utc": "2026-12-19T08:14:49Z",
+                "remaining_wall_seconds": 9884.8532
+              },
+              "inherit_audit": {
+                "explicit_inherit_wall_seconds": 18690.114,
+                "parsed_prior_state_wall_seconds": 18690.114,
+                "parsed_method": "direct_field:cumulative_wall_seconds",
+                "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+                "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+                "effective_inherited_wall_seconds": 18690.114
+              },
+              "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": 0,
+                "reused_orig_from_shards": 0,
+                "unverifiable_legacy_temp_media_count": 0,
+                "reused_transforms_from_checkpoints": 0,
+                "newly_computed_transforms": 1600
+              },
+              "latency_summary_new_transforms_sec": {
+                "count": 1600,
+                "mean_sec": 1.4127,
+                "p50_sec": 0.6464,
+                "p95_sec": 4.3273,
+                "p99_sec": 15.6254,
+                "max_sec": 78.8102
+              },
+              "slowest_top10_tasks": [
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 78.8102,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.5925,
+                    "pdq_sec": 13.3142,
+                    "mih_sec": 0.0269,
+                    "temporal_sec": 57.8759,
+                    "total_sec": 78.8102
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 47.1354,
+                  "timings_sec": {
+                    "ffmpeg_sec": 6.086,
+                    "pdq_sec": 7.0219,
+                    "mih_sec": 0.0281,
+                    "temporal_sec": 33.9986,
+                    "total_sec": 47.1354
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 40.9653,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.1078,
+                    "pdq_sec": 1.0107,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 39.8415,
+                    "total_sec": 40.9653
+                  }
+                },
+                {
+                  "phase": "speed_1_1x",
+                  "clip_id": "JfgvEcaH7rs.2",
+                  "total_sec": 35.3259,
+                  "timings_sec": {
+                    "ffmpeg_sec": 0.2718,
+                    "pdq_sec": 1.4048,
+                    "mih_sec": 0.0051,
+                    "temporal_sec": 33.644,
+                    "total_sec": 35.3259
+                  }
+                },
+                {
+                  "phase": "scale_240p_15fps",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 30.0212,
+                  "timings_sec": {
+                    "ffmpeg_sec": 3.1004,
+                    "pdq_sec": 5.1221,
+                    "mih_sec": 0.0171,
+                    "temporal_sec": 21.7812,
+                    "total_sec": 30.0212
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 21.4987,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.8277,
+                    "pdq_sec": 7.7671,
+                    "mih_sec": 0.0282,
+                    "temporal_sec": 5.8748,
+                    "total_sec": 21.4987
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "8maojwXy6cg.0",
+                  "total_sec": 20.5684,
+                  "timings_sec": {
+                    "ffmpeg_sec": 7.9157,
+                    "pdq_sec": 12.5184,
+                    "mih_sec": 0.0365,
+                    "temporal_sec": 0.0967,
+                    "total_sec": 20.5684
+                  }
+                },
+                {
+                  "phase": "speed_0_9x",
+                  "clip_id": "AlTr4reLyvE.1",
+                  "total_sec": 20.2176,
+                  "timings_sec": {
+                    "ffmpeg_sec": 9.6374,
+                    "pdq_sec": 8.9257,
+                    "mih_sec": 0.122,
+                    "temporal_sec": 1.5321,
+                    "total_sec": 20.2176
+                  }
+                },
+                {
+                  "phase": "center_crop_90_resize",
+                  "clip_id": "iuU51QYuGUM.3",
+                  "total_sec": 20.1806,
+                  "timings_sec": {
+                    "ffmpeg_sec": 11.9127,
+                    "pdq_sec": 8.092,
+                    "mih_sec": 0.1454,
+                    "temporal_sec": 0.029,
+                    "total_sec": 20.1806
+                  }
+                },
+                {
+                  "phase": "hflip",
+                  "clip_id": "nYlIROu2Y-Q.2",
+                  "total_sec": 19.0147,
+                  "timings_sec": {
+                    "ffmpeg_sec": 5.5915,
+                    "pdq_sec": 12.1435,
+                    "mih_sec": 0.1112,
+                    "temporal_sec": 1.1681,
+                    "total_sec": 19.0147
+                  }
+                }
+              ],
+              "long_tail_event_count": 5
+            }
+          }
+        }
+      },
+      {
+        "utc": "2026-12-19T17:24:00Z",
+        "stage": "S3b",
+        "event": "stage_resumed_skip",
+        "detail": {
+          "status": "COMPLETE"
+        }
+      },
+      {
+        "utc": "2026-12-19T17:24:00Z",
+        "stage": "S4",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 172800,
+          "workers": 24,
+          "db_chunk_frames": 200000
+        }
+      },
+      {
+        "utc": "2026-12-19T17:24:00Z",
+        "stage": "S4",
+        "event": "stage_command_start",
+        "detail": {
+          "attempt": 1,
+          "wall_cap_seconds": 172800
+        }
+      },
+      {
+        "utc": "2026-12-19T17:24:02Z",
+        "stage": "S4",
+        "event": "stage_command_exit",
+        "detail": {
+          "attempt": 1,
+          "exit_code": 2,
+          "timed_out": false,
+          "elapsed_seconds": 2.01
+        }
+      },
+      {
+        "utc": "2026-12-19T17:24:02Z",
+        "stage": "S4",
+        "event": "stage_failed",
+        "detail": {
+          "reason": "ISOLATION_STATUS_None_RC_2",
+          "receipt_present": false
+        }
+      },
+      {
+        "utc": "2026-12-19T17:24:02Z",
+        "stage": "pipeline",
+        "event": "pipeline_stop",
+        "detail": {
+          "overall_status": "STOPPED_S4_UNRECOVERABLE_OR_FAILED",
+          "s4_return": false
+        }
       }
     ],
-    "overall_status": "RUNNING_S4",
+    "overall_status": "STOPPED_S4_UNRECOVERABLE_OR_FAILED",
     "approved_by_user": true,
     "approval_summary": {
       "approval_text": "formal V4.2 CPU PDQ-X v2.1 (3aa4f07c) S3a/S3b/S4 approved; v1/v2 failures archived not mixed; budget inherited 18690.114s/unchanged caps",
@@ -959,7 +5091,7 @@
       "old_v3_only_original_48_seal": true,
       "no_cap_reset_no_cap_increase": true
     },
-    "updated_at_utc": "2026-12-19T16:53:51Z",
+    "updated_at_utc": "2026-12-19T17:24:02Z",
     "current_stage": "S4",
     "s3a_prior_consumed_wall_seconds": 18690.114,
     "s3a_selected_workers": 16,
@@ -1049,19 +5181,19 @@
   },
   "live_progress": {
     "schema_version": "uarcap_v42_exec_live_progress_v4_pdqx_v21",
-    "generated_at_utc": "2026-12-19T16:54:01Z",
+    "generated_at_utc": "2026-12-19T17:24:03Z",
     "current_stage": "S4",
-    "overall_status": "RUNNING_S4",
+    "overall_status": "STOPPED_S4_UNRECOVERABLE_OR_FAILED",
     "isolation_protocol": "v2_1_pdqx",
     "campaigndir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_campaign_v2_1_pdqx",
     "valdir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx",
-    "pipeline_pid": 3029005,
+    "pipeline_pid": 3497276,
     "pipeline_alive": false,
-    "active_stage_pid": null,
+    "active_stage_pid": 3497278,
     "active_stage_alive": false,
     "active_stage_elapsed_seconds": null,
-    "stage_started_at_utc": null,
-    "stage_attempt": null,
+    "stage_started_at_utc": "2026-12-19T17:24:00Z",
+    "stage_attempt": 1,
     "stages": {
       "S3a": {
         "status": "PASS",
@@ -1086,6 +5218,14 @@
         "timed_out": false,
         "started_at_utc": "2026-12-19T08:19:55Z",
         "finished_at_utc": "2026-12-19T16:53:51Z"
+      },
+      "S4": {
+        "status": "FAILED_UNRECOVERABLE_OR_SCIENTIFIC",
+        "attempt": 1,
+        "exit_code": 2,
+        "timed_out": false,
+        "started_at_utc": "2026-12-19T17:24:00Z",
+        "finished_at_utc": "2026-12-19T17:24:02Z"
       }
     },
     "extract_progress": {},
@@ -1627,33 +5767,33 @@
       "npz_bytes": 5565678438
     },
     "system": {
-      "iowait_pct": 5.407,
-      "cpu_busy_pct": 48.848,
-      "mem_available_gib": 82.39,
+      "iowait_pct": 0.029,
+      "cpu_busy_pct": 9.314,
+      "mem_available_gib": 81.09,
       "loadavg": [
-        "26.52",
-        "28.84",
-        "29.32"
+        "3.46",
+        "3.48",
+        "7.10"
       ],
       "disk_free_gib": 1567.36,
       "disk_rates_mb_s": {
         "nvme0n1": {
-          "read_mb_s": 9.385,
-          "write_mb_s": 0.624
+          "read_mb_s": 1.815,
+          "write_mb_s": 1.444
         },
         "sda": {
-          "read_mb_s": 15.579,
-          "write_mb_s": 0.066
+          "read_mb_s": 0.003,
+          "write_mb_s": 0.684
         }
       },
       "disk_cumulative_since_monitor_start_gib": {
         "nvme0n1": {
-          "read": 1271.174,
-          "write": 63.312
+          "read": 1274.975,
+          "write": 64.186
         },
         "sda": {
-          "read": 43.4,
-          "write": 2.906
+          "read": 44.037,
+          "write": 3.05
         }
       }
     },
@@ -1667,7 +5807,7 @@
         "worker_activity": "RESEARCH_HOLD"
       },
       "watchdog": {
-        "utc": "2026-12-19T16:49:47.785632+00:00",
+        "utc": "2026-12-19T17:19:48.426268+00:00",
         "worker_alive": false,
         "worker_pid": 2414430,
         "health_status": "AUTHORIZED_RESEARCH_HOLD",
@@ -1675,15 +5815,15 @@
         "actions_taken": [
           "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
         ],
-        "heartbeat_age_sec": 96791.3,
+        "heartbeat_age_sec": 98591.9,
         "actual_completed_gpu_hours": 233.087,
         "remaining_runnable_tasks": 43,
         "remaining_runnable_est_gpu_hours": 53.62,
         "gpu": {
           "available": true,
-          "gpu_util_pct": 73.0,
+          "gpu_util_pct": 96.0,
           "mem_total_mb": 49140.0,
-          "mem_used_mb": 7810.0
+          "mem_used_mb": 7862.0
         }
       }
     }
@@ -2000,20 +6140,20 @@
     {
       "rel": "LIVE_PROGRESS.json",
       "skipped": false,
-      "bytes": 20423,
-      "sha256": "be135e7a557f4f27c330e35e76438c6be4a0395d5e6ae145c47d245ad7069c5a"
+      "bytes": 20698,
+      "sha256": "7479bd097ac162ac1338ebdd943881a344a7916fd1f3ee937dcdb9e735e3b481"
     },
     {
       "rel": "V42_EXEC_EVENTS.jsonl",
       "skipped": false,
-      "bytes": 13632,
-      "sha256": "9b829b22416f54a7004ab4927ff7d88655693014b22d88d4fb108f9f1c8403ca"
+      "bytes": 103095,
+      "sha256": "38b9768409ce836e0017bf2833f81bcd91bac9f781ebdcc6a91fbd318efec377"
     },
     {
       "rel": "V42_EXEC_PUSH_HISTORY.jsonl",
       "skipped": false,
-      "bytes": 5076,
-      "sha256": "30bbe35913790e5ed587caf1d440fa7a759d27d67ba6ccb91c58a73a54a0116f"
+      "bytes": 5392,
+      "sha256": "0d838608e496a79a2ceff778e60999e589c52f8f835bf65ac2a827b965c54900"
     },
     {
       "rel": "GPU_PREREQ_ASSET_RESOLUTION.json",
