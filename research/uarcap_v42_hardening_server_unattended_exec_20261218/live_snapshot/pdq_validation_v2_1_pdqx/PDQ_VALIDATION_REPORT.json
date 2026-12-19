@@ -2,7 +2,7 @@
   "schema_version": "uarcap_v42_pdq_scientific_validation_v2",
   "isolation_protocol": "v2_1_pdqx",
   "cohort_seed_prefix": "iso42-validation-v2-1|",
-  "generated_at_utc": "2026-12-19T08:16:36Z",
+  "generated_at_utc": "2026-12-19T08:14:49Z",
   "status": "VALIDATION_PASS",
   "all_gates_passed": true,
   "failed_gates": [],
@@ -397,7 +397,7 @@
   "execution_telemetry": {
     "workers": 16,
     "per_worker_decode_threads": 1,
-    "session_wall_seconds": 4.4644,
+    "session_wall_seconds": 224.9683,
     "budget_snapshot": {
       "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
       "phase": "s3a_scientific_validation",
@@ -405,14 +405,14 @@
       "authorized_wall_seconds": 28800.0,
       "inherited_prior_wall_seconds": 18690.114,
       "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
-      "cumulative_wall_seconds": 18919.6573,
-      "cumulative_cpu_seconds": 1541.8368,
+      "cumulative_wall_seconds": 18915.1468,
+      "cumulative_cpu_seconds": 1537.362,
       "prior_ledgers": [],
       "prior_cumulative_wall_seconds": 0,
       "prior_cumulative_cpu_seconds": 0,
-      "combined_cumulative_wall_seconds": 18919.6573,
-      "combined_cumulative_cpu_seconds": 1541.8368,
-      "resume_count": 1,
+      "combined_cumulative_wall_seconds": 18915.1468,
+      "combined_cumulative_cpu_seconds": 1537.362,
+      "resume_count": 0,
       "last_pause_reason": null,
       "resumable_cursor": {},
       "stage_events": [
@@ -441,36 +441,10 @@
             "workers": 16,
             "isolation_protocol": "v2_1_pdqx"
           }
-        },
-        {
-          "utc": "2026-12-19T08:16:36Z",
-          "stage": "s3a_orig_fingerprints_done",
-          "cumulative_wall_seconds": 18919.5871,
-          "cumulative_cpu_seconds": 1541.7864,
-          "combined_cumulative_wall_seconds": 18919.5871,
-          "remaining_wall_seconds": 9880.4129,
-          "detail": {
-            "total": 343,
-            "reused": 343,
-            "newly_computed": 0
-          }
-        },
-        {
-          "utc": "2026-12-19T08:16:36Z",
-          "stage": "s3a_validation_complete",
-          "cumulative_wall_seconds": 18919.647,
-          "cumulative_cpu_seconds": 1541.8363,
-          "combined_cumulative_wall_seconds": 18919.647,
-          "remaining_wall_seconds": 9880.353,
-          "detail": {
-            "status": "VALIDATION_PASS",
-            "workers": 16,
-            "isolation_protocol": "v2_1_pdqx"
-          }
         }
       ],
-      "updated_at_utc": "2026-12-19T08:16:36Z",
-      "remaining_wall_seconds": 9880.3427
+      "updated_at_utc": "2026-12-19T08:14:49Z",
+      "remaining_wall_seconds": 9884.8532
     },
     "inherit_audit": {
       "explicit_inherit_wall_seconds": 18690.114,
@@ -481,21 +455,142 @@
       "effective_inherited_wall_seconds": 18690.114
     },
     "legacy_recovery_summary": {
-      "reused_orig_from_checkpoints": 343,
+      "reused_orig_from_checkpoints": 0,
       "reused_orig_from_shards": 0,
       "unverifiable_legacy_temp_media_count": 0,
-      "reused_transforms_from_checkpoints": 1600,
-      "newly_computed_transforms": 0
+      "reused_transforms_from_checkpoints": 0,
+      "newly_computed_transforms": 1600
     },
     "latency_summary_new_transforms_sec": {
-      "count": 0,
-      "mean_sec": 0.0,
-      "p50_sec": 0.0,
-      "p95_sec": 0.0,
-      "p99_sec": 0.0,
-      "max_sec": 0.0
+      "count": 1600,
+      "mean_sec": 1.4127,
+      "p50_sec": 0.6464,
+      "p95_sec": 4.3273,
+      "p99_sec": 15.6254,
+      "max_sec": 78.8102
     },
-    "slowest_top10_tasks": [],
-    "long_tail_event_count": 0
+    "slowest_top10_tasks": [
+      {
+        "phase": "speed_0_9x",
+        "clip_id": "8maojwXy6cg.0",
+        "total_sec": 78.8102,
+        "timings_sec": {
+          "ffmpeg_sec": 7.5925,
+          "pdq_sec": 13.3142,
+          "mih_sec": 0.0269,
+          "temporal_sec": 57.8759,
+          "total_sec": 78.8102
+        }
+      },
+      {
+        "phase": "speed_1_1x",
+        "clip_id": "8maojwXy6cg.0",
+        "total_sec": 47.1354,
+        "timings_sec": {
+          "ffmpeg_sec": 6.086,
+          "pdq_sec": 7.0219,
+          "mih_sec": 0.0281,
+          "temporal_sec": 33.9986,
+          "total_sec": 47.1354
+        }
+      },
+      {
+        "phase": "scale_240p_15fps",
+        "clip_id": "JfgvEcaH7rs.2",
+        "total_sec": 40.9653,
+        "timings_sec": {
+          "ffmpeg_sec": 0.1078,
+          "pdq_sec": 1.0107,
+          "mih_sec": 0.0051,
+          "temporal_sec": 39.8415,
+          "total_sec": 40.9653
+        }
+      },
+      {
+        "phase": "speed_1_1x",
+        "clip_id": "JfgvEcaH7rs.2",
+        "total_sec": 35.3259,
+        "timings_sec": {
+          "ffmpeg_sec": 0.2718,
+          "pdq_sec": 1.4048,
+          "mih_sec": 0.0051,
+          "temporal_sec": 33.644,
+          "total_sec": 35.3259
+        }
+      },
+      {
+        "phase": "scale_240p_15fps",
+        "clip_id": "8maojwXy6cg.0",
+        "total_sec": 30.0212,
+        "timings_sec": {
+          "ffmpeg_sec": 3.1004,
+          "pdq_sec": 5.1221,
+          "mih_sec": 0.0171,
+          "temporal_sec": 21.7812,
+          "total_sec": 30.0212
+        }
+      },
+      {
+        "phase": "center_crop_90_resize",
+        "clip_id": "8maojwXy6cg.0",
+        "total_sec": 21.4987,
+        "timings_sec": {
+          "ffmpeg_sec": 7.8277,
+          "pdq_sec": 7.7671,
+          "mih_sec": 0.0282,
+          "temporal_sec": 5.8748,
+          "total_sec": 21.4987
+        }
+      },
+      {
+        "phase": "hflip",
+        "clip_id": "8maojwXy6cg.0",
+        "total_sec": 20.5684,
+        "timings_sec": {
+          "ffmpeg_sec": 7.9157,
+          "pdq_sec": 12.5184,
+          "mih_sec": 0.0365,
+          "temporal_sec": 0.0967,
+          "total_sec": 20.5684
+        }
+      },
+      {
+        "phase": "speed_0_9x",
+        "clip_id": "AlTr4reLyvE.1",
+        "total_sec": 20.2176,
+        "timings_sec": {
+          "ffmpeg_sec": 9.6374,
+          "pdq_sec": 8.9257,
+          "mih_sec": 0.122,
+          "temporal_sec": 1.5321,
+          "total_sec": 20.2176
+        }
+      },
+      {
+        "phase": "center_crop_90_resize",
+        "clip_id": "iuU51QYuGUM.3",
+        "total_sec": 20.1806,
+        "timings_sec": {
+          "ffmpeg_sec": 11.9127,
+          "pdq_sec": 8.092,
+          "mih_sec": 0.1454,
+          "temporal_sec": 0.029,
+          "total_sec": 20.1806
+        }
+      },
+      {
+        "phase": "hflip",
+        "clip_id": "nYlIROu2Y-Q.2",
+        "total_sec": 19.0147,
+        "timings_sec": {
+          "ffmpeg_sec": 5.5915,
+          "pdq_sec": 12.1435,
+          "mih_sec": 0.1112,
+          "temporal_sec": 1.1681,
+          "total_sec": 19.0147
+        }
+      }
+    ],
+    "long_tail_event_count": 5
   }
 }
