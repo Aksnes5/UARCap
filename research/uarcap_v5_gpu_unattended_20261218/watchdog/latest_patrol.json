@@ -1,21 +1,21 @@
 {
-  "utc": "2026-12-19T08:23:45Z",
+  "utc": "2026-12-19T16:25:38Z",
   "quick": false,
   "resources": {
-    "utc": "2026-12-19T08:23:45Z",
-    "cpu_ticks_sample": 285,
+    "utc": "2026-12-19T16:25:38Z",
+    "cpu_ticks_sample": 349,
     "nvidia": {
-      "util_pct": 0.0,
-      "mem_used_mb": 33.0,
+      "util_pct": 89.0,
+      "mem_used_mb": 7780.0,
       "mem_total_mb": 49140.0
     },
-    "mem_available_gib": 83.66,
-    "disk_free_gib": 1573.65,
+    "mem_available_gib": 76.94,
+    "disk_free_gib": 1567.71,
     "gpu_lock_held": false,
     "loadavg": [
-      "24.72",
-      "15.46",
-      "8.23"
+      "30.36",
+      "30.03",
+      "29.86"
     ]
   },
   "cpu": {
@@ -31,18 +31,7 @@
     "alive": true,
     "terminal": false
   },
-  "anomalies": [
-    {
-      "type": "SCIENTIFIC_GATE_FAILURE_OBSERVED",
-      "hits": [
-        {
-          "file": "/home/bn/videoufo_research/v42_hardening_runs/logs/v42_exec_pipeline.log",
-          "line": "[2026-12-18T18:37:44Z] S3a FAILED gate check: {\"verified\": false, \"full_protocol_scale\": true, \"violations\": [\"VALIDATION_RECEIPT_NOT_PRODUCTION_ELIGIBLE\", \"REPORT_STATUS_NOT_PASS:VALIDATION_FAILED_HOLD\", \"REPORT_HAS_FAILED_GATES:['wide_center_crop_90_resize:6/200', 'narrow_center_crop_90_resize:5/200', 'wide_speed_0_9x:188/200', 'wide_subclip_5s_at_25pct:174/200', 'narrow_subclip_5s_at_25pct:164/200']\", \"TOOLCHAIN_DIGEST_MISMATCH:fed19701f260019ba55cb0b5c64bbc6cfec735bbce4e44b576605bed81259475!"
-        }
-      ],
-      "action": "NO_AUTO_RESTART_NO_THRESHOLD_CHANGE"
-    }
-  ],
+  "anomalies": [],
   "repairs": {},
   "stage_changed": false,
   "s3a_v2_progress": {
@@ -223,53 +212,53 @@
     "long_tail_event_count": 0
   },
   "cpu_live_progress": {
-    "generated_at_utc": "2026-12-19T08:23:28Z",
+    "generated_at_utc": "2026-12-19T16:25:27Z",
     "current_stage": "S3b",
     "overall_status": "RUNNING_S3B",
-    "active_stage_elapsed_seconds": 213.2,
+    "active_stage_elapsed_seconds": 29132.4,
     "system": {
-      "iowait_pct": 0.06,
-      "cpu_busy_pct": 76.79,
-      "mem_available_gib": 83.7,
+      "iowait_pct": 0.92,
+      "cpu_busy_pct": 85.809,
+      "mem_available_gib": 76.96,
       "loadavg": [
-        "24.64",
-        "14.97",
-        "7.95"
+        "30.26",
+        "30.00",
+        "29.84"
       ],
-      "disk_free_gib": 1573.65,
+      "disk_free_gib": 1567.72,
       "disk_rates_mb_s": {
         "nvme0n1": {
-          "read_mb_s": 30.087,
-          "write_mb_s": 0.856
+          "read_mb_s": 25.107,
+          "write_mb_s": 0.437
         },
         "sda": {
-          "read_mb_s": 0.0,
-          "write_mb_s": 0.0
+          "read_mb_s": 0.822,
+          "write_mb_s": 0.002
         }
       },
       "disk_cumulative_since_monitor_start_gib": {
         "nvme0n1": {
-          "read": 7.467,
-          "write": 32.564
+          "read": 1202.876,
+          "write": 62.06
         },
         "sda": {
-          "read": 0.396,
-          "write": 0.0
+          "read": 36.529,
+          "write": 2.764
         }
       }
     },
     "extract_progress": {
-      "ledger_cumulative_wall_seconds": 207.41,
-      "completed_items_cursor_plus_1": 8000,
-      "progress_fraction": 0.007261,
-      "remaining_items": 1093712,
-      "new_shards_count": 0,
-      "total_shards_npz": 4,
-      "sustained_items_per_sec": 38.5702,
+      "ledger_cumulative_wall_seconds": 29075.21,
+      "completed_items_cursor_plus_1": 1042000,
+      "progress_fraction": 0.945801,
+      "remaining_items": 59712,
+      "new_shards_count": 517,
+      "total_shards_npz": 521,
+      "sustained_items_per_sec": 35.8381,
       "sustained_clips_per_sec_note": "includes cached 1024 skip; sustained over ledger cumulative wall (persistent across resumes)",
-      "eta_hours_from_sustained": 7.877,
-      "estimated_completion_utc": "2026-12-19T16:16:04Z",
-      "ledger_updated_at_utc": "2026-12-19T08:23:27Z",
+      "eta_hours_from_sustained": 0.463,
+      "estimated_completion_utc": "2026-12-19T16:53:13Z",
+      "ledger_updated_at_utc": "2026-12-19T16:24:35Z",
       "ledger_authorized_wall_seconds": 172800.0,
       "ledger_last_pause_reason": null,
       "ledger_resume_count": 0
@@ -289,12 +278,12 @@
       "n": 2300
     },
     "pdq_campaign_v2_1_pdqx/shards": {
-      "mtime": 1797668607.3,
-      "n": 8
+      "mtime": 1797697537.2,
+      "n": 1044
     },
     "pdq_campaign_v2_1_pdqx": {
-      "mtime": 1797668607.3,
-      "n": 10
+      "mtime": 1797697537.2,
+      "n": 1046
     },
     "pdq_validation_v2_pdqx/checkpoints": {
       "mtime": 1797627705.5,
@@ -309,5 +298,5 @@
       "n": 2314
     }
   },
-  "errors_recent_count": 1
+  "errors_recent_count": 0
 }
