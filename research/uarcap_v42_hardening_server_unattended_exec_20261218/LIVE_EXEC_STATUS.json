@@ -1,11 +1,11 @@
 {
   "schema_version": "uarcap_v42_unattended_exec_live_status_v1",
-  "generated_at_utc": "2026-12-19T08:16:27Z",
+  "generated_at_utc": "2026-12-19T08:17:11Z",
   "host": "bn",
   "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
   "pipeline": {
     "schema_version": "uarcap_v42_exec_pipeline_state_v3_pdqx_v21",
-    "pid": 2347404,
+    "pid": 3027414,
     "started_at_utc": "2026-12-18T13:39:52Z",
     "approved_caps_seconds": {
       "S3a": 28800,
@@ -16,10 +16,10 @@
     },
     "stages": {
       "S3a": {
-        "status": "PASS_PDQX_V21",
-        "attempt": 2,
-        "started_at_utc": "2026-12-18T18:33:17Z",
-        "wall_cap_seconds": 11465,
+        "status": "FAILED_SCIENTIFIC_GATE",
+        "attempt": 3,
+        "started_at_utc": "2026-12-19T08:16:27Z",
+        "wall_cap_seconds": 10109,
         "command": [
           "nice",
           "-n",
@@ -28,7 +28,7 @@
           "-c",
           "3",
           "/home/bn/uarcap_v3_runtime/venv_preflight/bin/python",
-          "/home/bn/videoufo_research/v42_s3a_accel_workspace/repo/research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py",
+          "/home/bn/videoufo_research/v42_pdqx_v21_workspace/repo/research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py",
           "validate-fingerprints",
           "--work-dir",
           "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
@@ -42,51 +42,145 @@
           "10000",
           "--n-real-alarm-pairs",
           "10000",
+          "--isolation-protocol",
+          "v2_1_pdqx",
           "--workers",
           "16",
           "--max-wall-seconds",
           "28800",
           "--inherit-prior-wall-seconds",
-          "17334.582",
+          "18690.1140",
           "--prior-s3a-state-json",
-          "/home/bn/videoufo_research/v42_s3a_accel_workspace/logs/OLD_S3A_STOP_SNAPSHOT.json",
+          "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
           "--long-tail-warn-sec",
           "30"
         ],
         "log_path": "/home/bn/videoufo_research/v42_hardening_runs/logs/v42_s3a_validate_fingerprints.log",
-        "pid": 2347423,
-        "exit_code": 2,
+        "pid": 3027434,
+        "exit_code": 0,
         "timed_out": false,
-        "finished_at_utc": "2026-12-18T18:37:43Z",
-        "elapsed_seconds": 266.27,
+        "finished_at_utc": "2026-12-19T08:16:37Z",
+        "elapsed_seconds": 10.01,
         "receipt_status": "VALIDATION_PASS",
         "receipt_check": {
           "verified": false,
           "full_protocol_scale": true,
           "violations": [
-            "VALIDATION_RECEIPT_NOT_PRODUCTION_ELIGIBLE",
-            "REPORT_STATUS_NOT_PASS:VALIDATION_FAILED_HOLD",
-            "REPORT_HAS_FAILED_GATES:['wide_center_crop_90_resize:6/200', 'narrow_center_crop_90_resize:5/200', 'wide_speed_0_9x:188/200', 'wide_subclip_5s_at_25pct:174/200', 'narrow_subclip_5s_at_25pct:164/200']",
-            "TOOLCHAIN_DIGEST_MISMATCH:fed19701f260019ba55cb0b5c64bbc6cfec735bbce4e44b576605bed81259475!=c905e6696c945965959b3aea5c493bfc7c8f09f332efc2157f4468c602b59efe",
-            "WIDE_GATE_FAILED:center_crop_90_resize:6/200",
-            "NARROW_GATE_FAILED:center_crop_90_resize:5/200",
-            "WIDE_GATE_FAILED:speed_0_9x:188/200",
-            "WIDE_GATE_FAILED:subclip_5s_at_25pct:174/200",
-            "NARROW_GATE_FAILED:subclip_5s_at_25pct:164/200",
-            "VALIDATION_RECEIPT_STATUS_NOT_PASS:VALIDATION_FAILED_HOLD"
+            "TOOLCHAIN_DIGEST_MISMATCH:217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d!=6b4d1fdb6d449a0513d73e5a0c0953db3ccb745fe12b7384c615feac89cae5d0"
           ],
-          "receipt_sha256": "caf7ae25a720a62eddd1b3b65e39c232bcf8540d7ba41227f6fd28161ebf4475",
-          "report_sha256": "86b4b2125cf226c16dae63c364301e86104256393508ed50a90709fcda448cad",
-          "status": "VALIDATION_FAILED_HOLD",
-          "production_eligible": false,
-          "failed_gates": [
-            "wide_center_crop_90_resize:6/200",
-            "narrow_center_crop_90_resize:5/200",
-            "wide_speed_0_9x:188/200",
-            "wide_subclip_5s_at_25pct:174/200",
-            "narrow_subclip_5s_at_25pct:164/200"
-          ],
-          "toolchain_digest": "fed19701f260019ba55cb0b5c64bbc6cfec735bbce4e44b576605bed81259475"
+          "receipt_sha256": "f2db70337b0fa4185c55619d5ab748cea13fc5a5cacb8dca7a8425669fadd0a6",
+          "report_sha256": "d0e7ae42c45f0b2526ce4b7ec01aa6b62c45f63fb51f6b1d1229d008d2b3ed34",
+          "status": "VALIDATION_PASS",
+          "production_eligible": true,
+          "isolation_protocol": "v2_1_pdqx",
+          "workers": 16,
+          "failed_gates": [],
+          "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+          "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+          "execution_telemetry": {
+            "workers": 16,
+            "per_worker_decode_threads": 1,
+            "session_wall_seconds": 4.4644,
+            "budget_snapshot": {
+              "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+              "phase": "s3a_scientific_validation",
+              "created_at_utc": "2026-12-19T08:11:04Z",
+              "authorized_wall_seconds": 28800.0,
+              "inherited_prior_wall_seconds": 18690.114,
+              "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+              "cumulative_wall_seconds": 18919.6573,
+              "cumulative_cpu_seconds": 1541.8368,
+              "prior_ledgers": [],
+              "prior_cumulative_wall_seconds": 0,
+              "prior_cumulative_cpu_seconds": 0,
+              "combined_cumulative_wall_seconds": 18919.6573,
+              "combined_cumulative_cpu_seconds": 1541.8368,
+              "resume_count": 1,
+              "last_pause_reason": null,
+              "resumable_cursor": {},
+              "stage_events": [
+                {
+                  "utc": "2026-12-19T08:11:29Z",
+                  "stage": "s3a_orig_fingerprints_done",
+                  "cumulative_wall_seconds": 18714.8919,
+                  "cumulative_cpu_seconds": 268.7208,
+                  "combined_cumulative_wall_seconds": 18714.8919,
+                  "remaining_wall_seconds": 10085.1081,
+                  "detail": {
+                    "total": 343,
+                    "reused": 0,
+                    "newly_computed": 343
+                  }
+                },
+                {
+                  "utc": "2026-12-19T08:14:49Z",
+                  "stage": "s3a_validation_complete",
+                  "cumulative_wall_seconds": 18915.1333,
+                  "cumulative_cpu_seconds": 1537.3587,
+                  "combined_cumulative_wall_seconds": 18915.1333,
+                  "remaining_wall_seconds": 9884.8667,
+                  "detail": {
+                    "status": "VALIDATION_PASS",
+                    "workers": 16,
+                    "isolation_protocol": "v2_1_pdqx"
+                  }
+                },
+                {
+                  "utc": "2026-12-19T08:16:36Z",
+                  "stage": "s3a_orig_fingerprints_done",
+                  "cumulative_wall_seconds": 18919.5871,
+                  "cumulative_cpu_seconds": 1541.7864,
+                  "combined_cumulative_wall_seconds": 18919.5871,
+                  "remaining_wall_seconds": 9880.4129,
+                  "detail": {
+                    "total": 343,
+                    "reused": 343,
+                    "newly_computed": 0
+                  }
+                },
+                {
+                  "utc": "2026-12-19T08:16:36Z",
+                  "stage": "s3a_validation_complete",
+                  "cumulative_wall_seconds": 18919.647,
+                  "cumulative_cpu_seconds": 1541.8363,
+                  "combined_cumulative_wall_seconds": 18919.647,
+                  "remaining_wall_seconds": 9880.353,
+                  "detail": {
+                    "status": "VALIDATION_PASS",
+                    "workers": 16,
+                    "isolation_protocol": "v2_1_pdqx"
+                  }
+                }
+              ],
+              "updated_at_utc": "2026-12-19T08:16:36Z",
+              "remaining_wall_seconds": 9880.3427
+            },
+            "inherit_audit": {
+              "explicit_inherit_wall_seconds": 18690.114,
+              "parsed_prior_state_wall_seconds": 18690.114,
+              "parsed_method": "direct_field:cumulative_wall_seconds",
+              "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+              "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+              "effective_inherited_wall_seconds": 18690.114
+            },
+            "legacy_recovery_summary": {
+              "reused_orig_from_checkpoints": 343,
+              "reused_orig_from_shards": 0,
+              "unverifiable_legacy_temp_media_count": 0,
+              "reused_transforms_from_checkpoints": 1600,
+              "newly_computed_transforms": 0
+            },
+            "latency_summary_new_transforms_sec": {
+              "count": 0,
+              "mean_sec": 0.0,
+              "p50_sec": 0.0,
+              "p95_sec": 0.0,
+              "p99_sec": 0.0,
+              "max_sec": 0.0
+            },
+            "slowest_top10_tasks": [],
+            "long_tail_event_count": 0
+          }
         },
         "protocol": "v2_1_pdqx",
         "receipt_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_validate_fingerprints_v2_1_pdqx.json",
@@ -97,7 +191,7 @@
         "production_eligible": true
       }
     },
-    "revision": 14,
+    "revision": 21,
     "events": [
       {
         "utc": "2026-12-18T13:39:52Z",
@@ -264,12 +358,191 @@
           "historical_v1_v2_preserved": true,
           "auto_next": "worker_benchmark_then_S3b_S4"
         }
+      },
+      {
+        "utc": "2026-12-19T08:16:27Z",
+        "stage": "pipeline",
+        "event": "pipeline_start",
+        "detail": {
+          "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+          "manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json"
+        }
+      },
+      {
+        "utc": "2026-12-19T08:16:27Z",
+        "stage": "S3a",
+        "event": "stage_start",
+        "detail": {
+          "cap_seconds": 28800,
+          "inherited_prior_wall_seconds": 18690.114,
+          "remaining_budget_seconds": 10109.89,
+          "workers": 16,
+          "accel_branch": "antigravity/uarcap-v42-pdqx-v21-isolation-20261219",
+          "accel_sha": "3aa4f07c4467198551cb44fe0eb2c1150aee2353",
+          "isolation_protocol": "v2_1_pdqx"
+        }
+      },
+      {
+        "utc": "2026-12-19T08:16:27Z",
+        "stage": "S3a",
+        "event": "stage_command_start",
+        "detail": {
+          "attempt": 3,
+          "wall_cap_seconds": 10109
+        }
+      },
+      {
+        "utc": "2026-12-19T08:16:37Z",
+        "stage": "S3a",
+        "event": "stage_command_exit",
+        "detail": {
+          "attempt": 3,
+          "exit_code": 0,
+          "timed_out": false,
+          "elapsed_seconds": 10.01
+        }
+      },
+      {
+        "utc": "2026-12-19T08:16:38Z",
+        "stage": "S3a",
+        "event": "stage_failed",
+        "detail": {
+          "receipt_check": {
+            "verified": false,
+            "full_protocol_scale": true,
+            "violations": [
+              "TOOLCHAIN_DIGEST_MISMATCH:217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d!=6b4d1fdb6d449a0513d73e5a0c0953db3ccb745fe12b7384c615feac89cae5d0"
+            ],
+            "receipt_sha256": "f2db70337b0fa4185c55619d5ab748cea13fc5a5cacb8dca7a8425669fadd0a6",
+            "report_sha256": "d0e7ae42c45f0b2526ce4b7ec01aa6b62c45f63fb51f6b1d1229d008d2b3ed34",
+            "status": "VALIDATION_PASS",
+            "production_eligible": true,
+            "isolation_protocol": "v2_1_pdqx",
+            "workers": 16,
+            "failed_gates": [],
+            "toolchain_digest": "217449d01969d27230a20a8279231156d13fa636579de2d6b6cbe30ef633468d",
+            "budget_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
+            "execution_telemetry": {
+              "workers": 16,
+              "per_worker_decode_threads": 1,
+              "session_wall_seconds": 4.4644,
+              "budget_snapshot": {
+                "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
+                "phase": "s3a_scientific_validation",
+                "created_at_utc": "2026-12-19T08:11:04Z",
+                "authorized_wall_seconds": 28800.0,
+                "inherited_prior_wall_seconds": 18690.114,
+                "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
+                "cumulative_wall_seconds": 18919.6573,
+                "cumulative_cpu_seconds": 1541.8368,
+                "prior_ledgers": [],
+                "prior_cumulative_wall_seconds": 0,
+                "prior_cumulative_cpu_seconds": 0,
+                "combined_cumulative_wall_seconds": 18919.6573,
+                "combined_cumulative_cpu_seconds": 1541.8368,
+                "resume_count": 1,
+                "last_pause_reason": null,
+                "resumable_cursor": {},
+                "stage_events": [
+                  {
+                    "utc": "2026-12-19T08:11:29Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18714.8919,
+                    "cumulative_cpu_seconds": 268.7208,
+                    "combined_cumulative_wall_seconds": 18714.8919,
+                    "remaining_wall_seconds": 10085.1081,
+                    "detail": {
+                      "total": 343,
+                      "reused": 0,
+                      "newly_computed": 343
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:14:49Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18915.1333,
+                    "cumulative_cpu_seconds": 1537.3587,
+                    "combined_cumulative_wall_seconds": 18915.1333,
+                    "remaining_wall_seconds": 9884.8667,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:16:36Z",
+                    "stage": "s3a_orig_fingerprints_done",
+                    "cumulative_wall_seconds": 18919.5871,
+                    "cumulative_cpu_seconds": 1541.7864,
+                    "combined_cumulative_wall_seconds": 18919.5871,
+                    "remaining_wall_seconds": 9880.4129,
+                    "detail": {
+                      "total": 343,
+                      "reused": 343,
+                      "newly_computed": 0
+                    }
+                  },
+                  {
+                    "utc": "2026-12-19T08:16:36Z",
+                    "stage": "s3a_validation_complete",
+                    "cumulative_wall_seconds": 18919.647,
+                    "cumulative_cpu_seconds": 1541.8363,
+                    "combined_cumulative_wall_seconds": 18919.647,
+                    "remaining_wall_seconds": 9880.353,
+                    "detail": {
+                      "status": "VALIDATION_PASS",
+                      "workers": 16,
+                      "isolation_protocol": "v2_1_pdqx"
+                    }
+                  }
+                ],
+                "updated_at_utc": "2026-12-19T08:16:36Z",
+                "remaining_wall_seconds": 9880.3427
+              },
+              "inherit_audit": {
+                "explicit_inherit_wall_seconds": 18690.114,
+                "parsed_prior_state_wall_seconds": 18690.114,
+                "parsed_method": "direct_field:cumulative_wall_seconds",
+                "prior_state_json": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json",
+                "prior_state_sha256": "cec8d96e2019478377079044ebf38acbaf5d95c38582d8df0421fe91ea0e2c66",
+                "effective_inherited_wall_seconds": 18690.114
+              },
+              "legacy_recovery_summary": {
+                "reused_orig_from_checkpoints": 343,
+                "reused_orig_from_shards": 0,
+                "unverifiable_legacy_temp_media_count": 0,
+                "reused_transforms_from_checkpoints": 1600,
+                "newly_computed_transforms": 0
+              },
+              "latency_summary_new_transforms_sec": {
+                "count": 0,
+                "mean_sec": 0.0,
+                "p50_sec": 0.0,
+                "p95_sec": 0.0,
+                "p99_sec": 0.0,
+                "max_sec": 0.0
+              },
+              "slowest_top10_tasks": [],
+              "long_tail_event_count": 0
+            }
+          },
+          "receipt_status": "VALIDATION_PASS"
+        }
+      },
+      {
+        "utc": "2026-12-19T08:16:38Z",
+        "stage": "pipeline",
+        "event": "pipeline_stop",
+        "detail": {
+          "overall_status": "STOPPED_S3A_SCIENTIFIC_GATE_FAILED"
+        }
       }
     ],
-    "overall_status": "RUNNING_S3A_ACCEPTED_PENDING_BENCHMARK",
+    "overall_status": "STOPPED_S3A_SCIENTIFIC_GATE_FAILED",
     "approved_by_user": true,
     "approval_summary": {
-      "approval_text": "formal V4.2 CPU fingerprint/isolation unattended task approved based on fb966ce/9139e8f8",
+      "approval_text": "formal V4.2 CPU PDQ-X v2.1 (3aa4f07c) S3a/S3b/S4 approved; v1/v2 failures archived not mixed; budget inherited 18690.114s/unchanged caps",
       "caps_hours": {
         "S3a": 8,
         "S3b": 48,
@@ -284,7 +557,7 @@
       "old_v3_only_original_48_seal": true,
       "no_cap_reset_no_cap_increase": true
     },
-    "updated_at_utc": "2026-12-19T08:16:25Z",
+    "updated_at_utc": "2026-12-19T08:16:38Z",
     "current_stage": "S3a",
     "s3a_prior_consumed_wall_seconds": 18690.114,
     "s3a_selected_workers": 16,
@@ -359,72 +632,73 @@
       "receipt_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_validate_fingerprints_v2_1_pdqx.json",
       "report_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx/PDQ_VALIDATION_REPORT.json",
       "v1_v2_history_preserved": true
-    }
+    },
+    "s3a_inherited_v1_wall_seconds": 18690.114
   },
   "live_progress": {
-    "schema_version": "uarcap_v42_exec_live_progress_v3_pdqx",
-    "generated_at_utc": "2026-12-19T08:16:21Z",
+    "schema_version": "uarcap_v42_exec_live_progress_v4_pdqx_v21",
+    "generated_at_utc": "2026-12-19T08:16:57Z",
     "current_stage": "S3a",
-    "overall_status": "STOPPED_S3A_PDQX_V2_SCIENTIFIC_GATE_FAILED",
-    "isolation_protocol": "v2_pdqx",
+    "overall_status": "STOPPED_S3A_SCIENTIFIC_GATE_FAILED",
+    "isolation_protocol": "v2_1_pdqx",
     "campaigndir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_campaign",
-    "valdir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_pdqx",
-    "pipeline_pid": 2347404,
+    "valdir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx",
+    "pipeline_pid": 3027414,
     "pipeline_alive": false,
-    "active_stage_pid": 2347423,
+    "active_stage_pid": 3027434,
     "active_stage_alive": false,
     "active_stage_elapsed_seconds": null,
-    "stage_started_at_utc": "2026-12-18T18:33:17Z",
-    "stage_attempt": 2,
+    "stage_started_at_utc": "2026-12-19T08:16:27Z",
+    "stage_attempt": 3,
     "stages": {
       "S3a": {
-        "status": "FAILED_SCIENTIFIC_GATE_PDQX_V2",
-        "attempt": 2,
-        "exit_code": 2,
+        "status": "FAILED_SCIENTIFIC_GATE",
+        "attempt": 3,
+        "exit_code": 0,
         "timed_out": false,
-        "started_at_utc": "2026-12-18T18:33:17Z",
-        "finished_at_utc": "2026-12-18T18:37:43Z"
+        "started_at_utc": "2026-12-19T08:16:27Z",
+        "finished_at_utc": "2026-12-19T08:16:37Z"
       }
     },
     "extract_progress": {},
-    "validation_files_count": 2304,
+    "validation_files_count": 2314,
     "s3a_validation_progress": {
       "progress_file_present": true,
-      "status": "VALIDATION_FAILED_HOLD",
+      "status": "VALIDATION_PASS",
       "current_phase": "complete",
       "workers": 16,
-      "session_wall_seconds": 1094.885,
-      "updated_at_utc": "2026-12-18T21:20:00Z",
+      "session_wall_seconds": 4.459,
+      "updated_at_utc": "2026-12-19T08:16:36Z",
       "orig_clips": {
-        "total": 338,
-        "completed": 338,
+        "total": 343,
+        "completed": 343,
         "remaining": 0,
-        "reused_total": 0,
+        "reused_total": 343,
         "reused_from_shards": 0,
-        "reused_from_checkpoints": 0,
-        "newly_computed": 338,
+        "reused_from_checkpoints": 343,
+        "newly_computed": 0,
         "latency_sec": {
-          "count": 338,
-          "mean_sec": 5.4368,
-          "p50_sec": 2.5169,
-          "p95_sec": 19.4728,
-          "p99_sec": 51.0252,
-          "max_sec": 65.3546
+          "count": 0,
+          "mean_sec": 0.0,
+          "p50_sec": 0.0,
+          "p95_sec": 0.0,
+          "p99_sec": 0.0,
+          "max_sec": 0.0
         }
       },
       "transforms_summary": {
         "total_tasks": 1600,
         "completed_tasks": 1600,
         "remaining_tasks": 0,
-        "reused_from_checkpoints": 0,
-        "newly_computed": 1600,
+        "reused_from_checkpoints": 1600,
+        "newly_computed": 0,
         "latency_sec": {
-          "count": 1600,
-          "mean_sec": 3.0919,
-          "p50_sec": 1.5,
-          "p95_sec": 11.7832,
-          "p99_sec": 26.929,
-          "max_sec": 73.5765
+          "count": 0,
+          "mean_sec": 0.0,
+          "p50_sec": 0.0,
+          "p95_sec": 0.0,
+          "p99_sec": 0.0,
+          "max_sec": 0.0
         }
       },
       "transforms_per_transform": {
@@ -432,120 +706,120 @@
           "total": 200,
           "completed": 200,
           "remaining": 0,
-          "reused_from_checkpoints": 0,
-          "newly_computed": 200,
+          "reused_from_checkpoints": 200,
+          "newly_computed": 0,
           "latency_sec": {
-            "count": 200,
-            "mean_sec": 3.4057,
-            "p50_sec": 1.5817,
-            "p95_sec": 13.7182,
-            "p99_sec": 27.1837,
-            "max_sec": 58.7172
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
           }
         },
         "h264_crf28_aac": {
           "total": 200,
           "completed": 200,
           "remaining": 0,
-          "reused_from_checkpoints": 0,
-          "newly_computed": 200,
+          "reused_from_checkpoints": 200,
+          "newly_computed": 0,
           "latency_sec": {
-            "count": 200,
-            "mean_sec": 3.632,
-            "p50_sec": 1.8807,
-            "p95_sec": 14.3999,
-            "p99_sec": 27.6291,
-            "max_sec": 30.8349
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
           }
         },
         "scale_240p_15fps": {
           "total": 200,
           "completed": 200,
           "remaining": 0,
-          "reused_from_checkpoints": 0,
-          "newly_computed": 200,
+          "reused_from_checkpoints": 200,
+          "newly_computed": 0,
           "latency_sec": {
-            "count": 200,
-            "mean_sec": 1.2573,
-            "p50_sec": 0.5945,
-            "p95_sec": 4.1198,
-            "p99_sec": 9.3511,
-            "max_sec": 20.5033
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
           }
         },
         "hflip": {
           "total": 200,
           "completed": 200,
           "remaining": 0,
-          "reused_from_checkpoints": 0,
-          "newly_computed": 200,
+          "reused_from_checkpoints": 200,
+          "newly_computed": 0,
           "latency_sec": {
-            "count": 200,
-            "mean_sec": 3.6379,
-            "p50_sec": 1.5851,
-            "p95_sec": 15.4691,
-            "p99_sec": 21.9633,
-            "max_sec": 56.9303
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
           }
         },
         "center_crop_90_resize": {
           "total": 200,
           "completed": 200,
           "remaining": 0,
-          "reused_from_checkpoints": 0,
-          "newly_computed": 200,
+          "reused_from_checkpoints": 200,
+          "newly_computed": 0,
           "latency_sec": {
-            "count": 200,
-            "mean_sec": 3.8108,
-            "p50_sec": 1.7948,
-            "p95_sec": 13.6742,
-            "p99_sec": 25.4661,
-            "max_sec": 53.585
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
           }
         },
         "speed_0_9x": {
           "total": 200,
           "completed": 200,
           "remaining": 0,
-          "reused_from_checkpoints": 0,
-          "newly_computed": 200,
+          "reused_from_checkpoints": 200,
+          "newly_computed": 0,
           "latency_sec": {
-            "count": 200,
-            "mean_sec": 4.4081,
-            "p50_sec": 1.9632,
-            "p95_sec": 18.4405,
-            "p99_sec": 42.0246,
-            "max_sec": 73.5765
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
           }
         },
         "speed_1_1x": {
           "total": 200,
           "completed": 200,
           "remaining": 0,
-          "reused_from_checkpoints": 0,
-          "newly_computed": 200,
+          "reused_from_checkpoints": 200,
+          "newly_computed": 0,
           "latency_sec": {
-            "count": 200,
-            "mean_sec": 3.133,
-            "p50_sec": 1.5017,
-            "p95_sec": 12.1907,
-            "p99_sec": 26.9739,
-            "max_sec": 34.7378
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
           }
         },
         "subclip_5s_at_25pct": {
           "total": 200,
           "completed": 200,
           "remaining": 0,
-          "reused_from_checkpoints": 0,
-          "newly_computed": 200,
+          "reused_from_checkpoints": 200,
+          "newly_computed": 0,
           "latency_sec": {
-            "count": 200,
-            "mean_sec": 1.4505,
-            "p50_sec": 1.3424,
-            "p95_sec": 2.3885,
-            "p99_sec": 3.5134,
-            "max_sec": 5.5022
+            "count": 0,
+            "mean_sec": 0.0,
+            "p50_sec": 0.0,
+            "p95_sec": 0.0,
+            "p99_sec": 0.0,
+            "max_sec": 0.0
           }
         }
       },
@@ -556,346 +830,43 @@
         "real_alarm_proxy": true,
         "shuffled_order_stress": true
       },
-      "throughput_new_tasks_per_sec": 1.77,
+      "throughput_new_tasks_per_sec": 0.0,
       "dynamic_eta_seconds": 0.0,
-      "slowest_top10_tasks": [
-        {
-          "phase": "speed_0_9x",
-          "clip_id": "hOPZGT58RqE.0",
-          "total_sec": 73.5765,
-          "timings_sec": {
-            "ffmpeg_sec": 7.9458,
-            "pdq_sec": 17.9424,
-            "mih_sec": 0.0475,
-            "temporal_sec": 47.6404,
-            "total_sec": 73.5765
-          }
-        },
-        {
-          "phase": "orig",
-          "clip_id": "dTvd3ezeSCM.0",
-          "total_sec": 65.3546,
-          "timings_sec": {}
-        },
-        {
-          "phase": "orig",
-          "clip_id": "6lmcnh3FGOM.0",
-          "total_sec": 63.964,
-          "timings_sec": {}
-        },
-        {
-          "phase": "speed_0_9x",
-          "clip_id": "XBYciv3RntY.0",
-          "total_sec": 61.1397,
-          "timings_sec": {
-            "ffmpeg_sec": 6.7604,
-            "pdq_sec": 37.2723,
-            "mih_sec": 0.2124,
-            "temporal_sec": 16.8938,
-            "total_sec": 61.1397
-          }
-        },
-        {
-          "phase": "orig",
-          "clip_id": "4v8X05PcG8A.0",
-          "total_sec": 60.3988,
-          "timings_sec": {}
-        },
-        {
-          "phase": "orig",
-          "clip_id": "hWaF8YdW2m4.0",
-          "total_sec": 59.5423,
-          "timings_sec": {}
-        },
-        {
-          "phase": "byte_copy",
-          "clip_id": "4v8X05PcG8A.0",
-          "total_sec": 58.7172,
-          "timings_sec": {
-            "ffmpeg_sec": 0.0095,
-            "pdq_sec": 58.1994,
-            "mih_sec": 0.4585,
-            "temporal_sec": 0.0403,
-            "total_sec": 58.7172
-          }
-        },
-        {
-          "phase": "hflip",
-          "clip_id": "4v8X05PcG8A.0",
-          "total_sec": 56.9303,
-          "timings_sec": {
-            "ffmpeg_sec": 15.7943,
-            "pdq_sec": 40.6815,
-            "mih_sec": 0.372,
-            "temporal_sec": 0.0804,
-            "total_sec": 56.9303
-          }
-        },
-        {
-          "phase": "center_crop_90_resize",
-          "clip_id": "4v8X05PcG8A.0",
-          "total_sec": 53.585,
-          "timings_sec": {
-            "ffmpeg_sec": 20.3322,
-            "pdq_sec": 31.4508,
-            "mih_sec": 0.1976,
-            "temporal_sec": 1.6023,
-            "total_sec": 53.585
-          }
-        },
-        {
-          "phase": "hflip",
-          "clip_id": "XBYciv3RntY.0",
-          "total_sec": 49.5838,
-          "timings_sec": {
-            "ffmpeg_sec": 7.2223,
-            "pdq_sec": 36.9786,
-            "mih_sec": 0.1684,
-            "temporal_sec": 5.2137,
-            "total_sec": 49.5838
-          }
-        }
-      ],
+      "slowest_top10_tasks": [],
       "long_tail_warn_threshold_sec": 30.0,
-      "long_tail_event_count": 19,
-      "long_tail_events_recent": [
-        {
-          "phase": "orig",
-          "clip_id": "wt0RDT-UUjk.0",
-          "total_sec": 36.5232,
-          "timings_sec": {},
-          "recorded_at_utc": "2026-12-18T21:02:45Z"
-        },
-        {
-          "phase": "orig",
-          "clip_id": "nPKagp0fupw.3",
-          "total_sec": 35.3896,
-          "timings_sec": {},
-          "recorded_at_utc": "2026-12-18T21:03:08Z"
-        },
-        {
-          "phase": "orig",
-          "clip_id": "4v8X05PcG8A.0",
-          "total_sec": 60.3988,
-          "timings_sec": {},
-          "recorded_at_utc": "2026-12-18T21:03:20Z"
-        },
-        {
-          "phase": "orig",
-          "clip_id": "hWaF8YdW2m4.0",
-          "total_sec": 59.5423,
-          "timings_sec": {},
-          "recorded_at_utc": "2026-12-18T21:03:25Z"
-        },
-        {
-          "phase": "orig",
-          "clip_id": "PS9NGLYiud4.0",
-          "total_sec": 30.1378,
-          "timings_sec": {},
-          "recorded_at_utc": "2026-12-18T21:03:32Z"
-        },
-        {
-          "phase": "orig",
-          "clip_id": "dTvd3ezeSCM.0",
-          "total_sec": 65.3546,
-          "timings_sec": {},
-          "recorded_at_utc": "2026-12-18T21:03:46Z"
-        },
-        {
-          "phase": "orig",
-          "clip_id": "6lmcnh3FGOM.0",
-          "total_sec": 63.964,
-          "timings_sec": {},
-          "recorded_at_utc": "2026-12-18T21:03:46Z"
-        },
-        {
-          "phase": "byte_copy",
-          "clip_id": "MkJF6rnr6ec.3",
-          "total_sec": 31.8176,
-          "timings_sec": {
-            "ffmpeg_sec": 0.0029,
-            "pdq_sec": 31.7701,
-            "mih_sec": 0.031,
-            "temporal_sec": 0.0088,
-            "total_sec": 31.8176
-          },
-          "recorded_at_utc": "2026-12-18T21:04:39Z"
-        },
-        {
-          "phase": "byte_copy",
-          "clip_id": "4v8X05PcG8A.0",
-          "total_sec": 58.7172,
-          "timings_sec": {
-            "ffmpeg_sec": 0.0095,
-            "pdq_sec": 58.1994,
-            "mih_sec": 0.4585,
-            "temporal_sec": 0.0403,
-            "total_sec": 58.7172
-          },
-          "recorded_at_utc": "2026-12-18T21:05:23Z"
-        },
-        {
-          "phase": "h264_crf28_aac",
-          "clip_id": "4v8X05PcG8A.0",
-          "total_sec": 30.8349,
-          "timings_sec": {
-            "ffmpeg_sec": 15.345,
-            "pdq_sec": 15.2425,
-            "mih_sec": 0.1981,
-            "temporal_sec": 0.0481,
-            "total_sec": 30.8349
-          },
-          "recorded_at_utc": "2026-12-18T21:05:38Z"
-        },
-        {
-          "phase": "hflip",
-          "clip_id": "XBYciv3RntY.0",
-          "total_sec": 49.5838,
-          "timings_sec": {
-            "ffmpeg_sec": 7.2223,
-            "pdq_sec": 36.9786,
-            "mih_sec": 0.1684,
-            "temporal_sec": 5.2137,
-            "total_sec": 49.5838
-          },
-          "recorded_at_utc": "2026-12-18T21:06:56Z"
-        },
-        {
-          "phase": "hflip",
-          "clip_id": "4v8X05PcG8A.0",
-          "total_sec": 56.9303,
-          "timings_sec": {
-            "ffmpeg_sec": 15.7943,
-            "pdq_sec": 40.6815,
-            "mih_sec": 0.372,
-            "temporal_sec": 0.0804,
-            "total_sec": 56.9303
-          },
-          "recorded_at_utc": "2026-12-18T21:07:04Z"
-        },
-        {
-          "phase": "center_crop_90_resize",
-          "clip_id": "6P0ZAsDXBFY.2",
-          "total_sec": 33.2821,
-          "timings_sec": {
-            "ffmpeg_sec": 10.5698,
-            "pdq_sec": 22.5525,
-            "mih_sec": 0.1212,
-            "temporal_sec": 0.0358,
-            "total_sec": 33.2821
-          },
-          "recorded_at_utc": "2026-12-18T21:07:24Z"
-        },
-        {
-          "phase": "center_crop_90_resize",
-          "clip_id": "4v8X05PcG8A.0",
-          "total_sec": 53.585,
-          "timings_sec": {
-            "ffmpeg_sec": 20.3322,
-            "pdq_sec": 31.4508,
-            "mih_sec": 0.1976,
-            "temporal_sec": 1.6023,
-            "total_sec": 53.585
-          },
-          "recorded_at_utc": "2026-12-18T21:07:49Z"
-        },
-        {
-          "phase": "speed_0_9x",
-          "clip_id": "4v8X05PcG8A.0",
-          "total_sec": 41.8315,
-          "timings_sec": {
-            "ffmpeg_sec": 15.0744,
-            "pdq_sec": 26.2276,
-            "mih_sec": 0.2645,
-            "temporal_sec": 0.2633,
-            "total_sec": 41.8315
-          },
-          "recorded_at_utc": "2026-12-18T21:08:28Z"
-        },
-        {
-          "phase": "speed_0_9x",
-          "clip_id": "hOPZGT58RqE.0",
-          "total_sec": 73.5765,
-          "timings_sec": {
-            "ffmpeg_sec": 7.9458,
-            "pdq_sec": 17.9424,
-            "mih_sec": 0.0475,
-            "temporal_sec": 47.6404,
-            "total_sec": 73.5765
-          },
-          "recorded_at_utc": "2026-12-18T21:08:45Z"
-        },
-        {
-          "phase": "speed_0_9x",
-          "clip_id": "XBYciv3RntY.0",
-          "total_sec": 61.1397,
-          "timings_sec": {
-            "ffmpeg_sec": 6.7604,
-            "pdq_sec": 37.2723,
-            "mih_sec": 0.2124,
-            "temporal_sec": 16.8938,
-            "total_sec": 61.1397
-          },
-          "recorded_at_utc": "2026-12-18T21:08:47Z"
-        },
-        {
-          "phase": "speed_1_1x",
-          "clip_id": "hOPZGT58RqE.0",
-          "total_sec": 34.7378,
-          "timings_sec": {
-            "ffmpeg_sec": 3.6405,
-            "pdq_sec": 9.5435,
-            "mih_sec": 0.0221,
-            "temporal_sec": 21.5315,
-            "total_sec": 34.7378
-          },
-          "recorded_at_utc": "2026-12-18T21:08:56Z"
-        },
-        {
-          "phase": "speed_1_1x",
-          "clip_id": "4v8X05PcG8A.0",
-          "total_sec": 31.6227,
-          "timings_sec": {
-            "ffmpeg_sec": 12.1413,
-            "pdq_sec": 19.1775,
-            "mih_sec": 0.1522,
-            "temporal_sec": 0.151,
-            "total_sec": 31.6227
-          },
-          "recorded_at_utc": "2026-12-18T21:09:04Z"
-        }
-      ],
+      "long_tail_event_count": 0,
+      "long_tail_events_recent": [],
       "inflight_count": 0,
       "budget": {
         "authorized_wall_seconds": 28800.0,
-        "inherited_prior_wall_seconds": 17595.1709,
-        "cumulative_wall_seconds": 18690.1083,
-        "cumulative_cpu_seconds": 5515.1569,
-        "remaining_wall_seconds": 10109.8917
+        "inherited_prior_wall_seconds": 18690.114,
+        "cumulative_wall_seconds": 18919.6518,
+        "cumulative_cpu_seconds": 1541.8366,
+        "remaining_wall_seconds": 9880.3482
       },
       "checkpoints_on_disk": {
-        "orig_json": 338,
+        "orig_json": 343,
         "transform_json": 1600,
         "phase_json": 3
       },
       "s3a_cpu_budget_ledger": {
         "authorized_wall_seconds": 28800.0,
-        "inherited_prior_wall_seconds": 17595.1709,
+        "inherited_prior_wall_seconds": 18690.114,
         "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
         "prior_cumulative_wall_seconds": 0,
-        "cumulative_wall_seconds": 18690.114,
-        "combined_cumulative_wall_seconds": 18690.114,
+        "cumulative_wall_seconds": 18919.6573,
+        "combined_cumulative_wall_seconds": 18919.6573,
         "last_pause_reason": null,
-        "resume_count": 0,
-        "updated_at_utc": "2026-12-18T21:20:00Z"
+        "resume_count": 1,
+        "updated_at_utc": "2026-12-19T08:16:36Z"
       },
       "legacy_recovery_audit": {
         "reused_from_verified_campaign_shards": 0,
-        "reused_from_sealed_orig_checkpoints": 0,
+        "reused_from_sealed_orig_checkpoints": 343,
         "rejected_orig_checkpoints": [],
         "unverifiable_legacy_temp_media_count": 0,
         "unverifiable_legacy_temp_media": [],
-        "prior_legacy_report_present": false
+        "prior_legacy_report_present": true
       },
       "worker_benchmark": {
         "schema_version": "uarcap_v42_worker_scaling_report_v1",
@@ -1230,19 +1201,19 @@
       "npz_bytes": 2011576
     },
     "system": {
-      "iowait_pct": 0.01,
-      "cpu_busy_pct": 1.329,
-      "mem_available_gib": 89.45,
+      "iowait_pct": 0.019,
+      "cpu_busy_pct": 2.027,
+      "mem_available_gib": 89.36,
       "loadavg": [
-        "2.76",
-        "5.73",
-        "3.70"
+        "2.34",
+        "5.26",
+        "3.62"
       ],
       "disk_free_gib": 1573.7,
       "disk_rates_mb_s": {
         "nvme0n1": {
           "read_mb_s": 0.0,
-          "write_mb_s": 0.179
+          "write_mb_s": 0.245
         },
         "sda": {
           "read_mb_s": 0.0,
@@ -1252,7 +1223,7 @@
       "disk_cumulative_since_monitor_start_gib": {
         "nvme0n1": {
           "read": 1.473,
-          "write": 32.075
+          "write": 32.083
         },
         "sda": {
           "read": 0.396,
@@ -1339,8 +1310,8 @@
     {
       "rel": "receipts/receipt_validate_fingerprints.json",
       "skipped": false,
-      "bytes": 7939,
-      "sha256": "d788a97b6fe2cc9a5471cf088edee2133830110f4059de21c1cf8e3d898a33d6"
+      "bytes": 5734,
+      "sha256": "f5cd8009f2f832ea15517f9b61579b607b3f1d35d113199ae88b09a98f5eeb6b"
     },
     {
       "rel": "receipts/receipt_validate_fingerprints_v1_failed_archive.json",
@@ -1351,8 +1322,8 @@
     {
       "rel": "receipts/receipt_validate_fingerprints_v2_1_pdqx.json",
       "skipped": false,
-      "bytes": 7939,
-      "sha256": "d788a97b6fe2cc9a5471cf088edee2133830110f4059de21c1cf8e3d898a33d6"
+      "bytes": 5734,
+      "sha256": "f5cd8009f2f832ea15517f9b61579b607b3f1d35d113199ae88b09a98f5eeb6b"
     },
     {
       "rel": "receipts/receipt_validate_fingerprints_v2_pdqx.json",
@@ -1393,32 +1364,32 @@
     {
       "rel": "pdq_validation_v2_1_pdqx/PDQ_VALIDATION_REPORT.json",
       "skipped": false,
-      "bytes": 17097,
-      "sha256": "3d5058ef52684f7b952d38aacd41a4054c864ca1498a7b3b202ae4390e378126"
+      "bytes": 14892,
+      "sha256": "d0e7ae42c45f0b2526ce4b7ec01aa6b62c45f63fb51f6b1d1229d008d2b3ed34"
     },
     {
       "rel": "pdq_validation_v2_1_pdqx/S3A_LIVE_PROGRESS.json",
       "skipped": false,
-      "bytes": 9215,
-      "sha256": "2c1a7f23716833e52846ab282518228d0cf43417ea49416ed585ee450191c918"
+      "bytes": 4535,
+      "sha256": "f99bb992bbea15d76c7c5941f35f01435bf4f36311f73f1c1032c4a0e0252d21"
     },
     {
       "rel": "pdq_validation_v2_1_pdqx/S3A_LEGACY_RECOVERY_AUDIT.json",
       "skipped": false,
-      "bytes": 733,
-      "sha256": "9976987084622caba19e4da73559d2b9775502727307b2a69bc391d6df280af4"
+      "bytes": 734,
+      "sha256": "0d0cbc25077c67fc08447009b1a9f0e100dfd362293710c0198a7456dad666aa"
     },
     {
       "rel": "pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
       "skipped": false,
-      "bytes": 1539,
-      "sha256": "1fd3f0ba408b8d780492f448cfbbe56c59d70d7d3997a4d436d70889a069e119"
+      "bytes": 2322,
+      "sha256": "4f2c29276db7fd8f44001cb6a0f0aa0c4412e391206e6f0d71aa9669b4621c75"
     },
     {
       "rel": "pdq_validation_v2_1_pdqx/cpu_budget_s3a_ledger.json",
       "skipped": false,
-      "bytes": 1539,
-      "sha256": "1fd3f0ba408b8d780492f448cfbbe56c59d70d7d3997a4d436d70889a069e119"
+      "bytes": 2322,
+      "sha256": "4f2c29276db7fd8f44001cb6a0f0aa0c4412e391206e6f0d71aa9669b4621c75"
     },
     {
       "rel": "pdq_validation_v2_1_pdqx/checkpoints/phases/real_alarm_proxy.json",
@@ -1543,20 +1514,20 @@
     {
       "rel": "LIVE_PROGRESS.json",
       "skipped": false,
-      "bytes": 28254,
-      "sha256": "fd6ae47e474bb1e788200e6c6814623c3b2d54da75fcbbf5f305b3f1311a4ff4"
+      "bytes": 20092,
+      "sha256": "5c114ff772a3ee7d85006e59910bc8da3e2b7e3d2f49a3ad0c08399c65303c33"
     },
     {
       "rel": "V42_EXEC_EVENTS.jsonl",
       "skipped": false,
-      "bytes": 3149,
-      "sha256": "2988bf11f124062a3de0b0ad6a208f93341abac37a3728e41707bd78fcdc2645"
+      "bytes": 8031,
+      "sha256": "7bfbd560bc23629715035e6c48eba776d255a07aa2a9ffa6aaf8f56e69c73909"
     },
     {
       "rel": "V42_EXEC_PUSH_HISTORY.jsonl",
       "skipped": false,
-      "bytes": 2718,
-      "sha256": "c732e5331dc96aa81b3c733fe9ef5d46436a2907ce046302e82a8faad740e25d"
+      "bytes": 3076,
+      "sha256": "1987f7ebb30e12e7635c6e07033724543b62b0de3d1576c16afb45ca6c9a9206"
     },
     {
       "rel": "GPU_PREREQ_ASSET_RESOLUTION.json",

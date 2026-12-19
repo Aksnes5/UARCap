@@ -5,14 +5,14 @@
   "authorized_wall_seconds": 28800.0,
   "inherited_prior_wall_seconds": 18690.114,
   "inherited_prior_wall_source": "direct_field:cumulative_wall_seconds",
-  "cumulative_wall_seconds": 18915.1468,
-  "cumulative_cpu_seconds": 1537.362,
+  "cumulative_wall_seconds": 18919.6573,
+  "cumulative_cpu_seconds": 1541.8368,
   "prior_ledgers": [],
   "prior_cumulative_wall_seconds": 0,
   "prior_cumulative_cpu_seconds": 0,
-  "combined_cumulative_wall_seconds": 18915.1468,
-  "combined_cumulative_cpu_seconds": 1537.362,
-  "resume_count": 0,
+  "combined_cumulative_wall_seconds": 18919.6573,
+  "combined_cumulative_cpu_seconds": 1541.8368,
+  "resume_count": 1,
   "last_pause_reason": null,
   "resumable_cursor": {},
   "stage_events": [
@@ -41,8 +41,34 @@
         "workers": 16,
         "isolation_protocol": "v2_1_pdqx"
       }
+    },
+    {
+      "utc": "2026-12-19T08:16:36Z",
+      "stage": "s3a_orig_fingerprints_done",
+      "cumulative_wall_seconds": 18919.5871,
+      "cumulative_cpu_seconds": 1541.7864,
+      "combined_cumulative_wall_seconds": 18919.5871,
+      "remaining_wall_seconds": 9880.4129,
+      "detail": {
+        "total": 343,
+        "reused": 343,
+        "newly_computed": 0
+      }
+    },
+    {
+      "utc": "2026-12-19T08:16:36Z",
+      "stage": "s3a_validation_complete",
+      "cumulative_wall_seconds": 18919.647,
+      "cumulative_cpu_seconds": 1541.8363,
+      "combined_cumulative_wall_seconds": 18919.647,
+      "remaining_wall_seconds": 9880.353,
+      "detail": {
+        "status": "VALIDATION_PASS",
+        "workers": 16,
+        "isolation_protocol": "v2_1_pdqx"
+      }
     }
   ],
-  "updated_at_utc": "2026-12-19T08:14:49Z",
-  "remaining_wall_seconds": 9884.8532
+  "updated_at_utc": "2026-12-19T08:16:36Z",
+  "remaining_wall_seconds": 9880.3427
 }
