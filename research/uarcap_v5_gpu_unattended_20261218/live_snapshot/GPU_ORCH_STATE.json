@@ -840,9 +840,19 @@
         "current_stage": "S3a_WORKER_BENCHMARK",
         "updated_at_utc": "2026-12-19T08:18:09Z"
       }
+    },
+    {
+      "utc": "2026-12-19T08:20:12Z",
+      "stage": "WAIT_CPU_ISOLATION",
+      "event": "cpu_status_change",
+      "detail": {
+        "overall_status": "RUNNING_S3B",
+        "current_stage": "S3b",
+        "updated_at_utc": "2026-12-19T08:19:55Z"
+      }
     }
   ],
-  "revision": 39,
+  "revision": 40,
   "terminal": false,
   "window_start_utc": "2026-12-18T13:39:52Z",
   "deadline_epoch": 1798205992.0,
@@ -872,13 +882,13 @@
     "no_extension": true,
     "old_v3_only_seal": true
   },
-  "updated_at_utc": "2026-12-19T08:18:42Z",
+  "updated_at_utc": "2026-12-19T08:20:12Z",
   "current_stage": "WAIT_CPU_ISOLATION",
   "overall_status": "WAIT_S4_FINAL_ISOLATION_FOR_V42_PRIORITY",
   "cpu_pipeline_status_snapshot": {
-    "overall_status": "RUNNING_S3A_WORKER_BENCHMARK",
-    "current_stage": "S3a_WORKER_BENCHMARK",
-    "updated_at_utc": "2026-12-19T08:18:09Z"
+    "overall_status": "RUNNING_S3B",
+    "current_stage": "S3b",
+    "updated_at_utc": "2026-12-19T08:19:55Z"
   },
   "v5_formal_execution_status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
   "v5_block_active": true,
