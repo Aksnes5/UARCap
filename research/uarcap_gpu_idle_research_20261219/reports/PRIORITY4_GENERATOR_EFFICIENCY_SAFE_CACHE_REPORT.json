@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_gpu_idle_priority4_generator_efficiency_v1",
-  "generated_utc": "2026-12-19T10:43:40Z",
+  "generated_utc": "2026-12-19T10:45:51Z",
   "formal_gate_status": "EXPLORATORY_IDLE_WINDOW_ONLY",
   "scope": "8 heldout_dev videos; top-3 train_512 internal candidates; frozen EVCap+Vicuna standard 5-beam",
   "safe_cache_schema": "uarcap_gpu_idle_beam5_explore_v1",
@@ -30,8 +30,8 @@
       "cache_key": "d50494193f29f2bc1d19334a13c1bd3f8c57f943143dc0c86b7ead50afff30b6",
       "caption": "",
       "cider": 0.0,
-      "first_decode_sec": 0.35513,
-      "cache_hit_lookup_sec": 6.5e-05,
+      "first_decode_sec": 0.38283,
+      "cache_hit_lookup_sec": 7.1e-05,
       "cache_hit_identical_caption": true,
       "cache_key_changes_on_reordered_evidence": true,
       "reused_vs_new_decode": true
@@ -42,8 +42,8 @@
       "cache_key": "90ae2a60aa70556129137ab568a5e4ca4466a41fd409b8d42dfe52d531218e31",
       "caption": "a cartoon character is singing",
       "cider": 94.7927161333565,
-      "first_decode_sec": 0.35388,
-      "cache_hit_lookup_sec": 8.1e-05,
+      "first_decode_sec": 0.346,
+      "cache_hit_lookup_sec": 7e-05,
       "cache_hit_identical_caption": true,
       "cache_key_changes_on_reordered_evidence": true,
       "reused_vs_new_decode": true
@@ -54,8 +54,8 @@
       "cache_key": "9e5d36a74f0fe4764ab649c86e5399a5d4f91ac4ad2a5e348435df5bd56343f3",
       "caption": "a boat is moving on the water",
       "cider": 77.25118296937904,
-      "first_decode_sec": 0.33978,
-      "cache_hit_lookup_sec": 5.8e-05,
+      "first_decode_sec": 0.28285,
+      "cache_hit_lookup_sec": 7.1e-05,
       "cache_hit_identical_caption": true,
       "cache_key_changes_on_reordered_evidence": true,
       "reused_vs_new_decode": true
@@ -66,8 +66,8 @@
       "cache_key": "956812021ddaf45e894feef4bb07ffc2855eb91780dafe019e411c6101a635bb",
       "caption": "",
       "cider": 0.0,
-      "first_decode_sec": 0.32993,
-      "cache_hit_lookup_sec": 6.9e-05,
+      "first_decode_sec": 0.393,
+      "cache_hit_lookup_sec": 7.1e-05,
       "cache_hit_identical_caption": true,
       "cache_key_changes_on_reordered_evidence": true,
       "reused_vs_new_decode": true
@@ -78,8 +78,8 @@
       "cache_key": "0ca817474481c942ccf5d46cb630f6a4ec4f6241520176582070f3e91f4cbc02",
       "caption": "a man is talking to another man",
       "cider": 31.867641969174255,
-      "first_decode_sec": 0.43767,
-      "cache_hit_lookup_sec": 4.2e-05,
+      "first_decode_sec": 0.43805,
+      "cache_hit_lookup_sec": 6.9e-05,
       "cache_hit_identical_caption": true,
       "cache_key_changes_on_reordered_evidence": true,
       "reused_vs_new_decode": true
@@ -90,8 +90,8 @@
       "cache_key": "5cab40b855de66879dbd435c58c5c465ee4ac5d9b701779623245868d72859de",
       "caption": "A person is playing a video game",
       "cider": 126.28868344287932,
-      "first_decode_sec": 0.33843,
-      "cache_hit_lookup_sec": 6.5e-05,
+      "first_decode_sec": 0.34065,
+      "cache_hit_lookup_sec": 4.7e-05,
       "cache_hit_identical_caption": true,
       "cache_key_changes_on_reordered_evidence": true,
       "reused_vs_new_decode": true
@@ -102,8 +102,8 @@
       "cache_key": "bfb7e18a7946a6e98b30418d6ce0d0c8426f01070c5626fb61be876491305483",
       "caption": "someone is playing a video game",
       "cider": 126.11173098193933,
-      "first_decode_sec": 0.34896,
-      "cache_hit_lookup_sec": 8.1e-05,
+      "first_decode_sec": 0.25726,
+      "cache_hit_lookup_sec": 4.9e-05,
       "cache_hit_identical_caption": true,
       "cache_key_changes_on_reordered_evidence": true,
       "reused_vs_new_decode": true
@@ -114,8 +114,8 @@
       "cache_key": "5b7a9a2b38ab3b65dbead6dadd3b2bf6b4d3ba3fce4e4ba8092c6693a767f27d",
       "caption": "a woman is playing a flute",
       "cider": 66.90968543462277,
-      "first_decode_sec": 0.35658,
-      "cache_hit_lookup_sec": 4.7e-05,
+      "first_decode_sec": 0.22732,
+      "cache_hit_lookup_sec": 0.0001,
       "cache_hit_identical_caption": true,
       "cache_key_changes_on_reordered_evidence": true,
       "reused_vs_new_decode": true
@@ -123,11 +123,11 @@
   ],
   "summary": {
     "n_items": 8,
-    "mean_first_decode_sec": 0.35755,
-    "mean_cache_hit_lookup_sec": 6.3e-05,
+    "mean_first_decode_sec": 0.33349,
+    "mean_cache_hit_lookup_sec": 6.9e-05,
     "all_cache_hits_identical": true,
     "all_invalidation_checks_pass": true,
-    "priority1_beam5_decodes": 128,
+    "priority1_beam5_decodes": 280,
     "priority2_standard_decodes": 144
   },
   "ledger_snapshot": {
@@ -136,7 +136,7 @@
     "auth_file_sha256": "44c173ca1b37cbd9ed1d3432dd39c1b528a5e9f4c4b8458397605b5b2cbd59fb",
     "clock_started_utc": "2026-12-19T10:34:51Z",
     "clock_started_epoch": 1797676491.430674,
-    "resume_count": 3,
+    "resume_count": 5,
     "limits": {
       "max_wall_seconds": 14400.0,
       "max_beam5_decodes": 1200,
@@ -147,7 +147,7 @@
       "max_vram_gib": 42.0
     },
     "counts": {
-      "physical_beam5_decodes": 280,
+      "physical_beam5_decodes": 288,
       "cached_beam5_hits": 0,
       "physical_u_idf_passes": 288,
       "cached_u_idf_hits": 0,
@@ -161,18 +161,18 @@
     },
     "retriever_backward_by_arm": {},
     "timings_sec": {
-      "cumulative_beam5_gpu_sec": 207.92526,
+      "cumulative_beam5_gpu_sec": 210.59322,
       "cumulative_u_idf_gpu_sec": 67.7344,
       "cumulative_backward_gpu_sec": 0.0,
       "cumulative_llm_backward_gpu_sec": 0.0,
       "cumulative_retriever_backward_gpu_sec": 0.0,
       "cumulative_xclip_gpu_sec": 0.0,
-      "elapsed_wall_sec": 529.1413
+      "elapsed_wall_sec": 659.9244
     },
     "peak_cuda_vram_gib": 17.0565,
-    "output_disk_bytes": 18165642,
+    "output_disk_bytes": 18201008,
     "events": [],
-    "updated_utc": "2026-12-19T10:43:40Z",
-    "last_resumed_utc": "2026-12-19T10:36:58Z"
+    "updated_utc": "2026-12-19T10:45:51Z",
+    "last_resumed_utc": "2026-12-19T10:45:04Z"
   }
 }
