@@ -1,48 +1,4 @@
-s per second.
-PTBTokenizer tokenized 171 tokens at 4428.18 tokens per second.
-PTBTokenizer tokenized 7 tokens at 194.66 tokens per second.
-PTBTokenizer tokenized 171 tokens at 6247.91 tokens per second.
-PTBTokenizer tokenized 6 tokens at 179.14 tokens per second.
-PTBTokenizer tokenized 154 tokens at 3974.08 tokens per second.
-PTBTokenizer tokenized 154 tokens at 3336.15 tokens per second.
-PTBTokenizer tokenized 154 tokens at 3036.76 tokens per second.
-PTBTokenizer tokenized 154 tokens at 5124.27 tokens per second.
-PTBTokenizer tokenized 154 tokens at 4596.42 tokens per second.
-PTBTokenizer tokenized 154 tokens at 5107.43 tokens per second.
-PTBTokenizer tokenized 191 tokens at 4910.72 tokens per second.
-PTBTokenizer tokenized 191 tokens at 3569.58 tokens per second.
-PTBTokenizer tokenized 191 tokens at 6210.54 tokens per second.
-PTBTokenizer tokenized 191 tokens at 3969.79 tokens per second.
-PTBTokenizer tokenized 191 tokens at 4620.79 tokens per second.
-PTBTokenizer tokenized 191 tokens at 4545.57 tokens per second.
-PTBTokenizer tokenized 145 tokens at 3896.24 tokens per second.
-PTBTokenizer tokenized 7 tokens at 156.32 tokens per second.
-PTBTokenizer tokenized 145 tokens at 2632.84 tokens per second.
-PTBTokenizer tokenized 145 tokens at 2825.16 tokens per second.
-PTBTokenizer tokenized 8 tokens at 185.57 tokens per second.
-PTBTokenizer tokenized 145 tokens at 3807.68 tokens per second.
-PTBTokenizer tokenized 6 tokens at 122.07 tokens per second.
-PTBTokenizer tokenized 145 tokens at 2561.46 tokens per second.
-PTBTokenizer tokenized 145 tokens at 4890.17 tokens per second.
-PTBTokenizer tokenized 7 tokens at 238.72 tokens per second.
-PTBTokenizer tokenized 171 tokens at 4134.00 tokens per second.
-PTBTokenizer tokenized 171 tokens at 3851.63 tokens per second.
-PTBTokenizer tokenized 7 tokens at 184.14 tokens per second.
-PTBTokenizer tokenized 171 tokens at 4686.39 tokens per second.
-PTBTokenizer tokenized 6 tokens at 154.14 tokens per second.
-PTBTokenizer tokenized 174 tokens at 4372.47 tokens per second.
-PTBTokenizer tokenized 174 tokens at 4685.53 tokens per second.
-PTBTokenizer tokenized 174 tokens at 4130.28 tokens per second.
-PTBTokenizer tokenized 10 tokens at 241.52 tokens per second.
-PTBTokenizer tokenized 174 tokens at 3820.12 tokens per second.
-PTBTokenizer tokenized 9 tokens at 214.70 tokens per second.
-PTBTokenizer tokenized 174 tokens at 3627.23 tokens per second.
-PTBTokenizer tokenized 174 tokens at 4298.61 tokens per second.
-PTBTokenizer tokenized 324 tokens at 5929.16 tokens per second.
-PTBTokenizer tokenized 324 tokens at 7939.52 tokens per second.
-PTBTokenizer tokenized 324 tokens at 8438.69 tokens per second.
-PTBTokenizer tokenized 324 tokens at 8485.90 tokens per second.
-PTBTokenizer tokenized 4 tokens at 81.98 tokens per second.
+t 81.98 tokens per second.
 PTBTokenizer tokenized 324 tokens at 9685.94 tokens per second.
 PTBTokenizer tokenized 324 tokens at 6395.00 tokens per second.
 PTBTokenizer tokenized 15 tokens at 391.56 tokens per second.
@@ -125,3 +81,19 @@ PTBTokenizer tokenized 182 tokens at 3775.10 tokens per second.
 PTBTokenizer tokenized 170 tokens at 4441.64 tokens per second.
 PTBTokenizer tokenized 171 tokens at 4763.94 tokens per second.
 PTBTokenizer tokenized 154 tokens at 3543.22 tokens per second.
+/home/bn/anaconda3/envs/videollama2/lib/python3.10/site-packages/transformers/utils/hub.py:128: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+  warnings.warn(
+You are using the default legacy behaviour of the <class 'transformers.models.llama.tokenization_llama.LlamaTokenizer'>. This is expected, and simply means that the `legacy` (previous) behavior will be used so nothing changes for you. If you want to use the new behaviour, set `legacy=False`. This should only be set if you understand what it means, and thoroughly read the reason why this was added as explained in https://github.com/huggingface/transformers/pull/24565 - if you loaded a llama tokenizer from a GGUF file you can ignore this message
+2026-12-19 18:44:07.947537: I tensorflow/core/util/port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+2026-12-19 18:44:07.961957: E external/local_xla/xla/stream_executor/cuda/cuda_fft.cc:467] Unable to register cuFFT factory: Attempting to register factory for plugin cuFFT when one has already been registered
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1797677047.979635 3152535 cuda_dnn.cc:8579] Unable to register cuDNN factory: Attempting to register factory for plugin cuDNN when one has already been registered
+E0000 00:00:1797677047.984734 3152535 cuda_blas.cc:1407] Unable to register cuBLAS factory: Attempting to register factory for plugin cuBLAS when one has already been registered
+W0000 00:00:1797677047.998333 3152535 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+W0000 00:00:1797677047.998400 3152535 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+W0000 00:00:1797677047.998404 3152535 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+W0000 00:00:1797677047.998408 3152535 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+2026-12-19 18:44:08.002542: I tensorflow/core/platform/cpu_feature_guard.cc:210] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 AVX_VNNI FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+topn: 5
+Loading VIT
