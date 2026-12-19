@@ -1,0 +1,32 @@
+{
+  "utc": "2026-12-19T08:24:51Z",
+  "component": "unattended_watchdog",
+  "kind": "engineering_auto_repair",
+  "faults_addressed": [
+    "watchdog pgrep_exact did not recognize venv_preflight/bin/python commands, causing false daemon_missing and duplicate cpu_pusher",
+    "watchdog start_script launched .py with /usr/bin/env python3 (Python 3.7, no PyAV), risking S3a toolchain digest mismatch on restart",
+    "watchdog scan_errors ignored line timestamps and repeatedly flagged preserved historical v1 S3a failure line"
+  ],
+  "fixes": [
+    "pgrep_exact accepts any python*/bash interpreter path",
+    "start_script uses /home/bn/uarcap_v3_runtime/venv_preflight/bin/python for .py scripts",
+    "scan_errors filters timestamped lines older than since_ts while preserving current failures"
+  ],
+  "backups": [
+    "backups/watchdog.pre_venv_python_and_pgrep_fix_20261219.py.bak",
+    "backups/watchdog.pre_log_timestamp_filter_20261219.py.bak"
+  ],
+  "verification": {
+    "py_compile": "pass",
+    "pgrep_exact_venv_python": true,
+    "patrol_after_fix": {
+      "utc": "2026-12-19T08:24:32Z",
+      "anomalies": 0,
+      "cpu_status": "RUNNING_S3B",
+      "gpu_status": "WAIT_S4_FINAL_ISOLATION_FOR_V42_PRIORITY"
+    }
+  },
+  "no_budget_reset": true,
+  "no_scientific_threshold_change": true,
+  "historical_failure_evidence_preserved": true
+}

@@ -1,0 +1,413 @@
+#!/usr/bin/env python3
+"""Independent unattended research watchdog (persistent, cron-backed, max 3 consecutive auto-fixes/fault).
+
+Authorized engineering self-healing only. Never resets budgets, deletes valid artifacts/checkpoints,
+changes frozen scientific thresholds, shrinks experiment scale, or bypasses science gates.
+"""
+from __future__ import annotations
+import argparse, datetime, fcntl, hashlib, json, os, shutil, signal, subprocess, sys, time
+from pathlib import Path
+
+ROOT = Path('/home/bn/videoufo_research/unattended_watchdog')
+LOGS = ROOT/'logs'; ALERTS = ROOT/'alerts'; REPAIRS = ROOT/'repairs'; BACKUPS = ROOT/'backups'; PATROLS = ROOT/'patrols'
+STATE = ROOT/'watchdog_state.json'; LOG = LOGS/'watchdog.log'
+CPU_ROOT = Path('/home/bn/videoufo_research/v42_hardening_runs')
+CPU_STATE = CPU_ROOT/'v42_exec_state.json'
+CPU_SCRIPTS = CPU_ROOT/'scripts'
+WD = Path('/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01')
+GPU_ROOT = Path('/home/bn/videoufo_research/gpu_unattended_20261218')
+GPU_STATE = GPU_ROOT/'GPU_ORCH_STATE.json'
+GPU_SCRIPTS = GPU_ROOT/'scripts'
+DELIVERY = Path('/home/bn/videoufo_research/gpu_unattended_delivery_repo')
+DELIVERY_SUB = 'research/uarcap_v5_gpu_unattended_20261218/watchdog'
+PY = '/home/bn/uarcap_v3_runtime/venv_preflight/bin/python'
+TOOLS = '/home/bn/uarcap_v42_tools/bin'
+CPU_SUP = CPU_SCRIPTS/'v42_exec_supervisor.sh'
+CPU_PIPE = CPU_SCRIPTS/'v42_exec_pipeline.py'
+CPU_PUSHER = CPU_SCRIPTS/'v42_exec_pusher.py'
+CPU_LIVE = CPU_SCRIPTS/'v42_live_progress.py'
+GPU_SUP = GPU_SCRIPTS/'gpu_exec_supervisor.sh'
+GPU_ORCH = GPU_SCRIPTS/'gpu_unattended_orchestrator.py'
+GPU_PUSHER = GPU_SCRIPTS/'gpu_unattended_pusher.py'
+GPU_LIVE = GPU_SCRIPTS/'gpu_live_progress.py'
+WINDOW_DEADLINE = 1798205992.0
+QUICK_INTERVAL = 60
+FULL_INTERVAL = 1800
+HANG_NO_CPU_SEC = 600
+MAX_CONSECUTIVE_FIX = 3
+
+def utc(): return datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+def epoch(): return time.time()
+def rj(p, d=None):
+    try: return json.load(open(p, encoding='utf-8'))
+    except Exception: return d
+def aw(p, obj):
+    p.parent.mkdir(parents=True, exist_ok=True); tmp=p.with_suffix(p.suffix+'.tmp')
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2)+'\n', encoding='utf-8'); os.replace(tmp,p)
+def sha(p):
+    h=hashlib.sha256();
+    with open(p,'rb') as f:
+        for b in iter(lambda:f.read(1<<20), b''): h.update(b)
+    return h.hexdigest()
+def log_event(ev, detail=None, level='INFO'):
+    rec={'utc':utc(),'epoch':epoch(),'level':level,'event':ev,'detail':detail or {}}
+    LOGS.mkdir(parents=True, exist_ok=True)
+    with open(LOG,'a',encoding='utf-8') as f: f.write(json.dumps(rec,ensure_ascii=False)+'\n')
+    if level in ('ERROR','WARN','ALERT','FIX'): print(json.dumps(rec,ensure_ascii=False), flush=True)
+    return rec
+def pid_alive(pid, must_contain=None):
+    try:
+        pid=int(pid)
+        if pid<=0 or not Path(f'/proc/{pid}').exists(): return False
+        if must_contain:
+            c=Path(f'/proc/{pid}/cmdline').read_bytes().replace(b'\0',b' ').decode('utf-8','ignore')
+            return must_contain in c
+        return True
+    except Exception:
+        return False
+def proc_cpu_ticks(pid):
+    try:
+        parts=Path(f'/proc/{int(pid)}/stat').read_text().split()
+        return int(parts[13])+int(parts[14])
+    except Exception: return None
+def pgrep_exact(substr):
+    out=[]
+    try:
+        for d in Path('/proc').iterdir():
+            if not d.name.isdigit(): continue
+            pid=int(d.name)
+            try:
+                c=(d/'cmdline').read_bytes().replace(b'\0',b' ').decode('utf-8','ignore').strip()
+            except Exception: continue
+            if not c or 'watchdog.py' in c: continue
+            if substr not in c: continue
+            # exclude shell -c wrappers / grep / our own command text
+            if 'shell-snapshots' in c or 'pgrep' in c or ' -c ' in c or '/bin/bash -c' in c: continue
+            parts=c.split()
+            if not parts: continue
+            first=parts[0]; base=os.path.basename(first)
+            is_py = base.startswith('python')
+            is_bash = base in ('bash','sh') or first in ('/bin/bash','/bin/sh')
+            if not (is_py or is_bash): continue
+            out.append(pid)
+    except Exception: pass
+    return sorted(set(out))
+def nvidia_status():
+    try:
+        env=dict(os.environ); env['LD_LIBRARY_PATH']='/home/bn/uarcap_v3_runtime/nvidia_580_178_libs:'+env.get('LD_LIBRARY_PATH','')
+        r=subprocess.run(['nvidia-smi','--query-gpu=utilization.gpu,memory.used,memory.total','--format=csv,noheader,nounits'],env=env,text=True,capture_output=True,timeout=5)
+        if r.returncode!=0: return {'error':(r.stderr or '')[:200]}
+        parts=[x.strip() for x in r.stdout.strip().split(',')]
+        return {'util_pct':float(parts[0]),'mem_used_mb':float(parts[1]),'mem_total_mb':float(parts[2])}
+    except Exception as e: return {'error':f'{type(e).__name__}:{e}'}
+def disk_free_gib(): return round(shutil.disk_usage('/').free/1024**3,2)
+def mem_avail_gib():
+    try:
+        for l in open('/proc/meminfo'):
+            if l.startswith('MemAvailable:'): return round(int(l.split()[1])/1024/1024,2)
+    except Exception: pass
+    return None
+def gpu_lock_held():
+    try:
+        ino=os.stat('/home/bn/videoufo_research/gpu.lock').st_ino
+        return any(str(ino) in l for l in open('/proc/locks'))
+    except Exception: return False
+def backup_file(path: Path):
+    if not path.exists(): return None
+    BACKUPS.mkdir(parents=True, exist_ok=True)
+    dst=BACKUPS/(path.name+f'.{utc().replace(":","").replace("-","")}.bak')
+    shutil.copy2(path,dst); return str(dst)
+def write_alert(name, payload):
+    ALERTS.mkdir(parents=True, exist_ok=True)
+    p=ALERTS/f'{utc().replace(":","").replace("-","")}_{name}.json'
+    aw(p,payload); return p
+def git_push(force_files, reason):
+    """Small-file immediate push of watchdog logs/alerts/state to existing GPU results branch."""
+    try:
+        dest=DELIVERY/DELIVERY_SUB; dest.mkdir(parents=True, exist_ok=True)
+        for src,rel in force_files:
+            if src and Path(src).exists() and Path(src).stat().st_size<=5*1024*1024:
+                dst=dest/rel; dst.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(src,dst)
+        lines=[]
+        for p in sorted(dest.rglob('*')):
+            if p.is_file() and p.name!='SHA256SUMS.txt': lines.append(f'{sha(p)}  {p.relative_to(dest).as_posix()}')
+        (dest/'SHA256SUMS.txt').write_text('\n'.join(lines)+'\n',encoding='utf-8')
+        lockp=ROOT/'git_push.lock'
+        with open(lockp,'w') as lf:
+            fcntl.flock(lf, fcntl.LOCK_EX)
+            branch='bn/uarcap-v5-gpu-unattended-20261218'
+            subprocess.run(['git','-C',str(DELIVERY),'add',DELIVERY_SUB],check=True,capture_output=True,text=True,timeout=60)
+            if subprocess.run(['git','-C',str(DELIVERY),'diff','--cached','--quiet'],capture_output=True).returncode!=0:
+                msg=f'watchdog: {reason}\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>'
+                subprocess.run(['git','-C',str(DELIVERY),'commit','-m',msg],check=True,capture_output=True,text=True,timeout=60)
+            pushed=False; err=''
+            for a in range(3):
+                pr=subprocess.run(['git','-C',str(DELIVERY),'push','-u','origin',branch],capture_output=True,text=True,timeout=90)
+                if pr.returncode==0: pushed=True; break
+                err=(pr.stderr or pr.stdout)[-500:]; time.sleep(3)
+            head=subprocess.run(['git','-C',str(DELIVERY),'rev-parse','HEAD'],capture_output=True,text=True).stdout.strip()
+            remote=None
+            if pushed:
+                lr=subprocess.run(['git','-C',str(DELIVERY),'ls-remote','origin',f'refs/heads/{branch}'],capture_output=True,text=True,timeout=30)
+                if lr.returncode==0 and lr.stdout.strip(): remote=lr.stdout.strip().split()[0]
+            elif err:
+                log_event('watchdog_push_failed',{'reason':reason,'error':err},level='WARN')
+            return {'pushed':pushed,'local_head':head,'remote_sha':remote,'remote_verified':bool(pushed and remote==head)}
+    except Exception as e:
+        log_event('watchdog_push_error',{'reason':reason,'error':f'{type(e).__name__}:{e}'},level='WARN')
+        return {'pushed':False,'error':str(e)}
+def load_state():
+    s=rj(STATE,{}) or {}
+    s.setdefault('consecutive_fixes',{})
+    s.setdefault('last_stage_sig',None)
+    s.setdefault('last_full_patrol_epoch',0)
+    s.setdefault('proc_samples',{})
+    s.setdefault('history',[])
+    return s
+def save_state(s):
+    s['updated_at_utc']=utc(); aw(STATE,s)
+def is_scientific_stop(status):
+    st=str(status or '')
+    return any(x in st for x in ['SCIENTIFIC_GATE','FAILED_SCIENTIFIC','VALIDATION_FAILED','DATA_ISOLATION_BLOCKED','STOPPED_PHASE','STOPPED_V5_GATE','STOPPED_V5_GATE0','STOPPED_V5_GATE2','STOPPED_UNIFIED_PREFLIGHT','STOPPED_PHASE2_BLOCKED','STOPPED_PHASE1_GATE','STOPPED_PHASE2_BUDGET','RESOURCE_EXCEEDED','WINDOW_168H_EXCEEDED','CPU_ISOLATION_NOT_VERIFIED'])
+def progress_signature():
+    sig={}
+    v2=WD/'pdq_validation_v2_1_pdqx'/'S3A_LIVE_PROGRESS.json'
+    if not v2.exists(): v2=WD/'pdq_validation_v2_pdqx'/'S3A_LIVE_PROGRESS.json'
+    if v2.exists(): sig['s3a_v2']={'mtime':round(v2.stat().st_mtime,1),'size':v2.stat().st_size}
+    for sub in ['pdq_validation_v2_1_pdqx/checkpoints','pdq_campaign_v2_1_pdqx/shards','pdq_campaign_v2_1_pdqx','pdq_isolation_store_v2_1_pdqx.sqlite','pdq_validation_v2_pdqx/checkpoints','pdq_campaign_v2_pdqx/shards','pdq_campaign_v2_pdqx','pdq_isolation_store_v2_pdqx.sqlite','pdq_campaign/shards','pdq_validation']:
+        p=WD/sub
+        if p.exists():
+            if p.is_file(): sig[sub]={'mtime':round(p.stat().st_mtime,1),'size':p.stat().st_size}
+            else:
+                try: sig[sub]={'mtime':round(p.stat().st_mtime,1),'n':sum(1 for _ in p.rglob('*'))}
+                except Exception: pass
+    return sig
+def scan_errors(since_ts):
+    hits=[]
+    logfiles=[CPU_ROOT/'logs'/'v42_exec_pipeline.log',CPU_ROOT/'logs'/'v42_exec_pusher.log',GPU_ROOT/'logs'/'gpu_orchestrator.log',GPU_ROOT/'logs'/'gpu_unattended_pusher.log',ROOT/'logs'/'watchdog.log']
+    for p in logfiles:
+        if not p.exists(): continue
+        try:
+            txt=p.read_text(errors='ignore')[-40000:]
+            recent=True
+            for line in txt.splitlines():
+                ls=line.lstrip()
+                if ls.startswith('[') and len(ls)>=21 and ls[20]=='Z':
+                    try:
+                        ts=datetime.datetime.strptime(ls[1:20],'%Y-%m-%dT%H:%M:%S').replace(tzinfo=datetime.timezone.utc).timestamp()
+                        recent=bool(ts>=float(since_ts))
+                    except Exception:
+                        pass
+                if not recent: continue
+                if any(k in line for k in ['Traceback','ModuleNotFoundError','command not found','No such file or directory','BUDGET_STOP','VALIDATION_FAILED','DATA_ISOLATION_BLOCKED','HARD WALL CAP','CRITICAL']):
+                    hits.append({'file':str(p),'line':line[:500]})
+        except Exception: pass
+    return hits[-20:]
+def run_repair(s, fault, action, detail=None):
+    counts=s.setdefault('consecutive_fixes',{})
+    c=int(counts.get(fault,0))
+    if c>=MAX_CONSECUTIVE_FIX:
+        payload={'fault':fault,'consecutive_fixes':c,'max':MAX_CONSECUTIVE_FIX,'action_blocked':action,'detail':detail,'note':'Max 3 consecutive fixes reached; preserving scene and reporting; no further auto-restart for this fault until healthy patrol reset.'}
+        ap=write_alert(f'FATAL_{fault}',payload); log_event('auto_fix_limit_reached',payload,level='ALERT')
+        git_push([(STATE,'watchdog_state.json'),(ap,ap.name),(LOG,'watchdog.log')],f'FATAL max3 fixes reached fault={fault}')
+        return False
+    counts[fault]=c+1
+    log_event('auto_fix_attempt',{'fault':fault,'attempt':counts[fault],'action':getattr(action,'__name__','callable_repair'),'detail':detail},level='FIX')
+    ok=False
+    try:
+        ok=bool(action())
+    except Exception as e:
+        log_event('auto_fix_exception',{'fault':fault,'error':f'{type(e).__name__}:{e}'},level='ERROR')
+    if ok:
+        payload={'fault':fault,'attempt':counts[fault],'action_result':'repaired','detail':detail,'utc':utc()}
+        rp=REPAIRS/f'{utc().replace(":","").replace("-","")}_{fault}.json'; aw(rp,payload)
+        log_event('auto_fix_result',payload,level='FIX')
+        git_push([(STATE,'watchdog_state.json'),(rp,rp.name),(LOG,'watchdog.log')],f'auto-fix fault={fault} attempt={counts[fault]}')
+    save_state(s)
+    return ok
+def start_script(script, logname, args=None, env_extra=None):
+    env=dict(os.environ)
+    env['PATH']=TOOLS+':'+env.get('PATH','')
+    env.setdefault('LD_LIBRARY_PATH','/home/bn/uarcap_v3_runtime/nvidia_580_178_libs:'+env.get('LD_LIBRARY_PATH',''))
+    cmd=([PY,str(script)] + (args or [])) if script.suffix=='.py' else (['/bin/bash',str(script)] + (args or []))
+    lf=open(CPU_ROOT/'logs'/logname if script in (CPU_SUP,CPU_PIPE,CPU_PUSHER,CPU_LIVE) else GPU_ROOT/'logs'/logname,'a')
+    subprocess.Popen(cmd,stdout=lf,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,start_new_session=True,env=env)
+    return True
+def ensure_daemon(script, logname, active_test_cmd, args=None):
+    if pgrep_exact(active_test_cmd): return False
+    return start_script(script,logname,args=args)
+def check_and_repair(s, full=False):
+    now=epoch(); now_s=utc(); actions=[]; anomalies=[]; cpu_state=rj(CPU_STATE,{}) or {}; gpu_state=rj(GPU_STATE,{}) or {}
+    cpu_status=str(cpu_state.get('overall_status','')); gpu_status=str(gpu_state.get('overall_status',''))
+    cpu = {'status':cpu_status,'current_stage':cpu_state.get('current_stage'),'pipeline_pid':cpu_state.get('pid'),'pipeline_alive':pid_alive(cpu_state.get('pid'))}
+    gpu = {'status':gpu_status,'current_stage':gpu_state.get('current_stage'),'pid':gpu_state.get('pid'),'alive':pid_alive(gpu_state.get('pid')),'terminal':gpu_state.get('terminal')}
+    # 1. resource snapshot
+    res={'utc':now_s,'cpu_ticks_sample':proc_cpu_ticks(cpu['pipeline_pid']) if cpu['pipeline_alive'] else None,'nvidia':nvidia_status(),'mem_available_gib':mem_avail_gib(),'disk_free_gib':disk_free_gib(),'gpu_lock_held':gpu_lock_held(),'loadavg':open('/proc/loadavg').read().strip().split()[:3]}
+    if disk_free_gib()<40: anomalies.append({'type':'LOW_DISK','detail':res})
+    if mem_avail_gib() is not None and mem_avail_gib()<8.0: anomalies.append({'type':'LOW_MEMORY','detail':res})
+    # 2. process liveness / daemons
+    cpu_active = cpu['pipeline_alive'] or any(isinstance(v,dict) and v.get('status')=='RUNNING' for v in (cpu_state.get('stages') or {}).values())
+    expected_cpu_run = str(cpu_state.get('overall_status','')).startswith(('RUNNING','WAIT_')) or cpu_active
+    # CPU supervisor/pusher/live should exist (respect paused/terminal; do not restart scientific stop pipeline)
+    for script,logname,needle,label in [(CPU_SUP,'v42_exec_supervisor_nohup.log','v42_exec_supervisor.sh','cpu_supervisor'),(CPU_PUSHER,'v42_exec_pusher_nohup.log','v42_exec_pusher.py','cpu_pusher'),(CPU_LIVE,'v42_live_progress_nohup.log','v42_live_progress.py','cpu_live')]:
+        if not pgrep_exact(needle):
+            anomalies.append({'type':'DAEMON_MISSING','daemon':label})
+            run_repair(s,f'daemon_missing:{label}',lambda sc=script,ln=logname: start_script(sc,ln),{'label':label})
+        else:
+            s.setdefault('consecutive_fixes',{}).pop(f'daemon_missing:{label}',None)
+    if cpu_active and not cpu['pipeline_alive']:
+        anomalies.append({'type':'CPU_PIPELINE_DEAD_NONTERMINAL','cpu_status':cpu_status})
+        run_repair(s,'cpu_pipeline_dead',lambda: start_script(CPU_PIPE,'v42_exec_pipeline_nohup.log'),{'cpu_status':cpu_status})
+    if not cpu_active and cpu_status=='' :
+        pass
+    # GPU daemons always maintain; GPU orchestrator restart only when CPU science pipeline active/healthy or isolation verified
+    for script,logname,needle,label in [(GPU_SUP,'gpu_exec_supervisor_nohup.log','gpu_exec_supervisor.sh','gpu_supervisor'),(GPU_PUSHER,'gpu_unattended_pusher_nohup.log','gpu_unattended_pusher.py','gpu_pusher'),(GPU_LIVE,'gpu_live_progress_nohup.log','gpu_live_progress.py','gpu_live')]:
+        if not pgrep_exact(needle):
+            anomalies.append({'type':'DAEMON_MISSING','daemon':label})
+            run_repair(s,f'daemon_missing:{label}',lambda sc=script,ln=logname: start_script(sc,ln),{'label':label})
+        else:
+            s.setdefault('consecutive_fixes',{}).pop(f'daemon_missing:{label}',None)
+    gpu_should_run = bool(cpu_status.startswith(('RUNNING_S3B','RUNNING_S4','ISOLATION_VERIFIED')) or cpu_state.get('current_stage') in ('S3b','S4'))
+    if gpu_should_run and not gpu['alive']:
+        anomalies.append({'type':'GPU_ORCHESTRATOR_MISSING','gpu_terminal':gpu.get('terminal'),'gpu_status':gpu_status,'cpu_status':cpu_status})
+        # restart only if not a completed/scientific terminal state that should remain
+        if not any(x in gpu_status for x in ['COMPLETED_V42','STOPPED_CPU_ISOLATION_NOT_VERIFIED','STOPPED_WINDOW','STOPPED_UNIFIED']) or gpu_status=='STOPPED_CPU_ISOLATION_NOT_VERIFIED':
+            run_repair(s,'gpu_orchestrator_missing',lambda: start_script(GPU_ORCH,'gpu_orchestrator_nohup.log'),{'gpu_status':gpu_status,'cpu_status':cpu_status})
+    # 3. active process hang detection: CPU ticks AND progress signature unchanged; never based on runtime alone
+    sig=progress_signature(); samples=s.setdefault('proc_samples',{})
+    active_pid=None; active_kind=None
+    if cpu['pipeline_alive']:
+        cur=(cpu_state.get('stages') or {}).get(cpu_state.get('current_stage'),{}) if cpu_state.get('current_stage') else {}
+        active_pid=cur.get('pid'); active_kind='cpu_stage'
+    if gpu['alive'] and gpu_state.get('current_stage'):
+        cur=(gpu_state.get('stages') or {}).get(gpu_state.get('current_stage'),{}) if gpu_state.get('current_stage') else {}
+        active_pid=cur.get('pid'); active_kind='gpu_stage'
+    if active_pid and pid_alive(active_pid):
+        ticks=proc_cpu_ticks(active_pid); sig_hash=hashlib.sha256(json.dumps(sig,sort_keys=True).encode()).hexdigest()[:16]
+        key=str(active_pid); old=samples.get(key,{})
+        if not old or ticks!=old.get('ticks') or sig_hash!=old.get('sig'):
+            samples[key]={'ts':now,'ticks':ticks,'sig':sig_hash,'kind':active_kind,'stage':cpu_state.get('current_stage') or gpu_state.get('current_stage')}
+        elif now-float(old.get('ts',now))>=HANG_NO_CPU_SEC:
+            # extra safeguard: GPU utilization >0 means active; CPU stage CPU ticks no increase; report hang
+            gpu_now=nvidia_status(); util=float(gpu_now.get('util_pct',0)) if 'util_pct' in gpu_now else 0.0
+            if active_kind=='gpu_stage' and util>0: samples[key]['ts']=now
+            else:
+                anomalies.append({'type':'POSSIBLE_HANG','pid':active_pid,'kind':active_kind,'stage':old.get('stage'),'no_cpu_or_progress_sec':round(now-old['ts'],1)})
+                def _hang_fix():
+                    try: os.killpg(os.getpgid(int(active_pid)), signal.SIGTERM)
+                    except Exception:
+                        try: os.kill(int(active_pid), signal.SIGTERM)
+                        except Exception: pass
+                    time.sleep(5)
+                    if pid_alive(active_pid):
+                        try: os.killpg(os.getpgid(int(active_pid)), signal.SIGKILL)
+                        except Exception:
+                            try: os.kill(int(active_pid), signal.SIGKILL)
+                            except Exception: pass
+                    time.sleep(2)
+                    if active_kind=='cpu_stage': return start_script(CPU_PIPE,'v42_exec_pipeline_nohup.log')
+                    return start_script(GPU_ORCH,'gpu_orchestrator_nohup.log')
+                run_repair(s,f'process_hang:{active_kind}:{old.get("stage")}',_hang_fix,{'pid':active_pid,'stage':old.get('stage')})
+                samples.pop(key,None)
+    # prune samples for dead pids
+    for k in list(samples):
+        if not pid_alive(k): samples.pop(k,None)
+    # 4. log scan: scientific failures never auto-restarted
+    errs=scan_errors(now-3600); sci=[e for e in errs if any(x in e['line'] for x in ['VALIDATION_FAILED','DATA_ISOLATION_BLOCKED'])]
+    if sci: anomalies.append({'type':'SCIENTIFIC_GATE_FAILURE_OBSERVED','hits':sci[-5:],'action':'NO_AUTO_RESTART_NO_THRESHOLD_CHANGE'})
+    # stage signature / immediate push on change or anomaly full patrol record
+    stage_sig=f"cpu={cpu_status}/{cpu_state.get('current_stage')}|gpu={gpu_status}/{gpu_state.get('current_stage')}|terminal={gpu_state.get('terminal')}"
+    stage_changed = bool(s.get('last_stage_sig') and s.get('last_stage_sig')!=stage_sig) or s.get('last_stage_sig') is None
+    if stage_changed:
+        log_event('stage_transition_observed',{'previous':s.get('last_stage_sig'),'current':stage_sig},level='INFO')
+        s['last_stage_sig']=stage_sig
+    patrol={'utc':now_s,'quick':not full,'resources':res,'cpu':cpu,'gpu':gpu,'anomalies':anomalies,'repairs':s.get('consecutive_fixes'),'stage_changed':stage_changed,
+            's3a_v2_progress':rj(WD/'pdq_validation_v2_1_pdqx'/'S3A_LIVE_PROGRESS.json',{}) or rj(WD/'pdq_validation_v2_pdqx'/'S3A_LIVE_PROGRESS.json',{}),
+            'cpu_live_progress':{k:(rj(CPU_ROOT/'v42_live_progress.json',{}) or {}).get(k) for k in ['generated_at_utc','current_stage','overall_status','active_stage_elapsed_seconds','system','extract_progress']},
+            's3a_v2_report_meta':{'v2_1_exists':(WD/'pdq_validation_v2_1_pdqx'/'PDQ_VALIDATION_REPORT.json').exists(),'v2_exists':(WD/'pdq_validation_v2_pdqx'/'PDQ_VALIDATION_REPORT.json').exists()},
+            'progress_signature':sig,'errors_recent_count':len(errs)}
+    PATROLS.mkdir(parents=True,exist_ok=True)
+    # Keep compact patrol json (truncate s3a live slowest etc)
+    lp=patrol['s3a_v2_progress']
+    if isinstance(lp,dict):
+        patrol['s3a_v2_progress']={k:lp.get(k) for k in ['status','current_phase','workers','session_wall_seconds','throughput_new_tasks_per_sec','dynamic_eta_seconds','phases_done','orig_clips','transforms','budget','long_tail_event_count']}
+    if full:
+        pp=PATROLS/f'patrol_{now_s.replace(":","").replace("-","")}.json'; aw(pp,patrol); s['last_full_patrol_epoch']=now
+        # push latest patrol pointer small
+        aw(ROOT/'latest_patrol.json',patrol)
+    # reset fix counters for faults with no active anomaly during healthy full patrol
+    faulty={str(a.get('type')) for a in anomalies}
+    if full and not anomalies:
+        s['consecutive_fixes']={}
+    # Push immediate alerts/fixes/stage changes; deduplicate repeated identical anomaly signatures to avoid spam
+    def _anom_sig(items):
+        return hashlib.sha256(json.dumps(items,sort_keys=True,default=str).encode()).hexdigest()[:16]
+    new_anom_sig=_anom_sig(anomalies) if anomalies else None
+    last_anom_sig=s.get('last_anomaly_sig')
+    anomaly_changed=bool(anomalies) and new_anom_sig!=last_anom_sig
+    if anomalies: s['last_anomaly_sig']=new_anom_sig
+    elif not anomalies: s['last_anomaly_sig']=None
+    if anomaly_changed or stage_changed:
+        ap=write_alert('patrol_anomaly',patrol) if anomalies else None
+        push_files=[(STATE,'watchdog_state.json'),(ROOT/'latest_patrol.json','latest_patrol.json'),(LOG,'watchdog.log')]
+        if ap: push_files.append((ap,ap.name))
+        git_push(push_files,f"patrol {'FULL' if full else 'quick'} anomalies={len(anomalies)} anomaly_changed={anomaly_changed} stage_changed={stage_changed} cpu={cpu_status} gpu={gpu_status}")
+    log_event('patrol_complete',{'full':full,'anomalies':len(anomalies),'stage_changed':stage_changed,'cpu_status':cpu_status,'gpu_status':gpu_status,'disk_free_gib':res['disk_free_gib'],'mem_available_gib':res['mem_available_gib']},level='INFO')
+    save_state(s)
+    return patrol
+def full_patrol_once():
+    lock=open(ROOT/'patrol.lock','w')
+    try:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    except BlockingIOError:
+        return
+    try:
+        s=load_state(); check_and_repair(s,full=True)
+    finally:
+        fcntl.flock(lock,fcntl.LOCK_UN); lock.close()
+def quick_patrol():
+    lock=open(ROOT/'quick.lock','w')
+    try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    except BlockingIOError: return
+    try:
+        s=load_state(); check_and_repair(s,full=False)
+    finally: fcntl.flock(lock,fcntl.LOCK_UN); lock.close()
+def daemon_loop():
+    pidf=ROOT/'daemon.pid'
+    if pidf.exists():
+        try:
+            old=int(pidf.read_text().strip())
+            if pid_alive(old,'watchdog.py') and old!=os.getpid(): return
+        except Exception: pass
+    pidf.write_text(str(os.getpid()))
+    log_event('watchdog_daemon_start',{'pid':os.getpid(),'quick_interval':QUICK_INTERVAL,'full_interval':FULL_INTERVAL})
+    last_full=0
+    while True:
+        try:
+            if epoch()>WINDOW_DEADLINE:
+                log_event('watchdog_window_deadline_reached',{'deadline':WINDOW_DEADLINE},level='WARN'); time.sleep(300); continue
+            now=epoch()
+            if now-last_full>=FULL_INTERVAL: full_patrol_once(); last_full=now
+            else: quick_patrol()
+        except Exception as e:
+            log_event('watchdog_loop_error',{'error':f'{type(e).__name__}:{e}'},level='ERROR')
+        time.sleep(QUICK_INTERVAL)
+def ensure_daemon_running():
+    pidf=ROOT/'daemon.pid'
+    alive=False
+    if pidf.exists():
+        try: alive=pid_alive(int(pidf.read_text().strip()),'watchdog.py')
+        except Exception: alive=False
+    if not alive:
+        subprocess.Popen(['/usr/bin/env','python3',str(ROOT/'watchdog.py'),'--daemon'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,stdin=subprocess.DEVNULL,start_new_session=True)
+        log_event('watchdog_daemon_respawned_by_cron',{'pidf':str(pidf)})
+if __name__=='__main__':
+    ap=argparse.ArgumentParser(); ap.add_argument('--once',action='store_true'); ap.add_argument('--quick',action='store_true'); ap.add_argument('--ensure-daemon',action='store_true'); ap.add_argument('--daemon',action='store_true'); ap.add_argument('--status',action='store_true')
+    a=ap.parse_args()
+    if a.ensure_daemon: ensure_daemon_running()
+    elif a.daemon: daemon_loop()
+    elif a.once: full_patrol_once()
+    elif a.quick: quick_patrol()
+    elif a.status:
+        print(json.dumps({'state':rj(STATE,{}),'log_tail':[json.loads(x) for x in open(LOG).read().splitlines()[-20:]] if LOG.exists() else []},ensure_ascii=False,indent=2)[:8000])
+    else: full_patrol_once()
