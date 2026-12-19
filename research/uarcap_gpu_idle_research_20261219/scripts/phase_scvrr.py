@@ -121,7 +121,7 @@ def compute_or_load_pool_text_embeds(scope_cfg: Mapping[str, Any], data: Mapping
     for st in range(0, len(caps), batch):
         if C.check_preempt_or_budget(ledger, phase, f"xclip_text_{st}"):
             raise RuntimeError("STOP_DURING_XCLIP_TEXT")
-        toks = xclip_clip_pkg.tokenize(caps[st : st + batch], truncate=True).to(device)
+        toks = xclip_clip_pkg.tokenize(caps[st : st + batch], cut=True).to(device)
         with torch.no_grad():
             e = xmodel.encode_text(toks).float()
             e = F.normalize(e, dim=-1)

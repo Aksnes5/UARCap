@@ -1,0 +1,193 @@
+{
+  "schema_version": "uarcap_gpu_idle_priority3_scvrr_training_v1",
+  "generated_utc": "2026-12-19T10:47:41Z",
+  "formal_gate_status": "EXPLORATORY_IDLE_WINDOW_ONLY_NOT_FORMAL_PHASE1_PHASE2",
+  "data_scope": {
+    "source": "train_512 canonical source-disjoint pool/query split (128 pool videos + 128 query videos) from split1683 real X-CLIP faithful_v2 q/I; real X-CLIP text embeddings of train_512 reference captions",
+    "teacher_signal": "IDF-weighted lexical bag-of-words cosine affinity over train_512 references (exploratory proxy; not U-VBF/U-SMI teacher and not formal shootout)",
+    "external_videoufo_pool_used": false,
+    "sealed_test_ids_used": false
+  },
+  "gpu": {
+    "device": "cuda:0",
+    "llm_backward_steps": 0,
+    "vram_limit_gib": 42.0,
+    "threads": 2
+  },
+  "arms": {
+    "sc_vrr_u_smi": {
+      "status": "COMPLETE",
+      "arm_name": "sc_vrr_u_smi",
+      "spec": {
+        "arm_name": "sc_vrr_u_smi",
+        "use_ur_maxsim": true,
+        "use_hubness": true,
+        "use_seq_overlap": true,
+        "use_global_adapter": true,
+        "model_family": "sc_vrr"
+      },
+      "n_train_queries": 128,
+      "n_pool_candidates": 128,
+      "epochs": 3,
+      "lr": 0.001,
+      "rank": 32,
+      "k_max": 5,
+      "seed": 20261219,
+      "n_trainable_params": 65552,
+      "loss_history_uninterrupted": [
+        0.02337012,
+        0.02088278,
+        0.01955042
+      ],
+      "loss_history_stage1_then_resumed": [
+        0.02337012,
+        0.02088278,
+        0.01955042
+      ],
+      "loss_decreased": true,
+      "loss_first": 0.02337012,
+      "loss_last": 0.01955042,
+      "initial_gradient_check": {
+        "arm": "sc_vrr_u_smi",
+        "epoch": 0,
+        "query_index": 0,
+        "n_trainable_tensors_with_grad": 12,
+        "n_finite_grad_tensors": 12,
+        "n_nonzero_grad_tensors": 9,
+        "per_param_grad_norm": {
+          "step_eta": 0.0,
+          "step_res_logits": 0.00284893,
+          "raw_explain_gamma": 2.82e-06,
+          "explain_beta": 6.303e-05,
+          "patch_salience_temp": 0.0,
+          "raw_res_sharpness": 3.147e-05,
+          "raw_lambda_hub": 0.71131063,
+          "raw_lambda_red": 0.0348366,
+          "res_down.weight": 0.0,
+          "res_up.weight": 0.00293121,
+          "patch_proj.weight": 0.00083094,
+          "text_proj.weight": 0.00095334
+        },
+        "loss_before_backward": 0.02811323
+      },
+      "all_grads_finite_at_first_step": true,
+      "nonzero_grad_tensors_at_first_step": 9,
+      "retriever_backward_steps_uninterrupted": 384,
+      "retriever_backward_steps_resume_experiment_total_cumulative": 384,
+      "llm_backward_steps": 0,
+      "checkpoint_stage1_path": "/home/bn/videoufo_research/gpu_idle_research_20261219/checkpoints/sc_vrr_resume_exp/sc_vrr_u_smi_stage1_after_epoch1.pt",
+      "checkpoint_stage1_sha256": "313525843fdc32d8e2ae202cc0d3a59319ab2474a24158befae122b60e8ecc58",
+      "resume_final_state_max_abs_param_diff_vs_uninterrupted": 0.0,
+      "resume_loss_history_match": true,
+      "resume_exact_verified": true,
+      "exploratory_weights_not_for_formal_use": true
+    },
+    "equal_param_global_adapter_wres0": {
+      "status": "COMPLETE",
+      "arm_name": "equal_param_global_adapter_wres0",
+      "spec": {
+        "arm_name": "equal_param_global_adapter_wres0",
+        "use_ur_maxsim": false,
+        "use_hubness": true,
+        "use_seq_overlap": false,
+        "use_global_adapter": true,
+        "model_family": "sc_vrr"
+      },
+      "n_train_queries": 128,
+      "n_pool_candidates": 128,
+      "epochs": 3,
+      "lr": 0.001,
+      "rank": 32,
+      "k_max": 5,
+      "seed": 20261219,
+      "n_trainable_params": 65552,
+      "loss_history_uninterrupted": [
+        0.04605568,
+        0.0258553,
+        0.0151399
+      ],
+      "loss_history_stage1_then_resumed": [
+        0.04605568,
+        0.0258553,
+        0.0151399
+      ],
+      "loss_decreased": true,
+      "loss_first": 0.04605568,
+      "loss_last": 0.0151399,
+      "initial_gradient_check": {
+        "arm": "equal_param_global_adapter_wres0",
+        "epoch": 0,
+        "query_index": 0,
+        "n_trainable_tensors_with_grad": 4,
+        "n_finite_grad_tensors": 4,
+        "n_nonzero_grad_tensors": 2,
+        "per_param_grad_norm": {
+          "step_eta": 0.0,
+          "raw_lambda_hub": 1.63176548,
+          "res_down.weight": 0.0,
+          "res_up.weight": 0.01249405
+        },
+        "loss_before_backward": 0.06897616
+      },
+      "all_grads_finite_at_first_step": true,
+      "nonzero_grad_tensors_at_first_step": 2,
+      "retriever_backward_steps_uninterrupted": 384,
+      "retriever_backward_steps_resume_experiment_total_cumulative": 384,
+      "llm_backward_steps": 0,
+      "checkpoint_stage1_path": "/home/bn/videoufo_research/gpu_idle_research_20261219/checkpoints/sc_vrr_resume_exp/equal_param_global_adapter_wres0_stage1_after_epoch1.pt",
+      "checkpoint_stage1_sha256": "849e307eef5d25c7fb347f9a9e28de058cc9ea8064cf4aec175dc0b16e5b0a3d",
+      "resume_final_state_max_abs_param_diff_vs_uninterrupted": 0.0,
+      "resume_loss_history_match": true,
+      "resume_exact_verified": true,
+      "exploratory_weights_not_for_formal_use": true
+    }
+  },
+  "ledger_snapshot": {
+    "schema_version": "uarcap_next_gen_gpu_budget_ledger_v2",
+    "gate_name": "gpu_idle_research_20261219_4h",
+    "auth_file_sha256": "44c173ca1b37cbd9ed1d3432dd39c1b528a5e9f4c4b8458397605b5b2cbd59fb",
+    "clock_started_utc": "2026-12-19T10:34:51Z",
+    "clock_started_epoch": 1797676491.430674,
+    "resume_count": 7,
+    "limits": {
+      "max_wall_seconds": 14400.0,
+      "max_beam5_decodes": 1200,
+      "max_u_idf_passes": 1200,
+      "max_backward_steps": 0,
+      "max_llm_backward_steps": 0,
+      "max_retriever_backward_steps": 4096,
+      "max_vram_gib": 42.0
+    },
+    "counts": {
+      "physical_beam5_decodes": 288,
+      "cached_beam5_hits": 0,
+      "physical_u_idf_passes": 288,
+      "cached_u_idf_hits": 0,
+      "physical_backward_steps": 0,
+      "physical_llm_backward_steps": 0,
+      "llm_backward_failures": 0,
+      "physical_retriever_backward_steps": 1536,
+      "retriever_backward_failures": 0,
+      "xclip_full_scans": 0,
+      "xclip_stage1_queries": 0
+    },
+    "retriever_backward_by_arm": {
+      "sc_vrr_u_smi": 768,
+      "equal_param_global_adapter_wres0": 768
+    },
+    "timings_sec": {
+      "cumulative_beam5_gpu_sec": 210.59322,
+      "cumulative_u_idf_gpu_sec": 67.7344,
+      "cumulative_backward_gpu_sec": 0.0,
+      "cumulative_llm_backward_gpu_sec": 0.0,
+      "cumulative_retriever_backward_gpu_sec": 10.94553,
+      "cumulative_xclip_gpu_sec": 0.0,
+      "elapsed_wall_sec": 770.4246
+    },
+    "peak_cuda_vram_gib": 17.0565,
+    "output_disk_bytes": 20370180,
+    "events": [],
+    "updated_utc": "2026-12-19T10:47:41Z",
+    "last_resumed_utc": "2026-12-19T10:47:12Z"
+  }
+}

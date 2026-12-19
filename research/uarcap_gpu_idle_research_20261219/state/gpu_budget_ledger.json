@@ -4,7 +4,7 @@
   "auth_file_sha256": "44c173ca1b37cbd9ed1d3432dd39c1b528a5e9f4c4b8458397605b5b2cbd59fb",
   "clock_started_utc": "2026-12-19T10:34:51Z",
   "clock_started_epoch": 1797676491.430674,
-  "resume_count": 6,
+  "resume_count": 7,
   "limits": {
     "max_wall_seconds": 14400.0,
     "max_beam5_decodes": 1200,
@@ -22,24 +22,27 @@
     "physical_backward_steps": 0,
     "physical_llm_backward_steps": 0,
     "llm_backward_failures": 0,
-    "physical_retriever_backward_steps": 0,
+    "physical_retriever_backward_steps": 1536,
     "retriever_backward_failures": 0,
     "xclip_full_scans": 0,
     "xclip_stage1_queries": 0
   },
-  "retriever_backward_by_arm": {},
+  "retriever_backward_by_arm": {
+    "sc_vrr_u_smi": 768,
+    "equal_param_global_adapter_wres0": 768
+  },
   "timings_sec": {
     "cumulative_beam5_gpu_sec": 210.59322,
     "cumulative_u_idf_gpu_sec": 67.7344,
     "cumulative_backward_gpu_sec": 0.0,
     "cumulative_llm_backward_gpu_sec": 0.0,
-    "cumulative_retriever_backward_gpu_sec": 0.0,
+    "cumulative_retriever_backward_gpu_sec": 10.94553,
     "cumulative_xclip_gpu_sec": 0.0,
-    "elapsed_wall_sec": 699.4932
+    "elapsed_wall_sec": 770.4314
   },
   "peak_cuda_vram_gib": 17.0565,
-  "output_disk_bytes": 18201009,
+  "output_disk_bytes": 20377122,
   "events": [],
-  "updated_utc": "2026-12-19T10:46:30Z",
-  "last_resumed_utc": "2026-12-19T10:46:30Z"
+  "updated_utc": "2026-12-19T10:47:41Z",
+  "last_resumed_utc": "2026-12-19T10:47:12Z"
 }
