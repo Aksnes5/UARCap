@@ -1,18 +1,18 @@
 {
   "schema_version": "uarcap_v42_exec_live_progress_v4_pdqx_v21",
-  "generated_at_utc": "2026-12-19T17:24:03Z",
+  "generated_at_utc": "2026-12-19T17:24:33Z",
   "current_stage": "S4",
-  "overall_status": "STOPPED_S4_UNRECOVERABLE_OR_FAILED",
+  "overall_status": "RUNNING_S4",
   "isolation_protocol": "v2_1_pdqx",
   "campaigndir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_campaign_v2_1_pdqx",
   "valdir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx",
-  "pipeline_pid": 3497276,
-  "pipeline_alive": false,
-  "active_stage_pid": 3497278,
-  "active_stage_alive": false,
-  "active_stage_elapsed_seconds": null,
-  "stage_started_at_utc": "2026-12-19T17:24:00Z",
-  "stage_attempt": 1,
+  "pipeline_pid": 3497658,
+  "pipeline_alive": true,
+  "active_stage_pid": 3497666,
+  "active_stage_alive": true,
+  "active_stage_elapsed_seconds": 8.0,
+  "stage_started_at_utc": "2026-12-19T17:24:26Z",
+  "stage_attempt": 2,
   "stages": {
     "S3a": {
       "status": "PASS",
@@ -39,11 +39,11 @@
       "finished_at_utc": "2026-12-19T16:53:51Z"
     },
     "S4": {
-      "status": "FAILED_UNRECOVERABLE_OR_SCIENTIFIC",
-      "attempt": 1,
-      "exit_code": 2,
+      "status": "RUNNING",
+      "attempt": 2,
+      "exit_code": null,
       "timed_out": false,
-      "started_at_utc": "2026-12-19T17:24:00Z",
+      "started_at_utc": "2026-12-19T17:24:26Z",
       "finished_at_utc": "2026-12-19T17:24:02Z"
     }
   },
@@ -586,33 +586,33 @@
     "npz_bytes": 5565678438
   },
   "system": {
-    "iowait_pct": 0.029,
-    "cpu_busy_pct": 9.314,
-    "mem_available_gib": 81.09,
+    "iowait_pct": 0.106,
+    "cpu_busy_pct": 8.573,
+    "mem_available_gib": 77.35,
     "loadavg": [
-      "3.46",
-      "3.48",
-      "7.10"
+      "3.60",
+      "3.51",
+      "7.00"
     ],
-    "disk_free_gib": 1567.36,
+    "disk_free_gib": 1567.37,
     "disk_rates_mb_s": {
       "nvme0n1": {
-        "read_mb_s": 1.815,
-        "write_mb_s": 1.444
+        "read_mb_s": 104.545,
+        "write_mb_s": 11.542
       },
       "sda": {
-        "read_mb_s": 0.003,
-        "write_mb_s": 0.684
+        "read_mb_s": 0.0,
+        "write_mb_s": 0.344
       }
     },
     "disk_cumulative_since_monitor_start_gib": {
       "nvme0n1": {
-        "read": 1274.975,
-        "write": 64.186
+        "read": 1278.042,
+        "write": 64.525
       },
       "sda": {
         "read": 44.037,
-        "write": 3.05
+        "write": 3.06
       }
     }
   },
@@ -645,5 +645,8 @@
         "mem_used_mb": 7862.0
       }
     }
-  }
+  },
+  "active_stage_log_tail": [
+    "CMD [\"nice\", \"-n\", \"19\", \"ionice\", \"-c\", \"3\", \"/home/bn/uarcap_v3_runtime/venv_preflight/bin/python\", \"/home/bn/videoufo_research/v42_pdqx_v21_workspace/repo/research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py\", \"run-pdq-isolation\", \"--work-dir\", \"/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01\", \"--media-manifest-json\", \"/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json\", \"--isolation-protocol\", \"v2_1_pdqx\", \"--target-small\", \"100000\", \"--target-large\", \"500000\", \"--workers\", \"24\", \"--db-chunk-frames\", \"200000\", \"--max-wall-seconds\", \"172800\", \"--msvd-manifest-json\", \"/home/bn/videoufo_research/v42_hardening_runs/inputs/msvd_authoritative_manifest.json\"]"
+  ]
 }
