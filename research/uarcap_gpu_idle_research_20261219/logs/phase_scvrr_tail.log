@@ -1,0 +1,10 @@
+/home/bn/anaconda3/envs/videollama2/lib/python3.10/site-packages/transformers/utils/hub.py:128: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+  warnings.warn(
+Traceback (most recent call last):
+  File "/home/bn/videoufo_research/gpu_idle_research_20261219/scripts/phase_scvrr.py", line 516, in <module>
+    raise SystemExit(main())
+  File "/home/bn/videoufo_research/gpu_idle_research_20261219/scripts/phase_scvrr.py", line 390, in main
+    pool_embeds = compute_or_load_pool_text_embeds(scope_cfg, data, ledger, phase, dev)
+  File "/home/bn/videoufo_research/gpu_idle_research_20261219/scripts/phase_scvrr.py", line 124, in compute_or_load_pool_text_embeds
+    toks = xclip_clip_pkg.tokenize(caps[st : st + batch], truncate=True).to(device)
+TypeError: tokenize() got an unexpected keyword argument 'truncate'

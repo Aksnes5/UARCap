@@ -1,21 +1,21 @@
 {
   "schema_version": "uarcap_gpu_idle_research_state_v1",
-  "updated_at_utc": "2026-12-19T10:46:30Z",
+  "updated_at_utc": "2026-12-19T10:46:38Z",
   "phase": "scvrr_real_gpu_training",
-  "status": "RESTARTING_AFTER_ENGINEERING_FAULT",
+  "status": "ERROR",
   "phases": {
     "vbf_scale_trainset": {
       "status": "COMPLETE",
       "updated_at_utc": "2026-12-19T10:45:51Z"
     },
     "scvrr_real_gpu_training": {
-      "status": "RESTARTING_AFTER_ENGINEERING_FAULT",
-      "updated_at_utc": "2026-12-19T10:46:30Z",
-      "note": "auto-restart attempt 1 by idle_patrol"
+      "status": "ERROR",
+      "updated_at_utc": "2026-12-19T10:46:38Z",
+      "note": "TypeError:tokenize() got an unexpected keyword argument 'truncate'"
     }
   },
-  "pid": 3142636,
-  "last_heartbeat_epoch": 1797677190.1823578,
+  "pid": 3158560,
+  "last_heartbeat_epoch": 1797677198.6834412,
   "window_start_utc": "2026-12-19T10:34:51Z",
   "wall_cap_seconds": 14400.0,
   "preempt_reason": null,
