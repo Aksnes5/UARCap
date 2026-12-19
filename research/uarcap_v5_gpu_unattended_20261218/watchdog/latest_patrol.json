@@ -1,21 +1,21 @@
 {
-  "utc": "2026-12-19T17:25:38Z",
+  "utc": "2026-12-19T19:59:43Z",
   "quick": false,
   "resources": {
-    "utc": "2026-12-19T17:25:38Z",
-    "cpu_ticks_sample": 24,
+    "utc": "2026-12-19T19:59:43Z",
+    "cpu_ticks_sample": 69,
     "nvidia": {
-      "util_pct": 73.0,
-      "mem_used_mb": 7872.0,
+      "util_pct": 0.0,
+      "mem_used_mb": 33.0,
       "mem_total_mb": 49140.0
     },
-    "mem_available_gib": 58.22,
+    "mem_available_gib": 66.4,
     "disk_free_gib": 1567.37,
     "gpu_lock_held": false,
     "loadavg": [
-      "8.27",
-      "4.58",
-      "7.11"
+      "21.95",
+      "22.58",
+      "22.63"
     ]
   },
   "cpu": {
@@ -31,11 +31,15 @@
     "alive": true,
     "terminal": false
   },
-  "anomalies": [],
-  "repairs": {
-    "gpu_orchestrator_missing": 1
+  "scale_qdpp_queue": {
+    "status": "WAIT_S4_ISOLATION",
+    "current_stage": null,
+    "terminal": false,
+    "preflight_ok": null
   },
-  "stage_changed": true,
+  "anomalies": [],
+  "repairs": {},
+  "stage_changed": false,
   "s3a_v2_progress": {
     "status": "VALIDATION_PASS",
     "current_phase": "complete",
@@ -214,38 +218,38 @@
     "long_tail_event_count": 0
   },
   "cpu_live_progress": {
-    "generated_at_utc": "2026-12-19T17:25:34Z",
+    "generated_at_utc": "2026-12-19T19:59:31Z",
     "current_stage": "S4",
     "overall_status": "RUNNING_S4",
-    "active_stage_elapsed_seconds": 68.0,
+    "active_stage_elapsed_seconds": 9305.0,
     "system": {
-      "iowait_pct": 0.163,
-      "cpu_busy_pct": 17.906,
-      "mem_available_gib": 58.24,
+      "iowait_pct": 0.007,
+      "cpu_busy_pct": 68.938,
+      "mem_available_gib": 66.63,
       "loadavg": [
-        "6.29",
-        "4.13",
-        "6.98"
+        "22.34",
+        "22.68",
+        "22.66"
       ],
       "disk_free_gib": 1567.37,
       "disk_rates_mb_s": {
         "nvme0n1": {
-          "read_mb_s": 0.069,
-          "write_mb_s": 0.189
+          "read_mb_s": 0.002,
+          "write_mb_s": 0.124
         },
         "sda": {
-          "read_mb_s": 0.024,
-          "write_mb_s": 0.002
+          "read_mb_s": 0.0,
+          "write_mb_s": 0.0
         }
       },
       "disk_cumulative_since_monitor_start_gib": {
         "nvme0n1": {
-          "read": 1281.485,
-          "write": 64.8
+          "read": 1320.901,
+          "write": 68.971
         },
         "sda": {
-          "read": 44.037,
-          "write": 3.06
+          "read": 44.782,
+          "write": 3.815
         }
       }
     },
@@ -273,8 +277,8 @@
       "n": 1106
     },
     "pdq_isolation_store_v2_1_pdqx.sqlite": {
-      "mtime": 1797701126.3,
-      "size": 4096
+      "mtime": 1797710139.2,
+      "size": 29073408
     },
     "pdq_validation_v2_pdqx/checkpoints": {
       "mtime": 1797627705.5,
@@ -289,5 +293,5 @@
       "n": 2314
     }
   },
-  "errors_recent_count": 16
+  "errors_recent_count": 0
 }
