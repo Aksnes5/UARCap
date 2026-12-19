@@ -210,7 +210,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_vfp.add_argument("--per-clip-timeout-sec", type=float, default=180.0)
     p_vfp.add_argument("--keep-temp-videos", action="store_true")
     p_vfp.add_argument("--isolation-protocol", default=ISOLATION_PROTOCOL_V1, choices=list(ALLOWED_ISOLATION_PROTOCOLS))
-    p_vfp.add_argument("--cohort-seed-prefix", default=None, help="Optional cohort hash prefix override (default: iso42-validation| for v1, iso42-validation-v2| for v2_pdqx)")
+    p_vfp.add_argument("--cohort-seed-prefix", default=None, help="Optional cohort hash prefix override (default: iso42-validation| for v1, iso42-validation-v2| for v2_pdqx, iso42-validation-v2-1| for v2_1_pdqx)")
 
     p_rpdq = sub.add_parser(
         "run-pdq-isolation",

@@ -285,22 +285,45 @@ def _fingerprint_worker_loop(
             )
             frames = rec.get("frames", [])
             n_fr = len(frames)
+            has_c90 = isolation_protocol == "v2_1_pdqx"
             if n_fr > 0:
-                packed = (
-                    np.stack([np.asarray(fr["orig_bytes"], dtype=np.uint8).reshape(32) for fr in frames], axis=0),
-                    np.stack([np.asarray(fr["mirror_bytes"], dtype=np.uint8).reshape(32) for fr in frames], axis=0),
-                    np.asarray([float(fr["pts"]) for fr in frames], dtype=np.float32),
-                    np.asarray([int(fr["frame_idx"]) for fr in frames], dtype=np.int32),
-                    np.asarray([int(fr["quality"]) for fr in frames], dtype=np.uint8),
-                )
+                if has_c90:
+                    packed = (
+                        np.stack([np.asarray(fr["orig_bytes"], dtype=np.uint8).reshape(32) for fr in frames], axis=0),
+                        np.stack([np.asarray(fr["mirror_bytes"], dtype=np.uint8).reshape(32) for fr in frames], axis=0),
+                        np.asarray([float(fr["pts"]) for fr in frames], dtype=np.float32),
+                        np.asarray([int(fr["frame_idx"]) for fr in frames], dtype=np.int32),
+                        np.asarray([int(fr["quality"]) for fr in frames], dtype=np.uint8),
+                        np.stack([np.asarray(fr["crop90_orig_bytes"], dtype=np.uint8).reshape(32) for fr in frames], axis=0),
+                        np.stack([np.asarray(fr["crop90_mirror_bytes"], dtype=np.uint8).reshape(32) for fr in frames], axis=0),
+                    )
+                else:
+                    packed = (
+                        np.stack([np.asarray(fr["orig_bytes"], dtype=np.uint8).reshape(32) for fr in frames], axis=0),
+                        np.stack([np.asarray(fr["mirror_bytes"], dtype=np.uint8).reshape(32) for fr in frames], axis=0),
+                        np.asarray([float(fr["pts"]) for fr in frames], dtype=np.float32),
+                        np.asarray([int(fr["frame_idx"]) for fr in frames], dtype=np.int32),
+                        np.asarray([int(fr["quality"]) for fr in frames], dtype=np.uint8),
+                    )
             else:
-                packed = (
-                    np.zeros((0, 32), dtype=np.uint8),
-                    np.zeros((0, 32), dtype=np.uint8),
-                    np.zeros((0,), dtype=np.float32),
-                    np.zeros((0,), dtype=np.int32),
-                    np.zeros((0,), dtype=np.uint8),
-                )
+                if has_c90:
+                    packed = (
+                        np.zeros((0, 32), dtype=np.uint8),
+                        np.zeros((0, 32), dtype=np.uint8),
+                        np.zeros((0,), dtype=np.float32),
+                        np.zeros((0,), dtype=np.int32),
+                        np.zeros((0,), dtype=np.uint8),
+                        np.zeros((0, 32), dtype=np.uint8),
+                        np.zeros((0, 32), dtype=np.uint8),
+                    )
+                else:
+                    packed = (
+                        np.zeros((0, 32), dtype=np.uint8),
+                        np.zeros((0, 32), dtype=np.uint8),
+                        np.zeros((0,), dtype=np.float32),
+                        np.zeros((0,), dtype=np.int32),
+                        np.zeros((0,), dtype=np.uint8),
+                    )
             rec["frames"] = []
             rec["_packed_frames"] = packed
             clip_wall = max(0.0, time.perf_counter() - t_w0)
@@ -461,27 +484,46 @@ def _init_s4_single_thread_worker() -> None:
     enforce_single_thread_worker_env()
 
 
-def verify_candidate_batch_worker(payload: tuple[list[tuple[int, int, str]], dict[int, tuple[str, float, Any, Any, Any]]]) -> list[dict[str, Any]]:
-    """Verify an independent batch of candidate `(idx_a, idx_b)` clip pairs using exact temporal alignment."""
+def verify_candidate_batch_worker(payload: tuple[list[tuple[int, int, str]], dict[int, tuple[Any, ...]]]) -> list[dict[str, Any]]:
+    """Verify an independent batch of candidate `(idx_a, idx_b)` clip pairs using exact temporal alignment
+    (or fallback-only dual-scale verification when 7-tuple `v2_1_pdqx` views are provided)."""
     enforce_single_thread_worker_env()
-    from .media_near_dup_index import verify_candidate_pair_temporal
+    from .media_near_dup_index import verify_candidate_pair_dualscale_v21, verify_candidate_pair_temporal
 
     pairs, views_by_idx = payload
     out: list[dict[str, Any]] = []
     view_cache: dict[int, dict[str, Any]] = {}
-    for idx, (cid, dur, pts_arr, orig_arr, mir_arr) in views_by_idx.items():
-        view_cache[idx] = {
-            "clip_id": cid,
-            "duration_sec": dur,
-            "pts": pts_arr,
-            "orig_hashes": orig_arr,
-            "mirror_hashes": mir_arr,
-        }
+    has_dualscale = False
+    for idx, tup in views_by_idx.items():
+        if len(tup) == 7:
+            cid, dur, pts_arr, orig_arr, mir_arr, c90_orig_arr, c90_mir_arr = tup
+            has_dualscale = True
+            view_cache[idx] = {
+                "clip_id": cid,
+                "duration_sec": dur,
+                "pts": pts_arr,
+                "orig_hashes": orig_arr,
+                "mirror_hashes": mir_arr,
+                "crop90_orig_hashes": c90_orig_arr,
+                "crop90_mirror_hashes": c90_mir_arr,
+            }
+        else:
+            cid, dur, pts_arr, orig_arr, mir_arr = tup
+            view_cache[idx] = {
+                "clip_id": cid,
+                "duration_sec": dur,
+                "pts": pts_arr,
+                "orig_hashes": orig_arr,
+                "mirror_hashes": mir_arr,
+            }
 
     for ia, ib, ipath in pairs:
         va = view_cache[ia]
         vb = view_cache[ib]
-        res = verify_candidate_pair_temporal(va, vb)
+        if has_dualscale:
+            res = verify_candidate_pair_dualscale_v21(va, vb)
+        else:
+            res = verify_candidate_pair_temporal(va, vb)
         res["clip_a"] = va["clip_id"]
         res["clip_b"] = vb["clip_id"]
         res["idx_a"] = int(ia)

@@ -44,6 +44,7 @@ from .media_near_dup_index import (
     CompactMIHIndex,
     _UnionFind,
     get_mih_geometry_for_protocol,
+    verify_candidate_pair_dualscale_v21,
     verify_candidate_pair_temporal,
 )
 
@@ -338,6 +339,8 @@ def run_sharded_streaming_pdq_isolation(
     parallel_mih_query: bool = True,
     verify_batch_size: int = 2048,
     isolation_protocol: str = "v1_pdq256",
+    crop90_orig_hashes: np.ndarray | None = None,
+    crop90_mirror_hashes: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """Bounded-memory sharded/externalized exact PDQ isolation & transitive closure (D05 + V4.2 MP).
 
@@ -357,6 +360,15 @@ def run_sharded_streaming_pdq_isolation(
         validate_workers,
         verify_candidate_batch_worker,
     )
+
+    has_dualscale = str(isolation_protocol).strip() == "v2_1_pdqx"
+    if has_dualscale:
+        if crop90_orig_hashes is None or crop90_mirror_hashes is None:
+            raise RuntimeError(
+                "INTEGRITY_HOLD: v2_1_pdqx streaming isolation requires crop90_orig_hashes and crop90_mirror_hashes"
+            )
+        if crop90_orig_hashes.shape != orig_hashes.shape or crop90_mirror_hashes.shape != mirror_hashes.shape:
+            raise RuntimeError("INTEGRITY_HOLD: v2_1_pdqx crop90 array shapes mismatch primary hashes")
 
     n_workers = validate_workers(workers)
     store = ExternalClosureStore(store_db_path)
@@ -380,13 +392,17 @@ def run_sharded_streaming_pdq_isolation(
 
         def _clip_view(idx: int) -> dict[str, Any]:
             s, e = int(clip_offsets[idx]), int(clip_offsets[idx + 1])
-            return {
+            d: dict[str, Any] = {
                 "clip_id": clip_ids[idx],
                 "duration_sec": float(clips[idx].get("duration_sec", 0.0)),
                 "pts": pts[s:e],
                 "orig_hashes": orig_hashes[s:e],
                 "mirror_hashes": mirror_hashes[s:e],
             }
+            if has_dualscale and crop90_orig_hashes is not None and crop90_mirror_hashes is not None:
+                d["crop90_orig_hashes"] = crop90_orig_hashes[s:e]
+                d["crop90_mirror_hashes"] = crop90_mirror_hashes[s:e]
+            return d
 
         uf = _UnionFind(n)
         exact_source_edges: list[dict[str, Any]] = []
@@ -433,7 +449,11 @@ def run_sharded_streaming_pdq_isolation(
             suspect_adj[int(sp["idx_b"])].add(int(sp["idx_a"]))
 
         # Helper: chunked exact MIH scan over eligible DB clips
-        def _build_db_chunks(eligible_clip_indices: Sequence[int]) -> list[tuple[np.ndarray, np.ndarray]]:
+        def _build_db_chunks(
+            eligible_clip_indices: Sequence[int],
+            db_source_hashes: np.ndarray | None = None,
+        ) -> list[tuple[np.ndarray, np.ndarray]]:
+            src_arr = orig_hashes if db_source_hashes is None else db_source_hashes
             chunks: list[tuple[np.ndarray, np.ndarray]] = []
             cur_h: list[np.ndarray] = []
             cur_c: list[np.ndarray] = []
@@ -447,7 +467,7 @@ def run_sharded_streaming_pdq_isolation(
                 if cur_n > 0 and cur_n + nf > limit:
                     chunks.append((np.concatenate(cur_h, axis=0), np.concatenate(cur_c, axis=0)))
                     cur_h, cur_c, cur_n = [], [], 0
-                cur_h.append(orig_hashes[s:e])
+                cur_h.append(src_arr[s:e])
                 cur_c.append(np.full(nf, ci, dtype=np.int32))
                 cur_n += nf
             if cur_h:
@@ -462,7 +482,11 @@ def run_sharded_streaming_pdq_isolation(
             radius: int,
             max_hamming: int,
             index_path: str,
+            q_orig_arr: np.ndarray | None = None,
+            q_mir_arr: np.ndarray | None = None,
         ) -> dict[str, Any]:
+            q_o = orig_hashes if q_orig_arr is None else q_orig_arr
+            q_m = mirror_hashes if q_mir_arr is None else q_mir_arr
             t_q0 = time.perf_counter()
             max_bkt = 0
             fanouts: list[int] = []
@@ -498,8 +522,8 @@ def run_sharded_streaming_pdq_isolation(
                                     q_items = [
                                         (
                                             int(qi),
-                                            orig_hashes[int(clip_offsets[qi]) : int(clip_offsets[qi + 1])],
-                                            mirror_hashes[int(clip_offsets[qi]) : int(clip_offsets[qi + 1])],
+                                            q_o[int(clip_offsets[qi]) : int(clip_offsets[qi + 1])],
+                                            q_m[int(clip_offsets[qi]) : int(clip_offsets[qi + 1])],
                                         )
                                         for qi in q_slice
                                         if int(clip_offsets[qi + 1]) > int(clip_offsets[qi])
@@ -536,7 +560,7 @@ def run_sharded_streaming_pdq_isolation(
                             s, e = int(clip_offsets[qi]), int(clip_offsets[qi + 1])
                             if e <= s:
                                 continue
-                            hits = mih.query_clip_candidates(orig_hashes[s:e], mirror_hashes[s:e], exclude_clip_idx=qi)
+                            hits = mih.query_clip_candidates(q_o[s:e], q_m[s:e], exclude_clip_idx=qi)
                             fanouts.append(len(hits))
                             for hj in hits:
                                 pair_buf.append((qi, hj))
@@ -551,8 +575,6 @@ def run_sharded_streaming_pdq_isolation(
             mih_modes_used.add(stage_mih_mode)
 
             # Drain & temporally verify all newly discovered undirected pairs in streaming batches.
-            # Each candidate pair `(ia, ib)` is 100% independent; parallelize across workers and
-            # sort strictly by `(idx_a, idx_b)` before applying coordinator-only Union-Find & SQLite commits!
             verified_now = 0
             drain_bs = max(1024, int(verify_batch_size)) if executor is not None else 1024
             while True:
@@ -573,17 +595,27 @@ def run_sharded_streaming_pdq_isolation(
                         views_by_idx = {}
                         for ci in needed_idxs:
                             s_c, e_c = int(clip_offsets[ci]), int(clip_offsets[ci + 1])
-                            views_by_idx[ci] = (
-                                clip_ids[ci],
-                                float(clips[ci].get("duration_sec", 0.0)),
-                                pts[s_c:e_c],
-                                orig_hashes[s_c:e_c],
-                                mirror_hashes[s_c:e_c],
-                            )
+                            if has_dualscale and crop90_orig_hashes is not None and crop90_mirror_hashes is not None:
+                                views_by_idx[ci] = (
+                                    clip_ids[ci],
+                                    float(clips[ci].get("duration_sec", 0.0)),
+                                    pts[s_c:e_c],
+                                    orig_hashes[s_c:e_c],
+                                    mirror_hashes[s_c:e_c],
+                                    crop90_orig_hashes[s_c:e_c],
+                                    crop90_mirror_hashes[s_c:e_c],
+                                )
+                            else:
+                                views_by_idx[ci] = (
+                                    clip_ids[ci],
+                                    float(clips[ci].get("duration_sec", 0.0)),
+                                    pts[s_c:e_c],
+                                    orig_hashes[s_c:e_c],
+                                    mirror_hashes[s_c:e_c],
+                                )
                         payloads.append((sub_pairs, views_by_idx))
                     for sub_out in executor.map(verify_candidate_batch_worker, payloads):
                         out_recs.extend(sub_out)
-                    # Deterministic order identical to single-process `ORDER BY p.idx_a, p.idx_b`
                     out_recs.sort(key=lambda r: (int(r["idx_a"]), int(r["idx_b"])))
                     for res in out_recs:
                         ia, ib = int(res["idx_a"]), int(res["idx_b"])
@@ -594,7 +626,10 @@ def run_sharded_streaming_pdq_isolation(
                             suspect_adj[ib].add(ia)
                 else:
                     for ia, ib, ipath in batch:
-                        res = verify_candidate_pair_temporal(_clip_view(ia), _clip_view(ib))
+                        if has_dualscale:
+                            res = verify_candidate_pair_dualscale_v21(_clip_view(ia), _clip_view(ib))
+                        else:
+                            res = verify_candidate_pair_temporal(_clip_view(ia), _clip_view(ib))
                         res["clip_a"] = clip_ids[ia]
                         res["clip_b"] = clip_ids[ib]
                         res["idx_a"] = ia
@@ -636,6 +671,7 @@ def run_sharded_streaming_pdq_isolation(
         mih_geom = get_mih_geometry_for_protocol(isolation_protocol)
         wide_geom = mih_geom["wide"]
         narrow_geom = mih_geom["narrow"]
+        aux_geom = mih_geom.get("aux_crop90")
 
         # 2. Narrow Donor MIH Phase (runs separately before Wide so NEVER both full indexes in RAM!)
         narrow_candidates_checked = 0
@@ -644,7 +680,7 @@ def run_sharded_streaming_pdq_isolation(
             donor_ok = [i for i in range(n) if is_donor[i] and is_fp_ok[i]]
             donor_todo = [i for i in donor_ok if i not in narrow_done]
             if donor_todo:
-                nar_chunks = _build_db_chunks(donor_ok)
+                nar_chunks = _build_db_chunks(donor_ok, orig_hashes)
                 ntel = _query_chunks_and_drain(
                     query_clip_indices=donor_todo,
                     db_chunks=nar_chunks,
@@ -654,13 +690,32 @@ def run_sharded_streaming_pdq_isolation(
                     index_path="narrow_donor_mih",
                 )
                 narrow_candidates_checked += int(ntel["verified_now"])
+                if has_dualscale and aux_geom is not None and crop90_orig_hashes is not None and crop90_mirror_hashes is not None:
+                    # Symmetric donor x donor optimization: querying every donor's crop90 view against
+                    # DB_full (10-seg r=1 d<=19) covers BOTH crop directions with ZERO extra DB_crop90 index!
+                    ntel_aux = _query_chunks_and_drain(
+                        query_clip_indices=donor_todo,
+                        db_chunks=nar_chunks,
+                        segment_bits=aux_geom["segment_bits"],
+                        radius=int(aux_geom["radius"]),
+                        max_hamming=int(aux_geom["max_hamming"]),
+                        index_path="narrow_donor_aux_crop90",
+                        q_orig_arr=crop90_orig_hashes,
+                        q_mir_arr=crop90_mirror_hashes,
+                    )
+                    narrow_candidates_checked += int(ntel_aux["verified_now"])
                 store.mark_narrow_queried(donor_todo)
                 del nar_chunks
                 gc.collect()
 
         # 3. Iterative Wide-Path Closure Propagation (chunked, crash-resumable, exact fixed-point exhaustion!)
         all_ok = [i for i in range(n) if is_fp_ok[i]]
-        wide_chunks = _build_db_chunks(all_ok)
+        wide_chunks = _build_db_chunks(all_ok, orig_hashes)
+        wide_chunks_c90 = (
+            _build_db_chunks(all_ok, crop90_orig_hashes)
+            if (has_dualscale and crop90_orig_hashes is not None)
+            else []
+        )
         wide_queried = store.get_wide_queried()
 
         def _compute_frontier() -> list[int]:
@@ -702,10 +757,34 @@ def run_sharded_streaming_pdq_isolation(
                 index_path=f"wide_closure_round_{closure_rounds}",
             )
             wide_candidates_checked += int(wtel["verified_now"])
+            if has_dualscale and aux_geom is not None and crop90_orig_hashes is not None and crop90_mirror_hashes is not None:
+                # Bidirectional cross-scale Wide closure (10-seg r=1 d<=19):
+                # Dir 1: frontier_full -> DB_crop90 (catches anchor = crop90(donor))
+                wtel_a1 = _query_chunks_and_drain(
+                    query_clip_indices=frontier,
+                    db_chunks=wide_chunks_c90,
+                    segment_bits=aux_geom["segment_bits"],
+                    radius=int(aux_geom["radius"]),
+                    max_hamming=int(aux_geom["max_hamming"]),
+                    index_path=f"wide_closure_round_{closure_rounds}_aux_qfull_dbc90",
+                )
+                wide_candidates_checked += int(wtel_a1["verified_now"])
+                # Dir 2: frontier_crop90 -> DB_full (catches donor = crop90(anchor))
+                wtel_a2 = _query_chunks_and_drain(
+                    query_clip_indices=frontier,
+                    db_chunks=wide_chunks,
+                    segment_bits=aux_geom["segment_bits"],
+                    radius=int(aux_geom["radius"]),
+                    max_hamming=int(aux_geom["max_hamming"]),
+                    index_path=f"wide_closure_round_{closure_rounds}_aux_qc90_dbfull",
+                    q_orig_arr=crop90_orig_hashes,
+                    q_mir_arr=crop90_mirror_hashes,
+                )
+                wide_candidates_checked += int(wtel_a2["verified_now"])
             store.mark_wide_queried(frontier)
             wide_queried.update(frontier)
 
-        del wide_chunks
+        del wide_chunks, wide_chunks_c90
         gc.collect()
 
         # 4. Final Component Table, Role Unions, Quarantine & 5-State Classification (exact match to in-memory!)

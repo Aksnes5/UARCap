@@ -1,0 +1,176 @@
+{
+  "schema": "uarcap.v42.source_isolation.addendum.2_1.pdqx_dualscale",
+  "protocol_id": "v2_1_pdqx",
+  "date": "2026-12-19",
+  "parent_decision_commit": "1c42fe44fc86b7182aff144f4a84c0080066e52a",
+  "parent_addendum_v1_commit": "9d583c91f669c0e80c4b7883c630a4bcbd4dbc35",
+  "parent_addendum_v1_sha256": "8986a607492c679c2502494be9691d11ace627786f77acd6b808aca08ca44539",
+  "parent_addendum_v2_commit": "d710a85d42d97960d7f50aedca0b8435a6f08f18",
+  "parent_addendum_v2_sha256": "692abb3f6d4cf22ad3fe59c7a030bc75b70a5d8565814610ec6360262f6f4fae",
+  "v1_server_failure_evidence_commit": "5459118f7f00e172747bff07bc81d3b9919e7e35",
+  "v2_server_failure_evidence_commit": "9cedfaf14d9c9c157e7cd93e4c24790970e1100b",
+  "v2_server_failure_summary": {
+    "status": "VALIDATION_FAILED_HOLD",
+    "failed_gates_preserved_unmodified": [
+      "wide_center_crop_90_resize:185/200"
+    ],
+    "passed_gates_summary": {
+      "byte_copy_exact": "200/200",
+      "byte_copy_wide_narrow": "196/200 (100.0% of 196 valid; 4 UNCHECKED)",
+      "h264_crf28_aac_wide_narrow": "195/200 (100.0% of 195 valid; 5 UNCHECKED)",
+      "scale_240p_15fps_wide_narrow": "194/200, 193/200 (5 UNCHECKED)",
+      "hflip_wide_narrow": "196/200 (4 UNCHECKED)",
+      "narrow_center_crop_90_resize": "181/200 (90.5% >= 90%, only +1 clip margin)",
+      "speed_0_9x_wide_narrow": "195/200 (100.0% of 195 valid)",
+      "speed_1_1x_wide_narrow": "195/200 (100.0% of 195 valid)",
+      "subclip_5s_at_25pct_wide_narrow": "196/200 (99.0% of 198 valid)",
+      "synthetic_true_negatives_10k_wide_narrow": "0/10000 index hits, 0 strong, 0 suspect",
+      "real_cross_source_alarm_proxy_10k_wide_narrow": "0/10000 strong, 0/10000 suspect"
+    },
+    "diagnosed_root_causes_of_15_crop_failures": {
+      "unchecked_clips_5_of_15": "4/200 orig clips (4/338 = 1.18% overall across main+subclip) were UNCHECKED (quality<50 or <3 distinct low-order hashes on near-static/slow-zoom clips), plus 1 borderline re-encoded clip across all lossy transforms (h264/scale/crop/speed all had failed_or_unchecked=5).",
+      "valid_mih_misses_5_of_15": "5/195 valid clips had zero frame pairs with Hamming <= 29 under 10% border crop + 11.1% radial scale expansion, driven by 16:9 YouTube letterboxing/border banners and outer-window/high-frequency blocks (Tex_w18 10.96%, Gmag_w28 10.46%, Y_w28_6x6 10.43% flip rates).",
+      "valid_temporal_misses_5_of_15": "5/195 valid clips were recalled by Wide MIH (190 recalled) but had <3 aligned frames <=29, failing temporal alignment.",
+      "runtime_bottleneck_diagnosed": "3x scalar float64 Jarosz loops took ~624ms per 1080p frame (58s on a single clip, 1094.9s total S3a); separable cached BLAS-GEMM Jarosz gives exact 0-bit identical output at 26x higher speed (23.85ms/frame for BOTH full+crop90 combined)."
+    }
+  },
+  "decision": "PRE_FROZEN_PDQX_V2_1_DUALSCALE_ISOLATION_PROTOCOL_FOR_INDEPENDENT_SERVER_ACCEPTANCE",
+  "current_status": "DATA_ISOLATION_BLOCKED",
+  "cpu_campaign_authorized": false,
+  "execution_authorized": false,
+  "human_labels": 0,
+  "human_arbitration": 0,
+  "independent_calibration_and_blind_validation": {
+    "dataset": "UCF101_subset (public, 405 videos, 250 distinct source groups, 10 action classes; ZERO VideoUFO or MSR-VTT media touched)",
+    "calibration_groups": 131,
+    "blind_heldout_validation_groups": 119,
+    "blind_heldout_subclip_groups": 13,
+    "calibration_results_summary": {
+      "ffmpeg_cr90_wide_narrow_pct": [100.0, 100.0],
+      "hard_16_9_letterbox_banner_cr90_wide_narrow_pct": [100.0, 100.0],
+      "unseen_crop_85_wide_narrow_pct": [97.7, 97.7],
+      "aux_c90_min_hamming_p50_p95_ffmpeg_cr90": [0.0, 4.0],
+      "aux_c90_min_hamming_p50_p95_16_9_lb_cr90": [2.0, 4.0],
+      "cross_source_cal_8515_pairs_frame_hits_strong_suspect": [0, 0, 0],
+      "procedural_true_neg_10011_pairs_union_hits": 0
+    },
+    "blind_heldout_one_shot_results": {
+      "byte_copy_wide_narrow_pct": [100.0, 100.0],
+      "h264_crf28_aac_wide_narrow_pct": [100.0, 100.0],
+      "scale_240p_15fps_wide_narrow_pct": [100.0, 100.0],
+      "hflip_wide_narrow_pct": [100.0, 100.0],
+      "center_crop_90_resize_wide_narrow_pct": [100.0, 100.0],
+      "reverse_cropped_db_full_query_wide_narrow_pct": [100.0, 100.0],
+      "speed_0_9x_wide_narrow_pct": [100.0, 100.0],
+      "speed_1_1x_wide_narrow_pct": [100.0, 100.0],
+      "subclip_5s_at_25pct_wide_narrow_pct": [100.0, 100.0],
+      "hard_16_9_letterbox_banner_cr90_wide_narrow_pct": [100.0, 100.0],
+      "unseen_stress_crop_95_wide_narrow_pct": [100.0, 100.0],
+      "unseen_stress_crop_85_wide_narrow_pct": [98.32, 98.32],
+      "unseen_stress_grayscale_wide_narrow_pct": [91.60, 79.83],
+      "procedural_true_neg_10011_union_hits_wide_narrow": [0, 0],
+      "heldout_cross_source_real_7021_pairs_aux_added_strong_suspect": [0, 0],
+      "mih_vs_brute_force_recall_wide_narrow_aux": [1.0, 1.0, 1.0]
+    },
+    "note": "Local UCF101 blind validation justifies pre-freezing PDQ-X v2.1; formal server acceptance STILL requires passing all frozen gates on the real server VideoUFO S3a cohort using fresh seed iso42-validation-v2-1|."
+  },
+  "fingerprint": {
+    "algorithm_version": "pdqx256_gw_mcdct_dualscale_v2_1",
+    "primary_view": {
+      "scale_fraction": 1.0,
+      "descriptor": "Exact pdqx256_gw_mcdct_v2 (0-bit identical on all goldens and 1080p), accelerated 26x via cached exact separable BLAS-GEMM 2-pass Jarosz downsampling.",
+      "hash_bits": 256,
+      "hash_bytes": 32,
+      "quality_metric": "Exact Meta pdqImageDomainQualityMetric on primary Y64 (threshold >= 50 unchanged)."
+    },
+    "auxiliary_crop_view": {
+      "scale_fraction": 0.90,
+      "centering_rule": "Mirror-symmetric central box: ch=floor(H*0.90) parity-matched to H, cw=floor(W*0.90) parity-matched to W, y0=(H-ch)//2, x0=(W-cw)//2, guaranteeing exact 0-bit horizontal mirror equivariance for both even and odd dimensions.",
+      "descriptor": "Exact same pdqx256_gw_mcdct_v2 descriptor applied to the central 90%x90% crop region, computed only for valid frames (quality >= 50).",
+      "hash_bits": 256,
+      "hash_bytes": 32
+    },
+    "temporal_sampling": {
+      "unchanged_from_v2": true,
+      "candidate_fps": 4.0,
+      "min_samples": 12,
+      "quality_threshold": 50,
+      "motion_adaptive_thinning": {
+        "enabled": true,
+        "min_time_gap_sec": 0.50,
+        "min_motion_hamming_bits": 16,
+        "always_keep_first_and_last_valid_frame": true
+      },
+      "fallback_resample_hz": 8.0,
+      "fallback_trigger": "kept_frames < 6 or distinct_orig_hashes < 3 (unthinned on fallback)"
+    },
+    "shard_storage_bytes_per_frame": 137,
+    "toolchain_digest_policy": "Hashes decode/algorithm identity (isolation_protocol, pdq_algorithm_version, pdq_backend, pdq_backend_mode, pyav_version, decode_threads, hwaccel) without ephemeral ffmpeg_bin PATH string."
+  },
+  "index": {
+    "exact": "Unchanged from v1/v2: canonical source key and valid file SHA256 equijoins.",
+    "wide_primary": {
+      "view_pair": "full <-> full",
+      "segment_bits": [26, 26, 26, 26, 26, 26, 25, 25, 25, 25],
+      "segment_radius": 2,
+      "max_hamming": 29,
+      "exact_pigeonhole_proof": "10 segments * (2 + 1) = 30 > 29 -> 100.0% exact recall."
+    },
+    "narrow_primary": {
+      "view_pair": "full <-> full",
+      "segment_bits": [22, 22, 22, 22, 21, 21, 21, 21, 21, 21, 21, 21],
+      "segment_radius": 1,
+      "max_hamming": 23,
+      "exact_pigeonhole_proof": "12 segments * (1 + 1) = 24 > 23 -> 100.0% exact recall."
+    },
+    "auxiliary_crop90": {
+      "view_pairs": ["query_full -> db_crop90", "query_crop90 -> db_full"],
+      "s4_narrow_symmetry_optimization": "On the symmetric donor x donor Narrow graph, querying every donor's crop90 view against chunked DB_full (10-seg r=1 d<=19) is mathematically 100% equivalent to bidirectional cross-scale matching with zero extra DB_crop90 index.",
+      "segment_bits": [26, 26, 26, 26, 26, 26, 25, 25, 25, 25],
+      "segment_radius": 1,
+      "max_hamming": 19,
+      "exact_pigeonhole_proof": "10 segments * (1 + 1) = 20 > 19 -> 100.0% exact recall."
+    },
+    "completeness": "Unchanged from v1/v2: zero hot-bucket truncation, zero Top-K, zero topic filtering, 100.0% brute-force recall self-audit required across ALL THREE MIH geometries."
+  },
+  "verification_and_closure": {
+    "primary_temporal_alignment": "100% UNCHANGED from v1/v2 (slopes +/-0.75..1.35 step 0.01, residual <=0.55s, frame Hamming <=29, exact 1-to-1 monotonic DP).",
+    "fallback_auxiliary_temporal_alignment": "Triggered ONLY when primary (full <-> full) alignment returns NO_MATCH (or pair was recalled exclusively via aux_crop90). Evaluates (A_crop90, B_full) and (A_full, B_crop90) under strict frame Hamming <= 19 with identical frozen Strong/Suspect rules.",
+    "strong_and_suspect_rules": "100% UNCHANGED from v1/v2.",
+    "transitive_closure_and_42a_chain": "100% UNCHANGED from v1/v2."
+  },
+  "validation": {
+    "cohort_seed_prefix": "iso42-validation-v2-1|",
+    "cohort_disjointness_policy": "Fresh deterministic seed iso42-validation-v2-1| selects a fresh independent 200+200 server validation cohort distinct from failed v1 iso42-validation| and failed v2 iso42-validation-v2|; BOTH v1 (pdq_validation/) and v2 (pdq_validation_v2_pdqx/) failed directories and receipts are preserved untouched.",
+    "negative_and_alarm_audits": "Both 10,000 procedural true negatives and 10,000 real cross-source alarm proxy pairs MUST evaluate the FULL v2_1_pdqx union (primary + bidirectional aux_crop90).",
+    "gates": "100% UNCHANGED from v1/v2: byte_copy == 100%, wide >= 95% (190/200) per transform, narrow >= 90% (180/200) per transform, procedural true-neg strong <= 1/10000 and isolated <= 10/10000 (both paths). Zero threshold relaxation or sample dropping."
+  },
+  "budget_and_cache_compatibility": {
+    "s3a_budget_inheritance": "Automatically inherits prior consumed S3a wall time from pdq_validation_v2_pdqx/cpu_budget_s3a_ledger.json (18,690.114s consumed -> 10,109.886s remaining out of unchanged 28,800s cap).",
+    "global_deadline_utc": "2026-12-25T13:39:52Z (unchanged 168h window from 2026-12-18T13:39:52Z).",
+    "v2_shards_reusable_for_v2_1_pdqx": false,
+    "reason": "v2_1_pdqx requires crop90_orig_hashes and crop90_mirror_hashes alongside primary hashes; although primary hashes are 0-bit identical to v2_pdqx, v2 shards lack crop90 views. Zero server S3b work is lost because S3b never started under v2_pdqx.",
+    "isolation_storage_dirs": {
+      "v1_validation_dir_preserved": "pdq_validation/",
+      "v2_validation_dir_preserved": "pdq_validation_v2_pdqx/",
+      "v2_1_validation_dir": "pdq_validation_v2_1_pdqx/",
+      "v1_shards_dir_preserved": "pdq_campaign/shards/",
+      "v2_shards_dir_preserved": "pdq_campaign_v2_pdqx/shards/",
+      "v2_1_shards_dir": "pdq_campaign_v2_1_pdqx/shards/",
+      "v2_1_closure_store": "pdq_isolation_store_v2_1_pdqx.sqlite"
+    },
+    "fail_closed_enforcement": "All shard loaders, checkpoint loaders, S3a, S3b, and S4 entrypoints fail closed on any mixing between v1_pdq256, v2_pdqx, and v2_1_pdqx."
+  },
+  "unchanged": {
+    "pilot_sources": 128,
+    "calibration_sources": 8,
+    "scales": [100000, 500000],
+    "max_logical_generations": 1792,
+    "max_physical_generation_attempts": 1792,
+    "max_elapsed_seconds": 14400,
+    "max_allocated_gib": 42,
+    "full_corpus_exact_gradient": true,
+    "s3a_frozen_gates": "100% / >=95% / >=90% / <=1e-4 / <=1e-3 unchanged",
+    "sc_vrr_and_vbf_scale_and_v42_algorithms": "100% UNMODIFIED"
+  }
+}

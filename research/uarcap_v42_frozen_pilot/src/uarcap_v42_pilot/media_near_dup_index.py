@@ -48,14 +48,19 @@ NARROW_SEGMENT_BITS: tuple[int, ...] = (32, 32, 32, 32, 32, 32, 32, 32)
 NARROW_SEGMENT_RADIUS: int = 1
 NARROW_MAX_HAMMING: int = 15
 
-# Narrow path v2 (`v2_pdqx`): 4x22-bit + 8x21-bit = 256 bits, r=1, d<=23 (12*(1+1)=24 > 23 -> 100% exact recall!)
+# Narrow path v2 / v2.1 (`v2_pdqx`, `v2_1_pdqx`): 4x22-bit + 8x21-bit = 256 bits, r=1, d<=23 (12*(1+1)=24 > 23)
 NARROW_V2_SEGMENT_BITS: tuple[int, ...] = (22, 22, 22, 22, 21, 21, 21, 21, 21, 21, 21, 21)
 NARROW_V2_SEGMENT_RADIUS: int = 1
 NARROW_V2_MAX_HAMMING: int = 23
 
+# Auxiliary crop90 cross-scale path (`v2_1_pdqx`): 6x26-bit + 4x25-bit = 256 bits, r=1, d<=19 (10*(1+1)=20 > 19)
+AUX_CROP90_SEGMENT_BITS: tuple[int, ...] = (26, 26, 26, 26, 26, 26, 25, 25, 25, 25)
+AUX_CROP90_SEGMENT_RADIUS: int = 1
+AUX_CROP90_MAX_HAMMING: int = 19
+
 
 def get_mih_geometry_for_protocol(isolation_protocol: str = "v1_pdq256") -> dict[str, dict[str, Any]]:
-    """Return exact Wide & Narrow MIH geometries for `v1_pdq256` or `v2_pdqx`."""
+    """Return exact Wide, Narrow (and Auxiliary Crop90 for `v2_1_pdqx`) MIH geometries."""
     p = str(isolation_protocol).strip()
     if p == "v1_pdq256":
         return {
@@ -81,6 +86,24 @@ def get_mih_geometry_for_protocol(isolation_protocol: str = "v1_pdq256") -> dict
                 "segment_bits": NARROW_V2_SEGMENT_BITS,
                 "radius": NARROW_V2_SEGMENT_RADIUS,
                 "max_hamming": NARROW_V2_MAX_HAMMING,
+            },
+        }
+    if p == "v2_1_pdqx":
+        return {
+            "wide": {
+                "segment_bits": WIDE_SEGMENT_BITS,
+                "radius": WIDE_SEGMENT_RADIUS,
+                "max_hamming": WIDE_MAX_HAMMING,
+            },
+            "narrow": {
+                "segment_bits": NARROW_V2_SEGMENT_BITS,
+                "radius": NARROW_V2_SEGMENT_RADIUS,
+                "max_hamming": NARROW_V2_MAX_HAMMING,
+            },
+            "aux_crop90": {
+                "segment_bits": AUX_CROP90_SEGMENT_BITS,
+                "radius": AUX_CROP90_SEGMENT_RADIUS,
+                "max_hamming": AUX_CROP90_MAX_HAMMING,
             },
         }
     raise ValueError(f"Unsupported isolation_protocol={isolation_protocol!r}")
@@ -537,6 +560,26 @@ def build_narrow_mih_index_for_protocol(
     g = get_mih_geometry_for_protocol(isolation_protocol)["narrow"]
     return CompactMIHIndex(
         db_hashes_bytes32=db_orig_hashes,
+        frame_to_clip=frame_to_clip,
+        segment_bits=g["segment_bits"],
+        radius=g["radius"],
+        max_hamming=g["max_hamming"],
+    )
+
+
+def build_aux_crop90_mih_index_for_protocol(
+    db_hashes: np.ndarray,
+    frame_to_clip: np.ndarray,
+    *,
+    isolation_protocol: str = "v2_1_pdqx",
+) -> CompactMIHIndex:
+    """Build exact 10-seg r=1 d<=19 auxiliary crop-complement MIH index (`v2_1_pdqx`)."""
+    geom = get_mih_geometry_for_protocol(isolation_protocol)
+    if "aux_crop90" not in geom:
+        raise ValueError(f"Protocol {isolation_protocol!r} does not define aux_crop90 MIH geometry")
+    g = geom["aux_crop90"]
+    return CompactMIHIndex(
+        db_hashes_bytes32=db_hashes,
         frame_to_clip=frame_to_clip,
         segment_bits=g["segment_bits"],
         radius=g["radius"],
@@ -1343,6 +1386,8 @@ def _evaluate_alignment_rules(
 def verify_candidate_pair_temporal(
     clip_a: Mapping[str, Any],
     clip_b: Mapping[str, Any],
+    *,
+    max_frame_hamming: int = TEMPORAL_FRAME_PAIR_MAX_HAMMING,
 ) -> dict[str, Any]:
     """Exact temporal alignment & Strong/Suspect verdict for two fingerprinted clips.
 
@@ -1353,6 +1398,7 @@ def verify_candidate_pair_temporal(
     - `orig_hashes`: np.ndarray (N, 32) uint8
     - `mirror_hashes`: np.ndarray (N, 32) uint8
     """
+    hmax = int(max_frame_hamming)
     # Shorter clip -> x axis; tie-break by lexicographical clip_id
     da = float(clip_a["duration_sec"])
     db = float(clip_b["duration_sec"])
@@ -1404,7 +1450,7 @@ def verify_candidate_pair_temporal(
         )
 
         dmat = hamming_256_pairwise(q_hashes, orig_y)
-        pi, pj = np.where(dmat <= TEMPORAL_FRAME_PAIR_MAX_HAMMING)
+        pi, pj = np.where(dmat <= hmax)
         pd = dmat[pi, pj] if pi.size > 0 else np.zeros((0,), dtype=np.int32)
         if pi.size < min_floor:
             continue
@@ -1438,6 +1484,77 @@ def verify_candidate_pair_temporal(
 
     assert best_result is not None
     return best_result
+
+
+def _clip_crop90_view(clip: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "clip_id": str(clip["clip_id"]),
+        "duration_sec": float(clip["duration_sec"]),
+        "pts": clip["pts"],
+        "orig_hashes": clip["crop90_orig_hashes"],
+        "mirror_hashes": clip["crop90_mirror_hashes"],
+    }
+
+
+def verify_candidate_pair_dualscale_v21(
+    clip_a: Mapping[str, Any],
+    clip_b: Mapping[str, Any],
+    *,
+    try_primary: bool = True,
+    try_aux_a_c90_to_b_full: bool = True,
+    try_aux_a_full_to_b_c90: bool = True,
+    aux_max_hamming: int = AUX_CROP90_MAX_HAMMING,
+) -> dict[str, Any]:
+    """Protocol v2.1 (`v2_1_pdqx`) fallback-only dual-scale temporal verification.
+
+    1. Runs exact primary `(A_full, B_full)` temporal alignment (`max_frame_hamming=29`) if `try_primary`.
+    2. ONLY IF primary was skipped OR returned `NO_MATCH`, evaluates bidirectional cross-scale
+       `(A_crop90, B_full)` and `(A_full, B_crop90)` under strict `max_frame_hamming=19` with
+       identical frozen Strong/Suspect rules.
+    """
+    verdict_rank = {"NO_MATCH": 0, "SUSPECT": 1, "STRONG": 2}
+    best: dict[str, Any] | None = None
+
+    if try_primary:
+        prim = verify_candidate_pair_temporal(clip_a, clip_b, max_frame_hamming=TEMPORAL_FRAME_PAIR_MAX_HAMMING)
+        prim["matched_view"] = "primary_full" if prim["verdict"] != "NO_MATCH" else None
+        prim["aux_fallback_triggered"] = False
+        if prim["verdict"] in {"STRONG", "SUSPECT"}:
+            return prim
+        best = prim
+
+    has_a_c90 = clip_a.get("crop90_orig_hashes") is not None and clip_a.get("crop90_mirror_hashes") is not None
+    has_b_c90 = clip_b.get("crop90_orig_hashes") is not None and clip_b.get("crop90_mirror_hashes") is not None
+
+    aux_candidates: list[tuple[str, Mapping[str, Any], Mapping[str, Any]]] = []
+    if try_aux_a_c90_to_b_full and has_a_c90:
+        aux_candidates.append(("aux_a_c90_b_full", _clip_crop90_view(clip_a), clip_b))
+    if try_aux_a_full_to_b_c90 and has_b_c90:
+        aux_candidates.append(("aux_a_full_b_c90", clip_a, _clip_crop90_view(clip_b)))
+
+    aux_triggered = False
+    for view_tag, va, vb in aux_candidates:
+        aux_triggered = True
+        cand = verify_candidate_pair_temporal(va, vb, max_frame_hamming=int(aux_max_hamming))
+        cand["matched_view"] = view_tag if cand["verdict"] != "NO_MATCH" else None
+        cand["aux_fallback_triggered"] = True
+        if best is None:
+            best = cand
+        else:
+            c_sc = (verdict_rank[cand["verdict"]], cand["n_matches"], -cand["total_hamming"])
+            b_sc = (verdict_rank[best["verdict"]], best["n_matches"], -best["total_hamming"])
+            if c_sc > b_sc:
+                best = cand
+        if best["verdict"] == "STRONG":
+            break
+
+    if best is None:
+        best = verify_candidate_pair_temporal(clip_a, clip_b, max_frame_hamming=TEMPORAL_FRAME_PAIR_MAX_HAMMING)
+        best["matched_view"] = "primary_full" if best["verdict"] != "NO_MATCH" else None
+        best["aux_fallback_triggered"] = False
+    elif aux_triggered:
+        best["aux_fallback_triggered"] = True
+    return best
 
 
 # ---------------------------------------------------------------------------

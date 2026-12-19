@@ -54,20 +54,25 @@ import numpy as np
 from .atomic_io import atomic_write_json, read_json, sha256_file, sha256_json, utc_now_iso
 from .cpu_budget import CPUBudgetExceededError, PersistentCPUBudget
 from .media_near_dup_index import (
+    AUX_CROP90_MAX_HAMMING,
     NARROW_MAX_HAMMING,
     WIDE_MAX_HAMMING,
+    build_aux_crop90_mih_index_for_protocol,
     build_narrow_mih_index,
     build_narrow_mih_index_for_protocol,
     build_wide_mih_index,
     build_wide_mih_index_for_protocol,
+    verify_candidate_pair_dualscale_v21,
     verify_candidate_pair_temporal,
 )
 from .media_pdq_fingerprint import (
     ISOLATION_PROTOCOL_V1,
     ISOLATION_PROTOCOL_V2,
+    ISOLATION_PROTOCOL_V2_1,
     PDQ_ALGORITHM_VERSION,
     PDQ_MIN_QUALITY,
     compute_frame_hash_for_protocol,
+    compute_frame_views_for_protocol,
     compute_pdq256_orig_and_mirror,
     extract_clip_pdq_fingerprint,
     get_algorithm_version_for_protocol,
@@ -75,6 +80,7 @@ from .media_pdq_fingerprint import (
     get_toolchain_digest_for_protocol,
     load_fingerprint_shards,
     pdq_bytes32_to_hex,
+    protocol_has_crop90_view,
     validate_isolation_protocol,
 )
 from .mp_runtime import enforce_single_thread_worker_env
@@ -106,6 +112,8 @@ GATE_SYNTH_NEG_ISOLATED_MAX = 10.0 / 10_000.0
 # Worker-local read-only MIH indices initialized once per spawned worker process
 _WORKER_WIDE_IDX: Any = None
 _WORKER_NARROW_IDX: Any = None
+_WORKER_AUX_C90_IDX: Any = None
+_WORKER_AUX_FULL_IDX: Any = None
 
 
 def validate_s3a_workers(workers: int) -> int:
@@ -166,13 +174,26 @@ def _clip_view_digest(view: Mapping[str, Any]) -> str:
     h.update(orig.tobytes())
     h.update(mir.tobytes())
     h.update(pts.tobytes())
+    if view.get("crop90_orig_hashes") is not None and view.get("crop90_mirror_hashes") is not None:
+        c_o = np.ascontiguousarray(np.asarray(view["crop90_orig_hashes"], dtype=np.uint8).reshape(-1, 32))
+        c_m = np.ascontiguousarray(np.asarray(view["crop90_mirror_hashes"], dtype=np.uint8).reshape(-1, 32))
+        h.update(b"|c90|")
+        h.update(c_o.tobytes())
+        h.update(c_m.tobytes())
     return h.hexdigest()
 
 
-def _db_arrays_digest(db_orig: np.ndarray, db_f2c: np.ndarray) -> str:
+def _db_arrays_digest(
+    db_orig: np.ndarray,
+    db_f2c: np.ndarray,
+    db_crop90: np.ndarray | None = None,
+) -> str:
     h = hashlib.sha256()
     h.update(np.ascontiguousarray(db_orig, dtype=np.uint8).tobytes())
     h.update(np.ascontiguousarray(db_f2c, dtype=np.int32).tobytes())
+    if db_crop90 is not None:
+        h.update(b"|c90|")
+        h.update(np.ascontiguousarray(db_crop90, dtype=np.uint8).tobytes())
     return h.hexdigest()
 
 
@@ -187,6 +208,7 @@ def _save_orig_checkpoint(
     isolation_protocol: str = ISOLATION_PROTOCOL_V1,
 ) -> None:
     proto = validate_isolation_protocol(isolation_protocol)
+    has_c90 = protocol_has_crop90_view(proto)
     stem = _safe_ckpt_stem(cid)
     npz_path = ckpt_dir / f"{stem}.npz"
     json_path = ckpt_dir / f"{stem}.json"
@@ -197,7 +219,17 @@ def _save_orig_checkpoint(
     pts = np.ascontiguousarray(np.asarray(view["pts"], dtype=np.float32).reshape(-1))
 
     tmp_npz = ckpt_dir / f".{stem}.tmp.npz"
-    np.savez(tmp_npz, orig_hashes=orig, mirror_hashes=mir, pts=pts)
+    npz_kw: dict[str, np.ndarray] = {"orig_hashes": orig, "mirror_hashes": mir, "pts": pts}
+    if has_c90:
+        c_o = np.ascontiguousarray(
+            np.asarray(view.get("crop90_orig_hashes", np.zeros((0, 32), dtype=np.uint8)), dtype=np.uint8).reshape(-1, 32)
+        )
+        c_m = np.ascontiguousarray(
+            np.asarray(view.get("crop90_mirror_hashes", np.zeros((0, 32), dtype=np.uint8)), dtype=np.uint8).reshape(-1, 32)
+        )
+        npz_kw["crop90_orig_hashes"] = c_o
+        npz_kw["crop90_mirror_hashes"] = c_m
+    np.savez(tmp_npz, **npz_kw)
     tmp_npz.replace(npz_path)
 
     payload = _seal_checkpoint(
@@ -205,6 +237,7 @@ def _save_orig_checkpoint(
             "schema_version": "uarcap_v42_s3a_orig_ckpt_v1",
             "contract_version": S3A_CHECKPOINT_CONTRACT_VERSION,
             "isolation_protocol": proto,
+            "has_crop90_view": bool(has_c90),
             "generated_at_utc": utc_now_iso(),
             "clip_id": cid,
             "canonical_source_key": view.get("canonical_source_key"),
@@ -231,6 +264,7 @@ def _try_load_orig_checkpoint(
     isolation_protocol: str = ISOLATION_PROTOCOL_V1,
 ) -> tuple[dict[str, Any] | None, str | None]:
     proto = validate_isolation_protocol(isolation_protocol)
+    has_c90 = protocol_has_crop90_view(proto)
     cid = str(rec["clip_id"])
     stem = _safe_ckpt_stem(cid)
     json_path = ckpt_dir / f"{stem}.json"
@@ -266,9 +300,17 @@ def _try_load_orig_checkpoint(
             orig = np.asarray(data["orig_hashes"], dtype=np.uint8).reshape(-1, 32).copy()
             mir = np.asarray(data["mirror_hashes"], dtype=np.uint8).reshape(-1, 32).copy()
             pts = np.asarray(data["pts"], dtype=np.float32).reshape(-1).copy()
+            if has_c90:
+                if "crop90_orig_hashes" not in data or "crop90_mirror_hashes" not in data:
+                    return None, "crop90_missing_in_ckpt"
+                c_o = np.asarray(data["crop90_orig_hashes"], dtype=np.uint8).reshape(-1, 32).copy()
+                c_m = np.asarray(data["crop90_mirror_hashes"], dtype=np.uint8).reshape(-1, 32).copy()
+            else:
+                c_o = None
+                c_m = None
     except Exception as exc:
         return None, f"npz_load_error:{type(exc).__name__}"
-    view = {
+    view: dict[str, Any] = {
         "clip_id": cid,
         "canonical_source_key": rec.get("canonical_source_key") or meta.get("canonical_source_key"),
         "duration_sec": float(meta.get("duration_sec", 0.0)),
@@ -278,6 +320,9 @@ def _try_load_orig_checkpoint(
         "orig_hashes": orig,
         "mirror_hashes": mir,
     }
+    if has_c90:
+        view["crop90_orig_hashes"] = c_o
+        view["crop90_mirror_hashes"] = c_m
     if _clip_view_digest(view) != meta.get("clip_view_digest"):
         return None, "view_digest_mismatch"
     return view, None
@@ -614,12 +659,23 @@ def _s3a_tf_worker_init(
     db_orig: np.ndarray,
     db_f2c: np.ndarray,
     isolation_protocol: str = ISOLATION_PROTOCOL_V1,
+    db_crop90: np.ndarray | None = None,
 ) -> None:
-    """Initialize read-only Wide & Narrow MIH indices once per spawned worker process."""
-    global _WORKER_WIDE_IDX, _WORKER_NARROW_IDX
+    """Initialize read-only Wide, Narrow (and Auxiliary Crop90 for `v2_1_pdqx`) MIH indices once per worker."""
+    global _WORKER_WIDE_IDX, _WORKER_NARROW_IDX, _WORKER_AUX_C90_IDX, _WORKER_AUX_FULL_IDX
     enforce_single_thread_worker_env()
     _WORKER_WIDE_IDX = build_wide_mih_index_for_protocol(db_orig, db_f2c, isolation_protocol=isolation_protocol)
     _WORKER_NARROW_IDX = build_narrow_mih_index_for_protocol(db_orig, db_f2c, isolation_protocol=isolation_protocol)
+    if protocol_has_crop90_view(isolation_protocol) and db_crop90 is not None:
+        _WORKER_AUX_C90_IDX = build_aux_crop90_mih_index_for_protocol(
+            db_crop90, db_f2c, isolation_protocol=isolation_protocol
+        )
+        _WORKER_AUX_FULL_IDX = build_aux_crop90_mih_index_for_protocol(
+            db_orig, db_f2c, isolation_protocol=isolation_protocol
+        )
+    else:
+        _WORKER_AUX_C90_IDX = None
+        _WORKER_AUX_FULL_IDX = None
 
 
 def _s3a_orig_worker_task(args: tuple[Any, ...]) -> dict[str, Any]:
@@ -665,6 +721,8 @@ def _execute_single_transform_unit(
     tc_digest: str,
     step_timeout_sec: float,
     isolation_protocol: str = ISOLATION_PROTOCOL_V1,
+    aux_c90_idx: Any = None,
+    aux_full_idx: Any = None,
 ) -> dict[str, Any]:
     t_total0 = time.perf_counter()
     c_total0 = time.process_time()
@@ -758,13 +816,39 @@ def _execute_single_transform_unit(
         }
 
     t_mih0 = time.perf_counter()
-    in_w = target_idx in wide_idx.query_clip_candidates(tf_view["orig_hashes"], tf_view["mirror_hashes"])
-    in_n = target_idx in narrow_idx.query_clip_candidates(tf_view["orig_hashes"], tf_view["mirror_hashes"])
+    in_w_prim = target_idx in wide_idx.query_clip_candidates(tf_view["orig_hashes"], tf_view["mirror_hashes"])
+    in_n_prim = target_idx in narrow_idx.query_clip_candidates(tf_view["orig_hashes"], tf_view["mirror_hashes"])
+    in_aux_1 = False
+    in_aux_2 = False
+    if protocol_has_crop90_view(isolation_protocol) and aux_c90_idx is not None and aux_full_idx is not None:
+        in_aux_1 = target_idx in aux_c90_idx.query_clip_candidates(tf_view["orig_hashes"], tf_view["mirror_hashes"])
+        if tf_view.get("crop90_orig_hashes") is not None and tf_view.get("crop90_mirror_hashes") is not None:
+            in_aux_2 = target_idx in aux_full_idx.query_clip_candidates(
+                tf_view["crop90_orig_hashes"], tf_view["crop90_mirror_hashes"]
+            )
+    in_aux = in_aux_1 or in_aux_2
+    in_w = in_w_prim or in_aux
+    in_n = in_n_prim or in_aux
     mih_sec = time.perf_counter() - t_mih0
 
     t_tmp0 = time.perf_counter()
+    matched_view: str | None = None
+    aux_fallback_triggered = False
     if in_w or in_n:
-        tv = verify_candidate_pair_temporal(orig_view, tf_view)
+        if protocol_has_crop90_view(isolation_protocol):
+            tv = verify_candidate_pair_dualscale_v21(
+                orig_view,
+                tf_view,
+                try_primary=bool(in_w_prim or in_n_prim),
+                try_aux_a_c90_to_b_full=bool(in_aux_1),
+                try_aux_a_full_to_b_c90=bool(in_aux_2),
+                aux_max_hamming=AUX_CROP90_MAX_HAMMING,
+            )
+            matched_view = tv.get("matched_view")
+            aux_fallback_triggered = bool(tv.get("aux_fallback_triggered", False))
+        else:
+            tv = verify_candidate_pair_temporal(orig_view, tf_view)
+            matched_view = "primary_full" if tv.get("verdict") != "NO_MATCH" else None
         verdict = str(tv["verdict"])
         rule = tv.get("rule_triggered")
         n_matches = int(tv.get("n_matches", 0))
@@ -784,6 +868,11 @@ def _execute_single_transform_unit(
         "byte_exact_hit": bool(byte_exact_hit),
         "in_wide": bool(in_w),
         "in_narrow": bool(in_n),
+        "in_wide_primary": bool(in_w_prim),
+        "in_narrow_primary": bool(in_n_prim),
+        "in_aux_crop90": bool(in_aux),
+        "matched_view": matched_view,
+        "aux_fallback_triggered": bool(aux_fallback_triggered),
         "verdict": verdict,
         "rule_triggered": rule,
         "n_matches": n_matches,
@@ -843,6 +932,8 @@ def _s3a_tf_worker_task(payload: tuple[Any, ...]) -> dict[str, Any]:
         tc_digest=tc_digest,
         step_timeout_sec=step_timeout_sec,
         isolation_protocol=isolation_protocol,
+        aux_c90_idx=_WORKER_AUX_C90_IDX,
+        aux_full_idx=_WORKER_AUX_FULL_IDX,
     )
 
 
@@ -857,10 +948,23 @@ def _s3a_proc_seq_worker_task(args: tuple[Any, ...]) -> tuple[int, dict[str, Any
     )
 
 
-def _s3a_temporal_pair_worker_task(args: tuple[Any, dict[str, Any], dict[str, Any]]) -> tuple[Any, str, float]:
-    key, clip_a, clip_b = args
+def _s3a_temporal_pair_worker_task(args: tuple[Any, ...]) -> tuple[Any, str, float]:
     t0 = time.perf_counter()
-    v = str(verify_candidate_pair_temporal(clip_a, clip_b)["verdict"])
+    if len(args) == 6:
+        key, clip_a, clip_b, try_prim, try_aux_1, try_aux_2 = args
+        v = str(
+            verify_candidate_pair_dualscale_v21(
+                clip_a,
+                clip_b,
+                try_primary=bool(try_prim),
+                try_aux_a_c90_to_b_full=bool(try_aux_1),
+                try_aux_a_full_to_b_c90=bool(try_aux_2),
+                aux_max_hamming=AUX_CROP90_MAX_HAMMING,
+            )["verdict"]
+        )
+    else:
+        key, clip_a, clip_b = args
+        v = str(verify_candidate_pair_temporal(clip_a, clip_b)["verdict"])
     return key, v, time.perf_counter() - t0
 
 
@@ -913,7 +1017,10 @@ def generate_procedural_dynamic_clip_fingerprint(
     pts_arr = np.linspace(0.25, duration_sec - 0.25, n_frames, dtype=np.float32)
     orig_list: list[np.ndarray] = []
     mir_list: list[np.ndarray] = []
+    c90_orig_list: list[np.ndarray] = []
+    c90_mir_list: list[np.ndarray] = []
     valid_pts: list[float] = []
+    has_c90 = protocol_has_crop90_view(proto)
 
     for f_i, t in enumerate(pts_arr):
         u1 = xn * math.cos(theta1) + yn * math.sin(theta1)
@@ -934,16 +1041,19 @@ def generate_procedural_dynamic_clip_fingerprint(
             img[y0:y1, x0:x1, :] = col
 
         rgb = np.clip(img, 0, 255).astype(np.uint8)
-        h_o, h_m, qual = compute_frame_hash_for_protocol(rgb, isolation_protocol=proto)
+        h_o, h_m, c_o, c_m, qual = compute_frame_views_for_protocol(rgb, isolation_protocol=proto)
         if qual >= PDQ_MIN_QUALITY:
             orig_list.append(h_o)
             mir_list.append(h_m)
+            if has_c90 and c_o is not None and c_m is not None:
+                c90_orig_list.append(c_o)
+                c90_mir_list.append(c_m)
             valid_pts.append(float(t))
 
     orig_arr = np.stack(orig_list, axis=0) if orig_list else np.zeros((0, 32), dtype=np.uint8)
     mir_arr = np.stack(mir_list, axis=0) if mir_list else np.zeros((0, 32), dtype=np.uint8)
     distinct = len({pdq_bytes32_to_hex(x) for x in orig_list})
-    return {
+    out_rec: dict[str, Any] = {
         "clip_id": f"proc_neg_{seed}_{seq_id:06d}",
         "duration_sec": float(duration_sec),
         "pts": np.asarray(valid_pts, dtype=np.float32),
@@ -953,6 +1063,14 @@ def generate_procedural_dynamic_clip_fingerprint(
         "n_distinct_orig_hashes": distinct,
         "fingerprint_status": "OK" if (len(valid_pts) >= 6 and distinct >= 3) else "UNCHECKED",
     }
+    if has_c90:
+        out_rec["crop90_orig_hashes"] = (
+            np.stack(c90_orig_list, axis=0) if c90_orig_list else np.zeros((0, 32), dtype=np.uint8)
+        )
+        out_rec["crop90_mirror_hashes"] = (
+            np.stack(c90_mir_list, axis=0) if c90_mir_list else np.zeros((0, 32), dtype=np.uint8)
+        )
+    return out_rec
 
 
 def evaluate_procedural_true_negatives(
@@ -990,28 +1108,55 @@ def evaluate_procedural_true_negatives(
                 seqs_map[seq_id] = seq_rec
         seqs = [seqs_map[i] for i in range(m)]
 
+    has_c90 = protocol_has_crop90_view(proto)
     frame_chunks = []
+    c90_chunks = []
     f2c_chunks = []
     for idx, s in enumerate(seqs):
         if s["orig_hashes"].shape[0] > 0:
             frame_chunks.append(s["orig_hashes"])
+            if has_c90:
+                c90_chunks.append(s["crop90_orig_hashes"])
             f2c_chunks.append(np.full(s["orig_hashes"].shape[0], idx, dtype=np.int32))
     all_orig = np.concatenate(frame_chunks, axis=0) if frame_chunks else np.zeros((0, 32), dtype=np.uint8)
     all_f2c = np.concatenate(f2c_chunks, axis=0) if f2c_chunks else np.zeros((0,), dtype=np.int32)
     wide_idx = build_wide_mih_index_for_protocol(all_orig, all_f2c, isolation_protocol=proto)
     narrow_idx = build_narrow_mih_index_for_protocol(all_orig, all_f2c, isolation_protocol=proto)
+    aux_c90_idx = (
+        build_aux_crop90_mih_index_for_protocol(
+            np.concatenate(c90_chunks, axis=0) if c90_chunks else np.zeros((0, 32), dtype=np.uint8),
+            all_f2c,
+            isolation_protocol=proto,
+        )
+        if has_c90
+        else None
+    )
+    aux_full_idx = build_aux_crop90_mih_index_for_protocol(all_orig, all_f2c, isolation_protocol=proto) if has_c90 else None
 
-    wide_hit_pairs: set[tuple[int, int]] = set()
-    narrow_hit_pairs: set[tuple[int, int]] = set()
+    wide_prim_hit_pairs: set[tuple[int, int]] = set()
+    narrow_prim_hit_pairs: set[tuple[int, int]] = set()
+    aux_hit_pairs: set[tuple[int, int]] = set()
     for i, s in enumerate(seqs):
         if s["orig_hashes"].shape[0] == 0:
             continue
         for j in wide_idx.query_clip_candidates(s["orig_hashes"], s["mirror_hashes"], exclude_clip_idx=i):
             a, b = (i, j) if i < j else (j, i)
-            wide_hit_pairs.add((a, b))
+            wide_prim_hit_pairs.add((a, b))
         for j in narrow_idx.query_clip_candidates(s["orig_hashes"], s["mirror_hashes"], exclude_clip_idx=i):
             a, b = (i, j) if i < j else (j, i)
-            narrow_hit_pairs.add((a, b))
+            narrow_prim_hit_pairs.add((a, b))
+        if has_c90 and aux_c90_idx is not None and aux_full_idx is not None:
+            for j in aux_c90_idx.query_clip_candidates(s["orig_hashes"], s["mirror_hashes"], exclude_clip_idx=i):
+                a, b = (i, j) if i < j else (j, i)
+                aux_hit_pairs.add((a, b))
+            for j in aux_full_idx.query_clip_candidates(
+                s["crop90_orig_hashes"], s["crop90_mirror_hashes"], exclude_clip_idx=i
+            ):
+                a, b = (i, j) if i < j else (j, i)
+                aux_hit_pairs.add((a, b))
+
+    wide_hit_pairs = wide_prim_hit_pairs | aux_hit_pairs
+    narrow_hit_pairs = narrow_prim_hit_pairs | aux_hit_pairs
 
     rng = np.random.default_rng(seed)
     all_pairs = [(i, j) for i in range(m) for j in range(i + 1, m)]
@@ -1023,14 +1168,33 @@ def evaluate_procedural_true_negatives(
     if pairs_to_verify:
         if n_workers == 1 or len(pairs_to_verify) < 4:
             for a, b in pairs_to_verify:
-                verdict_cache[(a, b)] = verify_candidate_pair_temporal(seqs[a], seqs[b])["verdict"]
+                if has_c90:
+                    try_p = ((a, b) in wide_prim_hit_pairs) or ((a, b) in narrow_prim_hit_pairs)
+                    try_aux = (a, b) in aux_hit_pairs
+                    verdict_cache[(a, b)] = verify_candidate_pair_dualscale_v21(
+                        seqs[a], seqs[b], try_primary=try_p, try_aux_a_c90_to_b_full=try_aux, try_aux_a_full_to_b_c90=try_aux
+                    )["verdict"]
+                else:
+                    verdict_cache[(a, b)] = verify_candidate_pair_temporal(seqs[a], seqs[b])["verdict"]
         else:
             ctx = multiprocessing.get_context("spawn")
             with ProcessPoolExecutor(max_workers=n_workers, mp_context=ctx, initializer=_s3a_generic_worker_init) as ex:
-                for pair_key, v, _dt in ex.map(
-                    _s3a_temporal_pair_worker_task,
-                    [((a, b), seqs[a], seqs[b]) for a, b in pairs_to_verify],
-                ):
+                tasks = (
+                    [
+                        (
+                            (a, b),
+                            seqs[a],
+                            seqs[b],
+                            ((a, b) in wide_prim_hit_pairs) or ((a, b) in narrow_prim_hit_pairs),
+                            (a, b) in aux_hit_pairs,
+                            (a, b) in aux_hit_pairs,
+                        )
+                        for a, b in pairs_to_verify
+                    ]
+                    if has_c90
+                    else [((a, b), seqs[a], seqs[b]) for a, b in pairs_to_verify]
+                )
+                for pair_key, v, _dt in ex.map(_s3a_temporal_pair_worker_task, tasks):
                     verdict_cache[pair_key] = v
 
     wide_counts = {"index_hits": 0, "strong": 0, "suspect": 0, "no_match": 0}
@@ -1124,17 +1288,27 @@ def evaluate_cross_source_alarm_proxy(
             "narrow_alarm_wilson_95": wilson_ci_95(0, 0),
         }
 
+    has_c90 = protocol_has_crop90_view(proto)
     frame_chunks = []
+    c90_chunks = []
     f2c_chunks = []
     for idx, c in enumerate(ok_clips):
         oh = np.asarray(c["orig_hashes"], dtype=np.uint8).reshape(-1, 32)
         if oh.shape[0] > 0:
             frame_chunks.append(oh)
+            if has_c90:
+                c90_chunks.append(np.asarray(c["crop90_orig_hashes"], dtype=np.uint8).reshape(-1, 32))
             f2c_chunks.append(np.full(oh.shape[0], idx, dtype=np.int32))
     all_orig = np.concatenate(frame_chunks, axis=0)
     all_f2c = np.concatenate(f2c_chunks, axis=0)
     wide_idx = build_wide_mih_index_for_protocol(all_orig, all_f2c, isolation_protocol=proto)
     narrow_idx = build_narrow_mih_index_for_protocol(all_orig, all_f2c, isolation_protocol=proto)
+    aux_c90_idx = (
+        build_aux_crop90_mih_index_for_protocol(np.concatenate(c90_chunks, axis=0), all_f2c, isolation_protocol=proto)
+        if has_c90
+        else None
+    )
+    aux_full_idx = build_aux_crop90_mih_index_for_protocol(all_orig, all_f2c, isolation_protocol=proto) if has_c90 else None
 
     rng = np.random.default_rng(seed + 1)
     pairs: set[tuple[int, int]] = set()
@@ -1154,38 +1328,66 @@ def evaluate_cross_source_alarm_proxy(
 
     chosen = sorted(pairs)
 
-    # Precompute Wide & Narrow candidate sets ONCE per unique left-index `a` (bit-exact with per-pair query!)
+    # Precompute Wide, Narrow (and Auxiliary Crop90 for v2_1_pdqx) candidate sets ONCE per unique left-index `a`
     unique_a = sorted({a for a, _b in chosen})
-    wide_hits_by_a: dict[int, set[int]] = {}
-    narrow_hits_by_a: dict[int, set[int]] = {}
+    wide_prim_hits_by_a: dict[int, set[int]] = {}
+    narrow_prim_hits_by_a: dict[int, set[int]] = {}
+    aux_1_hits_by_a: dict[int, set[int]] = {}
+    aux_2_hits_by_a: dict[int, set[int]] = {}
     for a in unique_a:
         ca = ok_clips[a]
         oa = np.asarray(ca["orig_hashes"], dtype=np.uint8).reshape(-1, 32)
         ma = np.asarray(ca["mirror_hashes"], dtype=np.uint8).reshape(-1, 32)
-        wide_hits_by_a[a] = wide_idx.query_clip_candidates(oa, ma, exclude_clip_idx=a)
-        narrow_hits_by_a[a] = narrow_idx.query_clip_candidates(oa, ma, exclude_clip_idx=a)
+        wide_prim_hits_by_a[a] = wide_idx.query_clip_candidates(oa, ma, exclude_clip_idx=a)
+        narrow_prim_hits_by_a[a] = narrow_idx.query_clip_candidates(oa, ma, exclude_clip_idx=a)
+        if has_c90 and aux_c90_idx is not None and aux_full_idx is not None:
+            # Direction 1: a_full -> b_c90 (aux_c90_idx holds crop90_orig of DB clips)
+            aux_1_hits_by_a[a] = aux_c90_idx.query_clip_candidates(oa, ma, exclude_clip_idx=a)
+            # Direction 2: a_c90 -> b_full (aux_full_idx holds full orig of DB clips)
+            coa = np.asarray(ca["crop90_orig_hashes"], dtype=np.uint8).reshape(-1, 32)
+            cma = np.asarray(ca["crop90_mirror_hashes"], dtype=np.uint8).reshape(-1, 32)
+            aux_2_hits_by_a[a] = aux_full_idx.query_clip_candidates(coa, cma, exclude_clip_idx=a)
 
-    pairs_to_verify: list[tuple[int, int]] = []
+    pairs_to_verify: list[tuple[int, int, bool, bool, bool]] = []
     pair_flags: list[tuple[int, int, bool, bool]] = []
     for a, b in chosen:
-        in_w = b in wide_hits_by_a[a]
-        in_n = b in narrow_hits_by_a[a]
+        in_w_p = b in wide_prim_hits_by_a[a]
+        in_n_p = b in narrow_prim_hits_by_a[a]
+        in_a1 = (b in aux_1_hits_by_a[a]) if has_c90 else False
+        in_a2 = (b in aux_2_hits_by_a[a]) if has_c90 else False
+        in_aux = in_a1 or in_a2
+        in_w = in_w_p or in_aux
+        in_n = in_n_p or in_aux
         pair_flags.append((a, b, in_w, in_n))
         if in_w or in_n:
-            pairs_to_verify.append((a, b))
+            pairs_to_verify.append((a, b, bool(in_w_p or in_n_p), bool(in_a2), bool(in_a1)))
 
     verdict_map: dict[tuple[int, int], str] = {}
     if pairs_to_verify:
         if n_workers == 1 or len(pairs_to_verify) < 4:
-            for a, b in pairs_to_verify:
-                verdict_map[(a, b)] = verify_candidate_pair_temporal(ok_clips[a], ok_clips[b])["verdict"]
+            for a, b, try_p, try_ac90_bfull, try_afull_bc90 in pairs_to_verify:
+                if has_c90:
+                    verdict_map[(a, b)] = verify_candidate_pair_dualscale_v21(
+                        ok_clips[a],
+                        ok_clips[b],
+                        try_primary=try_p,
+                        try_aux_a_c90_to_b_full=try_ac90_bfull,
+                        try_aux_a_full_to_b_c90=try_afull_bc90,
+                    )["verdict"]
+                else:
+                    verdict_map[(a, b)] = verify_candidate_pair_temporal(ok_clips[a], ok_clips[b])["verdict"]
         else:
             ctx = multiprocessing.get_context("spawn")
             with ProcessPoolExecutor(max_workers=n_workers, mp_context=ctx, initializer=_s3a_generic_worker_init) as ex:
-                for pair_key, v, _dt in ex.map(
-                    _s3a_temporal_pair_worker_task,
-                    [((a, b), dict(ok_clips[a]), dict(ok_clips[b])) for a, b in pairs_to_verify],
-                ):
+                tasks = (
+                    [
+                        ((a, b), dict(ok_clips[a]), dict(ok_clips[b]), try_p, try_ac90_bfull, try_afull_bc90)
+                        for a, b, try_p, try_ac90_bfull, try_afull_bc90 in pairs_to_verify
+                    ]
+                    if has_c90
+                    else [((a, b), dict(ok_clips[a]), dict(ok_clips[b])) for a, b, _tp, _a1, _a2 in pairs_to_verify]
+                )
+                for pair_key, v, _dt in ex.map(_s3a_temporal_pair_worker_task, tasks):
                     verdict_map[pair_key] = v
 
     w_strong = w_suspect = n_strong = n_suspect = 0
@@ -1388,7 +1590,7 @@ def audit_and_recover_legacy_s3a_artifacts(
                 pts_slice = np.asarray(loaded["pts"][s:e], dtype=np.float32).copy()
                 orig_slice = np.asarray(loaded["orig_hashes"][s:e], dtype=np.uint8).reshape(-1, 32).copy()
                 mir_slice = np.asarray(loaded["mirror_hashes"][s:e], dtype=np.uint8).reshape(-1, 32).copy()
-                view = {
+                view: dict[str, Any] = {
                     "clip_id": cid,
                     "canonical_source_key": rec.get("canonical_source_key") or cm.get("canonical_source_key"),
                     "duration_sec": float(cm.get("duration_sec", rec.get("duration_sec", 0.0))),
@@ -1398,6 +1600,16 @@ def audit_and_recover_legacy_s3a_artifacts(
                     "orig_hashes": orig_slice,
                     "mirror_hashes": mir_slice,
                 }
+                if protocol_has_crop90_view(proto):
+                    if loaded.get("crop90_orig_hashes") is None or loaded.get("crop90_mirror_hashes") is None:
+                        rejected_shards.append({"clip_id": cid, "reason": "v21_crop90_missing_in_shard"})
+                        continue
+                    view["crop90_orig_hashes"] = np.asarray(
+                        loaded["crop90_orig_hashes"][s:e], dtype=np.uint8
+                    ).reshape(-1, 32).copy()
+                    view["crop90_mirror_hashes"] = np.asarray(
+                        loaded["crop90_mirror_hashes"][s:e], dtype=np.uint8
+                    ).reshape(-1, 32).copy()
                 recovered[cid] = view
                 reused_from_shards.append(cid)
                 _save_orig_checkpoint(
@@ -1477,15 +1689,29 @@ def _latency_summary(samples: Sequence[float]) -> dict[str, float | int]:
 
 def _fp_record_to_clip_view(rec: Mapping[str, Any]) -> dict[str, Any]:
     frames = rec.get("frames", [])
+    proto = str(rec.get("isolation_protocol", ISOLATION_PROTOCOL_V1))
+    has_c90 = protocol_has_crop90_view(proto) or (bool(frames) and "crop90_orig_bytes" in frames[0])
     if frames:
         orig = np.stack([np.asarray(f["orig_bytes"], dtype=np.uint8).reshape(32) for f in frames], axis=0)
         mir = np.stack([np.asarray(f["mirror_bytes"], dtype=np.uint8).reshape(32) for f in frames], axis=0)
         pts = np.asarray([float(f["pts"]) for f in frames], dtype=np.float32)
+        if has_c90:
+            c90_orig = np.stack(
+                [np.asarray(f["crop90_orig_bytes"], dtype=np.uint8).reshape(32) for f in frames], axis=0
+            )
+            c90_mir = np.stack(
+                [np.asarray(f["crop90_mirror_bytes"], dtype=np.uint8).reshape(32) for f in frames], axis=0
+            )
+        else:
+            c90_orig = None
+            c90_mir = None
     else:
         orig = np.zeros((0, 32), dtype=np.uint8)
         mir = np.zeros((0, 32), dtype=np.uint8)
         pts = np.zeros((0,), dtype=np.float32)
-    return {
+        c90_orig = np.zeros((0, 32), dtype=np.uint8) if has_c90 else None
+        c90_mir = np.zeros((0, 32), dtype=np.uint8) if has_c90 else None
+    out: dict[str, Any] = {
         "clip_id": str(rec["clip_id"]),
         "canonical_source_key": rec.get("canonical_source_key"),
         "duration_sec": float(rec.get("duration_sec", 0.0)),
@@ -1495,6 +1721,10 @@ def _fp_record_to_clip_view(rec: Mapping[str, Any]) -> dict[str, Any]:
         "orig_hashes": orig,
         "mirror_hashes": mir,
     }
+    if has_c90:
+        out["crop90_orig_hashes"] = c90_orig
+        out["crop90_mirror_hashes"] = c90_mir
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -1532,11 +1762,12 @@ def run_automatic_scientific_validation(
     progress and returns `status = "PAUSED_BUDGET_CAP"` without losing completed work.
     """
     proto = validate_isolation_protocol(isolation_protocol)
-    eff_seed_prefix = (
-        str(cohort_seed_prefix)
-        if cohort_seed_prefix is not None
+    default_seed_prefix = (
+        "iso42-validation-v2-1|"
+        if proto == ISOLATION_PROTOCOL_V2_1
         else ("iso42-validation-v2|" if proto == ISOLATION_PROTOCOL_V2 else "iso42-validation|")
     )
+    eff_seed_prefix = str(cohort_seed_prefix) if cohort_seed_prefix is not None else default_seed_prefix
     n_workers = validate_s3a_workers(workers)
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1896,18 +2127,27 @@ def run_automatic_scientific_validation(
         },
     )
 
-    # Build Wide & Narrow MIH indices over all valid original validation clips (exact deterministic order!)
+    # Build Wide, Narrow (and Auxiliary Crop90 for v2_1_pdqx) MIH indices over all valid original clips
     all_orig_views = [orig_cache[str(r["clip_id"])] for r in unique_orig_records]
     cid_to_idx = {c["clip_id"]: idx for idx, c in enumerate(all_orig_views)}
+    has_c90 = protocol_has_crop90_view(proto)
     frame_chunks = []
+    c90_chunks = []
     f2c_chunks = []
     for idx, c in enumerate(all_orig_views):
         if c["fingerprint_status"] == "OK" and c["orig_hashes"].shape[0] > 0:
             frame_chunks.append(c["orig_hashes"])
+            if has_c90:
+                c90_chunks.append(c["crop90_orig_hashes"])
             f2c_chunks.append(np.full(c["orig_hashes"].shape[0], idx, dtype=np.int32))
     db_orig = np.concatenate(frame_chunks, axis=0) if frame_chunks else np.zeros((0, 32), dtype=np.uint8)
     db_f2c = np.concatenate(f2c_chunks, axis=0) if f2c_chunks else np.zeros((0,), dtype=np.int32)
-    db_index_digest = _db_arrays_digest(db_orig, db_f2c)
+    db_crop90 = (
+        (np.concatenate(c90_chunks, axis=0) if c90_chunks else np.zeros((0, 32), dtype=np.uint8))
+        if has_c90
+        else None
+    )
+    db_index_digest = _db_arrays_digest(db_orig, db_f2c, db_crop90)
     orig_view_digests = {c["clip_id"]: _clip_view_digest(c) for c in all_orig_views}
     all_orig_views_digest = sha256_json([orig_view_digests[c["clip_id"]] for c in all_orig_views])
 
@@ -1964,6 +2204,11 @@ def run_automatic_scientific_validation(
                 "byte_exact_hit": bool(res["byte_exact_hit"]),
                 "in_wide": bool(res["in_wide"]),
                 "in_narrow": bool(res["in_narrow"]),
+                "in_wide_primary": bool(res.get("in_wide_primary", res["in_wide"])),
+                "in_narrow_primary": bool(res.get("in_narrow_primary", res["in_narrow"])),
+                "in_aux_crop90": bool(res.get("in_aux_crop90", False)),
+                "matched_view": res.get("matched_view"),
+                "aux_fallback_triggered": bool(res.get("aux_fallback_triggered", False)),
                 "verdict": str(res["verdict"]),
                 "rule_triggered": res.get("rule_triggered"),
                 "n_matches": int(res.get("n_matches", 0)),
@@ -1988,6 +2233,16 @@ def run_automatic_scientific_validation(
             if n_workers == 1 or len(pending_tf_jobs) == 1:
                 wide_idx = build_wide_mih_index_for_protocol(db_orig, db_f2c, isolation_protocol=proto)
                 narrow_idx = build_narrow_mih_index_for_protocol(db_orig, db_f2c, isolation_protocol=proto)
+                aux_c90_idx = (
+                    build_aux_crop90_mih_index_for_protocol(db_crop90, db_f2c, isolation_protocol=proto)
+                    if (has_c90 and db_crop90 is not None)
+                    else None
+                )
+                aux_full_idx = (
+                    build_aux_crop90_mih_index_for_protocol(db_orig, db_f2c, isolation_protocol=proto)
+                    if has_c90
+                    else None
+                )
                 for tf_name, rec in pending_tf_jobs:
                     s3a_budget.check_budget(stage=f"transform:{tf_name}")
                     cid = str(rec["clip_id"])
@@ -2009,6 +2264,8 @@ def run_automatic_scientific_validation(
                         tc_digest=tc_digest,
                         step_timeout_sec=step_to,
                         isolation_protocol=proto,
+                        aux_c90_idx=aux_c90_idx,
+                        aux_full_idx=aux_full_idx,
                     )
                     inflight_tasks.pop(t_key, None)
                     _seal_and_store_tf_result(tf_name, cid, res)
@@ -2019,7 +2276,7 @@ def run_automatic_scientific_validation(
                     max_workers=n_workers,
                     mp_context=ctx,
                     initializer=_s3a_tf_worker_init,
-                    initargs=(db_orig, db_f2c, proto),
+                    initargs=(db_orig, db_f2c, proto, db_crop90),
                 ) as ex:
                     pending_iter = iter(pending_tf_jobs)
                     futs_tf: dict[Any, tuple[str, str]] = {}
@@ -2085,6 +2342,8 @@ def run_automatic_scientific_validation(
         denom = len(cohort)
         w_idx_hits = w_strong = w_suspect = w_miss = w_fail = 0
         n_idx_hits = n_strong = n_suspect = n_miss = n_fail = 0
+        aux_fallback_count = 0
+        aux_rescued_count = 0
         byte_exact_hits = 0
 
         for rec in cohort:
@@ -2099,6 +2358,10 @@ def run_automatic_scientific_validation(
             in_w = bool(tr.get("in_wide"))
             in_n = bool(tr.get("in_narrow"))
             verdict = str(tr.get("verdict", "NO_MATCH"))
+            if bool(tr.get("aux_fallback_triggered")):
+                aux_fallback_count += 1
+                if verdict in {"STRONG", "SUSPECT"}:
+                    aux_rescued_count += 1
 
             if in_w:
                 w_idx_hits += 1
@@ -2145,6 +2408,8 @@ def run_automatic_scientific_validation(
             "denominator": denom,
             "byte_exact_hits": byte_exact_hits if tf_name == "byte_copy" else None,
             "byte_exact_gate_pass": byte_pass,
+            "aux_crop90_fallback_triggered": aux_fallback_count,
+            "aux_crop90_rescued_total": aux_rescued_count,
             "wide_path": {
                 "index_recall_hits": w_idx_hits,
                 "strong": w_strong,

@@ -1367,10 +1367,27 @@ def _resolve_workers_option(work_dir: Path, workers: int, auto_workers_from_rece
 
 
 def _protocol_work_paths(work_dir: Path, isolation_protocol: str) -> dict[str, Any]:
-    """Return segregated storage paths so `v1_pdq256` and `v2_pdqx` NEVER mix caches or overwrite v1 evidence."""
-    from .media_pdq_fingerprint import ISOLATION_PROTOCOL_V2, validate_isolation_protocol
+    """Return segregated storage paths so `v1_pdq256`, `v2_pdqx`, and `v2_1_pdqx` NEVER mix caches or overwrite prior evidence."""
+    from .media_pdq_fingerprint import (
+        ISOLATION_PROTOCOL_V2,
+        ISOLATION_PROTOCOL_V2_1,
+        validate_isolation_protocol,
+    )
 
     proto = validate_isolation_protocol(isolation_protocol)
+    if proto == ISOLATION_PROTOCOL_V2_1:
+        return {
+            "isolation_protocol": proto,
+            "val_dir": work_dir / "pdq_validation_v2_1_pdqx",
+            "campaign_dir": work_dir / "pdq_campaign_v2_1_pdqx",
+            "sweep_dir": work_dir / "worker_sweep_v2_1_pdqx",
+            "closure_db": work_dir / "pdq_isolation_store_v2_1_pdqx.sqlite",
+            "val_receipt_name": "receipt_validate_fingerprints_v2_1_pdqx.json",
+            "v1_val_ledger": work_dir / "pdq_validation" / "cpu_budget_s3a_ledger.json",
+            "v2_val_ledger": work_dir / "pdq_validation_v2_pdqx" / "cpu_budget_s3a_ledger.json",
+            "v1_benchmark_ledger": work_dir / "pdq_campaign" / "cpu_budget_benchmark_ledger.json",
+            "v2_benchmark_ledger": work_dir / "pdq_campaign_v2_pdqx" / "cpu_budget_benchmark_ledger.json",
+        }
     if proto == ISOLATION_PROTOCOL_V2:
         return {
             "isolation_protocol": proto,
@@ -1380,7 +1397,9 @@ def _protocol_work_paths(work_dir: Path, isolation_protocol: str) -> dict[str, A
             "closure_db": work_dir / "pdq_isolation_store_v2_pdqx.sqlite",
             "val_receipt_name": "receipt_validate_fingerprints_v2_pdqx.json",
             "v1_val_ledger": work_dir / "pdq_validation" / "cpu_budget_s3a_ledger.json",
+            "v2_val_ledger": work_dir / "pdq_validation_v2_pdqx" / "cpu_budget_s3a_ledger.json",
             "v1_benchmark_ledger": work_dir / "pdq_campaign" / "cpu_budget_benchmark_ledger.json",
+            "v2_benchmark_ledger": work_dir / "pdq_campaign_v2_pdqx" / "cpu_budget_benchmark_ledger.json",
         }
     return {
         "isolation_protocol": proto,
@@ -1390,7 +1409,9 @@ def _protocol_work_paths(work_dir: Path, isolation_protocol: str) -> dict[str, A
         "closure_db": work_dir / "pdq_isolation_store.sqlite",
         "val_receipt_name": "receipt_validate_fingerprints.json",
         "v1_val_ledger": work_dir / "pdq_validation" / "cpu_budget_s3a_ledger.json",
+        "v2_val_ledger": work_dir / "pdq_validation_v2_pdqx" / "cpu_budget_s3a_ledger.json",
         "v1_benchmark_ledger": work_dir / "pdq_campaign" / "cpu_budget_benchmark_ledger.json",
+        "v2_benchmark_ledger": work_dir / "pdq_campaign_v2_pdqx" / "cpu_budget_benchmark_ledger.json",
     }
 
 
@@ -1407,6 +1428,47 @@ def _archive_prior_v1_receipt_if_needed(work_dir: Path, filename: str, archive_n
             pass
 
 
+def _archive_prior_protocol_receipt_if_needed(
+    work_dir: Path,
+    filename: str,
+    prior_protocol: str,
+    archive_name: str,
+) -> None:
+    """Preserve an existing receipt matching `prior_protocol` untouched under `archive_name`."""
+    cur = _receipt_path(work_dir, filename)
+    arch = _receipt_path(work_dir, archive_name)
+    if cur.exists() and not arch.exists():
+        try:
+            obj = read_json(cur)
+            if str(obj.get("isolation_protocol", "v1_pdq256")) == str(prior_protocol):
+                shutil.copy2(cur, arch)
+        except Exception:
+            pass
+
+
+def _verify_protocol_and_goldens(proto: str, pdq_backend_mode: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    from .media_pdq_fingerprint import (
+        ISOLATION_PROTOCOL_V2,
+        ISOLATION_PROTOCOL_V2_1,
+        verify_pdq_backend_against_goldens,
+        verify_pdqx_backend_against_goldens,
+        verify_pdqx_v21_backend_against_goldens,
+    )
+    from .protocol import verify_frozen_protocols_raw_bytes
+
+    proto_ok = verify_frozen_protocols_raw_bytes(
+        require_v2=(proto in (ISOLATION_PROTOCOL_V2, ISOLATION_PROTOCOL_V2_1)),
+        require_v2_1=(proto == ISOLATION_PROTOCOL_V2_1),
+    )
+    if proto == ISOLATION_PROTOCOL_V2_1:
+        goldens_ok = verify_pdqx_v21_backend_against_goldens()
+    elif proto == ISOLATION_PROTOCOL_V2:
+        goldens_ok = verify_pdqx_backend_against_goldens()
+    else:
+        goldens_ok = verify_pdq_backend_against_goldens(backend_mode=pdq_backend_mode)
+    return proto_ok, goldens_ok
+
+
 # ---------------------------------------------------------------------------
 # Entry 0 (D01): verify-release (Raw-Byte Protocol + SHA256SUMS + PDQ/PDQ-X Goldens)
 # ---------------------------------------------------------------------------
@@ -1419,10 +1481,11 @@ def op_verify_release(
     pdq_backend_mode: str = "numpy_locked",
     cross_check_native_pdq: bool = False,
 ) -> dict[str, Any]:
-    """Verify release manifest raw bytes, frozen protocols (v1 + v2_pdqx), and locked PDQ + PDQ-X v2 goldens."""
+    """Verify release manifest raw bytes, frozen protocols (v1 + v2 + v2_1), and locked PDQ/PDQ-X goldens."""
     from .media_pdq_fingerprint import (
         verify_pdq_backend_against_goldens,
         verify_pdqx_backend_against_goldens,
+        verify_pdqx_v21_backend_against_goldens,
     )
     from .protocol import verify_release_manifest
 
@@ -1436,6 +1499,7 @@ def op_verify_release(
         else None
     )
     pdqx_check = verify_pdqx_backend_against_goldens() if verify_pdq_goldens else None
+    pdqx_v21_check = verify_pdqx_v21_backend_against_goldens() if verify_pdq_goldens else None
     receipt = _seal_receipt(
         {
             "schema_version": "uarcap_v42_release_verification_receipt_v1",
@@ -1447,6 +1511,7 @@ def op_verify_release(
             "release_manifest": manifest,
             "pdq_goldens_verification": pdq_check,
             "pdqx_v2_goldens_verification": pdqx_check,
+            "pdqx_v21_goldens_verification": pdqx_v21_check,
         }
     )
     if work_dir is not None:
@@ -1465,15 +1530,21 @@ def _verify_validation_gate_receipt(
     expected_isolation_protocol: str = "v1_pdq256",
 ) -> dict[str, Any]:
     """Cryptographically verify sealed validation receipt + underlying `PDQ_VALIDATION_REPORT.json`."""
-    from .media_pdq_fingerprint import ISOLATION_PROTOCOL_V1, ISOLATION_PROTOCOL_V2, validate_isolation_protocol
+    from .media_pdq_fingerprint import (
+        ISOLATION_PROTOCOL_V1,
+        ISOLATION_PROTOCOL_V2,
+        ISOLATION_PROTOCOL_V2_1,
+        validate_isolation_protocol,
+    )
     from .media_validation_suite import verify_validation_report_strict
 
     exp_proto = validate_isolation_protocol(expected_isolation_protocol)
-    primary_name = (
-        "receipt_validate_fingerprints_v2_pdqx.json"
-        if exp_proto == ISOLATION_PROTOCOL_V2
-        else "receipt_validate_fingerprints.json"
-    )
+    if exp_proto == ISOLATION_PROTOCOL_V2_1:
+        primary_name = "receipt_validate_fingerprints_v2_1_pdqx.json"
+    elif exp_proto == ISOLATION_PROTOCOL_V2:
+        primary_name = "receipt_validate_fingerprints_v2_pdqx.json"
+    else:
+        primary_name = "receipt_validate_fingerprints.json"
     val_receipt_name = primary_name if _receipt_path(work_dir, primary_name).exists() else "receipt_validate_fingerprints.json"
     val_receipt_path = _receipt_path(work_dir, val_receipt_name)
     violations: list[str] = []
@@ -1580,15 +1651,13 @@ def op_benchmark_fingerprints(
     """
     from .media_pdq_fingerprint import (
         ISOLATION_PROTOCOL_V2,
+        ISOLATION_PROTOCOL_V2_1,
         OldV3HealthWatcher,
         run_sharded_fingerprint_campaign,
         select_1024_benchmark_clips,
         validate_isolation_protocol,
-        verify_pdq_backend_against_goldens,
-        verify_pdqx_backend_against_goldens,
     )
     from .mp_runtime import validate_workers
-    from .protocol import verify_frozen_protocols_raw_bytes
 
     proto = validate_isolation_protocol(isolation_protocol)
     n_workers = validate_workers(workers)
@@ -1597,12 +1666,7 @@ def op_benchmark_fingerprints(
 
     wd = Path(work_dir)
     wd.mkdir(parents=True, exist_ok=True)
-    proto_ok = verify_frozen_protocols_raw_bytes(require_v2=(proto == ISOLATION_PROTOCOL_V2))
-    goldens_ok = (
-        verify_pdqx_backend_against_goldens()
-        if proto == ISOLATION_PROTOCOL_V2
-        else verify_pdq_backend_against_goldens(backend_mode=pdq_backend_mode)
-    )
+    proto_ok, goldens_ok = _verify_protocol_and_goldens(proto, pdq_backend_mode)
 
     records = _load_media_manifest_compact(media_manifest_json)
     donor_records = [r for r in records if "donor" in r.get("roles", ["donor"]) and not r.get("is_protected_anchor", False)]
@@ -1630,7 +1694,12 @@ def op_benchmark_fingerprints(
     )
     paths = _protocol_work_paths(wd, proto)
     campaign_dir = paths["campaign_dir"]
-    prior_ledgers = [paths["v1_benchmark_ledger"]] if proto == ISOLATION_PROTOCOL_V2 else None
+    if proto == ISOLATION_PROTOCOL_V2_1:
+        prior_ledgers = [paths["v1_benchmark_ledger"], paths["v2_benchmark_ledger"]]
+    elif proto == ISOLATION_PROTOCOL_V2:
+        prior_ledgers = [paths["v1_benchmark_ledger"]]
+    else:
+        prior_ledgers = None
     res = run_sharded_fingerprint_campaign(
         items=selected,
         output_dir=campaign_dir,
@@ -1674,6 +1743,7 @@ def op_benchmark_fingerprints(
             "frozen_protocol_sha256": proto_ok["decision_sha256"],
             "isolation_addendum_sha256": proto_ok["addendum_sha256"],
             "isolation_addendum_v2_sha256": proto_ok.get("addendum_v2_sha256"),
+            "isolation_addendum_v2_1_sha256": proto_ok.get("addendum_v2_1_sha256"),
             "pdq_backend_mode": pdq_backend_mode,
             "pdq_goldens_sha256": goldens_ok["goldens_sha256"],
             "media_manifest_sha256": sha256_file(media_manifest_json),
@@ -1690,7 +1760,11 @@ def op_benchmark_fingerprints(
             "authorization_note": "Benchmark measurement only; 24.4825h historical estimate is NOT authorization. Full CPU campaign requires scientific validation pass, explicit `--authorize-cpu-campaign`, and explicit `--max-wall-seconds`.",
         }
     )
-    if proto == ISOLATION_PROTOCOL_V2:
+    if proto == ISOLATION_PROTOCOL_V2_1:
+        _archive_prior_v1_receipt_if_needed(wd, "receipt_benchmark_fingerprints.json", "receipt_benchmark_fingerprints_v1_archive.json")
+        _archive_prior_protocol_receipt_if_needed(wd, "receipt_benchmark_fingerprints.json", ISOLATION_PROTOCOL_V2, "receipt_benchmark_fingerprints_v2_pdqx_archive.json")
+        atomic_write_json(_receipt_path(wd, "receipt_benchmark_fingerprints_v2_1_pdqx.json"), receipt)
+    elif proto == ISOLATION_PROTOCOL_V2:
         _archive_prior_v1_receipt_if_needed(wd, "receipt_benchmark_fingerprints.json", "receipt_benchmark_fingerprints_v1_archive.json")
         atomic_write_json(_receipt_path(wd, "receipt_benchmark_fingerprints_v2_pdqx.json"), receipt)
     atomic_write_json(_receipt_path(wd, "receipt_benchmark_fingerprints.json"), receipt)
@@ -1736,20 +1810,18 @@ def op_benchmark_workers(
     from .cpu_budget import PersistentCPUBudget
     from .media_pdq_fingerprint import (
         ISOLATION_PROTOCOL_V2,
+        ISOLATION_PROTOCOL_V2_1,
         OldV3HealthWatcher,
         load_fingerprint_shards,
         run_sharded_fingerprint_campaign,
         select_1024_benchmark_clips,
         validate_isolation_protocol,
-        verify_pdq_backend_against_goldens,
-        verify_pdqx_backend_against_goldens,
     )
     from .mp_runtime import (
         get_host_resources,
         select_optimal_safe_workers,
         validate_worker_sweep_counts,
     )
-    from .protocol import verify_frozen_protocols_raw_bytes
 
     proto = validate_isolation_protocol(isolation_protocol)
     counts = validate_worker_sweep_counts(worker_counts)
@@ -1758,12 +1830,7 @@ def op_benchmark_workers(
 
     wd = Path(work_dir)
     wd.mkdir(parents=True, exist_ok=True)
-    proto_ok = verify_frozen_protocols_raw_bytes(require_v2=(proto == ISOLATION_PROTOCOL_V2))
-    goldens_ok = (
-        verify_pdqx_backend_against_goldens()
-        if proto == ISOLATION_PROTOCOL_V2
-        else verify_pdq_backend_against_goldens(backend_mode=pdq_backend_mode)
-    )
+    proto_ok, goldens_ok = _verify_protocol_and_goldens(proto, pdq_backend_mode)
     manifest_sha = sha256_file(media_manifest_json)
 
     # Load full manifest ONCE in coordinator, select stratified clip set, then drop full manifest before spawning!
@@ -1953,6 +2020,7 @@ def op_benchmark_workers(
             "frozen_protocol_sha256": proto_ok["decision_sha256"],
             "isolation_addendum_sha256": proto_ok["addendum_sha256"],
             "isolation_addendum_v2_sha256": proto_ok.get("addendum_v2_sha256"),
+            "isolation_addendum_v2_1_sha256": proto_ok.get("addendum_v2_1_sha256"),
             "pdq_backend_mode": pdq_backend_mode,
             "pdq_goldens_sha256": goldens_ok["goldens_sha256"],
             "media_manifest_sha256": manifest_sha,
@@ -1968,7 +2036,11 @@ def op_benchmark_workers(
             "evaluated_configs": selection.get("evaluated_configs", []),
         }
     )
-    if proto == ISOLATION_PROTOCOL_V2:
+    if proto == ISOLATION_PROTOCOL_V2_1:
+        _archive_prior_v1_receipt_if_needed(wd, "receipt_benchmark_workers.json", "receipt_benchmark_workers_v1_archive.json")
+        _archive_prior_protocol_receipt_if_needed(wd, "receipt_benchmark_workers.json", ISOLATION_PROTOCOL_V2, "receipt_benchmark_workers_v2_pdqx_archive.json")
+        atomic_write_json(_receipt_path(wd, "receipt_benchmark_workers_v2_1_pdqx.json"), receipt)
+    elif proto == ISOLATION_PROTOCOL_V2:
         _archive_prior_v1_receipt_if_needed(wd, "receipt_benchmark_workers.json", "receipt_benchmark_workers_v1_archive.json")
         atomic_write_json(_receipt_path(wd, "receipt_benchmark_workers_v2_pdqx.json"), receipt)
     atomic_write_json(_receipt_path(wd, "receipt_benchmark_workers.json"), receipt)
@@ -2017,15 +2089,13 @@ def op_extract_fingerprints(
     """
     from .media_pdq_fingerprint import (
         ISOLATION_PROTOCOL_V2,
+        ISOLATION_PROTOCOL_V2_1,
         OldV3HealthWatcher,
         get_media_toolchain_versions,
         get_toolchain_digest_for_protocol,
         run_sharded_fingerprint_campaign,
         validate_isolation_protocol,
-        verify_pdq_backend_against_goldens,
-        verify_pdqx_backend_against_goldens,
     )
-    from .protocol import verify_frozen_protocols_raw_bytes
 
     proto = validate_isolation_protocol(isolation_protocol)
     if not authorized and not allow_local_smoke_unauth:
@@ -2057,12 +2127,7 @@ def op_extract_fingerprints(
     wd = Path(work_dir)
     wd.mkdir(parents=True, exist_ok=True)
     n_workers = _resolve_workers_option(wd, workers, auto_workers_from_receipt)
-    proto_ok = verify_frozen_protocols_raw_bytes(require_v2=(proto == ISOLATION_PROTOCOL_V2))
-    goldens_ok = (
-        verify_pdqx_backend_against_goldens()
-        if proto == ISOLATION_PROTOCOL_V2
-        else verify_pdq_backend_against_goldens(backend_mode=pdq_backend_mode)
-    )
+    proto_ok, goldens_ok = _verify_protocol_and_goldens(proto, pdq_backend_mode)
     manifest_sha = sha256_file(media_manifest_json)
 
     # Mandatory scientific validation receipt gate BEFORE decoding any clip (strict protocol match!)
@@ -2111,8 +2176,10 @@ def op_extract_fingerprints(
         campaign_dir / "cpu_budget_benchmark_ledger.json",
         campaign_dir / "cpu_budget_ledger.json",
     ]
-    if proto == ISOLATION_PROTOCOL_V2:
+    if proto in (ISOLATION_PROTOCOL_V2, ISOLATION_PROTOCOL_V2_1):
         prior_ledgers.append(paths["v1_benchmark_ledger"])
+    if proto == ISOLATION_PROTOCOL_V2_1:
+        prior_ledgers.append(paths["v2_benchmark_ledger"])
     res = run_sharded_fingerprint_campaign(
         items=records,
         output_dir=campaign_dir,
@@ -2163,6 +2230,7 @@ def op_extract_fingerprints(
             "frozen_protocol_sha256": proto_ok["decision_sha256"],
             "isolation_addendum_sha256": proto_ok["addendum_sha256"],
             "isolation_addendum_v2_sha256": proto_ok.get("addendum_v2_sha256"),
+            "isolation_addendum_v2_1_sha256": proto_ok.get("addendum_v2_1_sha256"),
             "pdq_backend_mode": pdq_backend_mode,
             "pdq_goldens_sha256": goldens_ok["goldens_sha256"],
             "media_manifest_sha256": manifest_sha,
@@ -2170,7 +2238,11 @@ def op_extract_fingerprints(
             "campaign_summary": res,
         }
     )
-    if proto == ISOLATION_PROTOCOL_V2:
+    if proto == ISOLATION_PROTOCOL_V2_1:
+        _archive_prior_v1_receipt_if_needed(wd, "receipt_extract_fingerprints.json", "receipt_extract_fingerprints_v1_archive.json")
+        _archive_prior_protocol_receipt_if_needed(wd, "receipt_extract_fingerprints.json", ISOLATION_PROTOCOL_V2, "receipt_extract_fingerprints_v2_pdqx_archive.json")
+        atomic_write_json(_receipt_path(wd, "receipt_extract_fingerprints_v2_1_pdqx.json"), receipt)
+    elif proto == ISOLATION_PROTOCOL_V2:
         _archive_prior_v1_receipt_if_needed(wd, "receipt_extract_fingerprints.json", "receipt_extract_fingerprints_v1_archive.json")
         atomic_write_json(_receipt_path(wd, "receipt_extract_fingerprints_v2_pdqx.json"), receipt)
     atomic_write_json(_receipt_path(wd, "receipt_extract_fingerprints.json"), receipt)
@@ -2209,7 +2281,11 @@ def op_validate_fingerprints(
     - Automatically inherits prior S3a consumed wall time from `pdq_validation/cpu_budget_s3a_ledger.json`
       when running `v2_pdqx` if no explicit `--prior-s3a-state-json` was provided (NEVER resets S3a budget!).
     """
-    from .media_pdq_fingerprint import ISOLATION_PROTOCOL_V2, validate_isolation_protocol
+    from .media_pdq_fingerprint import (
+        ISOLATION_PROTOCOL_V2,
+        ISOLATION_PROTOCOL_V2_1,
+        validate_isolation_protocol,
+    )
     from .media_validation_suite import (
         ALL_POSITIVE_TRANSFORMS,
         ALLOWED_S3A_WORKER_COUNTS,
@@ -2228,7 +2304,10 @@ def op_validate_fingerprints(
     else:
         n_workers = validate_s3a_workers(workers)
 
-    proto_ok = verify_frozen_protocols_raw_bytes(require_v2=(proto == ISOLATION_PROTOCOL_V2))
+    proto_ok = verify_frozen_protocols_raw_bytes(
+        require_v2=(proto in (ISOLATION_PROTOCOL_V2, ISOLATION_PROTOCOL_V2_1)),
+        require_v2_1=(proto == ISOLATION_PROTOCOL_V2_1),
+    )
     records = _normalize_media_manifest_records(read_json(media_manifest_json))
     donor_records = [r for r in records if "donor" in r.get("roles", ["donor"]) and not r.get("is_protected_anchor", False)]
 
@@ -2236,8 +2315,14 @@ def op_validate_fingerprints(
     val_dir = paths["val_dir"]
     eff_shard_dir = Path(reuse_shard_dir) if reuse_shard_dir is not None else (paths["campaign_dir"] / "shards")
     eff_prior_state = prior_s3a_state_json
-    if eff_prior_state is None and proto == ISOLATION_PROTOCOL_V2 and paths["v1_val_ledger"].exists():
-        eff_prior_state = paths["v1_val_ledger"]
+    if eff_prior_state is None:
+        if proto == ISOLATION_PROTOCOL_V2_1:
+            if paths["v2_val_ledger"].exists():
+                eff_prior_state = paths["v2_val_ledger"]
+            elif paths["v1_val_ledger"].exists():
+                eff_prior_state = paths["v1_val_ledger"]
+        elif proto == ISOLATION_PROTOCOL_V2 and paths["v1_val_ledger"].exists():
+            eff_prior_state = paths["v1_val_ledger"]
 
     report = run_automatic_scientific_validation(
         donor_records,
@@ -2292,6 +2377,7 @@ def op_validate_fingerprints(
             "frozen_protocol_sha256": proto_ok["decision_sha256"],
             "isolation_addendum_sha256": proto_ok["addendum_sha256"],
             "isolation_addendum_v2_sha256": proto_ok.get("addendum_v2_sha256"),
+            "isolation_addendum_v2_1_sha256": proto_ok.get("addendum_v2_1_sha256"),
             "toolchain_digest": report.get("toolchain_digest"),
             "media_manifest_sha256": sha256_file(media_manifest_json),
             "report_path": str(rep_path.resolve()) if rep_exists else None,
@@ -2302,7 +2388,20 @@ def op_validate_fingerprints(
             "execution_telemetry": report.get("execution_telemetry"),
         }
     )
-    if proto == ISOLATION_PROTOCOL_V2:
+    if proto == ISOLATION_PROTOCOL_V2_1:
+        _archive_prior_v1_receipt_if_needed(
+            wd,
+            "receipt_validate_fingerprints.json",
+            "receipt_validate_fingerprints_v1_failed_archive.json",
+        )
+        _archive_prior_protocol_receipt_if_needed(
+            wd,
+            "receipt_validate_fingerprints.json",
+            ISOLATION_PROTOCOL_V2,
+            "receipt_validate_fingerprints_v2_pdqx_failed_archive.json",
+        )
+        atomic_write_json(_receipt_path(wd, "receipt_validate_fingerprints_v2_1_pdqx.json"), receipt)
+    elif proto == ISOLATION_PROTOCOL_V2:
         _archive_prior_v1_receipt_if_needed(
             wd,
             "receipt_validate_fingerprints.json",
@@ -2346,24 +2445,31 @@ def op_run_pdq_isolation(
     from .cpu_budget import PersistentCPUBudget
     from .media_near_dup_index import (
         build_42a_closure_chain,
+        build_aux_crop90_mih_index_for_protocol,
         build_narrow_mih_index_for_protocol,
         build_wide_mih_index_for_protocol,
         verify_mih_recall_against_brute_force,
     )
     from .media_pdq_fingerprint import (
         ISOLATION_PROTOCOL_V2,
+        ISOLATION_PROTOCOL_V2_1,
         get_media_toolchain_versions,
         get_toolchain_digest_for_protocol,
         load_fingerprint_shards,
+        protocol_has_crop90_view,
         validate_isolation_protocol,
     )
     from .protocol import verify_frozen_protocols_raw_bytes
 
     proto = validate_isolation_protocol(isolation_protocol)
+    has_c90 = protocol_has_crop90_view(proto)
     wd = Path(work_dir)
     wd.mkdir(parents=True, exist_ok=True)
     n_workers = _resolve_workers_option(wd, workers, auto_workers_from_receipt)
-    proto_ok = verify_frozen_protocols_raw_bytes(require_v2=(proto == ISOLATION_PROTOCOL_V2))
+    proto_ok = verify_frozen_protocols_raw_bytes(
+        require_v2=(proto in (ISOLATION_PROTOCOL_V2, ISOLATION_PROTOCOL_V2_1)),
+        require_v2_1=(proto == ISOLATION_PROTOCOL_V2_1),
+    )
     manifest_sha = sha256_file(media_manifest_json)
     production_mode = not bool(allow_unit_test_scale)
     paths = _protocol_work_paths(wd, proto)
@@ -2427,6 +2533,8 @@ def op_run_pdq_isolation(
     merged_clips: list[dict[str, Any]] = []
     orig_parts: list[np.ndarray] = []
     mir_parts: list[np.ndarray] = []
+    c90_orig_parts: list[np.ndarray] = []
+    c90_mir_parts: list[np.ndarray] = []
     pts_parts: list[np.ndarray] = []
     offsets: list[int] = [0]
     cur_off = 0
@@ -2437,6 +2545,11 @@ def op_run_pdq_isolation(
             s, e = int(loaded["clip_offsets"][s_idx]), int(loaded["clip_offsets"][s_idx + 1])
             orig_parts.append(loaded["orig_hashes"][s:e])
             mir_parts.append(loaded["mirror_hashes"][s:e])
+            if has_c90:
+                if loaded.get("crop90_orig_hashes") is None or loaded.get("crop90_mirror_hashes") is None:
+                    raise RuntimeError("INTEGRITY_HOLD: v2_1_pdqx shards missing crop90 arrays")
+                c90_orig_parts.append(loaded["crop90_orig_hashes"][s:e])
+                c90_mir_parts.append(loaded["crop90_mirror_hashes"][s:e])
             pts_parts.append(loaded["pts"][s:e])
             cur_off += (e - s)
             offsets.append(cur_off)
@@ -2467,12 +2580,23 @@ def op_run_pdq_isolation(
 
     all_orig = np.concatenate(orig_parts, axis=0) if orig_parts else np.zeros((0, 32), dtype=np.uint8)
     all_mir = np.concatenate(mir_parts, axis=0) if mir_parts else np.zeros((0, 32), dtype=np.uint8)
+    all_c90_orig = (
+        (np.concatenate(c90_orig_parts, axis=0) if c90_orig_parts else np.zeros((0, 32), dtype=np.uint8))
+        if has_c90
+        else None
+    )
+    all_c90_mir = (
+        (np.concatenate(c90_mir_parts, axis=0) if c90_mir_parts else np.zeros((0, 32), dtype=np.uint8))
+        if has_c90
+        else None
+    )
     all_pts = np.concatenate(pts_parts, axis=0) if pts_parts else np.zeros((0,), dtype=np.float32)
     clip_offsets = np.asarray(offsets, dtype=np.int64)
 
-    # D04: Non-empty brute-force MIH recall self-audit (zero-query sample MUST FAIL, never pass!)
+    # D04: Non-empty brute-force MIH recall self-audit across ALL active MIH geometries!
     n_fr_total = int(all_orig.shape[0])
     bf_n = min(int(brute_force_sample_size), n_fr_total)
+    bf_aux: dict[str, Any] | None = None
     if bf_n > 0:
         sample_fids = np.linspace(0, n_fr_total - 1, bf_n, dtype=np.int64)
         sample_db_n = min(2048, n_fr_total)
@@ -2487,9 +2611,18 @@ def op_run_pdq_isolation(
             build_narrow_mih_index_for_protocol(sample_db, sample_f2c, isolation_protocol=proto),
             all_orig[sample_fids],
         )
+        if has_c90 and all_c90_orig is not None:
+            bf_aux = verify_mih_recall_against_brute_force(
+                build_aux_crop90_mih_index_for_protocol(
+                    all_c90_orig[sample_db_fids], sample_f2c, isolation_protocol=proto
+                ),
+                all_orig[sample_fids],
+            )
     else:
         bf_wide = {"passed_100pct_recall": False, "recall": 0.0, "n_queries": 0}
         bf_narrow = {"passed_100pct_recall": False, "recall": 0.0, "n_queries": 0}
+        if has_c90:
+            bf_aux = {"passed_100pct_recall": False, "recall": 0.0, "n_queries": 0}
         blockers.append("EMPTY_BRUTE_FORCE_RECALL_AUDIT:zero_indexed_frames")
 
     campaign_dir = paths["campaign_dir"]
@@ -2498,8 +2631,10 @@ def op_run_pdq_isolation(
         campaign_dir / "cpu_budget_extract_ledger.json",
         campaign_dir / "cpu_budget_ledger.json",
     ]
-    if proto == ISOLATION_PROTOCOL_V2:
+    if proto in (ISOLATION_PROTOCOL_V2, ISOLATION_PROTOCOL_V2_1):
         prior_ledgers.append(paths["v1_benchmark_ledger"])
+    if proto == ISOLATION_PROTOCOL_V2_1:
+        prior_ledgers.append(paths["v2_benchmark_ledger"])
     cpu_budget = PersistentCPUBudget(
         campaign_dir / "cpu_budget_closure_ledger.json",
         max_wall_seconds=max_wall_seconds,
@@ -2520,6 +2655,8 @@ def op_run_pdq_isolation(
         workers=n_workers,
         parallel_mih_query=parallel_mih_query,
         isolation_protocol=proto,
+        crop90_orig_hashes=all_c90_orig,
+        crop90_mirror_hashes=all_c90_mir,
     )
     chain_feas = build_42a_closure_chain(
         closure,
@@ -2531,7 +2668,8 @@ def op_run_pdq_isolation(
         blockers.append(
             f"PROTECTED_ANCHOR_FP_PASS_RATE_BELOW_100PCT:{closure['counts']['anchor_fp_ok']}/{closure['counts']['anchor_total']}"
         )
-    if not (bf_wide["passed_100pct_recall"] and bf_narrow["passed_100pct_recall"]):
+    mih_all_ok = bool(bf_wide["passed_100pct_recall"] and bf_narrow["passed_100pct_recall"] and (bf_aux is None or bf_aux["passed_100pct_recall"]))
+    if not mih_all_ok:
         blockers.append("MIH_BRUTE_FORCE_RECALL_BELOW_100PCT")
     if not closure["closure_exhausted"]:
         blockers.append("CLOSURE_NOT_EXHAUSTED")
@@ -2544,11 +2682,14 @@ def op_run_pdq_isolation(
     artifacts_dir = wd / "artifacts"
     artifacts_dir.mkdir(parents=True, exist_ok=True)
     full_path = artifacts_dir / "pdq_isolation_closure_full.json"
+    bf_audit_payload: dict[str, Any] = {"wide": bf_wide, "narrow": bf_narrow}
+    if bf_aux is not None:
+        bf_audit_payload["aux_crop90"] = bf_aux
     full_payload = {
         "isolation_protocol": proto,
         "closure": closure,
         "chain_feasibility": chain_feas,
-        "mih_brute_force_audit": {"wide": bf_wide, "narrow": bf_narrow},
+        "mih_brute_force_audit": bf_audit_payload,
     }
     atomic_write_json(full_path, full_payload)
 
@@ -2577,18 +2718,21 @@ def op_run_pdq_isolation(
             "frozen_protocol_sha256": proto_ok["decision_sha256"],
             "isolation_addendum_sha256": proto_ok["addendum_sha256"],
             "isolation_addendum_v2_sha256": proto_ok.get("addendum_v2_sha256"),
+            "isolation_addendum_v2_1_sha256": proto_ok.get("addendum_v2_1_sha256"),
             "media_manifest_sha256": manifest_sha,
             "shard_dir": str(sd.resolve()),
             "counts": closure["counts"],
             "capacity_model": closure.get("capacity_model"),
-            "mih_100pct_recall_verified": bool(bf_wide["passed_100pct_recall"] and bf_narrow["passed_100pct_recall"]),
+            "mih_100pct_recall_verified": mih_all_ok,
             "chain_feasible": bool(chain_feas["feasible"]),
             "chain_strict_nesting_verified": bool(chain_feas["strict_nesting_verified"]),
             "full_closure_path": str(full_path.resolve()),
             "full_closure_sha256": sha256_file(full_path),
         }
     )
-    if proto == ISOLATION_PROTOCOL_V2:
+    if proto == ISOLATION_PROTOCOL_V2_1:
+        atomic_write_json(_receipt_path(wd, "receipt_pdq_isolation_v2_1_pdqx.json"), receipt)
+    elif proto == ISOLATION_PROTOCOL_V2:
         atomic_write_json(_receipt_path(wd, "receipt_pdq_isolation_v2_pdqx.json"), receipt)
     atomic_write_json(_receipt_path(wd, "receipt_pdq_isolation.json"), receipt)
     return receipt
