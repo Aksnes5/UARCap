@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_v42_unattended_exec_live_status_v1",
-  "generated_at_utc": "2026-12-19T08:22:48Z",
+  "generated_at_utc": "2026-12-19T08:23:19Z",
   "host": "bn",
   "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
   "pipeline": {
@@ -1016,7 +1016,7 @@
   },
   "live_progress": {
     "schema_version": "uarcap_v42_exec_live_progress_v4_pdqx_v21",
-    "generated_at_utc": "2026-12-19T08:22:28Z",
+    "generated_at_utc": "2026-12-19T08:22:58Z",
     "current_stage": "S3b",
     "overall_status": "RUNNING_S3B",
     "isolation_protocol": "v2_1_pdqx",
@@ -1026,7 +1026,7 @@
     "pipeline_alive": true,
     "active_stage_pid": 3030903,
     "active_stage_alive": true,
-    "active_stage_elapsed_seconds": 153.1,
+    "active_stage_elapsed_seconds": 183.2,
     "stage_started_at_utc": "2026-12-19T08:19:55Z",
     "stage_attempt": 1,
     "stages": {
@@ -1055,17 +1055,17 @@
       }
     },
     "extract_progress": {
-      "ledger_cumulative_wall_seconds": 109.69,
-      "completed_items_cursor_plus_1": 4000,
-      "progress_fraction": 0.003631,
-      "remaining_items": 1097712,
+      "ledger_cumulative_wall_seconds": 160.73,
+      "completed_items_cursor_plus_1": 6000,
+      "progress_fraction": 0.005446,
+      "remaining_items": 1095712,
       "new_shards_count": 0,
-      "total_shards_npz": 2,
-      "sustained_items_per_sec": 36.4664,
+      "total_shards_npz": 3,
+      "sustained_items_per_sec": 37.3304,
       "sustained_clips_per_sec_note": "includes cached 1024 skip; sustained over ledger cumulative wall (persistent across resumes)",
-      "eta_hours_from_sustained": 8.362,
-      "estimated_completion_utc": "2026-12-19T16:44:10Z",
-      "ledger_updated_at_utc": "2026-12-19T08:21:49Z",
+      "eta_hours_from_sustained": 8.153,
+      "estimated_completion_utc": "2026-12-19T16:32:09Z",
+      "ledger_updated_at_utc": "2026-12-19T08:22:40Z",
       "ledger_authorized_wall_seconds": 172800.0,
       "ledger_last_pause_reason": null,
       "ledger_resume_count": 0
@@ -1603,24 +1603,24 @@
     },
     "sqlite_db_bytes": 0,
     "shards_summary": {
-      "n_npz": 2,
-      "n_meta": 2,
-      "npz_bytes": 19775536
+      "n_npz": 3,
+      "n_meta": 3,
+      "npz_bytes": 29118044
     },
     "system": {
-      "iowait_pct": 0.058,
-      "cpu_busy_pct": 78.547,
-      "mem_available_gib": 83.79,
+      "iowait_pct": 0.067,
+      "cpu_busy_pct": 77.57,
+      "mem_available_gib": 83.74,
       "loadavg": [
-        "23.68",
-        "12.68",
-        "6.80"
+        "24.41",
+        "13.91",
+        "7.39"
       ],
-      "disk_free_gib": 1573.67,
+      "disk_free_gib": 1573.66,
       "disk_rates_mb_s": {
         "nvme0n1": {
-          "read_mb_s": 30.675,
-          "write_mb_s": 0.642
+          "read_mb_s": 28.983,
+          "write_mb_s": 0.878
         },
         "sda": {
           "read_mb_s": 0.0,
@@ -1629,8 +1629,8 @@
       },
       "disk_cumulative_since_monitor_start_gib": {
         "nvme0n1": {
-          "read": 5.734,
-          "write": 32.513
+          "read": 6.584,
+          "write": 32.539
         },
         "sda": {
           "read": 0.396,
@@ -1673,7 +1673,7 @@
     ]
   },
   "pipeline_alive": true,
-  "pusher_pid": 3033738,
+  "pusher_pid": 3034133,
   "uploaded_files": [
     {
       "rel": "receipts/S3A_ACCELERATED_RUN_FAILURE_AUDIT.json",
@@ -1960,8 +1960,8 @@
     {
       "rel": "LIVE_PROGRESS.json",
       "skipped": false,
-      "bytes": 22366,
-      "sha256": "5a6ab51a89e1f6b0503176e49022244dc75c57d29678e719f51e96e06c2fa384"
+      "bytes": 22365,
+      "sha256": "6b9fb3400a51b32f8972329ee30932073b93d84a0024f1bb51a5ed67d510e0f6"
     },
     {
       "rel": "V42_EXEC_EVENTS.jsonl",
@@ -1972,8 +1972,8 @@
     {
       "rel": "V42_EXEC_PUSH_HISTORY.jsonl",
       "skipped": false,
-      "bytes": 4087,
-      "sha256": "26676ef1920d28d1b19f85d8758598de9738127f70e7bbf63c1108d54ceedab4"
+      "bytes": 4418,
+      "sha256": "74284fdc84d198236598b4cfea150c94dbc952b04ae9fe2948eff50449eabf7a"
     },
     {
       "rel": "GPU_PREREQ_ASSET_RESOLUTION.json",
