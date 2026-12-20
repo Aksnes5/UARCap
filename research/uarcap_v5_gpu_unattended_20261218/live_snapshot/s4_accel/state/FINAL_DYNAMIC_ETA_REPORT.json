@@ -1,0 +1,161 @@
+{
+  "schema_version": "uarcap_s4_gpu_accel_dynamic_eta_report_v1",
+  "generated_utc": "2026-12-20T09:17:45Z",
+  "production_pid": 56809,
+  "production_elapsed_session_sec": 2096.0,
+  "production_elapsed_hours": 0.582,
+  "completed_units": 6,
+  "completed_units_detail": [
+    {
+      "seg": 0,
+      "block": 0,
+      "new_pairs": 35005,
+      "ub_rejected": 1681,
+      "dp_verified": 33324,
+      "strong": 24291,
+      "suspect": 8379,
+      "wall_sec": 486.74,
+      "completed_utc": "2026-12-20T08:51:27Z"
+    },
+    {
+      "seg": 0,
+      "block": 1,
+      "new_pairs": 422598,
+      "ub_rejected": 205492,
+      "dp_verified": 217106,
+      "strong": 76739,
+      "suspect": 107860,
+      "wall_sec": 407.99,
+      "completed_utc": "2026-12-20T08:58:17Z"
+    },
+    {
+      "seg": 0,
+      "block": 2,
+      "new_pairs": 44252,
+      "ub_rejected": 17604,
+      "dp_verified": 26648,
+      "strong": 10280,
+      "suspect": 12748,
+      "wall_sec": 213.88,
+      "completed_utc": "2026-12-20T09:01:51Z"
+    },
+    {
+      "seg": 0,
+      "block": 3,
+      "new_pairs": 23672,
+      "ub_rejected": 4236,
+      "dp_verified": 19436,
+      "strong": 11150,
+      "suspect": 7390,
+      "wall_sec": 725.78,
+      "completed_utc": "2026-12-20T09:13:57Z"
+    },
+    {
+      "seg": 0,
+      "block": 4,
+      "new_pairs": 24560,
+      "ub_rejected": 6113,
+      "dp_verified": 18447,
+      "strong": 9627,
+      "suspect": 7270,
+      "wall_sec": 117.73,
+      "completed_utc": "2026-12-20T09:15:55Z"
+    },
+    {
+      "seg": 0,
+      "block": 5,
+      "new_pairs": 22792,
+      "ub_rejected": 5970,
+      "dp_verified": 16822,
+      "strong": 8271,
+      "suspect": 7226,
+      "wall_sec": 76.25,
+      "completed_utc": "2026-12-20T09:17:12Z"
+    }
+  ],
+  "live_progress_native": {
+    "status": "RUNNING",
+    "updated_at_utc": "2026-12-20T09:17:12Z",
+    "elapsed_session_sec": 2037.573,
+    "current_position": {
+      "phase": "narrow_donor_mih",
+      "subpass": "orig_self_canonical",
+      "seg_idx": 0,
+      "block_idx": 5
+    },
+    "narrow_progress": {
+      "units_completed": 6,
+      "units_total": 1760,
+      "units_remaining": 1754,
+      "pct_complete": 0.341,
+      "query_frame_passes_completed": 6000000,
+      "query_frame_passes_total": 1748573772,
+      "sustained_frame_passes_per_sec": 2951.62,
+      "recent_frame_passes_per_sec": 2953.19,
+      "eta_narrow_remaining_sec_sustained": 590378.91,
+      "eta_narrow_remaining_hours_sustained": 163.9941,
+      "eta_narrow_remaining_sec_recent": 590064.55
+    },
+    "verification_stats": {
+      "raw_pairs_emitted": 643683,
+      "unique_new_pairs": 572879,
+      "ub_fast_rejected": 241096,
+      "ub_fast_reject_rate_pct": 42.085,
+      "dp_verified": 331783,
+      "verified_counts": {
+        "STRONG": 140358,
+        "SUSPECT": 150873,
+        "NO_MATCH": 281648
+      }
+    },
+    "hot_bucket_telemetry": {
+      "max_bucket_size_seen": 240863,
+      "total_hot_probes_gt_256": 23469853,
+      "total_out_retries": 0,
+      "total_hot_retries": 6
+    },
+    "stage_seconds": {
+      "upload_pack_sec": 0.8295,
+      "exact_equijoins_sec": 2.7587,
+      "index_build_sec": 0.0373,
+      "mih_probe_sec": 7.0918,
+      "dedup_sec": 0.0331,
+      "stage_a_ub_sec": 0.122,
+      "stage_b_dp_sec": 2020.7208,
+      "sqlite_commit_sec": 3.2221
+    },
+    "resources": {
+      "peak_gpu_vram_gib": 8.1877,
+      "current_host_rss_gib": 19.2579,
+      "sqlite_disk_gib": 0.4441
+    }
+  },
+  "measured_dp_pair_throughput_pairs_per_sec": 163.57,
+  "measured_total_wall_per_completed_unit_sec_avg": 338.06,
+  "budget": {
+    "original_s4_cap_sec": 172800.0,
+    "legacy_consumed_wall_sec": 55098.7754,
+    "production_elapsed_sec": 2096.0,
+    "remaining_s4_budget_sec": 115605.2,
+    "remaining_s4_budget_hours": 32.113,
+    "global_deadline_epoch": 1798205992.0,
+    "global_remaining_hours": 124.369
+  },
+  "dynamic_eta_assessment": {
+    "native_live_eta_hours": 163.9941,
+    "native_eta_caveat": "live file ETA weights units by query_frame_passes (1M each) and assumes uniform unit cost; it is dominated by initial segment-0 canonical blocks which are outlier-dense in real PDQ hashes (benchmark 100k: seg0 canonical 917s of 1102s total; other segments 1-10s). Treat native 189h as non-representative until more segments complete; actual dynamic rate is tracked by per-unit SQLite commits and supervisor/budget ledger.",
+    "measured_pair_rate_pairs_per_sec": 163.57,
+    "benchmark_projection_from_round2": {
+      "lower_hours": 32.5712,
+      "conservative_upper_hours": 36.019,
+      "basis": "100k real S3b scale, workers=24, old S4 running"
+    },
+    "provisional_interpretation": "Production currently in narrow_donor_mih orig_self_canonical seg0 block(s); blocks 4-5 after block3 outlier completed in ~118s and ~76s; remaining seg0 blocks and later segments expected much lighter per benchmark per-segment profile. Native 189h ETA is not reliable; continued commit-level and per-segment monitoring required; budget cap enforced without reset."
+  },
+  "provenance": {
+    "report_branch": "antigravity/uarcap-v42-s4-gpu-exact-accel-20261220",
+    "report_sha": "488e51b5f2e9cfbb3fd4e923e351b15f374628b8",
+    "hotfix": "deploy/HOTFIX_SERVER_OPS_GPU_LOCK.json",
+    "benchmark_round2_report": "/home/bn/videoufo_research/v42_s4_gpu_exact_accel_workspace/bench_runs/s4_accel_acceptance_20261220_0815Z_24w/S4_ACCEL_BENCHMARK_ACCEPTANCE_REPORT.json"
+  }
+}

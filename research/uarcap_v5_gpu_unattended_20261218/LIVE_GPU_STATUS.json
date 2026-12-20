@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_v42_unified_gpu_unattended_live_status_v2",
-  "generated_at_utc": "2026-12-20T09:07:39Z",
+  "generated_at_utc": "2026-12-20T09:17:55Z",
   "host": "bn",
   "pipeline": {
     "schema_version": "uarcap_v42_unified_gpu_orchestrator_state_v4",
@@ -2099,13 +2099,13 @@
   },
   "live_progress": {
     "schema_version": "uarcap_v42_unified_gpu_live_progress_v3",
-    "generated_at_utc": "2026-12-20T09:07:15Z",
+    "generated_at_utc": "2026-12-20T09:17:47Z",
     "host": {
-      "disk_free_gib": 1566.94,
+      "disk_free_gib": 1566.9,
       "loadavg": [
-        "3.69",
-        "6.97",
-        "11.81"
+        "16.17",
+        "10.33",
+        "10.28"
       ]
     },
     "current_stage": "WAIT_CPU_ISOLATION",
@@ -3092,7 +3092,7 @@
       }
     },
     "gpu": {
-      "gpu_csv": "NVIDIA RTX A6000, 0, 9650, 49140, 39, 26.58",
+      "gpu_csv": "NVIDIA RTX A6000, 0, 9650, 49140, 43, 27.97",
       "compute_apps_csv": "56809, /home/bn/uarcap_v3_runtime/venv_preflight/bin/python, 9608 MiB"
     },
     "cpu_pipeline": {
@@ -3102,24 +3102,24 @@
         "updated_at_utc": "2026-12-20T08:42:49Z"
       },
       "live_progress": {
-        "generated_at_utc": "2026-12-20T09:07:10Z",
+        "generated_at_utc": "2026-12-20T09:17:41Z",
         "current_stage": "S4_GPU_EXACT_ACCEL_RUNNING",
         "overall_status": "ISOLATION_VERIFIED_SWITCHED_TO_S4_GPU_EXACT_ACCEL_RUNNING",
         "extract_progress": {},
         "system": {
-          "iowait_pct": 0.019,
-          "cpu_busy_pct": 7.061,
-          "mem_available_gib": 74.51,
+          "iowait_pct": 0.006,
+          "cpu_busy_pct": 67.895,
+          "mem_available_gib": 74.39,
           "loadavg": [
-            "3.75",
-            "7.04",
-            "11.85"
+            "15.40",
+            "10.09",
+            "10.20"
           ],
-          "disk_free_gib": 1566.94,
+          "disk_free_gib": 1566.9,
           "disk_rates_mb_s": {
             "nvme0n1": {
-              "read_mb_s": 0.0,
-              "write_mb_s": 0.201
+              "read_mb_s": 0.002,
+              "write_mb_s": 1.532
             },
             "sda": {
               "read_mb_s": 0.0,
@@ -3128,8 +3128,8 @@
           },
           "disk_cumulative_since_monitor_start_gib": {
             "nvme0n1": {
-              "read": 1384.851,
-              "write": 93.512
+              "read": 1384.869,
+              "write": 93.716
             },
             "sda": {
               "read": 60.469,
@@ -3147,7 +3147,7 @@
             "worker_activity": "RESEARCH_HOLD"
           },
           "watchdog": {
-            "utc": "2026-12-20T09:05:09.956333+00:00",
+            "utc": "2026-12-20T09:17:08.975499+00:00",
             "worker_alive": false,
             "worker_pid": 2414430,
             "health_status": "AUTHORIZED_RESEARCH_HOLD",
@@ -3155,7 +3155,7 @@
             "actions_taken": [
               "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
             ],
-            "heartbeat_age_sec": 155313.4,
+            "heartbeat_age_sec": 156032.4,
             "actual_completed_gpu_hours": 233.087,
             "remaining_runnable_tasks": 43,
             "remaining_runnable_est_gpu_hours": 53.62,
@@ -3171,7 +3171,7 @@
     },
     "old_v3": {
       "watchdog": {
-        "utc": "2026-12-20T09:05:09.956333+00:00",
+        "utc": "2026-12-20T09:17:08.975499+00:00",
         "research_hold_active": true,
         "health_status": "AUTHORIZED_RESEARCH_HOLD",
         "recommended_action": "RESEARCH_HOLD_NO_RESTART",
@@ -3200,7 +3200,7 @@
       "fixed_v5_and_sc_vrr_use_separate_new_run_dirs": true
     }
   },
-  "pusher_pid": 77451,
+  "pusher_pid": 85979,
   "branch_policy": "backward-fix SC-VRR 12755337; VBF-Scale predeploy 11aea8a8; S3a accel ba9a1425; old V5 archived/blocked never release basis",
   "uploaded_files": [
     {
@@ -3212,8 +3212,8 @@
     {
       "rel": "gpu_live_progress.json",
       "skipped": false,
-      "bytes": 42309,
-      "sha256": "54d5af9bbefbfe3582f485cb62608876b38442f72d368432cb60a4bd297bfdb3"
+      "bytes": 42314,
+      "sha256": "6a14610714542aee4eef166706541b26925ec5835abfe431bf7c1acdce28a481"
     },
     {
       "rel": "GPU_ORCH_EVENTS.jsonl",
@@ -3224,8 +3224,8 @@
     {
       "rel": "GPU_PUSH_HISTORY.jsonl",
       "skipped": false,
-      "bytes": 13602,
-      "sha256": "fb88f489e6b7bbd51cfe8192c0a8894308d6960dccea7fdc5c1dcd2bc2c926e4"
+      "bytes": 13977,
+      "sha256": "8219ef9bb8001c8b007b30323fc76e4ac7661354be42401532c8807e9c0ee27a"
     },
     {
       "rel": "legacy_v5_archive/V5_FORMAL_EXECUTION_BLOCK.json",
@@ -3561,13 +3561,13 @@
       "rel": "scale_qdpp/queue_state.json",
       "skipped": false,
       "bytes": 1799,
-      "sha256": "f3b353bf0dc6934f3d1467d355f3a086f41f6c28d73cafea3c56f6f304def5c2"
+      "sha256": "6009866dfa721bed8a62d6843cd86084b91b78f4b432f8b9e6ce3a28c4f4c6d0"
     },
     {
       "rel": "scale_qdpp/heartbeat.json",
       "skipped": false,
       "bytes": 135,
-      "sha256": "c82ff318636e92a2c56957bf01662a76d54e784fb2544b713a511f1dd1355b63"
+      "sha256": "5bfe211f1ef7be417819b3c94aafe46d48eca0d4772f533e1b71893a54ad340e"
     },
     {
       "rel": "scale_qdpp/q1/auth_stage_q1.json",
@@ -3813,19 +3813,25 @@
       "rel": "s4_accel/state/accel_production_state.json",
       "skipped": false,
       "bytes": 4099,
-      "sha256": "b9aa76f6f7b0c839e7bf84f47129850644c40dd1719c51905442dd64a3c24833"
+      "sha256": "233a23812c04127eaf6282bb4af45de2018581202c4681979472f46e8e702621"
     },
     {
       "rel": "s4_accel/production/S4_ACCEL_LIVE_PROGRESS.json",
       "skipped": false,
-      "bytes": 1940,
-      "sha256": "8595b28d5cdcd3471ca2b1e9acd30cf931525d8e33668ad8779ba5d40ecfffc5"
+      "bytes": 1942,
+      "sha256": "eef49f0bb44f0e8af609ce5d0ba347fc7fbab06ffcde32b7577520805dee8cb0"
     },
     {
       "rel": "s4_accel/production/cpu_budget_closure_accel_ledger.json",
       "skipped": false,
       "bytes": 2680,
       "sha256": "b55f898e5177e08b371224f692670da8f8c50d94b2ba4bf7b1da34ce8e69f4b2"
+    },
+    {
+      "rel": "s4_accel/state/FINAL_DYNAMIC_ETA_REPORT.json",
+      "skipped": false,
+      "bytes": 5440,
+      "sha256": "a4c8b26cad281fcdd12ef261ec1ccaf591eb9f674b24d355453f6696d396d7c5"
     },
     {
       "rel": "s4_accel/bench/s4_accel_acceptance_20261220_0748Z/S4_ACCEL_BENCHMARK_ACCEPTANCE_REPORT.json",
