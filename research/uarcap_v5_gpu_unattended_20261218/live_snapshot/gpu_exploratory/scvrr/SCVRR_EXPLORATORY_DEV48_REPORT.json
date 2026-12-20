@@ -1,0 +1,1484 @@
+{
+  "schema_version": "uarcap_gpu_exploratory_scvrr_v1",
+  "generated_utc": "2026-12-20T06:57:50Z",
+  "status": "COMPLETE",
+  "formal_gate_status": "EXPLORATORY_SMALL_LEGAL_KB_ONLY__NOT_FORMAL_PHASE1_PHASE2_Q1",
+  "data_scope": {
+    "train": {
+      "n_sources": 48,
+      "salt": "ScaleQDPP_GPU_EXPLORE_Train_v1",
+      "videos": [
+        "video4197",
+        "video6411",
+        "video2833",
+        "video3797",
+        "video3871",
+        "video4457",
+        "video4482",
+        "video4319",
+        "video3713",
+        "video3661",
+        "video5873",
+        "video5737",
+        "video5199",
+        "video6320",
+        "video1130",
+        "video2571",
+        "video1464",
+        "video4566",
+        "video517",
+        "video4802",
+        "video2902",
+        "video196",
+        "video1456",
+        "video3359",
+        "video134",
+        "video1261",
+        "video5986",
+        "video1314",
+        "video1831",
+        "video2341",
+        "video1326",
+        "video5694",
+        "video5074",
+        "video5203",
+        "video4150",
+        "video46",
+        "video5078",
+        "video3707",
+        "video2560",
+        "video4514",
+        "video1739",
+        "video3424",
+        "video102",
+        "video5104",
+        "video4876",
+        "video2580",
+        "video2664",
+        "video4439"
+      ]
+    },
+    "dev": {
+      "n_sources": 48,
+      "salt": "ScaleQDPP_GPU_EXPLORE_Dev_v1",
+      "videos": [
+        "video3657",
+        "video1563",
+        "video1066",
+        "video1199",
+        "video5590",
+        "video4294",
+        "video5595",
+        "video1123",
+        "video1917",
+        "video432",
+        "video2751",
+        "video3007",
+        "video4506",
+        "video659",
+        "video4741",
+        "video213",
+        "video5146",
+        "video1896",
+        "video3617",
+        "video4841",
+        "video1876",
+        "video613",
+        "video4324",
+        "video1964",
+        "video2369",
+        "video5356",
+        "video6269",
+        "video3640",
+        "video3991",
+        "video1319",
+        "video958",
+        "video4775",
+        "video2887",
+        "video6252",
+        "video5936",
+        "video3139",
+        "video709",
+        "video5145",
+        "video5964",
+        "video3143",
+        "video5192",
+        "video3984",
+        "video1593",
+        "video1557",
+        "video556",
+        "video212",
+        "video203",
+        "video5380"
+      ]
+    },
+    "source_disjoint": true,
+    "sealed_test_ids_used": false,
+    "kb": {
+      "n_captions": 14180,
+      "nested_small": 3000,
+      "source": "train_512 references only",
+      "text_encoder": "real frozen X-CLIP text encoder cached"
+    },
+    "pool": {
+      "size": 48,
+      "n_independent_small": 24,
+      "n_large_extra": 24,
+      "source_isolation": "exclude query own source cluster"
+    },
+    "visual_features": "real X-CLIP faithful_v2 q[512] + I[196,512] spatial patches",
+    "generator": "real EVCap+Vicuna-7B production 5-beam + official Java PTB CIDEr; shared 7-axis cache",
+    "shared_beam5_cache_dir": "/home/bn/videoufo_research/sc_vrr_runs_v1/shared_beam5_gen_cache"
+  },
+  "teacher": "candidate utility from maximum real 5-beam slate CIDEr among slates containing candidate (real generation feedback from shared beam5 cache), listwise EC-MULD distillation",
+  "arms": {
+    "sc_vrr_u_smi": {
+      "arm_name": "sc_vrr_u_smi",
+      "n_trainable_params": 65552,
+      "epochs": 8,
+      "loss_history": [
+        1.495406,
+        1.431301,
+        1.372476,
+        1.351277,
+        1.337024,
+        1.322044,
+        1.301842,
+        1.273405
+      ],
+      "retriever_backward_steps": 384,
+      "llm_backward_steps": 0,
+      "dev_mean_cider_x100": 50.974527,
+      "dev_per_query_scores": [
+        68.0643,
+        21.7078,
+        37.2801,
+        42.8372,
+        83.3057,
+        28.282,
+        50.8472,
+        106.3429,
+        28.5781,
+        76.4561,
+        28.4262,
+        13.5647,
+        0.0,
+        67.1283,
+        7.4421,
+        47.2467,
+        125.1027,
+        16.8267,
+        138.7261,
+        58.8966,
+        0.57,
+        49.5899,
+        13.9955,
+        74.001,
+        38.9308,
+        48.4676,
+        0.0,
+        73.9864,
+        51.35,
+        7.9311,
+        70.9454,
+        35.6004,
+        24.3235,
+        67.7652,
+        30.0574,
+        88.0297,
+        7.5231,
+        170.2237,
+        0.0586,
+        92.2079,
+        7.0461,
+        93.9058,
+        103.9053,
+        108.7579,
+        32.5938,
+        69.2242,
+        0.0,
+        38.7258
+      ],
+      "dev_predictions": {
+        "video3657": {
+          "prediction": "A woman is talking on the news",
+          "cider_x100": 68.06429918654091,
+          "selected_local_indices": [
+            17,
+            14,
+            47,
+            12,
+            13
+          ]
+        },
+        "video1563": {
+          "prediction": "A boy and a girl are sleeping together",
+          "cider_x100": 21.707794611708124,
+          "selected_local_indices": [
+            25,
+            43,
+            0,
+            9,
+            34
+          ]
+        },
+        "video1066": {
+          "prediction": "people are dancing at a party",
+          "cider_x100": 37.280118516950814,
+          "selected_local_indices": [
+            37,
+            7,
+            46,
+            44,
+            45
+          ]
+        },
+        "video1199": {
+          "prediction": "a woman is pouring a liquid into a cup",
+          "cider_x100": 42.83715532209687,
+          "selected_local_indices": [
+            33,
+            18,
+            28,
+            44,
+            6
+          ]
+        },
+        "video5590": {
+          "prediction": "a man and a woman on a boat",
+          "cider_x100": 83.30565867779758,
+          "selected_local_indices": [
+            32,
+            6,
+            37,
+            27,
+            25
+          ]
+        },
+        "video4294": {
+          "prediction": "A man is signing autographs",
+          "cider_x100": 28.281991485954137,
+          "selected_local_indices": [
+            44,
+            43,
+            25,
+            24,
+            37
+          ]
+        },
+        "video5595": {
+          "prediction": "people are dancing on a stage",
+          "cider_x100": 50.8472075614964,
+          "selected_local_indices": [
+            26,
+            24,
+            25,
+            3,
+            27
+          ]
+        },
+        "video1123": {
+          "prediction": "A man is talking to a baby",
+          "cider_x100": 106.34290122591959,
+          "selected_local_indices": [
+            29,
+            30,
+            15,
+            47,
+            1
+          ]
+        },
+        "video1917": {
+          "prediction": "a person is showing the interior of a house",
+          "cider_x100": 28.578080521292044,
+          "selected_local_indices": [
+            24,
+            28,
+            27,
+            10,
+            46
+          ]
+        },
+        "video432": {
+          "prediction": "A man is eating in a restaurant",
+          "cider_x100": 76.45607924631173,
+          "selected_local_indices": [
+            29,
+            37,
+            7,
+            46,
+            44
+          ]
+        },
+        "video2751": {
+          "prediction": "A man in a suit is talking to another man in a suit",
+          "cider_x100": 28.42615682095399,
+          "selected_local_indices": [
+            18,
+            16,
+            17,
+            34,
+            2
+          ]
+        },
+        "video3007": {
+          "prediction": "A man is preparing a dish in the kitchen",
+          "cider_x100": 13.564684485395453,
+          "selected_local_indices": [
+            28,
+            40,
+            39,
+            26,
+            27
+          ]
+        },
+        "video4506": {
+          "prediction": "",
+          "cider_x100": 0.0,
+          "selected_local_indices": [
+            32,
+            36,
+            5,
+            6,
+            2
+          ]
+        },
+        "video659": {
+          "prediction": "there is a trailer of a movie",
+          "cider_x100": 67.12825614613594,
+          "selected_local_indices": [
+            43,
+            31,
+            42,
+            13,
+            11
+          ]
+        },
+        "video4741": {
+          "prediction": "A woman is talking to a man",
+          "cider_x100": 7.442096175636362,
+          "selected_local_indices": [
+            30,
+            0,
+            10,
+            44,
+            18
+          ]
+        },
+        "video213": {
+          "prediction": "A man is talking about politics",
+          "cider_x100": 47.246659482539165,
+          "selected_local_indices": [
+            6,
+            38,
+            44,
+            35,
+            29
+          ]
+        },
+        "video5146": {
+          "prediction": "People are playing cricket",
+          "cider_x100": 125.10271385743653,
+          "selected_local_indices": [
+            12,
+            13,
+            47,
+            32,
+            27
+          ]
+        },
+        "video1896": {
+          "prediction": "Two men are cooking in a kitchen",
+          "cider_x100": 16.826701073645907,
+          "selected_local_indices": [
+            11,
+            26,
+            28,
+            6,
+            0
+          ]
+        },
+        "video3617": {
+          "prediction": "A man is giving a speech",
+          "cider_x100": 138.72606768462506,
+          "selected_local_indices": [
+            29,
+            24,
+            2,
+            28,
+            12
+          ]
+        },
+        "video4841": {
+          "prediction": "a baseball player hits a home run",
+          "cider_x100": 58.896612861123884,
+          "selected_local_indices": [
+            15,
+            10,
+            24,
+            0,
+            42
+          ]
+        },
+        "video1876": {
+          "prediction": "a man in a white shirt is talking to a woman in a white shirt",
+          "cider_x100": 0.5700272764709381,
+          "selected_local_indices": [
+            27,
+            3,
+            29,
+            38,
+            0
+          ]
+        },
+        "video613": {
+          "prediction": "A parrot is being petted",
+          "cider_x100": 49.589865185176215,
+          "selected_local_indices": [
+            6,
+            44,
+            26,
+            14,
+            34
+          ]
+        },
+        "video4324": {
+          "prediction": "A man is talking about something",
+          "cider_x100": 13.99547045281612,
+          "selected_local_indices": [
+            7,
+            46,
+            26,
+            8,
+            24
+          ]
+        },
+        "video1964": {
+          "prediction": "a group of women singing and dancing",
+          "cider_x100": 74.00102287603065,
+          "selected_local_indices": [
+            24,
+            25,
+            19,
+            15,
+            0
+          ]
+        },
+        "video2369": {
+          "prediction": "a woman preparing a dish in a kitchen",
+          "cider_x100": 38.93075886564662,
+          "selected_local_indices": [
+            24,
+            36,
+            19,
+            30,
+            1
+          ]
+        },
+        "video5356": {
+          "prediction": "A map of china and india is shown",
+          "cider_x100": 48.46764744028811,
+          "selected_local_indices": [
+            37,
+            0,
+            6,
+            3,
+            36
+          ]
+        },
+        "video6269": {
+          "prediction": "",
+          "cider_x100": 0.0,
+          "selected_local_indices": [
+            2,
+            0,
+            33,
+            31,
+            1
+          ]
+        },
+        "video3640": {
+          "prediction": "a woman is talking to a man",
+          "cider_x100": 73.986449718143,
+          "selected_local_indices": [
+            43,
+            3,
+            10,
+            25,
+            37
+          ]
+        },
+        "video3991": {
+          "prediction": "people are swimming in a pool",
+          "cider_x100": 51.3500476264288,
+          "selected_local_indices": [
+            27,
+            35,
+            36,
+            28,
+            30
+          ]
+        },
+        "video1319": {
+          "prediction": "A cartoon of a man riding a horse",
+          "cider_x100": 7.9310790665405335,
+          "selected_local_indices": [
+            27,
+            43,
+            0,
+            42,
+            20
+          ]
+        },
+        "video958": {
+          "prediction": "A man and a woman are sitting on the floor",
+          "cider_x100": 70.94543709908518,
+          "selected_local_indices": [
+            45,
+            24,
+            31,
+            2,
+            18
+          ]
+        },
+        "video4775": {
+          "prediction": "a man is talking about football",
+          "cider_x100": 35.6003860557698,
+          "selected_local_indices": [
+            44,
+            17,
+            10,
+            23,
+            11
+          ]
+        },
+        "video2887": {
+          "prediction": "A man is talking about the size of the universe",
+          "cider_x100": 24.32354812327042,
+          "selected_local_indices": [
+            4,
+            2,
+            26,
+            27,
+            45
+          ]
+        },
+        "video6252": {
+          "prediction": "A man is trying to pick up a hammer",
+          "cider_x100": 67.76517522658611,
+          "selected_local_indices": [
+            19,
+            33,
+            27,
+            32,
+            5
+          ]
+        },
+        "video5936": {
+          "prediction": "some graffiti on a wall",
+          "cider_x100": 30.05743949494009,
+          "selected_local_indices": [
+            0,
+            41,
+            40,
+            36,
+            37
+          ]
+        },
+        "video3139": {
+          "prediction": "A group of kids are sitting on a couch",
+          "cider_x100": 88.02968635213676,
+          "selected_local_indices": [
+            9,
+            25,
+            14,
+            2,
+            36
+          ]
+        },
+        "video709": {
+          "prediction": "A woman is talking to the camera",
+          "cider_x100": 7.523099897996337,
+          "selected_local_indices": [
+            26,
+            5,
+            0,
+            9,
+            28
+          ]
+        },
+        "video5145": {
+          "prediction": "A woman is cutting a watermelon with a knife",
+          "cider_x100": 170.22372211372465,
+          "selected_local_indices": [
+            37,
+            24,
+            46,
+            6,
+            38
+          ]
+        },
+        "video5964": {
+          "prediction": "Two superheroes are talking to each other",
+          "cider_x100": 0.05860559495212763,
+          "selected_local_indices": [
+            24,
+            31,
+            27,
+            4,
+            46
+          ]
+        },
+        "video3143": {
+          "prediction": "a man is playing with his dog",
+          "cider_x100": 92.207852206566,
+          "selected_local_indices": [
+            47,
+            38,
+            40,
+            2,
+            43
+          ]
+        },
+        "video5192": {
+          "prediction": "A man is talking on the phone",
+          "cider_x100": 7.046137640759382,
+          "selected_local_indices": [
+            35,
+            6,
+            24,
+            0,
+            27
+          ]
+        },
+        "video3984": {
+          "prediction": "A man is riding a motorcycle through a flooded road",
+          "cider_x100": 93.9057672598246,
+          "selected_local_indices": [
+            27,
+            33,
+            26,
+            24,
+            22
+          ]
+        },
+        "video1593": {
+          "prediction": "A woman is cooking potatoes",
+          "cider_x100": 103.90525833255535,
+          "selected_local_indices": [
+            47,
+            37,
+            39,
+            18,
+            31
+          ]
+        },
+        "video1557": {
+          "prediction": "A person is playing a video game",
+          "cider_x100": 108.75788401289577,
+          "selected_local_indices": [
+            28,
+            3,
+            24,
+            27,
+            29
+          ]
+        },
+        "video556": {
+          "prediction": "A person is playing a video game",
+          "cider_x100": 32.59377336148667,
+          "selected_local_indices": [
+            38,
+            6,
+            31,
+            32,
+            0
+          ]
+        },
+        "video212": {
+          "prediction": "a baby is eating a lemon",
+          "cider_x100": 69.22415380791543,
+          "selected_local_indices": [
+            10,
+            29,
+            41,
+            42,
+            23
+          ]
+        },
+        "video203": {
+          "prediction": "",
+          "cider_x100": 0.0,
+          "selected_local_indices": [
+            46,
+            5,
+            26,
+            27,
+            34
+          ]
+        },
+        "video5380": {
+          "prediction": "A man is walking on the rooftop of a tall building",
+          "cider_x100": 38.725781656186385,
+          "selected_local_indices": [
+            42,
+            12,
+            36,
+            29,
+            40
+          ]
+        }
+      }
+    },
+    "equal_param_global_adapter_wres0": {
+      "arm_name": "equal_param_global_adapter_wres0",
+      "n_trainable_params": 65552,
+      "epochs": 8,
+      "loss_history": [
+        1.418126,
+        1.33134,
+        1.228112,
+        1.174092,
+        1.125612,
+        1.065506,
+        0.996503,
+        0.927171
+      ],
+      "retriever_backward_steps": 384,
+      "llm_backward_steps": 0,
+      "dev_mean_cider_x100": 51.876747,
+      "dev_per_query_scores": [
+        97.0238,
+        19.7456,
+        37.2801,
+        34.7618,
+        83.3057,
+        28.282,
+        50.8472,
+        106.3429,
+        28.5781,
+        76.4561,
+        28.4262,
+        17.5391,
+        36.4741,
+        100.7227,
+        7.4421,
+        47.2467,
+        125.1027,
+        16.8267,
+        138.7261,
+        58.8966,
+        0.57,
+        49.5899,
+        6.8968,
+        98.2503,
+        27.5687,
+        48.4676,
+        54.5372,
+        73.9864,
+        51.35,
+        7.9311,
+        41.5698,
+        35.6004,
+        14.2848,
+        42.3644,
+        56.4733,
+        35.4263,
+        7.5231,
+        137.8359,
+        0.0586,
+        92.2079,
+        13.9755,
+        61.0116,
+        103.9053,
+        108.7579,
+        31.7607,
+        69.2242,
+        28.1934,
+        50.7364
+      ],
+      "dev_predictions": {
+        "video3657": {
+          "prediction": "A woman is reporting the news",
+          "cider_x100": 97.02379757476538,
+          "selected_local_indices": [
+            14,
+            47,
+            13,
+            20,
+            27
+          ]
+        },
+        "video1563": {
+          "prediction": "A boy and a girl are sleeping",
+          "cider_x100": 19.745636964280287,
+          "selected_local_indices": [
+            43,
+            9,
+            25,
+            34,
+            29
+          ]
+        },
+        "video1066": {
+          "prediction": "people are dancing at a party",
+          "cider_x100": 37.280118516950814,
+          "selected_local_indices": [
+            7,
+            37,
+            46,
+            33,
+            0
+          ]
+        },
+        "video1199": {
+          "prediction": "a person pouring a liquid into a cup",
+          "cider_x100": 34.76180760498225,
+          "selected_local_indices": [
+            33,
+            28,
+            44,
+            38,
+            0
+          ]
+        },
+        "video5590": {
+          "prediction": "a man and a woman on a boat",
+          "cider_x100": 83.30565867779758,
+          "selected_local_indices": [
+            6,
+            37,
+            27,
+            32,
+            25
+          ]
+        },
+        "video4294": {
+          "prediction": "A man is signing autographs",
+          "cider_x100": 28.281991485954137,
+          "selected_local_indices": [
+            24,
+            46,
+            25,
+            44,
+            40
+          ]
+        },
+        "video5595": {
+          "prediction": "people are dancing on a stage",
+          "cider_x100": 50.8472075614964,
+          "selected_local_indices": [
+            26,
+            24,
+            25,
+            27,
+            28
+          ]
+        },
+        "video1123": {
+          "prediction": "a man is talking to a baby",
+          "cider_x100": 106.34290122591959,
+          "selected_local_indices": [
+            1,
+            29,
+            30,
+            3,
+            15
+          ]
+        },
+        "video1917": {
+          "prediction": "a person is showing the interior of a house",
+          "cider_x100": 28.578080521292044,
+          "selected_local_indices": [
+            24,
+            27,
+            28,
+            31,
+            10
+          ]
+        },
+        "video432": {
+          "prediction": "a man is eating in a restaurant",
+          "cider_x100": 76.45607924631173,
+          "selected_local_indices": [
+            29,
+            24,
+            37,
+            7,
+            44
+          ]
+        },
+        "video2751": {
+          "prediction": "A man in a suit is talking to another man in a suit",
+          "cider_x100": 28.42615682095399,
+          "selected_local_indices": [
+            27,
+            18,
+            25,
+            41,
+            11
+          ]
+        },
+        "video3007": {
+          "prediction": "A man is preparing a dish in a kitchen",
+          "cider_x100": 17.53914135587143,
+          "selected_local_indices": [
+            1,
+            38,
+            14,
+            27,
+            28
+          ]
+        },
+        "video4506": {
+          "prediction": "a little girl cutting up a bag of jelly beans with scissors",
+          "cider_x100": 36.47411637528953,
+          "selected_local_indices": [
+            32,
+            38,
+            40,
+            2,
+            0
+          ]
+        },
+        "video659": {
+          "prediction": "a trailer for the dark knight rises",
+          "cider_x100": 100.72273186652048,
+          "selected_local_indices": [
+            43,
+            42,
+            24,
+            35,
+            31
+          ]
+        },
+        "video4741": {
+          "prediction": "A woman is talking to a man",
+          "cider_x100": 7.442096175636362,
+          "selected_local_indices": [
+            30,
+            20,
+            24,
+            38,
+            16
+          ]
+        },
+        "video213": {
+          "prediction": "a man is talking about politics",
+          "cider_x100": 47.246659482539165,
+          "selected_local_indices": [
+            38,
+            6,
+            44,
+            29,
+            35
+          ]
+        },
+        "video5146": {
+          "prediction": "people are playing cricket",
+          "cider_x100": 125.10271385743653,
+          "selected_local_indices": [
+            24,
+            27,
+            28,
+            10,
+            29
+          ]
+        },
+        "video1896": {
+          "prediction": "Two men are cooking in a kitchen",
+          "cider_x100": 16.826701073645907,
+          "selected_local_indices": [
+            11,
+            26,
+            0,
+            6,
+            28
+          ]
+        },
+        "video3617": {
+          "prediction": "A man is giving a speech",
+          "cider_x100": 138.72606768462506,
+          "selected_local_indices": [
+            24,
+            36,
+            37,
+            29,
+            2
+          ]
+        },
+        "video4841": {
+          "prediction": "a baseball player hits a home run",
+          "cider_x100": 58.896612861123884,
+          "selected_local_indices": [
+            15,
+            24,
+            6,
+            25,
+            0
+          ]
+        },
+        "video1876": {
+          "prediction": "a man in a white shirt is talking to a woman in a white shirt",
+          "cider_x100": 0.5700272764709381,
+          "selected_local_indices": [
+            27,
+            29,
+            3,
+            0,
+            38
+          ]
+        },
+        "video613": {
+          "prediction": "A parrot is being petted",
+          "cider_x100": 49.589865185176215,
+          "selected_local_indices": [
+            24,
+            6,
+            28,
+            26,
+            35
+          ]
+        },
+        "video4324": {
+          "prediction": "A man is talking to the camera",
+          "cider_x100": 6.896797333148109,
+          "selected_local_indices": [
+            7,
+            24,
+            18,
+            46,
+            45
+          ]
+        },
+        "video1964": {
+          "prediction": "a group of women are singing and dancing",
+          "cider_x100": 98.25028139492443,
+          "selected_local_indices": [
+            24,
+            25,
+            0,
+            8,
+            12
+          ]
+        },
+        "video2369": {
+          "prediction": "a person is preparing a dish",
+          "cider_x100": 27.5687157664056,
+          "selected_local_indices": [
+            24,
+            19,
+            0,
+            32,
+            25
+          ]
+        },
+        "video5356": {
+          "prediction": "A map of china and india is shown",
+          "cider_x100": 48.46764744028811,
+          "selected_local_indices": [
+            0,
+            37,
+            6,
+            36,
+            3
+          ]
+        },
+        "video6269": {
+          "prediction": "a person pouring tea from a teapot into a teacup",
+          "cider_x100": 54.537204229400814,
+          "selected_local_indices": [
+            0,
+            33,
+            2,
+            40,
+            41
+          ]
+        },
+        "video3640": {
+          "prediction": "a woman is talking to a man",
+          "cider_x100": 73.986449718143,
+          "selected_local_indices": [
+            43,
+            25,
+            3,
+            37,
+            0
+          ]
+        },
+        "video3991": {
+          "prediction": "people are swimming in a pool",
+          "cider_x100": 51.3500476264288,
+          "selected_local_indices": [
+            27,
+            28,
+            30,
+            35,
+            36
+          ]
+        },
+        "video1319": {
+          "prediction": "A cartoon of a man riding a horse",
+          "cider_x100": 7.9310790665405335,
+          "selected_local_indices": [
+            27,
+            43,
+            22,
+            42,
+            44
+          ]
+        },
+        "video958": {
+          "prediction": "A man and a woman are sitting on a couch",
+          "cider_x100": 41.56978082044148,
+          "selected_local_indices": [
+            45,
+            5,
+            31,
+            25,
+            22
+          ]
+        },
+        "video4775": {
+          "prediction": "A man is talking about football",
+          "cider_x100": 35.6003860557698,
+          "selected_local_indices": [
+            19,
+            44,
+            17,
+            36,
+            37
+          ]
+        },
+        "video2887": {
+          "prediction": "A man is talking about the earth",
+          "cider_x100": 14.284833709670796,
+          "selected_local_indices": [
+            4,
+            2,
+            45,
+            26,
+            27
+          ]
+        },
+        "video6252": {
+          "prediction": "A man is holding a hammer",
+          "cider_x100": 42.364409498514846,
+          "selected_local_indices": [
+            33,
+            19,
+            27,
+            32,
+            3
+          ]
+        },
+        "video5936": {
+          "prediction": "there is a wall with graffiti on it",
+          "cider_x100": 56.47331820944261,
+          "selected_local_indices": [
+            0,
+            41,
+            36,
+            33,
+            25
+          ]
+        },
+        "video3139": {
+          "prediction": "A group of kids are sitting in a room",
+          "cider_x100": 35.426341617375726,
+          "selected_local_indices": [
+            9,
+            47,
+            1,
+            0,
+            7
+          ]
+        },
+        "video709": {
+          "prediction": "A woman is talking to the camera",
+          "cider_x100": 7.523099897996337,
+          "selected_local_indices": [
+            7,
+            26,
+            0,
+            3,
+            5
+          ]
+        },
+        "video5145": {
+          "prediction": "a woman is cutting a watermelon",
+          "cider_x100": 137.83590914980138,
+          "selected_local_indices": [
+            24,
+            46,
+            37,
+            27,
+            26
+          ]
+        },
+        "video5964": {
+          "prediction": "Two superheroes are talking to each other",
+          "cider_x100": 0.05860559495212763,
+          "selected_local_indices": [
+            24,
+            27,
+            31,
+            4,
+            9
+          ]
+        },
+        "video3143": {
+          "prediction": "a man is playing with his dog",
+          "cider_x100": 92.207852206566,
+          "selected_local_indices": [
+            47,
+            2,
+            38,
+            29,
+            30
+          ]
+        },
+        "video5192": {
+          "prediction": "A man in a blue shirt is talking to a man in a brown shirt on a boat",
+          "cider_x100": 13.975470660259434,
+          "selected_local_indices": [
+            35,
+            6,
+            0,
+            19,
+            46
+          ]
+        },
+        "video3984": {
+          "prediction": "a man is riding a motorcycle",
+          "cider_x100": 61.01162611932436,
+          "selected_local_indices": [
+            24,
+            26,
+            12,
+            36,
+            46
+          ]
+        },
+        "video1593": {
+          "prediction": "A woman is cooking potatoes",
+          "cider_x100": 103.90525833255535,
+          "selected_local_indices": [
+            47,
+            31,
+            39,
+            37,
+            20
+          ]
+        },
+        "video1557": {
+          "prediction": "A person is playing a video game",
+          "cider_x100": 108.75788401289577,
+          "selected_local_indices": [
+            28,
+            37,
+            3,
+            25,
+            24
+          ]
+        },
+        "video556": {
+          "prediction": "Someone is playing a video game",
+          "cider_x100": 31.760738333698203,
+          "selected_local_indices": [
+            38,
+            11,
+            0,
+            31,
+            32
+          ]
+        },
+        "video212": {
+          "prediction": "a baby is eating a lemon",
+          "cider_x100": 69.22415380791543,
+          "selected_local_indices": [
+            47,
+            10,
+            23,
+            24,
+            29
+          ]
+        },
+        "video203": {
+          "prediction": "there is a man wearing a lab coat and gloves working in a laboratory",
+          "cider_x100": 28.193446117008815,
+          "selected_local_indices": [
+            46,
+            26,
+            17,
+            5,
+            1
+          ]
+        },
+        "video5380": {
+          "prediction": "a man is jumping from building to building",
+          "cider_x100": 50.736371954498594,
+          "selected_local_indices": [
+            40,
+            42,
+            2,
+            12,
+            46
+          ]
+        }
+      }
+    }
+  },
+  "paired_bootstrap_comparisons": {
+    "sc_vrr_u_smi_vs_large_raw_k5": {
+      "n_videos": 48,
+      "n_unique_sources": 48,
+      "mean_a": 50.974533,
+      "mean_b": 52.212294,
+      "mean_diff": -1.23776,
+      "ci95_low": -8.558339,
+      "ci95_high": 5.85559,
+      "ci95_strictly_positive": false,
+      "p_one_sided_a_gt_b": 0.6317,
+      "p_two_sided": 0.7366
+    },
+    "sc_vrr_u_smi_vs_qb_norm_mmr_k5": {
+      "n_videos": 48,
+      "n_unique_sources": 48,
+      "mean_a": 50.974533,
+      "mean_b": 54.989748,
+      "mean_diff": -4.015215,
+      "ci95_low": -10.657951,
+      "ci95_high": 1.802922,
+      "ci95_strictly_positive": false,
+      "p_one_sided_a_gt_b": 0.9096,
+      "p_two_sided": 0.1808
+    },
+    "sc_vrr_u_smi_vs_scale_qdpp_setdpo_adak": {
+      "n_videos": 48,
+      "n_unique_sources": 48,
+      "mean_a": 50.974533,
+      "mean_b": 54.47071,
+      "mean_diff": -3.496177,
+      "ci95_low": -11.401385,
+      "ci95_high": 3.786459,
+      "ci95_strictly_positive": false,
+      "p_one_sided_a_gt_b": 0.8229,
+      "p_two_sided": 0.3542
+    },
+    "equal_param_global_adapter_wres0_vs_large_raw_k5": {
+      "n_videos": 48,
+      "n_unique_sources": 48,
+      "mean_a": 51.876746,
+      "mean_b": 52.212294,
+      "mean_diff": -0.335548,
+      "ci95_low": -7.158412,
+      "ci95_high": 5.871314,
+      "ci95_strictly_positive": false,
+      "p_one_sided_a_gt_b": 0.5338,
+      "p_two_sided": 0.9324
+    },
+    "equal_param_global_adapter_wres0_vs_qb_norm_mmr_k5": {
+      "n_videos": 48,
+      "n_unique_sources": 48,
+      "mean_a": 51.876746,
+      "mean_b": 54.989748,
+      "mean_diff": -3.113002,
+      "ci95_low": -8.531634,
+      "ci95_high": 1.351527,
+      "ci95_strictly_positive": false,
+      "p_one_sided_a_gt_b": 0.8984,
+      "p_two_sided": 0.2032
+    },
+    "equal_param_global_adapter_wres0_vs_scale_qdpp_setdpo_adak": {
+      "n_videos": 48,
+      "n_unique_sources": 48,
+      "mean_a": 51.876746,
+      "mean_b": 54.47071,
+      "mean_diff": -2.593965,
+      "ci95_low": -9.333442,
+      "ci95_high": 3.68564,
+      "ci95_strictly_positive": false,
+      "p_one_sided_a_gt_b": 0.7838,
+      "p_two_sided": 0.4324
+    }
+  },
+  "scale_qdpp_reference_arm_means": {
+    "small_orig_k5": 53.154651,
+    "large_raw_k5": 52.212294,
+    "large_raw_k7": 51.781613,
+    "qb_norm_k5": 55.472642,
+    "qb_norm_mmr_k5": 54.98975,
+    "scale_qdpp_reg_adak": 56.063548,
+    "scale_qdpp_ltr_adak": 56.008457,
+    "scale_qdpp_setdpo_k5_pure_gain": 54.979104,
+    "scale_qdpp_setdpo_adak": 54.470713,
+    "scale_qdpp_distorted_greedy": 54.104508,
+    "scale_qdpp_setdpo_nocov_adak": 53.883349
+  },
+  "beam5_cache_stats": {
+    "cache_schema_version": "uarcap_prod_beam5_gen_cache_v1",
+    "cache_dir": "/home/bn/videoufo_research/sc_vrr_runs_v1/shared_beam5_gen_cache",
+    "identity_sha256": "1089f2311612cf6ad8bc9688116a529766e174f18d86a20161f45ef911b48b1f",
+    "cache_compat_salt": "v5_validity_fixed_v2_single_p_after_word_chain_eos_ret_end",
+    "hits": 384,
+    "misses": 96,
+    "rejected_incompatible": 0
+  },
+  "ledger_snapshot": {
+    "schema_version": "uarcap_next_gen_gpu_budget_ledger_v2",
+    "gate_name": "gpu_exploratory_scaleqdpp_scvrr_20261220_8h",
+    "auth_file_sha256": "dd7056c443072834a0e0b32414b32cb232aead0a849b2df07d96c6d21db5eff4",
+    "clock_started_utc": "2026-12-20T06:33:05Z",
+    "clock_started_epoch": 1797748385.4553452,
+    "resume_count": 2,
+    "limits": {
+      "max_wall_seconds": 28800.0,
+      "max_beam5_decodes": 3000,
+      "max_u_idf_passes": 0,
+      "max_backward_steps": 0,
+      "max_llm_backward_steps": 0,
+      "max_retriever_backward_steps": 2048,
+      "max_vram_gib": 42.0
+    },
+    "counts": {
+      "physical_beam5_decodes": 873,
+      "cached_beam5_hits": 1599,
+      "physical_u_idf_passes": 0,
+      "cached_u_idf_hits": 0,
+      "physical_backward_steps": 0,
+      "physical_llm_backward_steps": 0,
+      "llm_backward_failures": 0,
+      "physical_retriever_backward_steps": 864,
+      "retriever_backward_failures": 0,
+      "xclip_full_scans": 0,
+      "xclip_stage1_queries": 0
+    },
+    "retriever_backward_by_arm": {
+      "explore_expansion_setdpo_expansion_setdpo_round1": 16,
+      "explore_expansion_setdpo_expansion_setdpo_dagger": 8,
+      "explore_real_utility_reg_real_utility_reg_round1": 16,
+      "explore_real_utility_reg_real_utility_reg_dagger": 8,
+      "explore_listwise_ltr_listwise_ltr_round1": 16,
+      "explore_listwise_ltr_listwise_ltr_dagger": 8,
+      "explore_ablation_no_cov_expansion_setdpo_round1": 16,
+      "explore_ablation_no_cov_expansion_setdpo_dagger": 8,
+      "explore_sc_vrr_u_smi": 384,
+      "explore_equal_param_global_adapter_wres0": 384
+    },
+    "timings_sec": {
+      "cumulative_beam5_gpu_sec": 1181.45692,
+      "cumulative_u_idf_gpu_sec": 0.0,
+      "cumulative_backward_gpu_sec": 0.0,
+      "cumulative_llm_backward_gpu_sec": 0.0,
+      "cumulative_retriever_backward_gpu_sec": 41.29143,
+      "cumulative_xclip_gpu_sec": 0.0,
+      "elapsed_wall_sec": 1484.8819
+    },
+    "peak_cuda_vram_gib": 16.169665336608887,
+    "output_disk_bytes": 0,
+    "events": [],
+    "updated_utc": "2026-12-20T06:57:50Z",
+    "last_resumed_utc": "2026-12-20T06:54:01Z"
+  }
+}

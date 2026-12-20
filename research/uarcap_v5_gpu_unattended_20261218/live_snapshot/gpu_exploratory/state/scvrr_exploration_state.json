@@ -1,8 +1,8 @@
 {
   "schema_version": "uarcap_gpu_exploratory_scvrr_state_v1",
-  "updated_at_utc": "2026-12-20T06:54:02Z",
-  "stage": "loading_engine",
-  "status": "LOADING_REAL_EVCAP_VICUNA",
+  "updated_at_utc": "2026-12-20T06:57:50Z",
+  "stage": "complete",
+  "status": "COMPLETE",
   "pid": 4158006,
   "auth_path": "/home/bn/videoufo_research/gpu_exploratory_20261220/AUTH_EXPLORATORY_8H.json",
   "ledger_path": "/home/bn/videoufo_research/gpu_exploratory_20261220/state/gpu_exploratory_budget_ledger.json",
@@ -24,14 +24,14 @@
       "max_vram_gib": 42.0
     },
     "counts": {
-      "physical_beam5_decodes": 777,
-      "cached_beam5_hits": 1215,
+      "physical_beam5_decodes": 873,
+      "cached_beam5_hits": 1599,
       "physical_u_idf_passes": 0,
       "cached_u_idf_hits": 0,
       "physical_backward_steps": 0,
       "physical_llm_backward_steps": 0,
       "llm_backward_failures": 0,
-      "physical_retriever_backward_steps": 96,
+      "physical_retriever_backward_steps": 864,
       "retriever_backward_failures": 0,
       "xclip_full_scans": 0,
       "xclip_stage1_queries": 0
@@ -44,21 +44,24 @@
       "explore_listwise_ltr_listwise_ltr_round1": 16,
       "explore_listwise_ltr_listwise_ltr_dagger": 8,
       "explore_ablation_no_cov_expansion_setdpo_round1": 16,
-      "explore_ablation_no_cov_expansion_setdpo_dagger": 8
+      "explore_ablation_no_cov_expansion_setdpo_dagger": 8,
+      "explore_sc_vrr_u_smi": 384,
+      "explore_equal_param_global_adapter_wres0": 384
     },
     "timings_sec": {
-      "cumulative_beam5_gpu_sec": 1019.26313,
+      "cumulative_beam5_gpu_sec": 1181.45692,
       "cumulative_u_idf_gpu_sec": 0.0,
       "cumulative_backward_gpu_sec": 0.0,
       "cumulative_llm_backward_gpu_sec": 0.0,
-      "cumulative_retriever_backward_gpu_sec": 32.647,
+      "cumulative_retriever_backward_gpu_sec": 41.29143,
       "cumulative_xclip_gpu_sec": 0.0,
-      "elapsed_wall_sec": 1256.6047
+      "elapsed_wall_sec": 1484.8846
     },
     "peak_cuda_vram_gib": 16.169665336608887,
     "output_disk_bytes": 0,
     "events": [],
-    "updated_utc": "2026-12-20T06:54:02Z",
+    "updated_utc": "2026-12-20T06:57:50Z",
     "last_resumed_utc": "2026-12-20T06:54:01Z"
-  }
+  },
+  "report_path": "/home/bn/videoufo_research/gpu_exploratory_20261220/scvrr/reports/SCVRR_EXPLORATORY_DEV48_REPORT.json"
 }

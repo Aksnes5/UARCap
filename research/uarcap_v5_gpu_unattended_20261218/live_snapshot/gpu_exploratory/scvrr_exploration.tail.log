@@ -1,1 +1,27 @@
 [2026-12-20T06:54:02Z] Splits train=48 dev=48 KB=14180 small=3000
+[2026-12-20T06:54:41Z] ProductionEVCapDecodeEngine loaded (SC-VRR exploratory)
+[2026-12-20T06:54:41Z] scvrr train pools 8/48; beam counts={'physical_beam5_decodes': 777, 'cached_beam5_hits': 1279, 'physical_u_idf_passes': 0, 'cached_u_idf_hits': 0, 'physical_backward_steps': 0, 'physical_llm_backward_steps': 0, 'llm_backward_failures': 0, 'physical_retriever_backward_steps': 96, 'retriever_backward_failures': 0, 'xclip_full_scans': 0, 'xclip_stage1_queries': 0}
+[2026-12-20T06:54:41Z] scvrr train pools 16/48; beam counts={'physical_beam5_decodes': 777, 'cached_beam5_hits': 1343, 'physical_u_idf_passes': 0, 'cached_u_idf_hits': 0, 'physical_backward_steps': 0, 'physical_llm_backward_steps': 0, 'llm_backward_failures': 0, 'physical_retriever_backward_steps': 96, 'retriever_backward_failures': 0, 'xclip_full_scans': 0, 'xclip_stage1_queries': 0}
+[2026-12-20T06:54:42Z] scvrr train pools 24/48; beam counts={'physical_beam5_decodes': 777, 'cached_beam5_hits': 1407, 'physical_u_idf_passes': 0, 'cached_u_idf_hits': 0, 'physical_backward_steps': 0, 'physical_llm_backward_steps': 0, 'llm_backward_failures': 0, 'physical_retriever_backward_steps': 96, 'retriever_backward_failures': 0, 'xclip_full_scans': 0, 'xclip_stage1_queries': 0}
+[2026-12-20T06:54:42Z] scvrr train pools 32/48; beam counts={'physical_beam5_decodes': 777, 'cached_beam5_hits': 1471, 'physical_u_idf_passes': 0, 'cached_u_idf_hits': 0, 'physical_backward_steps': 0, 'physical_llm_backward_steps': 0, 'llm_backward_failures': 0, 'physical_retriever_backward_steps': 96, 'retriever_backward_failures': 0, 'xclip_full_scans': 0, 'xclip_stage1_queries': 0}
+[2026-12-20T06:54:42Z] scvrr train pools 40/48; beam counts={'physical_beam5_decodes': 777, 'cached_beam5_hits': 1535, 'physical_u_idf_passes': 0, 'cached_u_idf_hits': 0, 'physical_backward_steps': 0, 'physical_llm_backward_steps': 0, 'llm_backward_failures': 0, 'physical_retriever_backward_steps': 96, 'retriever_backward_failures': 0, 'xclip_full_scans': 0, 'xclip_stage1_queries': 0}
+[2026-12-20T06:54:43Z] scvrr train pools 48/48; beam counts={'physical_beam5_decodes': 777, 'cached_beam5_hits': 1599, 'physical_u_idf_passes': 0, 'cached_u_idf_hits': 0, 'physical_backward_steps': 0, 'physical_llm_backward_steps': 0, 'llm_backward_failures': 0, 'physical_retriever_backward_steps': 96, 'retriever_backward_failures': 0, 'xclip_full_scans': 0, 'xclip_stage1_queries': 0}
+[2026-12-20T06:54:44Z] trained sc_vrr_u_smi epoch 1/8 loss=1.495406
+[2026-12-20T06:54:47Z] trained sc_vrr_u_smi epoch 2/8 loss=1.431301
+[2026-12-20T06:54:49Z] trained sc_vrr_u_smi epoch 3/8 loss=1.372476
+[2026-12-20T06:54:52Z] trained sc_vrr_u_smi epoch 4/8 loss=1.351277
+[2026-12-20T06:54:54Z] trained sc_vrr_u_smi epoch 5/8 loss=1.337024
+[2026-12-20T06:54:55Z] trained sc_vrr_u_smi epoch 6/8 loss=1.322044
+[2026-12-20T06:54:55Z] trained sc_vrr_u_smi epoch 7/8 loss=1.301842
+[2026-12-20T06:54:56Z] trained sc_vrr_u_smi epoch 8/8 loss=1.273405
+[2026-12-20T06:56:23Z] sc_vrr_u_smi dev mean CIDEr=50.974527 loss_hist=[1.495406, 1.431301, 1.372476, 1.351277, 1.337024, 1.322044, 1.301842, 1.273405]
+[2026-12-20T06:56:24Z] trained equal_param_global_adapter_wres0 epoch 1/8 loss=1.418126
+[2026-12-20T06:56:25Z] trained equal_param_global_adapter_wres0 epoch 2/8 loss=1.33134
+[2026-12-20T06:56:26Z] trained equal_param_global_adapter_wres0 epoch 3/8 loss=1.228112
+[2026-12-20T06:56:26Z] trained equal_param_global_adapter_wres0 epoch 4/8 loss=1.174092
+[2026-12-20T06:56:28Z] trained equal_param_global_adapter_wres0 epoch 5/8 loss=1.125612
+[2026-12-20T06:56:30Z] trained equal_param_global_adapter_wres0 epoch 6/8 loss=1.065506
+[2026-12-20T06:56:31Z] trained equal_param_global_adapter_wres0 epoch 7/8 loss=0.996503
+[2026-12-20T06:56:33Z] trained equal_param_global_adapter_wres0 epoch 8/8 loss=0.927171
+[2026-12-20T06:57:50Z] equal_param_global_adapter_wres0 dev mean CIDEr=51.876747 loss_hist=[1.418126, 1.33134, 1.228112, 1.174092, 1.125612, 1.065506, 0.996503, 0.927171]
+[2026-12-20T06:57:50Z] SC-VRR REPORT WRITTEN /home/bn/videoufo_research/gpu_exploratory_20261220/scvrr/reports/SCVRR_EXPLORATORY_DEV48_REPORT.json
