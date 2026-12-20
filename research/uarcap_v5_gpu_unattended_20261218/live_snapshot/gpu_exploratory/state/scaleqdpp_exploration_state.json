@@ -68,7 +68,8 @@
     "decodes_attempted": 916,
     "decode_cache_hits": 0
   },
-  "error": "TypeError:'Tensor' object is not callable",
+  "error": null,
   "reason": null,
-  "report_path": "/home/bn/videoufo_research/gpu_exploratory_20261220/scaleqdpp/reports/SCALE_QDPP_EXPLORATORY_DEV48_REPORT.json"
+  "report_path": "/home/bn/videoufo_research/gpu_exploratory_20261220/scaleqdpp/reports/SCALE_QDPP_EXPLORATORY_DEV48_REPORT.json",
+  "engineering_incident_note": "First pass completed all evaluation decodes then crashed at report write due local variable name aw shadowing atomic-write helper; fixed (aspect_weights variable); rerun reused shared beam5 cache/checkpoints and wrote complete report without losing valid results. old_error=TypeError:'Tensor' object is not callable"
 }
