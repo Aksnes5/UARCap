@@ -24,3 +24,21 @@
 [2026-12-20T06:53:11Z] Reusing legal train_512 X-CLIP text embedding cache /home/bn/videoufo_research/gpu_idle_research_20261219/cache/xclip_train512_all_refs_text_embeds.npz shape=(14180, 512)
 [2026-12-20T06:53:11Z] KB: 14180 train_512 reference captions; nested small KB=3000; source-isolated from dev
 [2026-12-20T06:53:11Z] CorpusGeometryStats fitted on legal KB + train_512 query bank
+[2026-12-20T06:53:50Z] ProductionEVCapDecodeEngine loaded (real EVCap+Vicuna, official PTB, shared 7-axis beam5 cache)
+[2026-12-20T06:53:50Z] train records 4/48 decoded; decodes={'decodes_attempted': 32, 'decode_cache_hits': 0}
+[2026-12-20T06:53:50Z] train records 8/48 decoded; decodes={'decodes_attempted': 64, 'decode_cache_hits': 0}
+[2026-12-20T06:53:50Z] train records 12/48 decoded; decodes={'decodes_attempted': 96, 'decode_cache_hits': 0}
+[2026-12-20T06:53:50Z] train records 16/48 decoded; decodes={'decodes_attempted': 128, 'decode_cache_hits': 0}
+[2026-12-20T06:53:51Z] train records 20/48 decoded; decodes={'decodes_attempted': 160, 'decode_cache_hits': 0}
+[2026-12-20T06:53:51Z] train records 24/48 decoded; decodes={'decodes_attempted': 192, 'decode_cache_hits': 0}
+[2026-12-20T06:53:51Z] train records 28/48 decoded; decodes={'decodes_attempted': 224, 'decode_cache_hits': 0}
+[2026-12-20T06:53:51Z] train records 32/48 decoded; decodes={'decodes_attempted': 256, 'decode_cache_hits': 0}
+[2026-12-20T06:53:51Z] train records 36/48 decoded; decodes={'decodes_attempted': 288, 'decode_cache_hits': 0}
+[2026-12-20T06:53:51Z] train records 40/48 decoded; decodes={'decodes_attempted': 320, 'decode_cache_hits': 0}
+[2026-12-20T06:53:51Z] train records 44/48 decoded; decodes={'decodes_attempted': 352, 'decode_cache_hits': 0}
+[2026-12-20T06:53:51Z] train records 48/48 decoded; decodes={'decodes_attempted': 384, 'decode_cache_hits': 0}
+[2026-12-20T06:53:51Z] dev records built: 48
+[2026-12-20T06:53:51Z] trained expansion_setdpo: loss_hist_tail=[2.165629, 2.147842, 2.13155, 2.116625]
+[2026-12-20T06:53:52Z] trained real_utility_reg: loss_hist_tail=[1.768594, 1.76504, 1.761821, 1.758905]
+[2026-12-20T06:53:54Z] trained listwise_ltr: loss_hist_tail=[2.448761, 2.43195, 2.416535, 2.402394]
+[2026-12-20T06:53:58Z] REPORT WRITTEN /home/bn/videoufo_research/gpu_exploratory_20261220/scaleqdpp/reports/SCALE_QDPP_EXPLORATORY_DEV48_REPORT.json; arms={'small_orig_k5': 53.154651, 'large_raw_k5': 52.212294, 'large_raw_k7': 51.781613, 'qb_norm_k5': 55.472642, 'qb_norm_mmr_k5': 54.98975, 'scale_qdpp_reg_adak': 56.063548, 'scale_qdpp_ltr_adak': 56.008457, 'scale_qdpp_setdpo_k5_pure_gain': 54.979104, 'scale_qdpp_setdpo_adak': 54.470713, 'scale_qdpp_distorted_greedy': 54.104508, 'scale_qdpp_setdpo_nocov_adak': 53.883349}
