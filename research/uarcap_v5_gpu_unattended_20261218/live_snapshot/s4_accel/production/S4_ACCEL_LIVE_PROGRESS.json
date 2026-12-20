@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_v42_s4_accel_live_progress_v1",
-  "updated_at_utc": "2026-12-20T09:17:12Z",
+  "updated_at_utc": "2026-12-20T13:56:27Z",
   "status": "RUNNING",
   "resumed_run": false,
   "isolation_protocol": "v2_1_pdqx",
@@ -9,25 +9,25 @@
   "gpu_used": true,
   "gpu_name": "NVIDIA RTX A6000",
   "workers": 24,
-  "elapsed_session_sec": 2037.573,
+  "elapsed_session_sec": 18792.734,
   "current_position": {
     "phase": "narrow_donor_mih",
     "subpass": "orig_self_canonical",
     "seg_idx": 0,
-    "block_idx": 5
+    "block_idx": 17
   },
   "narrow_progress": {
-    "units_completed": 6,
+    "units_completed": 18,
     "units_total": 1760,
-    "units_remaining": 1754,
-    "pct_complete": 0.341,
-    "query_frame_passes_completed": 6000000,
+    "units_remaining": 1742,
+    "pct_complete": 1.023,
+    "query_frame_passes_completed": 18000000,
     "query_frame_passes_total": 1748573772,
-    "sustained_frame_passes_per_sec": 2951.62,
-    "recent_frame_passes_per_sec": 2953.19,
-    "eta_narrow_remaining_sec_sustained": 590378.91,
-    "eta_narrow_remaining_hours_sustained": 163.9941,
-    "eta_narrow_remaining_sec_recent": 590064.55
+    "sustained_frame_passes_per_sec": 958.06,
+    "recent_frame_passes_per_sec": 625.69,
+    "eta_narrow_remaining_sec_sustained": 1806329.0,
+    "eta_narrow_remaining_hours_sustained": 501.7581,
+    "eta_narrow_remaining_sec_recent": 2765853.35
   },
   "wide_progress": {
     "current_round": 0,
@@ -36,36 +36,36 @@
     "units_total": 0
   },
   "verification_stats": {
-    "raw_pairs_emitted": 643683,
-    "unique_new_pairs": 572879,
-    "ub_fast_rejected": 241096,
-    "ub_fast_reject_rate_pct": 42.085,
-    "dp_verified": 331783,
+    "raw_pairs_emitted": 3562685,
+    "unique_new_pairs": 3084372,
+    "ub_fast_rejected": 1953493,
+    "ub_fast_reject_rate_pct": 63.335,
+    "dp_verified": 1130879,
     "verified_counts": {
-      "STRONG": 140358,
-      "SUSPECT": 150873,
-      "NO_MATCH": 281648
+      "STRONG": 354121,
+      "SUSPECT": 521077,
+      "NO_MATCH": 2209174
     }
   },
   "hot_bucket_telemetry": {
     "max_bucket_size_seen": 240863,
-    "total_hot_probes_gt_256": 23469853,
-    "total_out_retries": 0,
-    "total_hot_retries": 6
+    "total_hot_probes_gt_256": 82608491,
+    "total_out_retries": 5,
+    "total_hot_retries": 18
   },
   "stage_seconds": {
     "upload_pack_sec": 0.8295,
     "exact_equijoins_sec": 2.7587,
     "index_build_sec": 0.0373,
-    "mih_probe_sec": 7.0918,
-    "dedup_sec": 0.0331,
-    "stage_a_ub_sec": 0.122,
-    "stage_b_dp_sec": 2020.7208,
-    "sqlite_commit_sec": 3.2221
+    "mih_probe_sec": 27.5842,
+    "dedup_sec": 0.2649,
+    "stage_a_ub_sec": 0.8995,
+    "stage_b_dp_sec": 18737.6466,
+    "sqlite_commit_sec": 14.4425
   },
   "resources": {
     "peak_gpu_vram_gib": 8.1877,
     "current_host_rss_gib": 19.2579,
-    "sqlite_disk_gib": 0.4441
+    "sqlite_disk_gib": 1.2542
   }
 }
