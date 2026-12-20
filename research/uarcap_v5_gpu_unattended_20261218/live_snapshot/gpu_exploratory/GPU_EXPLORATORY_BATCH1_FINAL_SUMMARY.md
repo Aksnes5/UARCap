@@ -1,0 +1,7 @@
+# GPU Exploratory Batch 1 Final Summary (2026-12-20T07:00:02Z)
+- Status: COMPLETE (exploratory only; NOT formal Q1/Q2/Phase1/Phase2/million validation)
+- Budget: elapsed 24.75 min / 480 min (8h) cap; counts {'physical_beam5_decodes': 873, 'cached_beam5_hits': 1599, 'physical_u_idf_passes': 0, 'cached_u_idf_hits': 0, 'physical_backward_steps': 0, 'physical_llm_backward_steps': 0, 'llm_backward_failures': 0, 'physical_retriever_backward_steps': 864, 'retriever_backward_failures': 0, 'xclip_full_scans': 0, 'xclip_stage1_queries': 0}; peak VRAM 16.169665336608887 GiB; ended early, GPU lock released.
+- Scale-QDPP dev48 small legal KB arm means: {"small_orig_k5": 53.154651, "large_raw_k5": 52.212294, "large_raw_k7": 51.781613, "qb_norm_k5": 55.472642, "qb_norm_mmr_k5": 54.98975, "scale_qdpp_reg_adak": 56.063548, "scale_qdpp_ltr_adak": 56.008457, "scale_qdpp_setdpo_k5_pure_gain": 54.979104, "scale_qdpp_setdpo_adak": 54.470713, "scale_qdpp_distorted_greedy": 54.104508, "scale_qdpp_setdpo_nocov_adak": 53.883349}. All paired bootstrap CIs span zero; no significant superiority claimed.
+- SC-VRR dev48: {"sc_vrr_u_smi": 50.974527, "equal_param_global_adapter_wres0": 51.876747}; equal-param control slightly higher; CIs span zero.
+- V4.2 formal: prerequisite S4 isolation/cohort chain not met; not faked; queued.
+- Cache/resume: shared 7-axis beam5 cache reused heavily (1599+ hits); checkpoints/resume used after engineering fix.
