@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_v42_unattended_exec_live_status_v1",
-  "generated_at_utc": "2026-12-20T08:43:07Z",
+  "generated_at_utc": "2026-12-20T14:23:07Z",
   "host": "bn",
   "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
   "pipeline": {
@@ -5542,19 +5542,19 @@
   },
   "live_progress": {
     "schema_version": "uarcap_v42_exec_live_progress_v4_pdqx_v21",
-    "generated_at_utc": "2026-12-20T08:42:38Z",
-    "current_stage": "S4",
-    "overall_status": "RUNNING_S4",
+    "generated_at_utc": "2026-12-20T14:22:41Z",
+    "current_stage": "S4_GPU_EXACT_ACCEL_RUNNING",
+    "overall_status": "ISOLATION_VERIFIED_SWITCHED_TO_S4_GPU_EXACT_ACCEL_RUNNING",
     "isolation_protocol": "v2_1_pdqx",
     "campaigndir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_campaign_v2_1_pdqx",
     "valdir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_validation_v2_1_pdqx",
     "pipeline_pid": 3497658,
-    "pipeline_alive": true,
-    "active_stage_pid": 3497666,
-    "active_stage_alive": true,
-    "active_stage_elapsed_seconds": 55092.1,
-    "stage_started_at_utc": "2026-12-19T17:24:26Z",
-    "stage_attempt": 2,
+    "pipeline_alive": false,
+    "active_stage_pid": null,
+    "active_stage_alive": false,
+    "active_stage_elapsed_seconds": null,
+    "stage_started_at_utc": null,
+    "stage_attempt": null,
     "stages": {
       "S3a": {
         "status": "PASS",
@@ -5581,7 +5581,7 @@
         "finished_at_utc": "2026-12-19T16:53:51Z"
       },
       "S4": {
-        "status": "RUNNING",
+        "status": "GPU_EXACT_ACCEL_RUNNING",
         "attempt": 2,
         "exit_code": null,
         "timed_out": false,
@@ -6128,19 +6128,19 @@
       "npz_bytes": 5565678438
     },
     "system": {
-      "iowait_pct": 0.01,
-      "cpu_busy_pct": 69.444,
-      "mem_available_gib": 66.07,
+      "iowait_pct": 0.043,
+      "cpu_busy_pct": 17.078,
+      "mem_available_gib": 71.92,
       "loadavg": [
-        "21.83",
-        "23.46",
-        "24.31"
+        "6.18",
+        "6.21",
+        "6.27"
       ],
-      "disk_free_gib": 1567.53,
+      "disk_free_gib": 1566.03,
       "disk_rates_mb_s": {
         "nvme0n1": {
           "read_mb_s": 0.0,
-          "write_mb_s": 0.16
+          "write_mb_s": 0.068
         },
         "sda": {
           "read_mb_s": 0.0,
@@ -6149,8 +6149,8 @@
       },
       "disk_cumulative_since_monitor_start_gib": {
         "nvme0n1": {
-          "read": 1375.419,
-          "write": 92.079
+          "read": 1384.927,
+          "write": 103.894
         },
         "sda": {
           "read": 60.469,
@@ -6168,7 +6168,7 @@
         "worker_activity": "RESEARCH_HOLD"
       },
       "watchdog": {
-        "utc": "2026-12-20T08:38:00.050136+00:00",
+        "utc": "2026-12-20T14:17:09.939355+00:00",
         "worker_alive": false,
         "worker_pid": 2414430,
         "health_status": "AUTHORIZED_RESEARCH_HOLD",
@@ -6176,7 +6176,7 @@
         "actions_taken": [
           "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
         ],
-        "heartbeat_age_sec": 153683.5,
+        "heartbeat_age_sec": 174033.4,
         "actual_completed_gpu_hours": 233.087,
         "remaining_runnable_tasks": 43,
         "remaining_runnable_est_gpu_hours": 53.62,
@@ -6184,13 +6184,10 @@
           "available": true,
           "gpu_util_pct": 0.0,
           "mem_total_mb": 49140.0,
-          "mem_used_mb": 1652.0
+          "mem_used_mb": 9740.0
         }
       }
-    },
-    "active_stage_log_tail": [
-      "CMD [\"nice\", \"-n\", \"19\", \"ionice\", \"-c\", \"3\", \"/home/bn/uarcap_v3_runtime/venv_preflight/bin/python\", \"/home/bn/videoufo_research/v42_pdqx_v21_workspace/repo/research/uarcap_v42_frozen_pilot/scripts/uarcap_v42_pilot_cli.py\", \"run-pdq-isolation\", \"--work-dir\", \"/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01\", \"--media-manifest-json\", \"/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json\", \"--isolation-protocol\", \"v2_1_pdqx\", \"--target-small\", \"100000\", \"--target-large\", \"500000\", \"--workers\", \"24\", \"--db-chunk-frames\", \"200000\", \"--max-wall-seconds\", \"172800\", \"--msvd-manifest-json\", \"/home/bn/videoufo_research/v42_hardening_runs/inputs/msvd_authoritative_manifest.json\"]"
-    ]
+    }
   },
   "pipeline_alive": false,
   "pusher_pid": 3033738,
@@ -6522,8 +6519,8 @@
     {
       "rel": "LIVE_PROGRESS.json",
       "skipped": false,
-      "bytes": 21514,
-      "sha256": "1b573935885c1cc9a48e35fdad9869506bd02ac75b0a89dbcaf8afee4cd3d9da"
+      "bytes": 20754,
+      "sha256": "ef08f21499d605f5213720a82ac0dd9bc3e8e01112697aa0cc065457f01fe2e1"
     },
     {
       "rel": "V42_EXEC_EVENTS.jsonl",
@@ -6534,8 +6531,8 @@
     {
       "rel": "V42_EXEC_PUSH_HISTORY.jsonl",
       "skipped": false,
-      "bytes": 7028,
-      "sha256": "907053f26ddac6c9acec1fd9357d81cdae20cadcd795bea0d717938ab28e9678"
+      "bytes": 7416,
+      "sha256": "37f5b3fe6b25aa5c8f171f9f6f5d67d0a6598a9ccfa853ad8d4d5c75400bcbaf"
     },
     {
       "rel": "GPU_PREREQ_ASSET_RESOLUTION.json",
