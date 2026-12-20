@@ -1,8 +1,8 @@
 {
   "schema_version": "uarcap_gpu_exploratory_scaleqdpp_state_v1",
-  "updated_at_utc": "2026-12-20T06:42:35Z",
-  "stage": "training",
-  "status": "TRAINING_expansion_setdpo",
+  "updated_at_utc": "2026-12-20T06:44:06Z",
+  "stage": "evaluating",
+  "status": "EVALUATING_ALL_ARMS_DEV",
   "pid": 4134717,
   "gate": "gpu_exploratory_scaleqdpp_scvrr_20261220_8h",
   "wall_cap_seconds": 28800.0,
@@ -27,35 +27,44 @@
       "max_vram_gib": 42.0
     },
     "counts": {
-      "physical_beam5_decodes": 373,
-      "cached_beam5_hits": 11,
+      "physical_beam5_decodes": 420,
+      "cached_beam5_hits": 128,
       "physical_u_idf_passes": 0,
       "cached_u_idf_hits": 0,
       "physical_backward_steps": 0,
       "physical_llm_backward_steps": 0,
       "llm_backward_failures": 0,
-      "physical_retriever_backward_steps": 0,
+      "physical_retriever_backward_steps": 96,
       "retriever_backward_failures": 0,
       "xclip_full_scans": 0,
       "xclip_stage1_queries": 0
     },
-    "retriever_backward_by_arm": {},
+    "retriever_backward_by_arm": {
+      "explore_expansion_setdpo_expansion_setdpo_round1": 16,
+      "explore_expansion_setdpo_expansion_setdpo_dagger": 8,
+      "explore_real_utility_reg_real_utility_reg_round1": 16,
+      "explore_real_utility_reg_real_utility_reg_dagger": 8,
+      "explore_listwise_ltr_listwise_ltr_round1": 16,
+      "explore_listwise_ltr_listwise_ltr_dagger": 8,
+      "explore_ablation_no_cov_expansion_setdpo_round1": 16,
+      "explore_ablation_no_cov_expansion_setdpo_dagger": 8
+    },
     "timings_sec": {
-      "cumulative_beam5_gpu_sec": 468.94802,
+      "cumulative_beam5_gpu_sec": 525.56444,
       "cumulative_u_idf_gpu_sec": 0.0,
       "cumulative_backward_gpu_sec": 0.0,
       "cumulative_llm_backward_gpu_sec": 0.0,
-      "cumulative_retriever_backward_gpu_sec": 0.0,
+      "cumulative_retriever_backward_gpu_sec": 32.647,
       "cumulative_xclip_gpu_sec": 0.0,
-      "elapsed_wall_sec": 570.1942
+      "elapsed_wall_sec": 661.1028
     },
     "peak_cuda_vram_gib": 16.169665336608887,
     "output_disk_bytes": 0,
     "events": [],
-    "updated_utc": "2026-12-20T06:42:35Z"
+    "updated_utc": "2026-12-20T06:44:06Z"
   },
   "decodes": {
-    "decodes_attempted": 384,
+    "decodes_attempted": 548,
     "decode_cache_hits": 0
   }
 }
