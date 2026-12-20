@@ -1,12 +1,12 @@
 {
   "schema_version": "uarcap_v42_unified_gpu_live_progress_v3",
-  "generated_at_utc": "2026-12-20T15:18:13Z",
+  "generated_at_utc": "2026-12-20T21:18:08Z",
   "host": {
-    "disk_free_gib": 1566.02,
+    "disk_free_gib": 1566.0,
     "loadavg": [
-      "4.10",
-      "4.14",
-      "4.31"
+      "2.14",
+      "2.14",
+      "2.10"
     ]
   },
   "current_stage": "WAIT_CPU_ISOLATION",
@@ -993,7 +993,7 @@
     }
   },
   "gpu": {
-    "gpu_csv": "NVIDIA RTX A6000, 0, 9740, 49140, 37, 26.30",
+    "gpu_csv": "NVIDIA RTX A6000, 0, 9740, 49140, 36, 26.38",
     "compute_apps_csv": "56809, /home/bn/uarcap_v3_runtime/venv_preflight/bin/python, 9698 MiB"
   },
   "cpu_pipeline": {
@@ -1003,24 +1003,24 @@
       "updated_at_utc": "2026-12-20T08:42:49Z"
     },
     "live_progress": {
-      "generated_at_utc": "2026-12-20T15:17:46Z",
+      "generated_at_utc": "2026-12-20T21:17:47Z",
       "current_stage": "S4_GPU_EXACT_ACCEL_RUNNING",
       "overall_status": "ISOLATION_VERIFIED_SWITCHED_TO_S4_GPU_EXACT_ACCEL_RUNNING",
       "extract_progress": {},
       "system": {
-        "iowait_pct": 0.007,
-        "cpu_busy_pct": 10.046,
-        "mem_available_gib": 72.18,
+        "iowait_pct": 0.004,
+        "cpu_busy_pct": 3.522,
+        "mem_available_gib": 72.83,
         "loadavg": [
-          "4.04",
-          "4.14",
-          "4.31"
+          "2.22",
+          "2.15",
+          "2.10"
         ],
-        "disk_free_gib": 1566.02,
+        "disk_free_gib": 1566.0,
         "disk_rates_mb_s": {
           "nvme0n1": {
             "read_mb_s": 0.0,
-            "write_mb_s": 0.066
+            "write_mb_s": 0.076
           },
           "sda": {
             "read_mb_s": 0.0,
@@ -1029,8 +1029,8 @@
         },
         "disk_cumulative_since_monitor_start_gib": {
           "nvme0n1": {
-            "read": 1384.928,
-            "write": 105.16
+            "read": 1385.056,
+            "write": 114.656
           },
           "sda": {
             "read": 60.469,
@@ -1048,7 +1048,7 @@
           "worker_activity": "RESEARCH_HOLD"
         },
         "watchdog": {
-          "utc": "2026-12-20T15:13:09.964972+00:00",
+          "utc": "2026-12-20T21:14:09.934675+00:00",
           "worker_alive": false,
           "worker_pid": 2414430,
           "health_status": "AUTHORIZED_RESEARCH_HOLD",
@@ -1056,7 +1056,7 @@
           "actions_taken": [
             "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
           ],
-          "heartbeat_age_sec": 177393.4,
+          "heartbeat_age_sec": 199053.4,
           "actual_completed_gpu_hours": 233.087,
           "remaining_runnable_tasks": 43,
           "remaining_runnable_est_gpu_hours": 53.62,
@@ -1072,7 +1072,7 @@
   },
   "old_v3": {
     "watchdog": {
-      "utc": "2026-12-20T15:18:10.153560+00:00",
+      "utc": "2026-12-20T21:14:09.934675+00:00",
       "research_hold_active": true,
       "health_status": "AUTHORIZED_RESEARCH_HOLD",
       "recommended_action": "RESEARCH_HOLD_NO_RESTART",
