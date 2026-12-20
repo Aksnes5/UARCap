@@ -1,0 +1,294 @@
+{
+  "schema_version": "uarcap_v42_s4_readonly_progress_audit_v1",
+  "audit_utc": "2026-12-20T06:16:37Z",
+  "read_only": true,
+  "s4_restarted_or_interrupted": false,
+  "scientific_gates_or_budgets_modified": false,
+  "s4_process": {
+    "pid": 3497666,
+    "stage_reported": "S4 RUNNING_S4",
+    "started_utc": "2026-12-19T17:24:26Z",
+    "elapsed_seconds": 46331.0,
+    "elapsed_hours": 12.87,
+    "cap_seconds": 172800,
+    "cap_end_utc": "2026-12-21T17:24:26Z",
+    "remaining_to_cap_seconds": 126469.0,
+    "remaining_to_cap_hours": 35.13
+  },
+  "active_algorithm_stage": {
+    "stage": "narrow_donor_mih (Phase 2: Narrow donor x donor MIH candidate generation, primary full-view pass)",
+    "evidence": {
+      "pending_candidates_by_index_path": {
+        "narrow_donor_mih": 3178764
+      },
+      "verified_pairs": 0,
+      "narrow_queried": 0,
+      "wide_queried": 0,
+      "stage_telemetry_only": "exact_equijoins (1.6s) at 17:25:29Z; stage telemetry committed only when entire _query_chunks_and_drain phase finishes"
+    },
+    "geometry_narrow": {
+      "segments": 12,
+      "segment_bits": [
+        22,
+        22,
+        22,
+        22,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21
+      ],
+      "radius": 1,
+      "max_hamming": 23,
+      "probe_keys_per_frame_approx": 268
+    },
+    "geometry_aux_crop90": {
+      "segments": 10,
+      "segment_bits": [
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        25,
+        25,
+        25,
+        25
+      ],
+      "radius": 1,
+      "max_hamming": 19,
+      "probe_keys_per_frame_approx": 266
+    },
+    "geometry_wide": {
+      "segments": 10,
+      "segment_bits": [
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        25,
+        25,
+        25,
+        25
+      ],
+      "radius": 2,
+      "max_hamming": 29,
+      "probe_keys_per_frame_approx": 3416
+    }
+  },
+  "mih_chunk_progress": {
+    "db_chunk_frames_limit": 200000,
+    "total_narrow_donor_chunks": 199,
+    "completed_chunks": 41,
+    "current_chunk_i_zero_based": 41,
+    "remaining_chunks_including_current": 158,
+    "total_donor_ok_clips": 1082151,
+    "total_donor_ok_frames": 39740313,
+    "completed_chunks_frame_range": [
+      0,
+      8197342
+    ],
+    "frames_processed_db_side": 8197342,
+    "frames_remaining_db_side": 31542971,
+    "fraction_db_frames_completed": 0.206273,
+    "last_completed_chunk": {
+      "chunk_i": 40,
+      "clip_idx_range": [
+        220197,
+        225446
+      ],
+      "clips": 5195,
+      "frames": 199985,
+      "started_utc": "2026-12-20T05:56:09Z",
+      "completed_utc": "2026-12-20T06:14:59Z",
+      "duration_seconds": 1130.0,
+      "duration_minutes": 18.83
+    },
+    "current_chunk": {
+      "chunk_i": 41,
+      "clip_idx_range": [
+        225447,
+        230905
+      ],
+      "clips": 5410,
+      "frames": 199967,
+      "started_utc": "2026-12-20T06:14:59Z",
+      "elapsed_seconds_at_audit": 98.0,
+      "shared_memory_psm_count": 38,
+      "shared_memory_total_bytes": 26816496,
+      "psm_mtime_utc": "2026-12-20T06:14:59Z"
+    },
+    "query_frames_per_chunk": {
+      "donor_query_clips": 1082151,
+      "donor_query_frames": 39740313,
+      "views": "orig + mirror (q_o/q_m)"
+    },
+    "query_frame_chunk_work_completed": 1629352833,
+    "query_frame_chunk_work_remaining": 6278969454,
+    "method_note": "Chunk boundaries reconstructed from S3b shard metas using exact _build_db_chunks algorithm (donor_ok, limit 200000 frames); current chunk clip range read directly read-only from shared-memory frame_to_clip array; completed chunk count confirmed by shared-memory chunk boundary change at 06:14:59Z."
+  },
+  "candidate_and_verification_queue": {
+    "verified_pairs_total": 0,
+    "pending_candidates_unique": 3178764,
+    "pending_all_index_path": "narrow_donor_mih",
+    "average_new_unique_pairs_per_completed_chunk": 77530.8,
+    "projected_unique_pairs_by_end_of_narrow_primary_if_rate_holds": 15428635,
+    "current_verification_started": false,
+    "fanout_top_idx_a": [
+      [
+        199937,
+        11286
+      ],
+      [
+        170413,
+        10793
+      ],
+      [
+        24161,
+        8164
+      ],
+      [
+        14134,
+        7607
+      ],
+      [
+        156832,
+        6869
+      ]
+    ],
+    "fanout_top_idx_b": [
+      [
+        199937,
+        2672
+      ],
+      [
+        170413,
+        2177
+      ],
+      [
+        423743,
+        1977
+      ],
+      [
+        808508,
+        1734
+      ],
+      [
+        895997,
+        1718
+      ]
+    ],
+    "remaining_queue": [
+      "158 narrow_donor_mih DB chunks including current chunk 41",
+      "drain + temporal verification of all pending/future narrow_donor_mih candidate pairs (currently 3,178,764; projected ~15.4M by end of pass; 2048 pairs/batch)",
+      "narrow_donor_aux_crop90 full pass: 199 DB chunks, crop90 queries vs DB full, aux geometry (10 segments r=1), then drain",
+      "wide closure fixed-point rounds: each round runs 3 passes (frontier full vs DB wide; frontier full vs DB_crop90 aux; frontier crop90 vs DB full aux) over ~202 wide_chunks + ~202 wide_chunks_c90 chunks, geometry radius=2 (12.7x probes/frame vs narrow)",
+      "final closure/suspect quarantine/5-state classification + 42-A chain + full closure + receipt seal"
+    ]
+  },
+  "throughput_and_eta": {
+    "recent_1h_sustained": {
+      "latest_chunk_duration_seconds": 1130.0,
+      "latest_chunk_duration_minutes": 18.83,
+      "phase_average_chunk_seconds_41_chunks": 1126.1,
+      "phase_average_chunk_minutes": 18.77,
+      "chunks_per_hour": 3.186,
+      "db_frames_per_sec_recent": 177.0,
+      "query_frames_chunk_work_per_sec_recent": 35168.4,
+      "worker_cpu_avg_cores_observed": 20.2,
+      "note": "Last chunk boundary observed directly from /dev/shm republish 05:56:09Z -> 06:14:59Z (1129.95s); consistent with 41-chunk average 1126.1s since exact_equijoins. SQLite file growth/candidate row count flatness was NOT used as completion fraction because pending pairs commit in 16,384-row batches and can buffer per chunk."
+    },
+    "eta_narrow_primary": {
+      "remaining_chunks_equivalent": 157.91,
+      "eta_seconds": 178442.0,
+      "eta_hours": 49.57,
+      "eta_utc": "2026-12-22T07:50:39Z",
+      "eta_beijing": "2026-12-22 15:50 CST"
+    },
+    "cap_projection": {
+      "remaining_to_cap_hours": 35.13,
+      "chunks_possible_before_cap": 111.9,
+      "completed_chunks_at_cap_estimate": 152.9,
+      "fraction_of_narrow_primary_at_cap": 0.7684,
+      "will_finish_narrow_primary_before_cap": false
+    },
+    "full_s4_lower_bound": "Narrow primary alone needs ~49.6h more from audit, exceeding ~35.1h remaining to 48h cap. Aux narrow pass has nearly identical probe count (266 vs 268 per frame) over the same 199 chunks (~another 49h), before wide closure rounds (radius=2, ~3416 probe keys/frame vs 268 narrow, 3 passes over ~404 DB chunks per closure round). Thus 48h S4 budget is definitively insufficient; S4 at current rate will hit cap around 76.8% of only the first narrow pass."
+  },
+  "duplicate_scan_and_long_tail_audit": {
+    "symmetric_double_enumeration": {
+      "found": true,
+      "detail": "donor x donor queries all 1,082,151 donor clips against every DB chunk; each unordered pair (a,b) can be generated both when query=a/DB chunk=b and query=b/DB chunk=a (and both directions within same chunk). add_candidates_batch normalizes (min,max) and INSERT OR IGNORE dedups; pending_candidates has 3.18M unique rows. Exact-equivalent future optimization: restrict hits to canonical clip order (e.g., hit_idx > query_idx) so each pair is scanned once, roughly halving MIH query work without changing candidate set.",
+      "exact_equivalent_optimization_possible": true
+    },
+    "per_chunk_query_retransmission": {
+      "found": true,
+      "detail": "Every DB chunk re-sends all query clip hash slices through ProcessPoolExecutor pickling/pipe; /proc/3497666/io wchar=108,469,727,001 bytes (108.5GB) in 12.8h; 24 workers each ~85% CPU (~20.2 cores active); not duplicate pair generation but avoidable serialization/IPC overhead. Query hashes could be staged once in shared memory/GPU memory.",
+      "exact_equivalent_optimization_possible": true
+    },
+    "dual_view_two_narrow_passes": {
+      "found": true,
+      "detail": "narrow_donor_mih (primary) and narrow_donor_aux_crop90 (crop90 queries) are two full passes over the same 199 DB chunks with different query/geometry; protocol-required distinct views, not duplicate identical work, but they double narrow-stage cost (~2x ~49h)."
+    },
+    "hot_bucket_check": {
+      "exact_max_bucket_size_available": false,
+      "note": "max_bucket_size is only recorded in stage_telemetry when the entire narrow_donor_mih phase finishes; currently no stage telemetry for narrow pass. Observed pending-candidate fanout tail is moderate: top clip 199937 has 11,286 pairs (0.355% of 3.178M pending), next 10,793/8,164/7,607/6,869; shared-memory MIH index total 26.8MB (~6.4MB db_hashes + segment arrays). No single giant hot bucket signature observed so far, but cannot rule out bucket outliers without phase telemetry."
+    },
+    "long_tail_temporal_verification": {
+      "active": false,
+      "detail": "verified_pairs=0; _query_chunks_and_drain drains and temporally verifies only AFTER all 199 DB chunks finish. So no long-tail temporal pair is running now; 3.18M pending pairs wait (and no verification checkpoint exists yet). Risk exists later when 15M+ pairs enter temporal DP drain; fetch order is (idx_a, idx_b), and verify_batch_size=2048; long-duration clips (S3b max clip 52.65s) may create slow batches but none currently active."
+    },
+    "checkpoint_gap_risk": {
+      "found": true,
+      "detail": "narrow_queried remains 0 until the entire 199-chunk narrow pass completes. pending_candidates rows persist in SQLite, but there is no per-DB-chunk completion mark; if S4 is killed at the 48h cap before narrow pass completes, restart would re-scan all 199 chunks (INSERT OR IGNORE only prevents duplicate rows, not re-scanning). This is a major progress-loss risk at cap."
+    }
+  },
+  "gpu_exact_equivalent_acceleration_analysis": {
+    "action_taken": "ANALYSIS ONLY; current S4 not interrupted or replaced; no GPU lock acquired; GPU idle 0%/33MiB.",
+    "constraint": "Frozen v2_1_pdqx CPU isolation path has receipt gpu_used=false and CPU-only decode/isolation contract; switching current S4 to GPU would violate frozen protocol unless separately authorized and sealed under a new protocol addendum and independent equivalence audit.",
+    "proposed_plan": [
+      {
+        "step": 1,
+        "name": "Exact-equivalent GPU MIH candidate generation",
+        "detail": "Pack 256-bit hashes into 4xuint64; generate exact segment bucket keys on GPU with integer bit operations; perform exact bucket equality join via shared-memory radix/hash join; no top-k/no truncation; assert bit-exact candidate pair set vs CPU reference on sampled chunks and full equivalence suite."
+      },
+      {
+        "step": 2,
+        "name": "Exact duplicate-scan elimination",
+        "detail": "Canonicalize pair scanning (only scan query clip < DB clip or chunk-order orientation) to remove 2x symmetric duplicate enumeration exactly; merge with step 1."
+      },
+      {
+        "step": 3,
+        "name": "Stage query hashes once on GPU/pinned memory",
+        "detail": "Avoid pickling 108GB+ across 199 chunks; load all donor query hashes in GPU memory (or streamed pinned chunks) once; reuse against every DB chunk."
+      },
+      {
+        "step": 4,
+        "name": "GPU exact temporal verification",
+        "detail": "Batch Hamming + monotonic alignment DP in int32 on GPU with deterministic tie-breaks; verify verdicts (STRONG/SUSPECT/NO_MATCH) bit-exact against CPU reference; add per-chunk durable SQLite checkpoints and stream verification instead of deferring all 15M pairs."
+      },
+      {
+        "step": 5,
+        "name": "Governance and rollout",
+        "detail": "Do not modify current S4. Develop offline prototype in a separate dir on saved fingerprinted shards while current run continues; run equivalence audit (0 mismatched candidate pairs/verdicts) and benchmark on A6000; request explicit user authorization + new frozen protocol addendum/receipt (gpu_used declaration) before any replacement/new run. Preserve current pending_candidates and all existing evidence."
+      }
+    ],
+    "expected_benefit": "Not yet benchmarked; exact GPU bit/popcount join + symmetric dedup + eliminating per-chunk 108GB IPC can plausibly reduce narrow-stage cost by an order of magnitude, but must be measured and certified bit-exact before use. No performance claim is made without benchmark."
+  },
+  "budget_risk_assessment_and_options": {
+    "budget_sufficient_48h": false,
+    "finding": "At measured 18.83 min/chunk (recent/latest; 41-chunk average 18.77 min), narrow_donor_mih alone needs ~49.6h more from 06:16Z and would reach only ~76.8% (~153/199 chunks) by 48h cap at 2026-12-21T17:24:26Z; aux narrow pass and wide closure are additional, so 48h cap cannot yield S4 completion at current CPU path.",
+    "options": [
+      "Option A (recommended decision path): keep current S4 running without interruption per instruction; continue monitoring; do not rely on it finishing within 48h. Prepare offline (separate directory, no GPU lock interruption) an exact-equivalent accelerated S4 implementation candidate and equivalence tests; only after explicit user approval, new frozen protocol addendum and independent GPU authorization, run a new S4 with preserved old shards/evidence. Do not silently swap or alter gates.",
+      "Option B: if strict CPU-only frozen protocol must be preserved, request explicit approval for a budget extension (S4 needs at minimum ~100h+ for narrow primary+aux plus wide closure; actual could be much larger) and add per-chunk checkpointing in a separately authorized engineering restart so progress is not lost at cap; do not reset S4 clock or change thresholds.",
+      "Option C: if neither extension nor exact-equivalent acceleration is authorized, current S4 will hit 48h cap incomplete; preserve all evidence/pending SQLite before cap, record cap-stop, and stop downstream GPU/Q1/Q2 chain per gates. No silent gate bypass."
+    ],
+    "downstream_impact": "V4.2 4h, SC-VRR Phase1/Phase2, Scale-QDPP Q1/Q2 remain safely queued and blocked on S4; global 168h deadline 2026-12-25T13:39:52Z still has slack (~5d7h from audit) for ~16.5h GPU queue IF a valid S4 receipt is obtained in time."
+  }
+}

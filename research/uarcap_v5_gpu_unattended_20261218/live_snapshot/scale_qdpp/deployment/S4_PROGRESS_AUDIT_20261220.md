@@ -1,0 +1,21 @@
+# S4 只读进度审计（2026-12-20T06:16:37Z）
+
+- 进程: PID 3497666, `S4 RUNNING_S4`, 启动 `2026-12-19T17:24:26Z`, 已运行 **12.87h**; 48h cap 截止 `2026-12-21T17:24:26Z`（剩余 35.13h）。
+- 当前阶段: **`narrow_donor_mih`**（Narrow donor×donor MIH 第一阶段；12 segments r=1 d<=23; 199 DB chunks）。
+- 进度（按真实分块/帧工作量，不看 SQLite 文件增长）:
+  - 已完成 **41 / 199** 分块（20.6%）；当前 chunk 41/199（clip 225447–230905, 5,410 clips, 199,967 frames），06:14:59Z 开始。
+  - DB 帧: **8,197,342 / 39,740,313**（20.63%）；剩余 31,542,971 帧。
+  - 每块 query 工作量 1,082,151 clips / 39,740,313 frames（orig+mirror）；已完成 41 块 query-frame 工作量 1,629,352,833，剩余 6,278,969,454。
+  - 已验证候选对: **verified_pairs=0**；待验证 pending_candidates=**3,178,764**（全部 `narrow_donor_mih`；平均 ~77.5k/块，按此推算全部 199 块约 15.4M 对）。fanout 最高 clip 199937=11,286 pairs（0.355% pending），暂无热桶爆炸迹象。
+- 最近吞吐与 ETA:
+  - 最新完成 chunk40: 05:56:09Z→06:14:59Z = **1129.95s（18.83 min）**；41 块平均 1126.1s（18.77 min）→ **3.19 chunks/h**；DB frame rate 177 frames/s；query-frame work 35,169 frames/s。
+  - 剩余 158 块（含当前）→ 预计还需 **49.57h**，narrow primary 完成约 **2026-12-22T07:50Z**。
+  - 48h cap 前仅能完成约 **153/199 块（76.8%）** 的 narrow primary；**48h 预算不足**（aux pass 约另需 ~49h，wide closure 更重）。
+- 重复扫描/瓶颈/长尾:
+  - 对称重复枚举：每个 unordered pair 可能在两端 chunk 各被查询一次，INSERT OR IGNORE 去重；精确等价优化 (canonical pair order) 可望减半 MIH query 工作量。
+  - 每块重新 pickle 全部 query hashes 到 24 workers（主进程 12.8h 累计 wchar 108.5GB）；workers 20.2 cores 活跃。
+  - 两遍 narrow（primary + aux crop90）按协议不同视图必需，但成本约 2×。
+  - 时序验证尚未开始（verified_pairs=0），当前无长尾 temporal DP 任务；所有候选堆积到 narrow 199 块完成后才 drain。
+  - 无 per-chunk checkpoint：`narrow_queried=0` 直到整阶段结束；若 48h cap 杀掉当前进程，pending_candidates 虽保留但会重新扫描 199 块，存在重大进度损失风险。
+- GPU 精确等价加速：仅分析，未中断/替换当前 S4。方案：uint64 打包+GPU 精确 bucket join 生成候选、canonical pair order 去重、query hashes 一次性 staged 避免 108GB IPC、GPU 批量精确时序 DP；需离线等价性测试、显式新协议 addendum/独立授权后才能用。当前冻结回执 `gpu_used=false`，不能静默切换。
+- 建议: 保持当前 S4 不重启；请尽快决定（A）是否授权离线开发+新授权/新协议 addendum 的精确等价加速重跑，（B）或显式批准 S4 墙钟延长与可恢复 checkpoint 工程改造；当前 CPU-only 48h 内无法完成。
