@@ -1,12 +1,12 @@
 {
   "schema_version": "uarcap_v42_unified_gpu_live_progress_v3",
-  "generated_at_utc": "2026-12-20T06:33:44Z",
+  "generated_at_utc": "2026-12-20T06:35:14Z",
   "host": {
     "disk_free_gib": 1567.15,
     "loadavg": [
-      "24.12",
-      "23.13",
-      "22.73"
+      "22.65",
+      "22.92",
+      "22.69"
     ]
   },
   "current_stage": "WAIT_CPU_ISOLATION",
@@ -993,8 +993,8 @@
     }
   },
   "gpu": {
-    "gpu_csv": "NVIDIA RTX A6000, 0, 36, 49140, 39, 27.41",
-    "compute_apps_csv": ""
+    "gpu_csv": "NVIDIA RTX A6000, 82, 17626, 49140, 73, 284.08",
+    "compute_apps_csv": "4134717, /home/bn/uarcap_v3_runtime/venv_preflight/bin/python, 17584 MiB"
   },
   "cpu_pipeline": {
     "exec_state": {
@@ -1003,37 +1003,37 @@
       "updated_at_utc": "2026-12-19T17:24:26Z"
     },
     "live_progress": {
-      "generated_at_utc": "2026-12-20T06:33:16Z",
+      "generated_at_utc": "2026-12-20T06:34:46Z",
       "current_stage": "S4",
       "overall_status": "RUNNING_S4",
       "extract_progress": {},
       "system": {
-        "iowait_pct": 0.079,
-        "cpu_busy_pct": 70.082,
-        "mem_available_gib": 63.32,
+        "iowait_pct": 1.731,
+        "cpu_busy_pct": 69.617,
+        "mem_available_gib": 62.84,
         "loadavg": [
-          "23.84",
-          "22.97",
-          "22.66"
+          "23.97",
+          "23.20",
+          "22.77"
         ],
         "disk_free_gib": 1567.15,
         "disk_rates_mb_s": {
           "nvme0n1": {
-            "read_mb_s": 1.811,
-            "write_mb_s": 0.127
+            "read_mb_s": 2.363,
+            "write_mb_s": 0.12
           },
           "sda": {
-            "read_mb_s": 0.024,
+            "read_mb_s": 194.774,
             "write_mb_s": 0.0
           }
         },
         "disk_cumulative_since_monitor_start_gib": {
           "nvme0n1": {
-            "read": 1321.681,
-            "write": 86.924
+            "read": 1321.755,
+            "write": 86.944
           },
           "sda": {
-            "read": 44.819,
+            "read": 59.743,
             "write": 3.815
           }
         }
