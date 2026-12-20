@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_v42_unified_gpu_unattended_live_status_v2",
-  "generated_at_utc": "2026-12-20T06:52:24Z",
+  "generated_at_utc": "2026-12-20T06:53:03Z",
   "host": "bn",
   "pipeline": {
     "schema_version": "uarcap_v42_unified_gpu_orchestrator_state_v4",
@@ -2089,13 +2089,13 @@
   },
   "live_progress": {
     "schema_version": "uarcap_v42_unified_gpu_live_progress_v3",
-    "generated_at_utc": "2026-12-20T06:52:18Z",
+    "generated_at_utc": "2026-12-20T06:52:48Z",
     "host": {
       "disk_free_gib": 1567.14,
       "loadavg": [
-        "24.27",
-        "23.76",
-        "23.42"
+        "23.97",
+        "23.75",
+        "23.43"
       ]
     },
     "current_stage": "WAIT_CPU_ISOLATION",
@@ -3082,8 +3082,8 @@
       }
     },
     "gpu": {
-      "gpu_csv": "NVIDIA RTX A6000, 97, 18230, 49140, 86, 298.24",
-      "compute_apps_csv": "4134717, /home/bn/uarcap_v3_runtime/venv_preflight/bin/python, 18188 MiB"
+      "gpu_csv": "NVIDIA RTX A6000, 0, 33, 49140, 65, 29.70",
+      "compute_apps_csv": ""
     },
     "cpu_pipeline": {
       "exec_state": {
@@ -3092,24 +3092,24 @@
         "updated_at_utc": "2026-12-19T17:24:26Z"
       },
       "live_progress": {
-        "generated_at_utc": "2026-12-20T06:51:49Z",
+        "generated_at_utc": "2026-12-20T06:52:19Z",
         "current_stage": "S4",
         "overall_status": "RUNNING_S4",
         "extract_progress": {},
         "system": {
-          "iowait_pct": 0.008,
-          "cpu_busy_pct": 71.082,
-          "mem_available_gib": 62.72,
+          "iowait_pct": 0.015,
+          "cpu_busy_pct": 69.798,
+          "mem_available_gib": 62.34,
           "loadavg": [
-            "23.61",
-            "23.60",
-            "23.37"
+            "24.27",
+            "23.76",
+            "23.42"
           ],
           "disk_free_gib": 1567.14,
           "disk_rates_mb_s": {
             "nvme0n1": {
-              "read_mb_s": 0.1,
-              "write_mb_s": 0.124
+              "read_mb_s": 0.05,
+              "write_mb_s": 0.156
             },
             "sda": {
               "read_mb_s": 0.0,
@@ -3118,8 +3118,8 @@
           },
           "disk_cumulative_since_monitor_start_gib": {
             "nvme0n1": {
-              "read": 1322.712,
-              "write": 87.455
+              "read": 1322.713,
+              "write": 87.459
             },
             "sda": {
               "read": 59.743,
@@ -3202,8 +3202,8 @@
     {
       "rel": "gpu_live_progress.json",
       "skipped": false,
-      "bytes": 42180,
-      "sha256": "14c6f575c2b8a3ee51dbf59bffb034c702b4795795a97829af762086540754da"
+      "bytes": 42104,
+      "sha256": "6ba4b71e157ef6104cf30bea000cbcdc10117b9710e092905f5a92978a0019b5"
     },
     {
       "rel": "GPU_ORCH_EVENTS.jsonl",
@@ -3214,8 +3214,8 @@
     {
       "rel": "GPU_PUSH_HISTORY.jsonl",
       "skipped": false,
-      "bytes": 10292,
-      "sha256": "37f28a9f2491f8b55950814608cdefd2dfadc51213eef3f39f554d464ca09875"
+      "bytes": 10654,
+      "sha256": "ba806a2af0c2010f0d0600f5d1a9113b939f470b3ae83ab9ad59dea093a920d8"
     },
     {
       "rel": "legacy_v5_archive/V5_FORMAL_EXECUTION_BLOCK.json",
@@ -3551,13 +3551,13 @@
       "rel": "scale_qdpp/queue_state.json",
       "skipped": false,
       "bytes": 1736,
-      "sha256": "d1792d9a0cc628a13a540623040fb6cc7df367e0eb1b06104f92cd56db9dd089"
+      "sha256": "d268ad0ede618bd92e8747620fe8662286f33f13be6313a5027d43424f6eb5a9"
     },
     {
       "rel": "scale_qdpp/heartbeat.json",
       "skipped": false,
       "bytes": 135,
-      "sha256": "3745026683d0b0c0f428100553da2272e2d6703ce1a7649b81715041ebebd636"
+      "sha256": "589ae91b004d0855122be3cad2c473ac7ff301f31446716de02638b101d63576"
     },
     {
       "rel": "scale_qdpp/q1/auth_stage_q1.json",
@@ -3676,8 +3676,8 @@
     {
       "rel": "gpu_exploratory/state/exploratory_queue_state.json",
       "skipped": false,
-      "bytes": 124,
-      "sha256": "92aa2b276531d03681c8a5f014b62e0094b78fe0b1c1832b1694601262998ede"
+      "bytes": 230,
+      "sha256": "ce1a67df2ba9b1e9866f60efbeb0e3daea1a346d0e0aa6a2c58e1529b23463d3"
     }
   ]
 }

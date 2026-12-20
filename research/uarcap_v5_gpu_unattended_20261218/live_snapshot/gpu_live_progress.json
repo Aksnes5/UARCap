@@ -1,12 +1,12 @@
 {
   "schema_version": "uarcap_v42_unified_gpu_live_progress_v3",
-  "generated_at_utc": "2026-12-20T06:52:18Z",
+  "generated_at_utc": "2026-12-20T06:52:48Z",
   "host": {
     "disk_free_gib": 1567.14,
     "loadavg": [
-      "24.27",
-      "23.76",
-      "23.42"
+      "23.97",
+      "23.75",
+      "23.43"
     ]
   },
   "current_stage": "WAIT_CPU_ISOLATION",
@@ -993,8 +993,8 @@
     }
   },
   "gpu": {
-    "gpu_csv": "NVIDIA RTX A6000, 97, 18230, 49140, 86, 298.24",
-    "compute_apps_csv": "4134717, /home/bn/uarcap_v3_runtime/venv_preflight/bin/python, 18188 MiB"
+    "gpu_csv": "NVIDIA RTX A6000, 0, 33, 49140, 65, 29.70",
+    "compute_apps_csv": ""
   },
   "cpu_pipeline": {
     "exec_state": {
@@ -1003,24 +1003,24 @@
       "updated_at_utc": "2026-12-19T17:24:26Z"
     },
     "live_progress": {
-      "generated_at_utc": "2026-12-20T06:51:49Z",
+      "generated_at_utc": "2026-12-20T06:52:19Z",
       "current_stage": "S4",
       "overall_status": "RUNNING_S4",
       "extract_progress": {},
       "system": {
-        "iowait_pct": 0.008,
-        "cpu_busy_pct": 71.082,
-        "mem_available_gib": 62.72,
+        "iowait_pct": 0.015,
+        "cpu_busy_pct": 69.798,
+        "mem_available_gib": 62.34,
         "loadavg": [
-          "23.61",
-          "23.60",
-          "23.37"
+          "24.27",
+          "23.76",
+          "23.42"
         ],
         "disk_free_gib": 1567.14,
         "disk_rates_mb_s": {
           "nvme0n1": {
-            "read_mb_s": 0.1,
-            "write_mb_s": 0.124
+            "read_mb_s": 0.05,
+            "write_mb_s": 0.156
           },
           "sda": {
             "read_mb_s": 0.0,
@@ -1029,8 +1029,8 @@
         },
         "disk_cumulative_since_monitor_start_gib": {
           "nvme0n1": {
-            "read": 1322.712,
-            "write": 87.455
+            "read": 1322.713,
+            "write": 87.459
           },
           "sda": {
             "read": 59.743,
