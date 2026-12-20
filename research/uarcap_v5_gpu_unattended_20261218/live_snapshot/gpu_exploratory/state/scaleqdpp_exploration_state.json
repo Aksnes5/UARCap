@@ -1,0 +1,57 @@
+{
+  "schema_version": "uarcap_gpu_exploratory_scaleqdpp_state_v1",
+  "updated_at_utc": "2026-12-20T06:33:06Z",
+  "stage": "loading_engine",
+  "status": "LOADING_REAL_EVCAP_VICUNA",
+  "pid": 4134717,
+  "gate": "gpu_exploratory_scaleqdpp_scvrr_20261220_8h",
+  "wall_cap_seconds": 28800.0,
+  "auth_path": "/home/bn/videoufo_research/gpu_exploratory_20261220/AUTH_EXPLORATORY_8H.json",
+  "ledger_path": "/home/bn/videoufo_research/gpu_exploratory_20261220/state/gpu_exploratory_budget_ledger.json",
+  "shared_beam5_cache": "/home/bn/videoufo_research/sc_vrr_runs_v1/shared_beam5_gen_cache",
+  "device": "cuda:0",
+  "ledger_snapshot": {
+    "schema_version": "uarcap_next_gen_gpu_budget_ledger_v2",
+    "gate_name": "gpu_exploratory_scaleqdpp_scvrr_20261220_8h",
+    "auth_file_sha256": "dd7056c443072834a0e0b32414b32cb232aead0a849b2df07d96c6d21db5eff4",
+    "clock_started_utc": "2026-12-20T06:33:05Z",
+    "clock_started_epoch": 1797748385.4553452,
+    "resume_count": 0,
+    "limits": {
+      "max_wall_seconds": 28800.0,
+      "max_beam5_decodes": 3000,
+      "max_u_idf_passes": 0,
+      "max_backward_steps": 0,
+      "max_llm_backward_steps": 0,
+      "max_retriever_backward_steps": 2048,
+      "max_vram_gib": 42.0
+    },
+    "counts": {
+      "physical_beam5_decodes": 0,
+      "cached_beam5_hits": 0,
+      "physical_u_idf_passes": 0,
+      "cached_u_idf_hits": 0,
+      "physical_backward_steps": 0,
+      "physical_llm_backward_steps": 0,
+      "llm_backward_failures": 0,
+      "physical_retriever_backward_steps": 0,
+      "retriever_backward_failures": 0,
+      "xclip_full_scans": 0,
+      "xclip_stage1_queries": 0
+    },
+    "retriever_backward_by_arm": {},
+    "timings_sec": {
+      "cumulative_beam5_gpu_sec": 0.0,
+      "cumulative_u_idf_gpu_sec": 0.0,
+      "cumulative_backward_gpu_sec": 0.0,
+      "cumulative_llm_backward_gpu_sec": 0.0,
+      "cumulative_retriever_backward_gpu_sec": 0.0,
+      "cumulative_xclip_gpu_sec": 0.0,
+      "elapsed_wall_sec": 1.3668
+    },
+    "peak_cuda_vram_gib": 0.0,
+    "output_disk_bytes": 0,
+    "events": [],
+    "updated_utc": "2026-12-20T06:33:06Z"
+  }
+}

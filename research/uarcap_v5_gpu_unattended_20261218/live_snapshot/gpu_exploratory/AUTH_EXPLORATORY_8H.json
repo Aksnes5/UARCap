@@ -1,0 +1,23 @@
+{
+  "schema_version": "uarcap_next_gen_gpu_auth_v1",
+  "approved": true,
+  "authorized_gate": "gpu_exploratory_scaleqdpp_scvrr_20261220_8h",
+  "issued_by": "user_explicit_approval_independent_gpu_exploratory_8h_20261220",
+  "issued_utc": "2026-12-20T06:33:05Z",
+  "limits": {
+    "max_wall_seconds": 28800.0,
+    "max_beam5_decodes": 3000,
+    "max_u_idf_passes": 0,
+    "max_backward_steps": 0,
+    "max_llm_backward_steps": 0,
+    "max_retriever_backward_steps": 2048,
+    "max_vram_gib": 42.0
+  },
+  "notes": "User authorized immediate parallel exploratory GPU tasks, first batch independent exploratory total budget 8h wall; Scale-QDPP small legal KB/train/dev first; no sealed tests; exploratory only not formal Q1/Q2/million verification.",
+  "approval_context": {
+    "user_message": "立即启动全部具备执行条件的 GPU 科研任务... 首批独立探索性 GPU 总预算设为8小时... Scale-QDPP优先...",
+    "directory": "/home/bn/videoufo_research/gpu_exploratory_20261220",
+    "shared_beam5_cache": "/home/bn/videoufo_research/sc_vrr_runs_v1/shared_beam5_gen_cache",
+    "limits_source": "8h wall cap explicit user approval; internal per-op caps set for safety (beam5=3000, retriever backward=2048, LLM backward=0, VRAM=42GiB)"
+  }
+}
