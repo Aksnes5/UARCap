@@ -1,0 +1,49 @@
+{
+  "schema_version": "uarcap_s4_gpu_accel_acceptance_decision_v2",
+  "generated_utc": "2026-12-20T08:41:55Z",
+  "stage": "benchmark_round2_workers24_complete_switch_authorized_by_user_directive",
+  "round1": {
+    "report": "/home/bn/videoufo_research/v42_s4_gpu_exact_accel_workspace/bench_runs/s4_accel_acceptance_20261220_0748Z/S4_ACCEL_BENCHMARK_ACCEPTANCE_REPORT.json",
+    "workers": 8,
+    "status": "S4_ACCEL_ACCEPTANCE_PASS",
+    "all_gates_passed": true,
+    "bit_exact": true,
+    "scale_100k_sec": 1197.3461,
+    "projected_lower_h": 33.8968,
+    "projected_upper_h": 37.3047
+  },
+  "round2": {
+    "report": "/home/bn/videoufo_research/v42_s4_gpu_exact_accel_workspace/bench_runs/s4_accel_acceptance_20261220_0815Z_24w/S4_ACCEL_BENCHMARK_ACCEPTANCE_REPORT.json",
+    "workers": 24,
+    "status": "S4_ACCEL_ACCEPTANCE_PASS",
+    "all_gates_passed": true,
+    "failed_gates": [],
+    "backend": "cuda_fused_ext",
+    "gpu": "NVIDIA RTX A6000",
+    "G1_passed": true,
+    "G2_bit_exact": true,
+    "G2_speedup": 5.257,
+    "G2_clips": 2000,
+    "G2_frames": 76842,
+    "G3_resource_passed": true,
+    "G3_max_vram_gib": 4.6552,
+    "G3_max_rss_gib": 19.5576,
+    "G3_100k_sec": 1159.4294,
+    "G4_passed": true,
+    "projected_lower_h": 32.5712,
+    "projected_upper_h": 36.019
+  },
+  "budget_check_at_now": {
+    "now_utc": "2026-12-20T08:38:31Z",
+    "legacy_s4_started_at_utc": "2026-12-19T17:24:26Z",
+    "legacy_s4_elapsed_sec": 54845.396,
+    "original_s4_cap_sec": 172800.0,
+    "remaining_s4_budget_sec": 117954.604,
+    "remaining_s4_budget_hours": 32.765,
+    "remaining_global_deadline_hours": 125.022
+  },
+  "throughput_decision": "SWITCH: G_ACCEL_1-4 PASS, bit-exact 0 diffs, resource gates PASS (VRAM 4.66 GiB, RSS 19.56 GiB). 24-worker 100k measured lower-bound projection 32.571h <= remaining original 48h S4 budget 32.765h at 08:38:31Z (slack 0.194h). Conservative all-quadratic upper 36.019h exceeds remaining by 3.25h; it assumes O(F^2) bucket probing and sustained quadratic verification, whereas measured 100k Stage-B DP 984.23s was straggler-bound with mostly idle workers (only ~3 active at end) and full production uses 24 workers after freeing legacy S4 CPU; dynamic ETA will be monitored every unit. Legacy CPU S4 cannot finish remaining work in 32.8h (previously audited >49h remaining narrow primary alone plus aux/wide), so switch is the only path to complete S4 within original 48h budget. Original 48h S4 cap and consumed wall will be preserved in accel ledger; 168h global deadline unchanged.",
+  "action": "safe stop legacy CPU pipeline/CLI, snapshot full SQLite/ledger/history, pre-seed accel ledger with 54,845s consumed legacy wall, launch run-pdq-isolation-accel --workers 24 --authorize-gpu-isolation-accel --benchmark-acceptance-receipt round2 --max-wall-seconds 172800",
+  "science_gates_modified": false,
+  "old_s4_still_running_at_decision": true
+}

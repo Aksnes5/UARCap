@@ -1,0 +1,235 @@
+{
+  "schema_version": "uarcap_v42_s4_accel_benchmark_acceptance_v1",
+  "generated_at_utc": "2026-12-20T08:13:44Z",
+  "status": "S4_ACCEL_ACCEPTANCE_PASS",
+  "all_gates_passed": true,
+  "failed_gates": [],
+  "isolation_protocol": "v2_1_pdqx",
+  "backend_name": "cuda_fused_ext",
+  "device": "cuda:0",
+  "gpu_used": true,
+  "gpu_name": "NVIDIA RTX A6000",
+  "gpu_total_vram_gib": 47.402,
+  "cuda_ext_fallback_reason": null,
+  "torch_version": "2.2.0+cu121",
+  "workers": 8,
+  "outside_4h_pilot_clock": true,
+  "code_version": "uarcap_v42_frozen_pilot_v0.2.0",
+  "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+  "out_dir": "/home/bn/videoufo_research/v42_s4_gpu_exact_accel_workspace/bench_runs/s4_accel_acceptance_20261220_0748Z",
+  "frozen_protocol_sha256": "0b76d93474c496a8263a8b3c9d88267d81bf8464eafff45ee60a64d9ec3d3363",
+  "isolation_addendum_v2_1_sha256": "e875eb38346d4757506e7d02f1c15612eaff8ab5bd67004bdd438c5d07e8ea24",
+  "backend_acceleration_addendum_sha256": "b406e2544d3c2239979ebd3d28cf28861dcc405c350778bc9918c5a2ee781dbd",
+  "shard_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_campaign_v2_1_pdqx/shards",
+  "shard_load_sec": 116.3106,
+  "total_corpus_clips": 1101712,
+  "total_corpus_frames": 40584906,
+  "legacy_store_readonly_snapshot": {
+    "present": true,
+    "legacy_db_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_isolation_store_v2_1_pdqx.sqlite",
+    "legacy_db_size_bytes": 175333376,
+    "legacy_store_untouched": true,
+    "legacy_pending_reused_to_skip_mih": false,
+    "skip_refusal_reason": "Legacy S4 has narrow_queried=0 with no per-chunk completion receipt; all S4 MIH scans execute in full and legacy pending_candidates are used strictly as a read-only subset oracle.",
+    "legacy_counts": {
+      "pending_candidates": 3460592,
+      "verified_pairs": 0,
+      "narrow_queried": 0,
+      "wide_queried": 0
+    },
+    "pending_subset_cross_audit": null
+  },
+  "G_ACCEL_1_kernel_self_test": {
+    "passed": true,
+    "backend_name": "cuda_fused_ext",
+    "device": "cuda:0",
+    "gpu_used": true,
+    "elapsed_sec": 0.4934,
+    "checks": [
+      "popcount_i64_extremes_and_random_1030",
+      "pack_unpack_and_hamming256_64",
+      "extract_segment_key_all_3_geometries",
+      "hot_bucket_320_canonical_self_join_overflow_retry",
+      "batch_clip_pair_ub_v21_primary_and_aux_parity"
+    ]
+  },
+  "G_ACCEL_2_real_media_equivalence": {
+    "bit_exact_match": true,
+    "n_mismatches": 0,
+    "mismatches": [],
+    "ref_strong_edges": 4,
+    "cand_strong_edges": 4,
+    "ref_suspect_edges": 9,
+    "cand_suspect_edges": 9,
+    "ref_verified_counts": {
+      "STRONG": 4,
+      "SUSPECT": 9,
+      "NO_MATCH": 69
+    },
+    "cand_verified_counts": {
+      "STRONG": 4,
+      "SUSPECT": 9,
+      "NO_MATCH": 69
+    },
+    "n_clips": 2000,
+    "n_frames": 76842,
+    "cpu_ref_wall_sec": 35.4902,
+    "accel_wall_sec": 6.7206,
+    "measured_speedup_on_equiv_subset": 5.281
+  },
+  "G_ACCEL_3_multiscale_benchmark": {
+    "resource_gates_passed": true,
+    "max_vram_gib_observed": 5.2328,
+    "max_rss_gib_observed": 19.5588,
+    "scale_runs": [
+      {
+        "requested_clips": 5000,
+        "actual_clips": 5000,
+        "actual_frames": 196822,
+        "total_wall_sec": 10.7608,
+        "stage_seconds": {
+          "upload_pack_sec": 0.0273,
+          "exact_equijoins_sec": 0.0462,
+          "index_build_sec": 1.023,
+          "mih_probe_sec": 0.5062,
+          "dedup_sec": 0.0138,
+          "stage_a_ub_sec": 0.0074,
+          "stage_b_dp_sec": 6.984,
+          "sqlite_commit_sec": 0.0422
+        },
+        "peak_gpu_vram_gib": 3.0231,
+        "peak_host_rss_gib": 19.5588,
+        "sqlite_disk_mib": 1.984,
+        "hot_bucket_telemetry": {
+          "max_bucket_size_seen": 1287,
+          "total_hot_probes_gt_256": 269740,
+          "total_out_retries": 0,
+          "total_hot_retries": 0
+        },
+        "ub_screen_stats": {
+          "raw_pairs_emitted": 2954,
+          "unique_new_pairs": 377,
+          "ub_fast_rejected": 341,
+          "dp_verified": 36,
+          "ub_fast_reject_rate_pct": 90.451
+        },
+        "verified_pair_counts": {
+          "STRONG": 9,
+          "SUSPECT": 16,
+          "NO_MATCH": 352
+        },
+        "closure_rounds": 2
+      },
+      {
+        "requested_clips": 20000,
+        "actual_clips": 20000,
+        "actual_frames": 761548,
+        "total_wall_sec": 72.4443,
+        "stage_seconds": {
+          "upload_pack_sec": 0.025,
+          "exact_equijoins_sec": 0.0383,
+          "index_build_sec": 1.9138,
+          "mih_probe_sec": 7.3931,
+          "dedup_sec": 0.0644,
+          "stage_a_ub_sec": 0.0668,
+          "stage_b_dp_sec": 57.5634,
+          "sqlite_commit_sec": 0.1921
+        },
+        "peak_gpu_vram_gib": 3.3835,
+        "peak_host_rss_gib": 19.5588,
+        "sqlite_disk_mib": 5.583,
+        "hot_bucket_telemetry": {
+          "max_bucket_size_seen": 4756,
+          "total_hot_probes_gt_256": 5835432,
+          "total_out_retries": 0,
+          "total_hot_retries": 27
+        },
+        "ub_screen_stats": {
+          "raw_pairs_emitted": 94510,
+          "unique_new_pairs": 8975,
+          "ub_fast_rejected": 8310,
+          "dp_verified": 665,
+          "ub_fast_reject_rate_pct": 92.591
+        },
+        "verified_pair_counts": {
+          "STRONG": 99,
+          "SUSPECT": 338,
+          "NO_MATCH": 8538
+        },
+        "closure_rounds": 4
+      },
+      {
+        "requested_clips": 100000,
+        "actual_clips": 100000,
+        "actual_frames": 3747415,
+        "total_wall_sec": 1197.3461,
+        "stage_seconds": {
+          "upload_pack_sec": 0.5521,
+          "exact_equijoins_sec": 0.9056,
+          "index_build_sec": 2.6832,
+          "mih_probe_sec": 115.2401,
+          "dedup_sec": 0.8183,
+          "stage_a_ub_sec": 0.4333,
+          "stage_b_dp_sec": 1024.8222,
+          "sqlite_commit_sec": 3.2905
+        },
+        "peak_gpu_vram_gib": 5.2328,
+        "peak_host_rss_gib": 19.5588,
+        "sqlite_disk_mib": 61.124,
+        "hot_bucket_telemetry": {
+          "max_bucket_size_seen": 19592,
+          "total_hot_probes_gt_256": 147074778,
+          "total_out_retries": 0,
+          "total_hot_retries": 248
+        },
+        "ub_screen_stats": {
+          "raw_pairs_emitted": 3458700,
+          "unique_new_pairs": 289273,
+          "ub_fast_rejected": 266498,
+          "dp_verified": 22775,
+          "ub_fast_reject_rate_pct": 92.127
+        },
+        "verified_pair_counts": {
+          "STRONG": 3107,
+          "SUSPECT": 10719,
+          "NO_MATCH": 275447
+        },
+        "closure_rounds": 5
+      }
+    ],
+    "empirical_full_corpus_projection": {
+      "measured_largest_scale_clips": 100000,
+      "measured_largest_scale_frames": 3747415,
+      "full_corpus_clips": 1101712,
+      "full_corpus_frames": 40584906,
+      "frame_scale_ratio": 10.83,
+      "projected_full_corpus_hours_lower_bound_linear_probe": 33.8968,
+      "projected_full_corpus_hours_conservative_upper_quadratic_probe": 37.3047,
+      "note": "Empirical two-regime scaling envelope from measured real-media stage timings (lower bound assumes O(F) sparse bucket probing + O(F^2) verification; conservative upper bound assumes O(F^2) bucket growth + O(F^2) verification)."
+    }
+  },
+  "G_ACCEL_4_crash_resume_equivalence": {
+    "passed": true,
+    "bit_exact_match": true,
+    "n_mismatches": 0,
+    "mismatches": [],
+    "ref_strong_edges": 0,
+    "cand_strong_edges": 0,
+    "ref_suspect_edges": 0,
+    "cand_suspect_edges": 0,
+    "ref_verified_counts": {
+      "STRONG": 0,
+      "SUSPECT": 0,
+      "NO_MATCH": 2
+    },
+    "cand_verified_counts": {
+      "STRONG": 0,
+      "SUSPECT": 0,
+      "NO_MATCH": 2
+    },
+    "partial_exhausted_was_false": true,
+    "resumed_exhausted_was_true": true,
+    "units_skipped_on_resume": 4
+  },
+  "receipt_sha256": "99070a3cd3dd406c4093675017137d6cd501579b2aa7aafc0ec16e975b9e0055"
+}

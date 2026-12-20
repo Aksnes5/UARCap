@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_v42_unified_gpu_unattended_live_status_v2",
-  "generated_at_utc": "2026-12-20T07:54:48Z",
+  "generated_at_utc": "2026-12-20T08:43:08Z",
   "host": "bn",
   "pipeline": {
     "schema_version": "uarcap_v42_unified_gpu_orchestrator_state_v4",
@@ -944,9 +944,19 @@
           "current_stage": "S4",
           "updated_at_utc": "2026-12-19T17:24:26Z"
         }
+      },
+      {
+        "utc": "2026-12-20T08:42:56Z",
+        "stage": "WAIT_CPU_ISOLATION",
+        "event": "cpu_status_change",
+        "detail": {
+          "overall_status": "ISOLATION_VERIFIED_SWITCHED_TO_S4_GPU_EXACT_ACCEL_RUNNING",
+          "current_stage": "S4_GPU_EXACT_ACCEL_RUNNING",
+          "updated_at_utc": "2026-12-20T08:42:49Z"
+        }
       }
     ],
-    "revision": 48,
+    "revision": 49,
     "terminal": false,
     "window_start_utc": "2026-12-18T13:39:52Z",
     "deadline_epoch": 1798205992.0,
@@ -976,13 +986,13 @@
       "no_extension": true,
       "old_v3_only_seal": true
     },
-    "updated_at_utc": "2026-12-19T17:24:55Z",
+    "updated_at_utc": "2026-12-20T08:42:56Z",
     "current_stage": "WAIT_CPU_ISOLATION",
     "overall_status": "WAIT_S4_FINAL_ISOLATION_FOR_V42_PRIORITY",
     "cpu_pipeline_status_snapshot": {
-      "overall_status": "RUNNING_S4",
-      "current_stage": "S4",
-      "updated_at_utc": "2026-12-19T17:24:26Z"
+      "overall_status": "ISOLATION_VERIFIED_SWITCHED_TO_S4_GPU_EXACT_ACCEL_RUNNING",
+      "current_stage": "S4_GPU_EXACT_ACCEL_RUNNING",
+      "updated_at_utc": "2026-12-20T08:42:49Z"
     },
     "v5_formal_execution_status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
     "v5_block_active": true,
@@ -2089,13 +2099,13 @@
   },
   "live_progress": {
     "schema_version": "uarcap_v42_unified_gpu_live_progress_v3",
-    "generated_at_utc": "2026-12-20T07:54:31Z",
+    "generated_at_utc": "2026-12-20T08:42:41Z",
     "host": {
-      "disk_free_gib": 1567.65,
+      "disk_free_gib": 1567.53,
       "loadavg": [
-        "26.71",
-        "24.49",
-        "23.50"
+        "22.24",
+        "23.52",
+        "24.32"
       ]
     },
     "current_stage": "WAIT_CPU_ISOLATION",
@@ -3082,8 +3092,8 @@
       }
     },
     "gpu": {
-      "gpu_csv": "NVIDIA RTX A6000, 0, 1216, 49140, 51, 28.54",
-      "compute_apps_csv": "11012, /home/bn/uarcap_v3_runtime/venv_preflight/bin/python, 1174 MiB"
+      "gpu_csv": "NVIDIA RTX A6000, 0, 33, 49140, 45, 28.00",
+      "compute_apps_csv": ""
     },
     "cpu_pipeline": {
       "exec_state": {
@@ -3092,24 +3102,24 @@
         "updated_at_utc": "2026-12-19T17:24:26Z"
       },
       "live_progress": {
-        "generated_at_utc": "2026-12-20T07:54:29Z",
+        "generated_at_utc": "2026-12-20T08:42:38Z",
         "current_stage": "S4",
         "overall_status": "RUNNING_S4",
         "extract_progress": {},
         "system": {
-          "iowait_pct": 0.016,
-          "cpu_busy_pct": 85.357,
-          "mem_available_gib": 51.64,
+          "iowait_pct": 0.01,
+          "cpu_busy_pct": 69.444,
+          "mem_available_gib": 66.07,
           "loadavg": [
-            "26.71",
-            "24.49",
-            "23.50"
+            "21.83",
+            "23.46",
+            "24.31"
           ],
-          "disk_free_gib": 1567.65,
+          "disk_free_gib": 1567.53,
           "disk_rates_mb_s": {
             "nvme0n1": {
-              "read_mb_s": 0.003,
-              "write_mb_s": 10.14
+              "read_mb_s": 0.0,
+              "write_mb_s": 0.16
             },
             "sda": {
               "read_mb_s": 0.0,
@@ -3118,8 +3128,8 @@
           },
           "disk_cumulative_since_monitor_start_gib": {
             "nvme0n1": {
-              "read": 1349.291,
-              "write": 90.462
+              "read": 1375.419,
+              "write": 92.079
             },
             "sda": {
               "read": 60.469,
@@ -3137,7 +3147,7 @@
             "worker_activity": "RESEARCH_HOLD"
           },
           "watchdog": {
-            "utc": "2026-12-20T07:50:09.990440+00:00",
+            "utc": "2026-12-20T08:38:00.050136+00:00",
             "worker_alive": false,
             "worker_pid": 2414430,
             "health_status": "AUTHORIZED_RESEARCH_HOLD",
@@ -3145,7 +3155,7 @@
             "actions_taken": [
               "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
             ],
-            "heartbeat_age_sec": 150813.5,
+            "heartbeat_age_sec": 153683.5,
             "actual_completed_gpu_hours": 233.087,
             "remaining_runnable_tasks": 43,
             "remaining_runnable_est_gpu_hours": 53.62,
@@ -3153,7 +3163,7 @@
               "available": true,
               "gpu_util_pct": 0.0,
               "mem_total_mb": 49140.0,
-              "mem_used_mb": 548.0
+              "mem_used_mb": 1652.0
             }
           }
         }
@@ -3161,7 +3171,7 @@
     },
     "old_v3": {
       "watchdog": {
-        "utc": "2026-12-20T07:50:09.990440+00:00",
+        "utc": "2026-12-20T08:38:00.050136+00:00",
         "research_hold_active": true,
         "health_status": "AUTHORIZED_RESEARCH_HOLD",
         "recommended_action": "RESEARCH_HOLD_NO_RESTART",
@@ -3190,32 +3200,32 @@
       "fixed_v5_and_sc_vrr_use_separate_new_run_dirs": true
     }
   },
-  "pusher_pid": 16927,
+  "pusher_pid": 57157,
   "branch_policy": "backward-fix SC-VRR 12755337; VBF-Scale predeploy 11aea8a8; S3a accel ba9a1425; old V5 archived/blocked never release basis",
   "uploaded_files": [
     {
       "rel": "GPU_ORCH_STATE.json",
       "skipped": false,
-      "bytes": 82964,
-      "sha256": "36dcf761bb0be4e003632c0fdb9d3cf6618b54a1a9036b30e0af70cd2faea1a3"
+      "bytes": 83375,
+      "sha256": "b6c07a7aa62028bc94e99d8a1697f061f95a6e647fbc442fa7c4b8f3854085d0"
     },
     {
       "rel": "gpu_live_progress.json",
       "skipped": false,
-      "bytes": 42173,
-      "sha256": "2d93a007c0d652ad4b34f5efb2fb5be321eacd9502aa3ebe278a8422f64ae3a5"
+      "bytes": 42099,
+      "sha256": "f816dee50a31843a9f8011a89ec01851daa39a63c4ca9605c23d187193c07a70"
     },
     {
       "rel": "GPU_ORCH_EVENTS.jsonl",
       "skipped": false,
-      "bytes": 16135,
-      "sha256": "bce1228e0287248aa407aa8612e1ffb6943f7a000614278eee3e55e1a44e5d00"
+      "bytes": 16408,
+      "sha256": "20b1c0edc9a3be52d0864f6039effed34cbab8d8ed132b6ee2c9cdda45eedea7"
     },
     {
       "rel": "GPU_PUSH_HISTORY.jsonl",
       "skipped": false,
-      "bytes": 12852,
-      "sha256": "a993b9ac97fa6a48e676cc3f444b458df7ee5e694da7ee77d81c756283e9fd67"
+      "bytes": 13227,
+      "sha256": "9fa0d7b9df4dfa95c7f0f1eec73a0590403bbe5ccf7effcc6d964daebcc52076"
     },
     {
       "rel": "legacy_v5_archive/V5_FORMAL_EXECUTION_BLOCK.json",
@@ -3550,14 +3560,14 @@
     {
       "rel": "scale_qdpp/queue_state.json",
       "skipped": false,
-      "bytes": 1736,
-      "sha256": "931f3c453fed999dcd18ce7c9486c773fd25e433dd12d150b3cb88e262243532"
+      "bytes": 1799,
+      "sha256": "0d8bea78449f584117e30e961491968dd2b82bf0c499c58c316bcb9d0b425f95"
     },
     {
       "rel": "scale_qdpp/heartbeat.json",
       "skipped": false,
-      "bytes": 133,
-      "sha256": "1db15c676899b1c5e752f90888688de27d2230e52b8d109e92036670ad92b15f"
+      "bytes": 134,
+      "sha256": "4546d98680e4790594b8579c525b9b583f885599e45dcfd054c95aec193db903"
     },
     {
       "rel": "scale_qdpp/q1/auth_stage_q1.json",
@@ -3742,8 +3752,86 @@
     {
       "rel": "s4_accel/logs/benchmark_s4_accel.log",
       "skipped": false,
-      "bytes": 0,
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "bytes": 7958,
+      "sha256": "6864364530077a458857945a34a9226545d7417c6b3ff2cfa0c42c1ceaaef3e4"
+    },
+    {
+      "rel": "s4_accel/logs/benchmark_s4_accel_24w.log",
+      "skipped": false,
+      "bytes": 7959,
+      "sha256": "9172a075ac3e11b765988615b93d64fb36a9c8b4c5bc1c62caf811d6bb124eb5"
+    },
+    {
+      "rel": "s4_accel/state/LEGACY_CPU_S4_STOP_SNAPSHOT_MANIFEST.json",
+      "skipped": false,
+      "bytes": 9194,
+      "sha256": "689bd892c300fd672cf78302a2ab0ebfae46d43f329e30bef407720d024af546"
+    },
+    {
+      "rel": "s4_accel/state/SWITCH_EXECUTION_STDOUT.json",
+      "skipped": false,
+      "bytes": 1744,
+      "sha256": "c3b8e1661c56f6a4f10311ea2057a48fbe0a2f0324c091dcc4ad6fdd3feff2e8"
+    },
+    {
+      "rel": "s4_accel/state/ACCEPTANCE_DECISION_RAW_8w.json",
+      "skipped": false,
+      "bytes": 6856,
+      "sha256": "3b6f4c8cfede3bea2ff73dc94df7736a35e341fd9144b295676d67a05c73f871"
+    },
+    {
+      "rel": "s4_accel/state/ACCEPTANCE_DECISION_RAW_24w.json",
+      "skipped": false,
+      "bytes": 6855,
+      "sha256": "10d004379d18707567da01541cd204777d5ef0df1ad3545f4d8a3d9edef9541d"
+    },
+    {
+      "rel": "s4_accel/logs/accel_production.log",
+      "skipped": false,
+      "bytes": 1330,
+      "sha256": "4de22f4071dfef642ce2b053ce153d426312cc713755c70348ca70cf3da4e96d"
+    },
+    {
+      "rel": "s4_accel/state/ACCEPTANCE_DECISION.json",
+      "skipped": false,
+      "bytes": 2901,
+      "sha256": "b85e2c542f8b19e62bb4235e517f993aa690fbfb1d63818aa4922c19ac511f8c"
+    },
+    {
+      "rel": "s4_accel/state/ACCEPTANCE_DECISION.md",
+      "skipped": false,
+      "bytes": 1353,
+      "sha256": "e46a9469997dc17b0f5a66cb853e1dace29e5c948664c0cd155209617be301d7"
+    },
+    {
+      "rel": "s4_accel/state/SWITCH_BUDGET_RECORD.json",
+      "skipped": false,
+      "bytes": 3068,
+      "sha256": "14eaf5a76808c5a0334c196a2d1f1689d2f03cea28b01d26808c568ee5e7f72e"
+    },
+    {
+      "rel": "s4_accel/state/accel_production_state.json",
+      "skipped": false,
+      "bytes": 3907,
+      "sha256": "006b49e445c5ee9ad4ec9fb66d548650ad5624650384a07dad4f5738ffdc41ff"
+    },
+    {
+      "rel": "s4_accel/production/cpu_budget_closure_accel_ledger.json",
+      "skipped": false,
+      "bytes": 2680,
+      "sha256": "b55f898e5177e08b371224f692670da8f8c50d94b2ba4bf7b1da34ce8e69f4b2"
+    },
+    {
+      "rel": "s4_accel/bench/s4_accel_acceptance_20261220_0748Z/S4_ACCEL_BENCHMARK_ACCEPTANCE_REPORT.json",
+      "skipped": false,
+      "bytes": 7958,
+      "sha256": "6864364530077a458857945a34a9226545d7417c6b3ff2cfa0c42c1ceaaef3e4"
+    },
+    {
+      "rel": "s4_accel/bench/s4_accel_acceptance_20261220_0815Z_24w/S4_ACCEL_BENCHMARK_ACCEPTANCE_REPORT.json",
+      "skipped": false,
+      "bytes": 7959,
+      "sha256": "9172a075ac3e11b765988615b93d64fb36a9c8b4c5bc1c62caf811d6bb124eb5"
     }
   ]
 }

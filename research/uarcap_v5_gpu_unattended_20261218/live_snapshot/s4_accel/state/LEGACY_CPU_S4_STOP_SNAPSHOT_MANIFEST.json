@@ -1,0 +1,202 @@
+{
+  "schema_version": "uarcap_s4_legacy_cpu_stop_snapshot_v1",
+  "created_utc": "2026-12-20T08:42:46Z",
+  "legacy_s4_started_at_utc": "2026-12-19T17:24:26Z",
+  "legacy_s4_stopped_at_utc": "2026-12-20T08:42:44Z",
+  "legacy_s4_elapsed_sec": 55098.7754,
+  "original_s4_wall_cap_sec": 172800.0,
+  "remaining_s4_wall_budget_sec": 117701.2246,
+  "pipeline_stop": {
+    "pid": 3497658,
+    "was_alive": true,
+    "sigkill_after_timeout": false,
+    "alive_after": false,
+    "cmdline": "/home/bn/uarcap_v3_runtime/venv_preflight/bin/python /home/bn/videoufo_research/v42_hardening_runs/scripts/v42_exec_pipeline.py"
+  },
+  "s4_cli_stop": {
+    "pgid": 3497666,
+    "was_alive": true,
+    "n_members_at_stop": 26,
+    "remaining_before_sigkill": [],
+    "sigkill_used": false,
+    "remaining_after": []
+  },
+  "legacy_db_original_preserved": true,
+  "legacy_ledger_original_preserved": true,
+  "sqlite_snapshot_check": {
+    "present": true,
+    "integrity_check": [
+      "ok"
+    ],
+    "tables": [
+      "narrow_queried",
+      "pending_candidates",
+      "sqlite_sequence",
+      "stage_telemetry",
+      "verified_pairs",
+      "wide_queried"
+    ],
+    "pending_candidates": 3646093,
+    "verified_pairs": 0,
+    "narrow_queried": 0,
+    "wide_queried": 0
+  },
+  "files": [
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_isolation_store_v2_1_pdqx.sqlite",
+      "snapshot": "pdq_isolation_store_v2_1_pdqx.sqlite",
+      "bytes": 184926208,
+      "sha256": "ad59d2a5280b70e7440e0f388f8b21112d2d5f23dbdf37c3788849310c37d682"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_isolation_store_v2_1_pdqx.sqlite-wal",
+      "snapshot": "pdq_isolation_store_v2_1_pdqx.sqlite-wal",
+      "bytes": 13966832,
+      "sha256": "2e9823a8de3db98100da76622a0d0a9a7840eead5593c5f1652aae53a47ff95c"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_isolation_store_v2_1_pdqx.sqlite-shm",
+      "snapshot": "pdq_isolation_store_v2_1_pdqx.sqlite-shm",
+      "bytes": 32768,
+      "sha256": "10f2ff0dd55e3b94d382af826d8338fab67a3b11b9c3d1919657e31d1b16ad27"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_campaign_v2_1_pdqx/cpu_budget_closure_ledger.json",
+      "snapshot": "cpu_budget_closure_ledger.json",
+      "bytes": 1704,
+      "sha256": "ce3f2d62a776f53104b5193529a4915ac80755ae839d1d657fc74ee150715479"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_hardening_runs/v42_exec_state.json",
+      "snapshot": "history/v42_exec_state.json",
+      "bytes": 204358,
+      "sha256": "3dff3ee9b164ce551d7df57bd93fd929de2af639dc88cfb794fff6c0772da0c5"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_hardening_runs/V42_EXEC_EVENTS.jsonl",
+      "snapshot": "history/V42_EXEC_EVENTS.jsonl",
+      "bytes": 108781,
+      "sha256": "44b294f14dee70c215bdc17fd66c6c1b588e1fc4bd63c0e6c741b5566620eb6e"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_hardening_runs/logs/v42_s4_run_pdq_isolation.log",
+      "snapshot": "history/v42_s4_run_pdq_isolation.log",
+      "bytes": 1243,
+      "sha256": "a5193862c54846462881419ca202e68c6ac7735c326d3440789c623f8eb3b6b0"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_hardening_runs/logs/v42_exec_pipeline.log",
+      "snapshot": "history/v42_exec_pipeline.log",
+      "bytes": 10123,
+      "sha256": "a7b1ee882c170f0f2fbd796f615dcd1d0db450f34e9e34c7b3403ec92480edb5"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_hardening_runs/logs/v42_exec_pipeline_nohup.log",
+      "snapshot": "history/v42_exec_pipeline_nohup.log",
+      "bytes": 17659,
+      "sha256": "c8efe719e75ee747cec2d4e83de7780fa5d0e1b6e34790125314773e51e0a311"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/S3A_ACCELERATED_RUN_FAILURE_AUDIT.json",
+      "snapshot": "receipts/S3A_ACCELERATED_RUN_FAILURE_AUDIT.json",
+      "bytes": 16121,
+      "sha256": "c229d3d35c182e0f6c7b9d85cba4ef080bf4189b3dd9d69977d9ac1e0f2b9a32"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/S3A_PDQX_V2_ACCEPTANCE_RESULT.json",
+      "snapshot": "receipts/S3A_PDQX_V2_ACCEPTANCE_RESULT.json",
+      "bytes": 6038,
+      "sha256": "d67185bcc70e7e2d0dd095ee8be8023f5eded42c55c85edd9d3527521b0a69af"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_benchmark_fingerprints.json",
+      "snapshot": "receipts/receipt_benchmark_fingerprints.json",
+      "bytes": 3967,
+      "sha256": "2cd68edacc4fc222ea6b84baaf091872fdd82b943954f2c59710a36057d545b2"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_benchmark_shard_cache_audit_9139.json",
+      "snapshot": "receipts/receipt_benchmark_shard_cache_audit_9139.json",
+      "bytes": 2186,
+      "sha256": "3fd217ccafbe37a1f7f68473ab4460c330af412d540ff501a1c0848670de78fb"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_benchmark_shard_reuse_verification.json",
+      "snapshot": "receipts/receipt_benchmark_shard_reuse_verification.json",
+      "bytes": 5575,
+      "sha256": "ea83fb33844020ae65cd73542041604ff5992e2f4015c4ef3ba7554b75198cd7"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_benchmark_workers.json",
+      "snapshot": "receipts/receipt_benchmark_workers.json",
+      "bytes": 9865,
+      "sha256": "851bf30151639948899eca1a5ccb7c4c5889b023b4d467fbe66cfea282269ca7"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_benchmark_workers_v1_archive.json",
+      "snapshot": "receipts/receipt_benchmark_workers_v1_archive.json",
+      "bytes": 9749,
+      "sha256": "7b5563b397dd0e8feb2fddcd448d16d021cc641fef1f25ad62b8b3510033230b"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_benchmark_workers_v2_1_pdqx.json",
+      "snapshot": "receipts/receipt_benchmark_workers_v2_1_pdqx.json",
+      "bytes": 9865,
+      "sha256": "851bf30151639948899eca1a5ccb7c4c5889b023b4d467fbe66cfea282269ca7"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_extract_fingerprints.json",
+      "snapshot": "receipts/receipt_extract_fingerprints.json",
+      "bytes": 6001,
+      "sha256": "bdb237e0042c051c99434a78df9ba59400bf19bb6d9931e15d62866d9821564e"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_extract_fingerprints_v2_1_pdqx.json",
+      "snapshot": "receipts/receipt_extract_fingerprints_v2_1_pdqx.json",
+      "bytes": 6001,
+      "sha256": "bdb237e0042c051c99434a78df9ba59400bf19bb6d9931e15d62866d9821564e"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_pre_s3a_dependency_check_9139.json",
+      "snapshot": "receipts/receipt_pre_s3a_dependency_check_9139.json",
+      "bytes": 4347,
+      "sha256": "62e584554b75b5bdec7e5fac9f1668864e37a79268eab4a1bed5e4b2e4b40fbf"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_validate_fingerprints.json",
+      "snapshot": "receipts/receipt_validate_fingerprints.json",
+      "bytes": 7939,
+      "sha256": "d788a97b6fe2cc9a5471cf088edee2133830110f4059de21c1cf8e3d898a33d6"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_validate_fingerprints_v1_failed_archive.json",
+      "snapshot": "receipts/receipt_validate_fingerprints_v1_failed_archive.json",
+      "bytes": 7625,
+      "sha256": "7e4f4fdaa7158ecacb9f2b8ce76ac442fdae7987625db6d851080a5351c921bf"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_validate_fingerprints_v2_1_pdqx.json",
+      "snapshot": "receipts/receipt_validate_fingerprints_v2_1_pdqx.json",
+      "bytes": 7939,
+      "sha256": "d788a97b6fe2cc9a5471cf088edee2133830110f4059de21c1cf8e3d898a33d6"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_validate_fingerprints_v2_pdqx.json",
+      "snapshot": "receipts/receipt_validate_fingerprints_v2_pdqx.json",
+      "bytes": 7169,
+      "sha256": "c62aec5961b0a2cceb4e51ba03bf9fb689bfbdf13498508bb1d6eb2bca39930d"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_validate_fingerprints_v2_pdqx_failed_archive.json",
+      "snapshot": "receipts/receipt_validate_fingerprints_v2_pdqx_failed_archive.json",
+      "bytes": 7169,
+      "sha256": "c62aec5961b0a2cceb4e51ba03bf9fb689bfbdf13498508bb1d6eb2bca39930d"
+    },
+    {
+      "source": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_verify_release.json",
+      "snapshot": "receipts/receipt_verify_release.json",
+      "bytes": 3572,
+      "sha256": "cc0a432db292ecdb3b607e35faed06c0ea0d6155955ac1beac5d6d303214194c"
+    }
+  ]
+}

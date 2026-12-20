@@ -940,9 +940,19 @@
         "current_stage": "S4",
         "updated_at_utc": "2026-12-19T17:24:26Z"
       }
+    },
+    {
+      "utc": "2026-12-20T08:42:56Z",
+      "stage": "WAIT_CPU_ISOLATION",
+      "event": "cpu_status_change",
+      "detail": {
+        "overall_status": "ISOLATION_VERIFIED_SWITCHED_TO_S4_GPU_EXACT_ACCEL_RUNNING",
+        "current_stage": "S4_GPU_EXACT_ACCEL_RUNNING",
+        "updated_at_utc": "2026-12-20T08:42:49Z"
+      }
     }
   ],
-  "revision": 48,
+  "revision": 49,
   "terminal": false,
   "window_start_utc": "2026-12-18T13:39:52Z",
   "deadline_epoch": 1798205992.0,
@@ -972,13 +982,13 @@
     "no_extension": true,
     "old_v3_only_seal": true
   },
-  "updated_at_utc": "2026-12-19T17:24:55Z",
+  "updated_at_utc": "2026-12-20T08:42:56Z",
   "current_stage": "WAIT_CPU_ISOLATION",
   "overall_status": "WAIT_S4_FINAL_ISOLATION_FOR_V42_PRIORITY",
   "cpu_pipeline_status_snapshot": {
-    "overall_status": "RUNNING_S4",
-    "current_stage": "S4",
-    "updated_at_utc": "2026-12-19T17:24:26Z"
+    "overall_status": "ISOLATION_VERIFIED_SWITCHED_TO_S4_GPU_EXACT_ACCEL_RUNNING",
+    "current_stage": "S4_GPU_EXACT_ACCEL_RUNNING",
+    "updated_at_utc": "2026-12-20T08:42:49Z"
   },
   "v5_formal_execution_status": "BLOCKED_OLD_V5_ARCHIVED_NEVER_USE",
   "v5_block_active": true,
