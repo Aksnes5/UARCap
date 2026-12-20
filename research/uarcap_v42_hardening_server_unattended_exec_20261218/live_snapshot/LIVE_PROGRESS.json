@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_v42_exec_live_progress_v4_pdqx_v21",
-  "generated_at_utc": "2026-12-19T20:22:34Z",
+  "generated_at_utc": "2026-12-20T02:22:33Z",
   "current_stage": "S4",
   "overall_status": "RUNNING_S4",
   "isolation_protocol": "v2_1_pdqx",
@@ -10,7 +10,7 @@
   "pipeline_alive": true,
   "active_stage_pid": 3497666,
   "active_stage_alive": true,
-  "active_stage_elapsed_seconds": 10688.9,
+  "active_stage_elapsed_seconds": 32287.6,
   "stage_started_at_utc": "2026-12-19T17:24:26Z",
   "stage_attempt": 2,
   "stages": {
@@ -579,26 +579,26 @@
     "updated_at_utc": "2026-12-19T17:25:26Z",
     "resume_count": 0
   },
-  "sqlite_db_bytes": 33681408,
+  "sqlite_db_bytes": 109666304,
   "shards_summary": {
     "n_npz": 551,
     "n_meta": 551,
     "npz_bytes": 5565678438
   },
   "system": {
-    "iowait_pct": 0.048,
-    "cpu_busy_pct": 65.967,
-    "mem_available_gib": 66.58,
+    "iowait_pct": 0.061,
+    "cpu_busy_pct": 62.83,
+    "mem_available_gib": 66.28,
     "loadavg": [
-      "21.98",
-      "22.65",
-      "22.71"
+      "19.97",
+      "21.53",
+      "21.98"
     ],
-    "disk_free_gib": 1567.36,
+    "disk_free_gib": 1567.25,
     "disk_rates_mb_s": {
       "nvme0n1": {
         "read_mb_s": 0.0,
-        "write_mb_s": 0.173
+        "write_mb_s": 0.108
       },
       "sda": {
         "read_mb_s": 0.0,
@@ -607,8 +607,8 @@
     },
     "disk_cumulative_since_monitor_start_gib": {
       "nvme0n1": {
-        "read": 1320.927,
-        "write": 69.448
+        "read": 1321.56,
+        "write": 79.814
       },
       "sda": {
         "read": 44.818,
@@ -626,7 +626,7 @@
       "worker_activity": "RESEARCH_HOLD"
     },
     "watchdog": {
-      "utc": "2026-12-19T20:22:10.038076+00:00",
+      "utc": "2026-12-20T02:19:09.996042+00:00",
       "worker_alive": false,
       "worker_pid": 2414430,
       "health_status": "AUTHORIZED_RESEARCH_HOLD",
@@ -634,7 +634,7 @@
       "actions_taken": [
         "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
       ],
-      "heartbeat_age_sec": 109533.5,
+      "heartbeat_age_sec": 130953.4,
       "actual_completed_gpu_hours": 233.087,
       "remaining_runnable_tasks": 43,
       "remaining_runnable_est_gpu_hours": 53.62,
