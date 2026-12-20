@@ -1,0 +1,71 @@
+{
+  "schema_version": "uarcap_v42_s4_accel_live_progress_v1",
+  "updated_at_utc": "2026-12-20T09:01:51Z",
+  "status": "RUNNING",
+  "resumed_run": false,
+  "isolation_protocol": "v2_1_pdqx",
+  "backend_name": "cuda_fused_ext",
+  "device": "cuda:0",
+  "gpu_used": true,
+  "gpu_name": "NVIDIA RTX A6000",
+  "workers": 24,
+  "elapsed_session_sec": 1116.935,
+  "current_position": {
+    "phase": "narrow_donor_mih",
+    "subpass": "orig_self_canonical",
+    "seg_idx": 0,
+    "block_idx": 2
+  },
+  "narrow_progress": {
+    "units_completed": 3,
+    "units_total": 1760,
+    "units_remaining": 1757,
+    "pct_complete": 0.17,
+    "query_frame_passes_completed": 3000000,
+    "query_frame_passes_total": 1748573772,
+    "sustained_frame_passes_per_sec": 2697.49,
+    "recent_frame_passes_per_sec": 2699.36,
+    "eta_narrow_remaining_sec_sustained": 647110.16,
+    "eta_narrow_remaining_hours_sustained": 179.7528,
+    "eta_narrow_remaining_sec_recent": 646661.73
+  },
+  "wide_progress": {
+    "current_round": 0,
+    "frontier_clips": 0,
+    "units_completed": 0,
+    "units_total": 0
+  },
+  "verification_stats": {
+    "raw_pairs_emitted": 532766,
+    "unique_new_pairs": 501855,
+    "ub_fast_rejected": 224777,
+    "ub_fast_reject_rate_pct": 44.789,
+    "dp_verified": 277078,
+    "verified_counts": {
+      "STRONG": 111310,
+      "SUSPECT": 128987,
+      "NO_MATCH": 261558
+    }
+  },
+  "hot_bucket_telemetry": {
+    "max_bucket_size_seen": 240863,
+    "total_hot_probes_gt_256": 11403690,
+    "total_out_retries": 0,
+    "total_hot_retries": 3
+  },
+  "stage_seconds": {
+    "upload_pack_sec": 0.8295,
+    "exact_equijoins_sec": 2.7587,
+    "index_build_sec": 0.0373,
+    "mih_probe_sec": 3.4586,
+    "dedup_sec": 0.013,
+    "stage_a_ub_sec": 0.1019,
+    "stage_b_dp_sec": 1104.6958,
+    "sqlite_commit_sec": 2.689
+  },
+  "resources": {
+    "peak_gpu_vram_gib": 8.1877,
+    "current_host_rss_gib": 19.2579,
+    "sqlite_disk_gib": 0.4015
+  }
+}
