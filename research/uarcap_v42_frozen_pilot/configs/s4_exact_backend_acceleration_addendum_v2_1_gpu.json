@@ -1,0 +1,77 @@
+{
+  "schema": "uarcap.v42.s4_exact_backend_acceleration.addendum.v2_1_gpu",
+  "addendum_id": "s4_exact_backend_accel_v2_1_gpu",
+  "date": "2026-12-20",
+  "parent_decision_commit": "1c42fe44fc86b7182aff144f4a84c0080066e52a",
+  "parent_decision_sha256": "0b76d93474c496a8263a8b3c9d88267d81bf8464eafff45ee60a64d9ec3d3363",
+  "parent_addendum_v2_1_commit": "3aa4f07c7026d88163222749f4f0e818a496f552",
+  "parent_addendum_v2_1_sha256": "e875eb38346d4757506e7d02f1c15612eaff8ab5bd67004bdd438c5d07e8ea24",
+  "server_bottleneck_audit_commit": "33f510188ff827b5b59c834a2d7a4dce83af2426",
+  "server_bottleneck_audit_path": "research/uarcap_v5_gpu_unattended_20261218/live_snapshot/scale_qdpp/deployment/S4_PROGRESS_AUDIT_20261220.json",
+  "execution_authorized": false,
+  "gpu_isolation_accel_authorized": false,
+  "gpu_used_when_authorized": true,
+  "outside_4h_pilot_gpu_clock": true,
+  "human_labels": 0,
+  "human_arbitration": 0,
+  "scope": "PURE_COMPUTATION_BACKEND_EQUIVALENT_ACCELERATION_FOR_S4_PDQX_V2_1",
+  "scientific_invariants_unchanged": {
+    "isolation_protocol": "v2_1_pdqx",
+    "pdq_algorithm_version": "pdqx256_gw_mcdct_dualscale_v2_1",
+    "wide_mih_geometry": {"segment_bits": [26, 26, 26, 26, 26, 26, 25, 25, 25, 25], "radius": 2, "max_hamming": 29},
+    "narrow_mih_geometry": {"segment_bits": [22, 22, 22, 22, 21, 21, 21, 21, 21, 21, 21, 21], "radius": 1, "max_hamming": 23},
+    "aux_crop90_mih_geometry": {"segment_bits": [26, 26, 26, 26, 26, 26, 25, 25, 25, 25], "radius": 1, "max_hamming": 19},
+    "hot_bucket_truncation": false,
+    "top_k_candidate_cap": false,
+    "approximate_recall": false,
+    "temporal_alignment_and_tie_breaks": "100%_IDENTICAL_TO_FROZEN_V2_1",
+    "strong_and_suspect_rules": "100%_IDENTICAL_TO_FROZEN_V2_1",
+    "wide_closure_and_protected_anchors": "100%_IDENTICAL_TO_FROZEN_V2_1",
+    "five_state_and_42a_chain_rules": "100%_IDENTICAL_TO_FROZEN_V2_1"
+  },
+  "provably_equivalent_backend_changes": [
+    {
+      "change_id": "ACCEL-1",
+      "name": "Global Segment-at-a-Time Direct-Address MIH Table",
+      "proof_summary": "Replaces 199-chunk DB rescanning with one exact global sorted segment table per segment (O(1) direct offsets for width <= 26; exact CSR for width > 26). Union over all segments equals exact all-frames MIH with zero truncation."
+    },
+    {
+      "change_id": "ACCEL-2",
+      "name": "Canonical Symmetric Self-Join on orig <-> orig ONLY",
+      "proof_summary": "H(O_u, O_v) = H(O_v, O_u). For r=1 narrow_donor_mih orig<->orig, scanning mask==0 at [p+1, b_end) and mask=1<<b only when (k & mask)==0 visits every unordered frame pair with segment distance <=1 exactly once. Mirror->orig, aux_crop90->full, and all Wide passes remain strictly asymmetric (dc != qc only) so zero asymmetric pairs can ever be missed."
+    },
+    {
+      "change_id": "ACCEL-3",
+      "name": "Block-Parallel Exact Hot-Bucket Kernel & Overflow-Free Retry",
+      "proof_summary": "Probes hitting buckets with length > 256 are never truncated; they execute in a dedicated 256-thread-per-block CUDA kernel (or bounded slice expansion in PyTorch/NumPy) covering 100% of bucket entries. Output/hot buffer overflow automatically reallocates exact capacity or subdivides query slices and replays with zero dropped hits."
+    },
+    {
+      "change_id": "ACCEL-4",
+      "name": "Pipelined Exact Stage-A Pairwise Hamming Upper-Bound Screen (ub < 3)",
+      "proof_summary": "All non-NO_MATCH verdicts require strictly monotonic 1-to-1 matching length m >= 3 (SUSPECT >= 3, STRONG_FULL >= 6, STRONG_LOCAL >= 10). Since m <= ub = min(n_matched_rows, n_matched_cols), any pair with ub < 3 across all views (primary normal/mirror <=29 and dual-scale crop90 normal/mirror <=19) is mathematically guaranteed to be NO_MATCH. Every pair with ub >= 3 executes exact CPU verify_candidate_pair_dualscale_v21."
+    },
+    {
+      "change_id": "ACCEL-5",
+      "name": "Per-Work-Unit Atomic SQLite Checkpointing & Persisted Wide Round Frontier",
+      "proof_summary": "Each (phase, subpass, seg_idx, block_idx, q0_q1) unit commits verified_pairs + completed_work_units in one ACID transaction; Wide rounds persist exact frontier_R before scanning so mid-phase or mid-round crash resume produces bit-identical output."
+    }
+  ],
+  "mandatory_server_acceptance_gates_before_switchover": {
+    "G_ACCEL_1_kernel_self_test": "verify_s4_kernel_backend_equivalence must pass with 0 bit mismatches on target GPU.",
+    "G_ACCEL_2_real_media_cpu_vs_gpu_equivalence": "Full closure comparison on >= 2,000 real S3b fingerprinted clips (anchors + donors) must achieve bit_exact_match=true (0 missed/extra pairs, 0 edge/component/5-state diffs).",
+    "G_ACCEL_3_multiscale_throughput_and_resource_safety": "Real S3b multi-scale benchmark (5k, 20k, 100k clips) must stay within VRAM <= 24 GiB, Host RAM <= 48 GiB, and produce honest measured-throughput ETA for 1.094M clips.",
+    "G_ACCEL_4_crash_resume_equivalence": "Mid-phase/mid-round crash resume test must reproduce 0-diff closure vs uninterrupted run.",
+    "G_ACCEL_5_legacy_preservation_and_subset_audit": "All 551 S3b shards reused read-only; legacy pdq_isolation_store_v2_1_pdqx.sqlite & cpu_budget_closure_ledger.json preserved untouched; post-run read-only cross-audit verifies 100.000% (0 missed) rediscovery of legacy pending_candidates."
+  },
+  "legacy_asset_and_rollback_policy": {
+    "reuse_s3b_shards_readonly": true,
+    "preserve_legacy_s4_sqlite_untouched": true,
+    "preserve_legacy_s4_budget_ledger_untouched": true,
+    "inherit_prior_budget_ledgers_readonly": true,
+    "never_skip_mih_from_uncertified_legacy_pending": true,
+    "separate_accel_store_filename": "pdq_isolation_store_v2_1_pdqx_accel.sqlite",
+    "separate_accel_budget_ledger_filename": "cpu_budget_closure_accel_ledger.json",
+    "shared_gpu_lock_required": true,
+    "legacy_cpu_entrypoint_preserved": "run-pdq-isolation"
+  }
+}

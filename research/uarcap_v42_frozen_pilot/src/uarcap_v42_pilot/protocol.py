@@ -17,6 +17,7 @@ ISOLATION_ADDENDUM_COMMIT = "9d583c91f669c0e80c4b7883c630a4bcbd4dbc35"
 ISOLATION_ADDENDUM_SHA256 = "8986a607492c679c2502494be9691d11ace627786f77acd6b808aca08ca44539"
 ISOLATION_ADDENDUM_V2_SHA256 = "692abb3f6d4cf22ad3fe59c7a030bc75b70a5d8565814610ec6360262f6f4fae"
 ISOLATION_ADDENDUM_V2_1_SHA256 = "e875eb38346d4757506e7d02f1c15612eaff8ab5bd67004bdd438c5d07e8ea24"
+S4_ACCEL_ADDENDUM_V2_1_GPU_SHA256 = "b406e2544d3c2239979ebd3d28cf28861dcc405c350778bc9918c5a2ee781dbd"
 V1_S3A_FAILURE_EVIDENCE_COMMIT = "5459118f7f00e172747bff07bc81d3b9919e7e35"
 V2_S3A_FAILURE_EVIDENCE_COMMIT = "9cedfaf14d9c9c157e7cd93e4c24790970e1100b"
 DEVELOPMENT_PLAN_COMMIT = "e16437fd0b5e13973f3bf56c18e94ae85bcd0038"
@@ -156,6 +157,10 @@ def default_isolation_addendum_v2_1_path() -> Path:
     return Path(__file__).resolve().parents[2] / "configs" / "source_isolation_protocol_addendum_v2_1_pdqx.json"
 
 
+def default_s4_accel_addendum_path() -> Path:
+    return Path(__file__).resolve().parents[2] / "configs" / "s4_exact_backend_acceleration_addendum_v2_1_gpu.json"
+
+
 def load_isolation_addendum(path: str | Path | None = None) -> dict[str, Any]:
     p = Path(path) if path is not None else default_isolation_addendum_path()
     if not p.exists():
@@ -195,6 +200,25 @@ def load_isolation_addendum_v2_1(path: str | Path | None = None) -> dict[str, An
             f"expected {ISOLATION_ADDENDUM_V2_1_SHA256}, got {actual_sha}"
         )
     return read_json(p)
+
+
+def load_s4_accel_addendum(path: str | Path | None = None) -> tuple[dict[str, Any], str]:
+    """Load and raw-byte verify the independent S4 exact backend acceleration addendum."""
+    p = Path(path) if path is not None else default_s4_accel_addendum_path()
+    if not p.exists():
+        raise FileNotFoundError(f"S4 exact acceleration addendum not found: {p}")
+    actual_sha = sha256_file(p)
+    if actual_sha != S4_ACCEL_ADDENDUM_V2_1_GPU_SHA256:
+        raise RuntimeError(
+            f"INTEGRITY_HOLD: s4_exact_backend_acceleration_addendum_v2_1_gpu.json SHA256 mismatch: "
+            f"expected {S4_ACCEL_ADDENDUM_V2_1_GPU_SHA256}, got {actual_sha}"
+        )
+    payload = read_json(p)
+    if bool(payload.get("execution_authorized", True)) is not False:
+        raise RuntimeError("INTEGRITY_HOLD: s4_accel_addendum execution_authorized must remain false")
+    if bool(payload.get("gpu_isolation_accel_authorized", True)) is not False:
+        raise RuntimeError("INTEGRITY_HOLD: s4_accel_addendum gpu_isolation_accel_authorized must remain false")
+    return payload, actual_sha
 
 
 @dataclass(frozen=True)

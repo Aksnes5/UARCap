@@ -2839,3 +2839,866 @@ def op_build_formal_from_pdq_closure(
     atomic_write_json(_receipt_path(wd, "receipt_cohort_chain.json"), receipt)
     ledger.record_stage_event("formal_cohort_chain_from_pdq_done", {"chain_sha256": receipt["chain_sha256"]})
     return receipt
+
+
+# ---------------------------------------------------------------------------
+# Entry 13 & 14: Accelerated Exact GPU/CPU S4 Benchmark & Gated Execution
+# ---------------------------------------------------------------------------
+
+def _load_and_merge_shards_for_s4(
+    *,
+    media_manifest_json: str | Path,
+    shard_dir: str | Path,
+    isolation_protocol: str,
+) -> dict[str, Any]:
+    """Read-only load of verified S3b shards merged with manifest clip roles & metadata."""
+    from .media_pdq_fingerprint import load_fingerprint_shards, protocol_has_crop90_view
+
+    has_c90 = protocol_has_crop90_view(isolation_protocol)
+    loaded = load_fingerprint_shards(shard_dir, expected_isolation_protocol=isolation_protocol)
+    manifest_clips = _load_media_manifest_compact(media_manifest_json)
+    manifest_by_id = {str(c["clip_id"]): c for c in manifest_clips}
+    del manifest_clips
+    gc.collect()
+
+    shard_by_id: dict[str, tuple[int, dict[str, Any]]] = {}
+    for idx, cmeta in enumerate(loaded["clips"]):
+        shard_by_id[str(cmeta["clip_id"])] = (idx, cmeta)
+
+    merged_clips: list[dict[str, Any]] = []
+    orig_parts: list[np.ndarray] = []
+    mir_parts: list[np.ndarray] = []
+    c90_orig_parts: list[np.ndarray] = []
+    c90_mir_parts: list[np.ndarray] = []
+    pts_parts: list[np.ndarray] = []
+    offsets: list[int] = [0]
+    cur_off = 0
+
+    for cid, mrec in manifest_by_id.items():
+        if cid in shard_by_id:
+            s_idx, cmeta = shard_by_id[cid]
+            s, e = int(loaded["clip_offsets"][s_idx]), int(loaded["clip_offsets"][s_idx + 1])
+            orig_parts.append(loaded["orig_hashes"][s:e])
+            mir_parts.append(loaded["mirror_hashes"][s:e])
+            if has_c90:
+                if loaded.get("crop90_orig_hashes") is None or loaded.get("crop90_mirror_hashes") is None:
+                    raise RuntimeError("INTEGRITY_HOLD: v2_1_pdqx shards missing crop90 arrays")
+                c90_orig_parts.append(loaded["crop90_orig_hashes"][s:e])
+                c90_mir_parts.append(loaded["crop90_mirror_hashes"][s:e])
+            pts_parts.append(loaded["pts"][s:e])
+            cur_off += (e - s)
+            offsets.append(cur_off)
+            merged_clips.append(
+                {
+                    "clip_id": cid,
+                    "roles": list(mrec.get("roles", ["donor"])),
+                    "canonical_source_key": cmeta.get("canonical_source_key") or mrec.get("canonical_source_key"),
+                    "file_sha256": cmeta.get("file_sha256"),
+                    "file_valid": cmeta.get("decode_status") == "OK",
+                    "fingerprint_status": cmeta.get("fingerprint_status", "UNCHECKED"),
+                    "duration_sec": float(cmeta.get("duration_sec", mrec.get("duration_sec", 0.0))),
+                }
+            )
+        else:
+            offsets.append(cur_off)
+            merged_clips.append(
+                {
+                    "clip_id": cid,
+                    "roles": list(mrec.get("roles", ["donor"])),
+                    "canonical_source_key": mrec.get("canonical_source_key"),
+                    "file_sha256": None,
+                    "file_valid": False,
+                    "fingerprint_status": "UNCHECKED",
+                    "duration_sec": float(mrec.get("duration_sec", 0.0)),
+                }
+            )
+
+    del loaded, shard_by_id, manifest_by_id
+    gc.collect()
+
+    all_orig = np.concatenate(orig_parts, axis=0) if orig_parts else np.zeros((0, 32), dtype=np.uint8)
+    all_mir = np.concatenate(mir_parts, axis=0) if mir_parts else np.zeros((0, 32), dtype=np.uint8)
+    all_c90_orig = (
+        (np.concatenate(c90_orig_parts, axis=0) if c90_orig_parts else np.zeros((0, 32), dtype=np.uint8))
+        if has_c90
+        else None
+    )
+    all_c90_mir = (
+        (np.concatenate(c90_mir_parts, axis=0) if c90_mir_parts else np.zeros((0, 32), dtype=np.uint8))
+        if has_c90
+        else None
+    )
+    all_pts = np.concatenate(pts_parts, axis=0) if pts_parts else np.zeros((0,), dtype=np.float32)
+    clip_offsets = np.asarray(offsets, dtype=np.int64)
+    return {
+        "clips": merged_clips,
+        "orig_hashes": all_orig,
+        "mirror_hashes": all_mir,
+        "crop90_orig_hashes": all_c90_orig,
+        "crop90_mirror_hashes": all_c90_mir,
+        "pts": all_pts,
+        "clip_offsets": clip_offsets,
+    }
+
+
+def _slice_s4_corpus_subset(
+    corpus: Mapping[str, Any],
+    selected_indices: Sequence[int],
+) -> dict[str, Any]:
+    """Deterministically slice a compact S4 sub-corpus preserving exact per-clip arrays."""
+    clips = corpus["clips"]
+    offs = corpus["clip_offsets"]
+    orig = corpus["orig_hashes"]
+    mir = corpus["mirror_hashes"]
+    c90o = corpus["crop90_orig_hashes"]
+    c90m = corpus["crop90_mirror_hashes"]
+    pts = corpus["pts"]
+
+    sub_clips = []
+    op, mp, c90op, c90mp, pp = [], [], [], [], []
+    sub_offs = [0]
+    cur = 0
+    for idx in selected_indices:
+        sub_clips.append(clips[idx])
+        s, e = int(offs[idx]), int(offs[idx + 1])
+        op.append(orig[s:e])
+        mp.append(mir[s:e])
+        if c90o is not None and c90m is not None:
+            c90op.append(c90o[s:e])
+            c90mp.append(c90m[s:e])
+        pp.append(pts[s:e])
+        cur += (e - s)
+        sub_offs.append(cur)
+
+    return {
+        "clips": sub_clips,
+        "orig_hashes": np.concatenate(op, axis=0) if op else np.zeros((0, 32), dtype=np.uint8),
+        "mirror_hashes": np.concatenate(mp, axis=0) if mp else np.zeros((0, 32), dtype=np.uint8),
+        "crop90_orig_hashes": (
+            (np.concatenate(c90op, axis=0) if c90op else np.zeros((0, 32), dtype=np.uint8)) if c90o is not None else None
+        ),
+        "crop90_mirror_hashes": (
+            (np.concatenate(c90mp, axis=0) if c90mp else np.zeros((0, 32), dtype=np.uint8)) if c90m is not None else None
+        ),
+        "pts": np.concatenate(pp, axis=0) if pp else np.zeros((0,), dtype=np.float32),
+        "clip_offsets": np.asarray(sub_offs, dtype=np.int64),
+    }
+
+
+def _select_stratified_s4_indices(
+    clips: Sequence[Mapping[str, Any]],
+    target_n: int,
+    *,
+    max_anchor_fraction: float = 0.10,
+) -> list[int]:
+    """Deterministic stratified selection across protected anchors and donors (ordered by SHA256)."""
+    from .media_near_dup_index import PROTECTED_ANCHOR_ROLES
+
+    anchors: list[tuple[str, int]] = []
+    donors: list[tuple[str, int]] = []
+    for i, c in enumerate(clips):
+        if c.get("fingerprint_status") != "OK" or not bool(c.get("file_valid", True)):
+            continue
+        roles = set(c.get("roles", ["donor"]))
+        hk = sha256_text(f"s4-accel-bench|{c['clip_id']}")
+        if roles & PROTECTED_ANCHOR_ROLES:
+            anchors.append((hk, i))
+        else:
+            donors.append((hk, i))
+    anchors.sort()
+    donors.sort()
+
+    n_tot = min(int(target_n), len(anchors) + len(donors))
+    n_anc = min(len(anchors), max(1 if anchors else 0, int(round(n_tot * max_anchor_fraction))))
+    n_don = min(len(donors), n_tot - n_anc)
+    if n_anc + n_don < n_tot:
+        n_anc = min(len(anchors), n_tot - n_don)
+    chosen = [idx for _, idx in anchors[:n_anc]] + [idx for _, idx in donors[:n_don]]
+    chosen.sort()
+    return chosen
+
+
+def op_benchmark_s4_accel(
+    *,
+    work_dir: str | Path,
+    out_dir: str | Path,
+    media_manifest_json: str | Path,
+    shard_dir: str | Path | None = None,
+    legacy_store_db_path: str | Path | None = None,
+    isolation_protocol: str = "v2_1_pdqx",
+    device: str = "auto",
+    allow_cuda_ext: bool = True,
+    cuda_build_dir: str | Path | None = None,
+    workers: int = 8,
+    equiv_n_clips: int = 2000,
+    scale_sizes: Sequence[int] = (5000, 20000, 100000),
+    query_block_frames: int = 1_000_000,
+    gpu_lock_path: str | Path = DEFAULT_SHARED_GPU_LOCK_PATH,
+    max_vram_gib_gate: float = 24.0,
+    max_rss_gib_gate: float = 48.0,
+) -> dict[str, Any]:
+    """Read-only server acceptance & multi-scale throughput benchmark for S4 GPU/CPU exact acceleration.
+
+    NEVER touches running legacy S4, legacy SQLite, or legacy ledgers; writes strictly inside `out_dir`.
+    Executes G_ACCEL_1 (kernel self-test), G_ACCEL_2 (real-media CPU vs GPU bit-exact equivalence),
+    G_ACCEL_3 (multi-scale real-media throughput, VRAM/RAM/disk, hot buckets & measured-scaling ETA),
+    and G_ACCEL_4 (crash-resume equivalence).
+    """
+    import time as _time
+
+    from .closure_store import run_sharded_streaming_pdq_isolation
+    from .media_pdq_fingerprint import ISOLATION_PROTOCOL_V2, ISOLATION_PROTOCOL_V2_1, validate_isolation_protocol
+    from .mp_runtime import validate_workers
+    from .protocol import load_s4_accel_addendum, verify_frozen_protocols_raw_bytes
+    from .s4_accel_closure import (
+        audit_legacy_sqlite_store_readonly,
+        compare_closures_bit_exact,
+        run_accelerated_exact_pdq_isolation,
+    )
+    from .s4_gpu_kernels import select_s4_kernel_backend, verify_s4_kernel_backend_equivalence
+
+    proto = validate_isolation_protocol(isolation_protocol)
+    n_workers = validate_workers(workers)
+    wd = Path(work_dir)
+    od = Path(out_dir)
+    od.mkdir(parents=True, exist_ok=True)
+
+    proto_ok = verify_frozen_protocols_raw_bytes(
+        require_v2=(proto in (ISOLATION_PROTOCOL_V2, ISOLATION_PROTOCOL_V2_1)),
+        require_v2_1=(proto == ISOLATION_PROTOCOL_V2_1),
+    )
+    _, accel_add_sha = load_s4_accel_addendum()
+
+    runtime = select_s4_kernel_backend(
+        device=device,
+        allow_cuda_ext=allow_cuda_ext,
+        cuda_build_dir=cuda_build_dir,
+    )
+
+    lock_cm = SharedGPULockGuard(gpu_lock_path) if runtime.gpu_used else contextlib.nullcontext()
+    with lock_cm:
+        # G_ACCEL_1: Kernel equivalence self-test on target device
+        g1_self_test = verify_s4_kernel_backend_equivalence(runtime)
+
+        paths = _protocol_work_paths(wd, proto)
+        sd = Path(shard_dir) if shard_dir else (paths["campaign_dir"] / "shards")
+        legacy_db = Path(legacy_store_db_path) if legacy_store_db_path else paths["closure_db"]
+        legacy_ro_snapshot = audit_legacy_sqlite_store_readonly(legacy_db)
+
+        t_load0 = _time.perf_counter()
+        corpus = _load_and_merge_shards_for_s4(
+            media_manifest_json=media_manifest_json,
+            shard_dir=sd,
+            isolation_protocol=proto,
+        )
+        load_sec = _time.perf_counter() - t_load0
+        total_corpus_clips = len(corpus["clips"])
+        total_corpus_frames = int(corpus["orig_hashes"].shape[0])
+
+        # G_ACCEL_2: Real-media bit-exact equivalence (CPU reference vs Accelerated)
+        eq_indices = _select_stratified_s4_indices(corpus["clips"], equiv_n_clips)
+        eq_sub = _slice_s4_corpus_subset(corpus, eq_indices)
+        eq_frames = int(eq_sub["orig_hashes"].shape[0])
+
+        t_cpu0 = _time.perf_counter()
+        ref_closure = run_sharded_streaming_pdq_isolation(
+            eq_sub["clips"],
+            orig_hashes=eq_sub["orig_hashes"],
+            mirror_hashes=eq_sub["mirror_hashes"],
+            pts=eq_sub["pts"],
+            clip_offsets=eq_sub["clip_offsets"],
+            store_db_path=od / "equiv_cpu_ref.sqlite",
+            db_chunk_frames=max(50_000, eq_frames // 2 + 1),
+            include_narrow_donor_index=True,
+            workers=min(8, n_workers),
+            isolation_protocol=proto,
+            crop90_orig_hashes=eq_sub["crop90_orig_hashes"],
+            crop90_mirror_hashes=eq_sub["crop90_mirror_hashes"],
+        )
+        cpu_equiv_sec = _time.perf_counter() - t_cpu0
+
+        t_acc0 = _time.perf_counter()
+        acc_closure = run_accelerated_exact_pdq_isolation(
+            eq_sub["clips"],
+            orig_hashes=eq_sub["orig_hashes"],
+            mirror_hashes=eq_sub["mirror_hashes"],
+            pts=eq_sub["pts"],
+            clip_offsets=eq_sub["clip_offsets"],
+            store_db_path=od / "equiv_accel.sqlite",
+            live_progress_path=od / "equiv_live_progress.json",
+            include_narrow_donor_index=True,
+            isolation_protocol=proto,
+            crop90_orig_hashes=eq_sub["crop90_orig_hashes"],
+            crop90_mirror_hashes=eq_sub["crop90_mirror_hashes"],
+            device=device,
+            allow_cuda_ext=allow_cuda_ext,
+            cuda_build_dir=cuda_build_dir,
+            workers=n_workers,
+            query_block_frames=query_block_frames,
+            run_kernel_self_test=False,
+        )
+        accel_equiv_sec = _time.perf_counter() - t_acc0
+        g2_equiv = compare_closures_bit_exact(ref_closure, acc_closure)
+        g2_equiv["n_clips"] = len(eq_sub["clips"])
+        g2_equiv["n_frames"] = eq_frames
+        g2_equiv["cpu_ref_wall_sec"] = round(cpu_equiv_sec, 4)
+        g2_equiv["accel_wall_sec"] = round(accel_equiv_sec, 4)
+        g2_equiv["measured_speedup_on_equiv_subset"] = round(cpu_equiv_sec / max(1e-6, accel_equiv_sec), 3)
+
+        # G_ACCEL_4: Deterministic crash-resume equivalence check on subset
+        cr_n = min(500, len(eq_sub["clips"]))
+        cr_sub = _slice_s4_corpus_subset(eq_sub, list(range(cr_n)))
+        cr_unint = run_accelerated_exact_pdq_isolation(
+            cr_sub["clips"],
+            orig_hashes=cr_sub["orig_hashes"],
+            mirror_hashes=cr_sub["mirror_hashes"],
+            pts=cr_sub["pts"],
+            clip_offsets=cr_sub["clip_offsets"],
+            store_db_path=od / "crash_uninterrupted.sqlite",
+            include_narrow_donor_index=True,
+            isolation_protocol=proto,
+            crop90_orig_hashes=cr_sub["crop90_orig_hashes"],
+            crop90_mirror_hashes=cr_sub["crop90_mirror_hashes"],
+            device=device,
+            allow_cuda_ext=allow_cuda_ext,
+            cuda_build_dir=cuda_build_dir,
+            workers=1,
+            query_block_frames=max(64, int(cr_sub["orig_hashes"].shape[0]) // 2 + 1),
+            run_kernel_self_test=False,
+        )
+        cr_db = od / "crash_resumed.sqlite"
+        cr_part = run_accelerated_exact_pdq_isolation(
+            cr_sub["clips"],
+            orig_hashes=cr_sub["orig_hashes"],
+            mirror_hashes=cr_sub["mirror_hashes"],
+            pts=cr_sub["pts"],
+            clip_offsets=cr_sub["clip_offsets"],
+            store_db_path=cr_db,
+            include_narrow_donor_index=True,
+            isolation_protocol=proto,
+            crop90_orig_hashes=cr_sub["crop90_orig_hashes"],
+            crop90_mirror_hashes=cr_sub["crop90_mirror_hashes"],
+            device=device,
+            allow_cuda_ext=allow_cuda_ext,
+            cuda_build_dir=cuda_build_dir,
+            workers=1,
+            query_block_frames=max(64, int(cr_sub["orig_hashes"].shape[0]) // 2 + 1),
+            interrupt_after_units_for_test=4,
+            run_kernel_self_test=False,
+        )
+        cr_resumed = run_accelerated_exact_pdq_isolation(
+            cr_sub["clips"],
+            orig_hashes=cr_sub["orig_hashes"],
+            mirror_hashes=cr_sub["mirror_hashes"],
+            pts=cr_sub["pts"],
+            clip_offsets=cr_sub["clip_offsets"],
+            store_db_path=cr_db,
+            include_narrow_donor_index=True,
+            isolation_protocol=proto,
+            crop90_orig_hashes=cr_sub["crop90_orig_hashes"],
+            crop90_mirror_hashes=cr_sub["crop90_mirror_hashes"],
+            device=device,
+            allow_cuda_ext=allow_cuda_ext,
+            cuda_build_dir=cuda_build_dir,
+            workers=1,
+            query_block_frames=max(64, int(cr_sub["orig_hashes"].shape[0]) // 2 + 1),
+            run_kernel_self_test=False,
+        )
+        g4_crash = compare_closures_bit_exact(cr_unint, cr_resumed)
+        g4_crash["partial_exhausted_was_false"] = (cr_part["closure_exhausted"] is False)
+        g4_crash["resumed_exhausted_was_true"] = (cr_resumed["closure_exhausted"] is True)
+        g4_crash["units_skipped_on_resume"] = int(cr_resumed["capacity_model"]["checkpoint_stats"]["units_skipped_resumed"])
+        g4_passed = bool(
+            g4_crash["bit_exact_match"]
+            and g4_crash["partial_exhausted_was_false"]
+            and g4_crash["resumed_exhausted_was_true"]
+            and g4_crash["units_skipped_on_resume"] >= 4
+        )
+
+        # G_ACCEL_3: Multi-scale real-media scaling & resource benchmark
+        scale_rows: list[dict[str, Any]] = []
+        max_vram_seen = 0.0
+        max_rss_seen = 0.0
+        for raw_sz in sorted({int(x) for x in scale_sizes if int(x) > 0}):
+            sc_idx = _select_stratified_s4_indices(corpus["clips"], raw_sz)
+            if not sc_idx:
+                continue
+            sc_sub = _slice_s4_corpus_subset(corpus, sc_idx)
+            sc_n = len(sc_sub["clips"])
+            sc_f = int(sc_sub["orig_hashes"].shape[0])
+            sc_res = run_accelerated_exact_pdq_isolation(
+                sc_sub["clips"],
+                orig_hashes=sc_sub["orig_hashes"],
+                mirror_hashes=sc_sub["mirror_hashes"],
+                pts=sc_sub["pts"],
+                clip_offsets=sc_sub["clip_offsets"],
+                store_db_path=od / f"scale_{sc_n}.sqlite",
+                live_progress_path=od / f"scale_{sc_n}_live_progress.json",
+                include_narrow_donor_index=True,
+                isolation_protocol=proto,
+                crop90_orig_hashes=sc_sub["crop90_orig_hashes"],
+                crop90_mirror_hashes=sc_sub["crop90_mirror_hashes"],
+                device=device,
+                allow_cuda_ext=allow_cuda_ext,
+                cuda_build_dir=cuda_build_dir,
+                workers=n_workers,
+                query_block_frames=query_block_frames,
+                run_kernel_self_test=False,
+            )
+            cm = sc_res["capacity_model"]
+            vram_g = float(cm.get("peak_gpu_vram_gib") or 0.0)
+            rss_g = float(cm.get("peak_rss_bytes_observed") or 0.0) / (1024.0**3)
+            max_vram_seen = max(max_vram_seen, vram_g)
+            max_rss_seen = max(max_rss_seen, rss_g)
+            scale_rows.append(
+                {
+                    "requested_clips": raw_sz,
+                    "actual_clips": sc_n,
+                    "actual_frames": sc_f,
+                    "total_wall_sec": cm["total_wall_sec"],
+                    "stage_seconds": cm["stage_seconds"],
+                    "peak_gpu_vram_gib": cm["peak_gpu_vram_gib"],
+                    "peak_host_rss_gib": round(rss_g, 4),
+                    "sqlite_disk_mib": round(float(cm["sqlite_store_disk_bytes"]) / (1024.0**2), 3),
+                    "hot_bucket_telemetry": cm["hot_bucket_telemetry"],
+                    "ub_screen_stats": cm["ub_screen_stats"],
+                    "verified_pair_counts": sc_res["verified_pair_counts"],
+                    "closure_rounds": sc_res["closure_rounds"],
+                }
+            )
+            del sc_sub, sc_res
+            gc.collect()
+
+        # Empirical full-corpus projection from largest measured scale (strictly decomposing O(F) vs O(F^2)!)
+        projection: dict[str, Any] = {"basis": "no_scale_rows"}
+        if scale_rows and total_corpus_frames > 0:
+            largest = scale_rows[-1]
+            f_meas = max(1, int(largest["actual_frames"]))
+            ratio = float(total_corpus_frames) / float(f_meas)
+            st = largest["stage_seconds"]
+            # Linear O(F) components: upload, exact equijoins, index_build, O(1) direct empty-bucket probes
+            # Quadratic O(F^2) components: non-empty bucket collisions -> dedup, stage_a_ub, stage_b_dp, sqlite_commit
+            t_lin = float(st.get("upload_pack_sec", 0.0) + st.get("index_build_sec", 0.0) + st.get("exact_equijoins_sec", 0.0))
+            t_probe = float(st.get("mih_probe_sec", 0.0))
+            t_ver = float(st.get("dedup_sec", 0.0) + st.get("stage_a_ub_sec", 0.0) + st.get("stage_b_dp_sec", 0.0) + st.get("sqlite_commit_sec", 0.0))
+            # Lower bound: probe scales O(F); Conservative upper bound: probe scales O(F^2) (all buckets grow linearly with F)
+            est_low_sec = (t_lin + t_probe) * ratio + t_ver * (ratio**2)
+            est_high_sec = t_lin * ratio + (t_probe + t_ver) * (ratio**2)
+            projection = {
+                "measured_largest_scale_clips": largest["actual_clips"],
+                "measured_largest_scale_frames": f_meas,
+                "full_corpus_clips": total_corpus_clips,
+                "full_corpus_frames": total_corpus_frames,
+                "frame_scale_ratio": round(ratio, 3),
+                "projected_full_corpus_hours_lower_bound_linear_probe": round(est_low_sec / 3600.0, 4),
+                "projected_full_corpus_hours_conservative_upper_quadratic_probe": round(est_high_sec / 3600.0, 4),
+                "note": (
+                    "Empirical two-regime scaling envelope from measured real-media stage timings "
+                    "(lower bound assumes O(F) sparse bucket probing + O(F^2) verification; "
+                    "conservative upper bound assumes O(F^2) bucket growth + O(F^2) verification)."
+                ),
+            }
+
+        g3_resource_ok = (max_vram_seen <= float(max_vram_gib_gate)) and (max_rss_seen <= float(max_rss_gib_gate))
+        all_passed = bool(g1_self_test.get("passed") and g2_equiv.get("bit_exact_match") and g3_resource_ok and g4_passed)
+        failed_gates = []
+        if not g1_self_test.get("passed"):
+            failed_gates.append("G_ACCEL_1_KERNEL_SELF_TEST")
+        if not g2_equiv.get("bit_exact_match"):
+            failed_gates.append("G_ACCEL_2_REAL_MEDIA_BIT_EXACT_EQUIVALENCE")
+        if not g3_resource_ok:
+            failed_gates.append(f"G_ACCEL_3_RESOURCE_LIMIT:vram={max_vram_seen:.2f}GiB,rss={max_rss_seen:.2f}GiB")
+        if not g4_passed:
+            failed_gates.append("G_ACCEL_4_CRASH_RESUME_EQUIVALENCE")
+
+        report = _seal_receipt(
+            {
+                "schema_version": "uarcap_v42_s4_accel_benchmark_acceptance_v1",
+                "generated_at_utc": utc_now_iso(),
+                "status": "S4_ACCEL_ACCEPTANCE_PASS" if all_passed else "S4_ACCEL_ACCEPTANCE_FAIL",
+                "all_gates_passed": all_passed,
+                "failed_gates": failed_gates,
+                "isolation_protocol": proto,
+                "backend_name": runtime.backend_name,
+                "device": runtime.device,
+                "gpu_used": bool(runtime.gpu_used),
+                "gpu_name": runtime.gpu_name,
+                "gpu_total_vram_gib": runtime.gpu_total_vram_gib,
+                "cuda_ext_fallback_reason": runtime.cuda_ext_fallback_reason,
+                "torch_version": runtime.torch_version,
+                "workers": n_workers,
+                "outside_4h_pilot_clock": True,
+                "code_version": CODE_VERSION_TAG,
+                "work_dir": str(wd.resolve()),
+                "out_dir": str(od.resolve()),
+                "frozen_protocol_sha256": proto_ok["decision_sha256"],
+                "isolation_addendum_v2_1_sha256": proto_ok.get("addendum_v2_1_sha256"),
+                "backend_acceleration_addendum_sha256": accel_add_sha,
+                "shard_dir": str(sd.resolve()),
+                "shard_load_sec": round(load_sec, 4),
+                "total_corpus_clips": total_corpus_clips,
+                "total_corpus_frames": total_corpus_frames,
+                "legacy_store_readonly_snapshot": legacy_ro_snapshot,
+                "G_ACCEL_1_kernel_self_test": g1_self_test,
+                "G_ACCEL_2_real_media_equivalence": g2_equiv,
+                "G_ACCEL_3_multiscale_benchmark": {
+                    "resource_gates_passed": g3_resource_ok,
+                    "max_vram_gib_observed": round(max_vram_seen, 4),
+                    "max_rss_gib_observed": round(max_rss_seen, 4),
+                    "scale_runs": scale_rows,
+                    "empirical_full_corpus_projection": projection,
+                },
+                "G_ACCEL_4_crash_resume_equivalence": {
+                    "passed": g4_passed,
+                    **g4_crash,
+                },
+            }
+        )
+        atomic_write_json(od / "S4_ACCEL_BENCHMARK_ACCEPTANCE_REPORT.json", report)
+        return report
+
+
+def op_run_pdq_isolation_accel(
+    *,
+    work_dir: str | Path,
+    media_manifest_json: str | Path,
+    shard_dir: str | Path | None = None,
+    legacy_store_db_path: str | Path | None = None,
+    target_small: int = 100_000,
+    target_large: int = 500_000,
+    msvd_manifest_json: str | Path | None = None,
+    require_validation_pass: bool = True,
+    allow_unit_test_scale: bool = False,
+    authorize_gpu_isolation_accel: bool = False,
+    benchmark_acceptance_receipt_json: str | Path | None = None,
+    device: str = "auto",
+    allow_cuda_ext: bool = True,
+    cuda_build_dir: str | Path | None = None,
+    workers: int = 8,
+    auto_workers_from_receipt: bool = False,
+    query_block_frames: int = 1_000_000,
+    max_wall_seconds: float | None = None,
+    brute_force_sample_size: int = 64,
+    isolation_protocol: str = "v2_1_pdqx",
+    gpu_lock_path: str | Path = DEFAULT_SHARED_GPU_LOCK_PATH,
+    promote_to_primary_receipt: bool = True,
+) -> dict[str, Any]:
+    """Gated production execution of the GPU/CPU exact accelerated S4 isolation & transitive closure.
+
+    - Explicitly verifies raw bytes of both frozen `v2_1_pdqx` protocol and `s4_exact_backend_acceleration` addendum.
+    - Requires `--authorize-gpu-isolation-accel` whenever executing on GPU in production mode.
+    - Acquires `SharedGPULockGuard` when `gpu_used=True` and explicitly records `gpu_used=True` in the sealed receipt.
+    - NEVER modifies legacy S4 SQLite (`pdq_isolation_store_v2_1_pdqx.sqlite`) or legacy budget ledger;
+      writes to separate `pdq_isolation_store_v2_1_pdqx_accel.sqlite` and `cpu_budget_closure_accel_ledger.json`
+      while inheriting prior ledgers read-only and cross-auditing 100% rediscovery of legacy `pending_candidates`.
+    """
+    from .cpu_budget import PersistentCPUBudget
+    from .media_near_dup_index import (
+        build_42a_closure_chain,
+        build_aux_crop90_mih_index_for_protocol,
+        build_narrow_mih_index_for_protocol,
+        build_wide_mih_index_for_protocol,
+        verify_mih_recall_against_brute_force,
+    )
+    from .media_pdq_fingerprint import (
+        ISOLATION_PROTOCOL_V2,
+        ISOLATION_PROTOCOL_V2_1,
+        get_media_toolchain_versions,
+        get_toolchain_digest_for_protocol,
+        protocol_has_crop90_view,
+        validate_isolation_protocol,
+    )
+    from .protocol import load_s4_accel_addendum, verify_frozen_protocols_raw_bytes
+    from .s4_accel_closure import run_accelerated_exact_pdq_isolation
+    from .s4_gpu_kernels import select_s4_kernel_backend
+
+    proto = validate_isolation_protocol(isolation_protocol)
+    has_c90 = protocol_has_crop90_view(proto)
+    wd = Path(work_dir)
+    wd.mkdir(parents=True, exist_ok=True)
+    n_workers = _resolve_workers_option(wd, workers, auto_workers_from_receipt)
+
+    proto_ok = verify_frozen_protocols_raw_bytes(
+        require_v2=(proto in (ISOLATION_PROTOCOL_V2, ISOLATION_PROTOCOL_V2_1)),
+        require_v2_1=(proto == ISOLATION_PROTOCOL_V2_1),
+    )
+    _, accel_add_sha = load_s4_accel_addendum()
+
+    runtime_probe = select_s4_kernel_backend(
+        device=device,
+        allow_cuda_ext=allow_cuda_ext,
+        cuda_build_dir=cuda_build_dir,
+    )
+    production_mode = not bool(allow_unit_test_scale)
+    if production_mode:
+        if runtime_probe.gpu_used and not bool(authorize_gpu_isolation_accel):
+            raise GateBlockedError(
+                "GPU_ISOLATION_ACCEL_NOT_AUTHORIZED: GPU-accelerated S4 requires explicit "
+                "--authorize-gpu-isolation-accel flag after benchmark acceptance passes."
+            )
+        if not require_validation_pass:
+            raise GateBlockedError("PRODUCTION_GATE_VIOLATION: cannot skip automatic scientific validation in production mode.")
+        if int(target_small) != 100_000 or int(target_large) != 500_000:
+            raise GateBlockedError(
+                f"PRODUCTION_GATE_VIOLATION: shrunk chain targets ({target_small}, {target_large}) forbidden in production mode."
+            )
+
+    # Optional cryptographic check of benchmark acceptance receipt before running production accelerated S4
+    bench_acc_sha: str | None = None
+    if benchmark_acceptance_receipt_json is not None:
+        bp = Path(benchmark_acceptance_receipt_json)
+        if not bp.exists():
+            raise GateBlockedError(f"BENCHMARK_ACCEPTANCE_MISSING: {bp}")
+        brec = read_json(bp)
+        rec_sha = brec.get("receipt_sha256")
+        body = {k: v for k, v in brec.items() if k != "receipt_sha256"}
+        if not rec_sha or sha256_json(body) != rec_sha:
+            raise GateBlockedError("BENCHMARK_ACCEPTANCE_TAMPERED: receipt_sha256 mismatch")
+        if brec.get("status") != "S4_ACCEL_ACCEPTANCE_PASS" or not bool(brec.get("all_gates_passed")):
+            raise GateBlockedError(f"BENCHMARK_ACCEPTANCE_NOT_PASSED: status={brec.get('status')!r}")
+        if brec.get("backend_acceleration_addendum_sha256") != accel_add_sha:
+            raise GateBlockedError("BENCHMARK_ACCEPTANCE_ADDENDUM_MISMATCH")
+        bench_acc_sha = str(rec_sha)
+
+    manifest_sha = sha256_file(media_manifest_json)
+    paths = _protocol_work_paths(wd, proto)
+    blockers: list[str] = []
+
+    expected_val_tc = get_toolchain_digest_for_protocol(
+        get_media_toolchain_versions(isolation_protocol=proto),
+        isolation_protocol=proto,
+    )
+    val_chk = _verify_validation_gate_receipt(
+        wd,
+        manifest_sha,
+        require_full_protocol_scale=production_mode,
+        expected_toolchain_digest=expected_val_tc,
+        expected_isolation_protocol=proto,
+    )
+    val_passed = bool(val_chk["verified"])
+    val_full_scale = bool(val_chk["full_protocol_scale"])
+    val_violations = list(val_chk["violations"])
+    if require_validation_pass and not val_passed:
+        blockers.append(f"AUTOMATIC_SCIENTIFIC_VALIDATION_NOT_PASSED:{val_violations}")
+
+    msvd_manifest_verified = False
+    msvd_manifest_sha = None
+    if msvd_manifest_json is not None:
+        mp = Path(msvd_manifest_json)
+        if not mp.exists():
+            blockers.append(f"MSVD_MANIFEST_NOT_FOUND:{mp}")
+        else:
+            msvd_manifest_sha = sha256_file(mp)
+            msvd_recs = _normalize_media_manifest_records(read_json(mp))
+            msvd_ids = {str(r["clip_id"]) for r in msvd_recs if r.get("clip_id")}
+            if not msvd_ids:
+                blockers.append("MSVD_MANIFEST_EMPTY")
+            else:
+                msvd_manifest_verified = True
+
+    sd = Path(shard_dir) if shard_dir else (paths["campaign_dir"] / "shards")
+    corpus = _load_and_merge_shards_for_s4(
+        media_manifest_json=media_manifest_json,
+        shard_dir=sd,
+        isolation_protocol=proto,
+    )
+    merged_clips = corpus["clips"]
+    all_orig = corpus["orig_hashes"]
+    all_mir = corpus["mirror_hashes"]
+    all_c90_orig = corpus["crop90_orig_hashes"]
+    all_c90_mir = corpus["crop90_mirror_hashes"]
+    all_pts = corpus["pts"]
+    clip_offsets = corpus["clip_offsets"]
+
+    # Non-empty brute-force MIH recall self-audit across ALL active MIH geometries
+    n_fr_total = int(all_orig.shape[0])
+    bf_n = min(int(brute_force_sample_size), n_fr_total)
+    bf_aux: dict[str, Any] | None = None
+    if bf_n > 0:
+        sample_fids = np.linspace(0, n_fr_total - 1, bf_n, dtype=np.int64)
+        sample_db_n = min(2048, n_fr_total)
+        sample_db_fids = np.linspace(0, n_fr_total - 1, sample_db_n, dtype=np.int64)
+        sample_db = all_orig[sample_db_fids]
+        sample_f2c = np.arange(sample_db_n, dtype=np.int32)
+        bf_wide = verify_mih_recall_against_brute_force(
+            build_wide_mih_index_for_protocol(sample_db, sample_f2c, isolation_protocol=proto),
+            all_orig[sample_fids],
+        )
+        bf_narrow = verify_mih_recall_against_brute_force(
+            build_narrow_mih_index_for_protocol(sample_db, sample_f2c, isolation_protocol=proto),
+            all_orig[sample_fids],
+        )
+        if has_c90 and all_c90_orig is not None:
+            bf_aux = verify_mih_recall_against_brute_force(
+                build_aux_crop90_mih_index_for_protocol(
+                    all_c90_orig[sample_db_fids], sample_f2c, isolation_protocol=proto
+                ),
+                all_orig[sample_fids],
+            )
+    else:
+        bf_wide = {"passed_100pct_recall": False, "recall": 0.0, "n_queries": 0}
+        bf_narrow = {"passed_100pct_recall": False, "recall": 0.0, "n_queries": 0}
+        if has_c90:
+            bf_aux = {"passed_100pct_recall": False, "recall": 0.0, "n_queries": 0}
+        blockers.append("EMPTY_BRUTE_FORCE_RECALL_AUDIT:zero_indexed_frames")
+
+    campaign_dir = paths["campaign_dir"]
+    legacy_db = Path(legacy_store_db_path) if legacy_store_db_path else paths["closure_db"]
+    accel_db = wd / f"{paths['closure_db'].stem}_accel.sqlite"
+    live_progress_file = campaign_dir / "S4_ACCEL_LIVE_PROGRESS.json"
+
+    # Separate accelerated ledger inheriting ALL prior ledgers (including untouched legacy S4 closure ledger!)
+    prior_ledgers = [
+        campaign_dir / "cpu_budget_benchmark_ledger.json",
+        campaign_dir / "cpu_budget_extract_ledger.json",
+        campaign_dir / "cpu_budget_closure_ledger.json",
+        campaign_dir / "cpu_budget_ledger.json",
+    ]
+    if proto in (ISOLATION_PROTOCOL_V2, ISOLATION_PROTOCOL_V2_1):
+        prior_ledgers.append(paths["v1_benchmark_ledger"])
+    if proto == ISOLATION_PROTOCOL_V2_1:
+        prior_ledgers.append(paths["v2_benchmark_ledger"])
+    budget = PersistentCPUBudget(
+        campaign_dir / "cpu_budget_closure_accel_ledger.json",
+        max_wall_seconds=max_wall_seconds,
+        phase="pdq_closure_exact_accel",
+        prior_ledger_paths=prior_ledgers,
+    )
+
+    lock_cm = SharedGPULockGuard(gpu_lock_path) if runtime_probe.gpu_used else contextlib.nullcontext()
+    with lock_cm:
+        closure = run_accelerated_exact_pdq_isolation(
+            merged_clips,
+            orig_hashes=all_orig,
+            mirror_hashes=all_mir,
+            pts=all_pts,
+            clip_offsets=clip_offsets,
+            store_db_path=accel_db,
+            live_progress_path=live_progress_file,
+            legacy_store_db_path=legacy_db if legacy_db.exists() else None,
+            include_narrow_donor_index=True,
+            msvd_manifest_verified=msvd_manifest_verified,
+            isolation_protocol=proto,
+            crop90_orig_hashes=all_c90_orig,
+            crop90_mirror_hashes=all_c90_mir,
+            device=device,
+            allow_cuda_ext=allow_cuda_ext,
+            cuda_build_dir=cuda_build_dir,
+            workers=n_workers,
+            query_block_frames=query_block_frames,
+            cpu_budget=budget,
+        )
+
+    budget_snap = budget.snapshot()
+    chain_feas = build_42a_closure_chain(
+        closure,
+        target_small=target_small,
+        target_large=target_large,
+    )
+
+    if closure["counts"]["anchor_fp_pass_rate"] < 1.0:
+        blockers.append(
+            f"PROTECTED_ANCHOR_FP_PASS_RATE_BELOW_100PCT:{closure['counts']['anchor_fp_ok']}/{closure['counts']['anchor_total']}"
+        )
+    mih_all_ok = bool(
+        bf_wide["passed_100pct_recall"]
+        and bf_narrow["passed_100pct_recall"]
+        and (bf_aux is None or bf_aux["passed_100pct_recall"])
+    )
+    if not mih_all_ok:
+        blockers.append("MIH_BRUTE_FORCE_RECALL_BELOW_100PCT")
+    if not closure["closure_exhausted"]:
+        blockers.append("CLOSURE_NOT_EXHAUSTED")
+    if not chain_feas["feasible"]:
+        blockers.append(
+            f"42A_CHAIN_INFEASIBLE:eligible_dedup_clips={chain_feas['total_eligible_dedup_clips']}<target_large={target_large}"
+        )
+    leg_aud = closure.get("legacy_store_audit")
+    if isinstance(leg_aud, Mapping):
+        sub_aud = leg_aud.get("pending_subset_cross_audit")
+        if isinstance(sub_aud, Mapping) and not bool(sub_aud.get("passed_100pct_subset_rediscovery", True)):
+            blockers.append(f"LEGACY_PENDING_SUBSET_CROSS_AUDIT_FAILED:missing={sub_aud.get('missing_in_accel')}")
+
+    status = STATUS_ISOLATION_VERIFIED if not blockers else STATUS_DATA_ISOLATION_BLOCKED
+    artifacts_dir = wd / "artifacts"
+    artifacts_dir.mkdir(parents=True, exist_ok=True)
+    full_path = artifacts_dir / "pdq_isolation_closure_full.json"
+    bf_audit_payload: dict[str, Any] = {"wide": bf_wide, "narrow": bf_narrow}
+    if bf_aux is not None:
+        bf_audit_payload["aux_crop90"] = bf_aux
+    full_payload = {
+        "isolation_protocol": proto,
+        "backend_name": closure["backend_name"],
+        "gpu_used": bool(closure["gpu_used"]),
+        "backend_acceleration_addendum_sha256": accel_add_sha,
+        "closure": closure,
+        "chain_feasibility": chain_feas,
+        "mih_brute_force_audit": bf_audit_payload,
+    }
+    atomic_write_json(full_path, full_payload)
+
+    receipt = _seal_receipt(
+        {
+            "schema_version": "uarcap_v42_pdq_isolation_receipt_v4_exact_accel",
+            "isolation_protocol": proto,
+            "generated_at_utc": utc_now_iso(),
+            "status": status,
+            "backend_name": closure["backend_name"],
+            "device": closure["device"],
+            "workers": n_workers,
+            "auto_workers_from_receipt": bool(auto_workers_from_receipt),
+            "query_block_frames": int(query_block_frames),
+            "execution_scope": "production" if production_mode else "fixture_test_only",
+            "production_eligible": bool(production_mode and status == STATUS_ISOLATION_VERIFIED),
+            "gpu_isolation_accel_authorized": bool(authorize_gpu_isolation_accel),
+            "benchmark_acceptance_receipt_sha256": bench_acc_sha,
+            "blockers": blockers,
+            "validation_passed": val_passed,
+            "validation_full_protocol_scale": val_full_scale,
+            "validation_violations": val_violations,
+            "msvd_manifest_verified": bool(msvd_manifest_verified),
+            "msvd_manifest_sha256": msvd_manifest_sha,
+            "outside_4h_pilot_clock": True,
+            "gpu_used": bool(closure["gpu_used"]),
+            "v3_touched": False,
+            "code_version": CODE_VERSION_TAG,
+            "work_dir": str(wd.resolve()),
+            "frozen_protocol_sha256": proto_ok["decision_sha256"],
+            "isolation_addendum_sha256": proto_ok["addendum_sha256"],
+            "isolation_addendum_v2_sha256": proto_ok.get("addendum_v2_sha256"),
+            "isolation_addendum_v2_1_sha256": proto_ok.get("addendum_v2_1_sha256"),
+            "backend_acceleration_addendum_sha256": accel_add_sha,
+            "media_manifest_sha256": manifest_sha,
+            "shard_dir": str(sd.resolve()),
+            "accel_store_db_path": str(accel_db.resolve()),
+            "live_progress_path": str(live_progress_file.resolve()),
+            "budget_ledger_path": str((campaign_dir / "cpu_budget_closure_accel_ledger.json").resolve()),
+            "budget_snapshot": budget_snap,
+            "legacy_store_audit": closure.get("legacy_store_audit"),
+            "kernel_self_test": closure.get("kernel_self_test"),
+            "counts": closure["counts"],
+            "capacity_model": closure.get("capacity_model"),
+            "mih_100pct_recall_verified": mih_all_ok,
+            "chain_feasible": bool(chain_feas["feasible"]),
+            "chain_strict_nesting_verified": bool(chain_feas["strict_nesting_verified"]),
+            "full_closure_path": str(full_path.resolve()),
+            "full_closure_sha256": sha256_file(full_path),
+        }
+    )
+    atomic_write_json(_receipt_path(wd, f"receipt_pdq_isolation_{proto}_accel.json"), receipt)
+    if promote_to_primary_receipt:
+        cur_p = _receipt_path(wd, "receipt_pdq_isolation.json")
+        arch_p = _receipt_path(wd, "receipt_pdq_isolation_legacy_cpu_archive.json")
+        if cur_p.exists() and not arch_p.exists():
+            try:
+                old_obj = read_json(cur_p)
+                if not bool(old_obj.get("gpu_used", False)):
+                    shutil.copy2(cur_p, arch_p)
+            except Exception:
+                pass
+        if proto == ISOLATION_PROTOCOL_V2_1:
+            atomic_write_json(_receipt_path(wd, "receipt_pdq_isolation_v2_1_pdqx.json"), receipt)
+        elif proto == ISOLATION_PROTOCOL_V2:
+            atomic_write_json(_receipt_path(wd, "receipt_pdq_isolation_v2_pdqx.json"), receipt)
+        atomic_write_json(cur_p, receipt)
+    return receipt

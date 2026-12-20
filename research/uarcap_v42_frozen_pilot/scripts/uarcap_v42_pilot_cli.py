@@ -30,6 +30,7 @@ from uarcap_v42_pilot.server_backends import DEFAULT_SHARED_GPU_LOCK_PATH
 from uarcap_v42_pilot.server_ops import (
     GateBlockedError,
     op_benchmark_fingerprints,
+    op_benchmark_s4_accel,
     op_benchmark_workers,
     op_build_cohort_chain,
     op_build_formal_from_pdq_closure,
@@ -40,6 +41,7 @@ from uarcap_v42_pilot.server_ops import (
     op_prepare_isolation,
     op_run_frozen_pilot,
     op_run_pdq_isolation,
+    op_run_pdq_isolation_accel,
     op_validate_assets,
     op_validate_fingerprints,
     op_verify_release,
@@ -241,6 +243,52 @@ def build_parser() -> argparse.ArgumentParser:
     p_bfp_pdq.add_argument("--target-small", type=int, default=100000)
     p_bfp_pdq.add_argument("--target-large", type=int, default=500000)
     p_bfp_pdq.add_argument("--allow-unit-test-scale", action="store_true")
+
+    p_bs4 = sub.add_parser(
+        "benchmark-s4-accel",
+        help="Read-only real-media bit-exact equivalence + multi-scale GPU/CPU throughput acceptance for S4 acceleration (does NOT touch running CPU S4)",
+    )
+    p_bs4.add_argument("--work-dir", required=True)
+    p_bs4.add_argument("--out-dir", required=True)
+    p_bs4.add_argument("--media-manifest-json", required=True)
+    p_bs4.add_argument("--shard-dir", default=None)
+    p_bs4.add_argument("--legacy-store-db-path", default=None)
+    p_bs4.add_argument("--isolation-protocol", default="v2_1_pdqx", choices=list(ALLOWED_ISOLATION_PROTOCOLS))
+    p_bs4.add_argument("--device", default="auto", help="auto|cuda|cuda:N|cpu|numpy")
+    p_bs4.add_argument("--disable-cuda-ext", action="store_true", help="Force Tier-2 pure PyTorch fallback instead of Tier-1 fused CUDA C++ JIT")
+    p_bs4.add_argument("--cuda-build-dir", default=None)
+    p_bs4.add_argument("--workers", type=int, default=8, choices=list(ALLOWED_WORKER_COUNTS))
+    p_bs4.add_argument("--equiv-n-clips", type=int, default=2000)
+    p_bs4.add_argument("--scale-sizes", nargs="+", type=int, default=[5000, 20000, 100000])
+    p_bs4.add_argument("--query-block-frames", type=int, default=1000000)
+    p_bs4.add_argument("--gpu-lock-path", default=DEFAULT_SHARED_GPU_LOCK_PATH)
+
+    p_rs4 = sub.add_parser(
+        "run-pdq-isolation-accel",
+        help="Gated production GPU/CPU exact accelerated S4 isolation & transitive closure (preserves legacy store/ledger untouched)",
+    )
+    p_rs4.add_argument("--work-dir", required=True)
+    p_rs4.add_argument("--media-manifest-json", required=True)
+    p_rs4.add_argument("--shard-dir", default=None)
+    p_rs4.add_argument("--legacy-store-db-path", default=None)
+    p_rs4.add_argument("--target-small", type=int, default=100000)
+    p_rs4.add_argument("--target-large", type=int, default=500000)
+    p_rs4.add_argument("--msvd-manifest-json", default=None)
+    p_rs4.add_argument("--authorize-gpu-isolation-accel", action="store_true", help="Required explicit authorization for GPU-accelerated S4 production execution")
+    p_rs4.add_argument("--benchmark-acceptance-receipt", default=None, help="Optional sealed S4_ACCEL_BENCHMARK_ACCEPTANCE_REPORT.json path to cryptographically enforce")
+    p_rs4.add_argument("--skip-validation-gate-for-unit-test", action="store_true")
+    p_rs4.add_argument("--allow-unit-test-scale", action="store_true", help="Test-only flag; never emits production_eligible=true")
+    p_rs4.add_argument("--device", default="auto", help="auto|cuda|cuda:N|cpu|numpy")
+    p_rs4.add_argument("--disable-cuda-ext", action="store_true")
+    p_rs4.add_argument("--cuda-build-dir", default=None)
+    p_rs4.add_argument("--workers", type=int, default=8, choices=list(ALLOWED_WORKER_COUNTS))
+    p_rs4.add_argument("--auto-workers-from-receipt", action="store_true")
+    p_rs4.add_argument("--query-block-frames", type=int, default=1000000)
+    p_rs4.add_argument("--max-wall-seconds", type=float, default=None)
+    p_rs4.add_argument("--brute-force-sample-size", type=int, default=64)
+    p_rs4.add_argument("--isolation-protocol", default="v2_1_pdqx", choices=list(ALLOWED_ISOLATION_PROTOCOLS))
+    p_rs4.add_argument("--gpu-lock-path", default=DEFAULT_SHARED_GPU_LOCK_PATH)
+    p_rs4.add_argument("--no-promote-primary-receipt", action="store_true", help="Write only accel receipt without updating receipt_pdq_isolation.json")
 
     return p
 
@@ -472,6 +520,54 @@ def main(argv: list[str] | None = None) -> int:
             )
             _print_json(res)
             return 0
+
+        if args.command == "benchmark-s4-accel":
+            res = op_benchmark_s4_accel(
+                work_dir=args.work_dir,
+                out_dir=args.out_dir,
+                media_manifest_json=args.media_manifest_json,
+                shard_dir=args.shard_dir,
+                legacy_store_db_path=args.legacy_store_db_path,
+                isolation_protocol=args.isolation_protocol,
+                device=args.device,
+                allow_cuda_ext=not bool(args.disable_cuda_ext),
+                cuda_build_dir=args.cuda_build_dir,
+                workers=int(args.workers),
+                equiv_n_clips=int(args.equiv_n_clips),
+                scale_sizes=list(args.scale_sizes),
+                query_block_frames=int(args.query_block_frames),
+                gpu_lock_path=args.gpu_lock_path,
+            )
+            _print_json(res)
+            return 0 if res.get("all_gates_passed") else 2
+
+        if args.command == "run-pdq-isolation-accel":
+            res = op_run_pdq_isolation_accel(
+                work_dir=args.work_dir,
+                media_manifest_json=args.media_manifest_json,
+                shard_dir=args.shard_dir,
+                legacy_store_db_path=args.legacy_store_db_path,
+                target_small=int(args.target_small),
+                target_large=int(args.target_large),
+                msvd_manifest_json=args.msvd_manifest_json,
+                require_validation_pass=not bool(args.skip_validation_gate_for_unit_test),
+                allow_unit_test_scale=bool(args.allow_unit_test_scale),
+                authorize_gpu_isolation_accel=bool(args.authorize_gpu_isolation_accel),
+                benchmark_acceptance_receipt_json=args.benchmark_acceptance_receipt,
+                device=args.device,
+                allow_cuda_ext=not bool(args.disable_cuda_ext),
+                cuda_build_dir=args.cuda_build_dir,
+                workers=int(args.workers),
+                auto_workers_from_receipt=bool(args.auto_workers_from_receipt),
+                query_block_frames=int(args.query_block_frames),
+                max_wall_seconds=args.max_wall_seconds,
+                brute_force_sample_size=int(args.brute_force_sample_size),
+                isolation_protocol=args.isolation_protocol,
+                gpu_lock_path=args.gpu_lock_path,
+                promote_to_primary_receipt=not bool(args.no_promote_primary_receipt),
+            )
+            _print_json(res)
+            return 0 if res.get("status") == STATUS_ISOLATION_VERIFIED else 2
 
     except GateBlockedError as exc:
         _print_json({"status": "GATE_BLOCKED", "error": str(exc)})
