@@ -1,0 +1,25 @@
+{
+  "schema_version": "uarcap_s4_gpu_accel_deployment_hotfix_v1",
+  "generated_utc": "2026-12-20T07:46:00Z",
+  "branch": "antigravity/uarcap-v42-s4-gpu-exact-accel-20261220",
+  "target_sha": "488e51b5f2e9cfbb3fd4e923e351b15f374628b8",
+  "pre_hotfix_91_sha256sums_ok": 91,
+  "pre_hotfix_91_sha256sums_fail": 0,
+  "pre_hotfix_file_sha256": "4507a7714f33790663cf08348204e3d0e26d40438ae37ef767ce5a1bec700355",
+  "post_hotfix_file_sha256": "1758ad4881f68648e33d0100bd891915208d48665a7e224ed17353dd06bc9dec",
+  "relative_path": "research/uarcap_v42_frozen_pilot/src/uarcap_v42_pilot/server_ops.py",
+  "reason": "SharedGPULockGuard requires authorized=True; new benchmark-s4-accel and run-pdq-isolation-accel called it with default authorized=False, causing fail-closed lock acquisition refusal on real GPU path. Unit test only used device=cpu and missed this.",
+  "patch": [
+    {
+      "from": "    lock_cm = SharedGPULockGuard(gpu_lock_path) if runtime.gpu_used else contextlib.nullcontext()",
+      "to": "    lock_cm = SharedGPULockGuard(gpu_lock_path, authorized=True) if runtime.gpu_used else contextlib.nullcontext()"
+    },
+    {
+      "from": "    lock_cm = SharedGPULockGuard(gpu_lock_path) if runtime_probe.gpu_used else contextlib.nullcontext()",
+      "to": "    lock_cm = SharedGPULockGuard(gpu_lock_path, authorized=bool(authorize_gpu_isolation_accel)) if runtime_probe.gpu_used else contextlib.nullcontext()"
+    }
+  ],
+  "authorization_semantics": "benchmark (read-only acceptance) explicitly authorized by user for this deployment; production run remains gated by explicit --authorize-gpu-isolation-accel boolean and all scientific gates unchanged",
+  "science_gates_modified": false,
+  "frozen_protocol_configs_modified": false
+}

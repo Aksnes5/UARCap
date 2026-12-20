@@ -1,0 +1,71 @@
+{
+  "schema_version": "uarcap_s4_gpu_accel_deployment_verification_v1",
+  "generated_utc": "2026-12-20T07:46:00Z",
+  "workspace": "/home/bn/videoufo_research/v42_s4_gpu_exact_accel_workspace",
+  "repo": "/home/bn/videoufo_research/v42_s4_gpu_exact_accel_workspace/repo",
+  "branch": "antigravity/uarcap-v42-s4-gpu-exact-accel-20261220",
+  "sha": "488e51b5f2e9cfbb3fd4e923e351b15f374628b8",
+  "release_manifest_entries": 91,
+  "release_manifest_verified_ok": 91,
+  "release_manifest_verified_fail": 0,
+  "engineering_hotfix": "deploy/HOTFIX_SERVER_OPS_GPU_LOCK.json",
+  "frozen_protocol_verified": true,
+  "frozen_protocol_hashes": {
+    "decision": "0b76d93474c496a8263a8b3c9d88267d81bf8464eafff45ee60a64d9ec3d3363",
+    "addendum_readonly": "8986a607492c679c2502494be9691d11ace627786f77acd6b808aca08ca44539",
+    "addendum_v2": "692abb3f6d4cf22ad3fe59c7a030bc75b70a5d8565814610ec6360262f6f4fae",
+    "addendum_v2_1": "e875eb38346d4757506e7d02f1c15612eaff8ab5bd67004bdd438c5d07e8ea24",
+    "s4_accel_addendum": "b406e2544d3c2239979ebd3d28cf28861dcc405c350778bc9918c5a2ee781dbd"
+  },
+  "server_asset_path_check": {
+    "path_fields": 27,
+    "exists": 25,
+    "missing": [
+      "msrvtt_videos_dir (/media/.../MSRVTT-v2/videos)",
+      "old_v3_heartbeat_path (/home/bn/uarcap_v3_runtime/state/worker_heartbeat.json)"
+    ],
+    "note": "all S4-relevant paths exist; 12/12 declared SHA256 checks matched; the 2 missing optional fields are unused by S4 benchmark and old-V3 heartbeat",
+    "all_declared_sha_checked": 12,
+    "all_declared_sha_matched": 12
+  },
+  "s4_inputs": {
+    "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
+    "media_manifest": "/home/bn/videoufo_research/v42_hardening_runs/inputs/media_manifest_local_all_v42_records.json",
+    "shard_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_campaign_v2_1_pdqx/shards",
+    "shard_npz_count": 551,
+    "shard_meta_count": 551,
+    "legacy_store": {
+      "path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_isolation_store_v2_1_pdqx.sqlite",
+      "size": 175333376,
+      "mtime": 1797752745.3407693
+    },
+    "legacy_ledger": {
+      "path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_campaign_v2_1_pdqx/cpu_budget_closure_ledger.json",
+      "size": 1704,
+      "mtime": 1797701126.3024704
+    },
+    "legacy_ledger_sha256": "ce3f2d62a776f53104b5193529a4915ac80755ae839d1d657fc74ee150715479"
+  },
+  "gpu": {
+    "name": "NVIDIA RTX A6000",
+    "vram_gib": 47.402,
+    "driver": "580.178.04",
+    "torch": "2.2.0+cu121",
+    "nvcc": "12.4.131",
+    "local_gpp": "g++-12.4.0 local extracted, ninja 1.11.1 from anaconda env",
+    "cuda_ext_compiled": true,
+    "backend": "cuda_fused_ext",
+    "g1_preflight_passed": true,
+    "g1_preflight_sec": 0.3886
+  },
+  "legacy_cpu_s4": {
+    "pid": 3497666,
+    "action": "kept running during acceptance; must not stop until G_ACCEL_1-4 pass and throughput supports remaining budget"
+  },
+  "authorization": "User directive 2026-12-20: deploy SHA 488e51b5..., run benchmark-s4-accel, auto switch after all gates pass; no manual re-approval needed; keep old S4 during acceptance; preserve 48h budget and 168h deadline.",
+  "budget": {
+    "s4_legacy_cap_sec": 172800.0,
+    "global_deadline_epoch": 1798205992.0,
+    "now_epoch": 1797752740
+  }
+}
