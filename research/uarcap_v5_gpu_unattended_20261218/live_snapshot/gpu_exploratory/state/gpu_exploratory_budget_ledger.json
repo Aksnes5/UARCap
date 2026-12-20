@@ -15,30 +15,32 @@
     "max_vram_gib": 42.0
   },
   "counts": {
-    "physical_beam5_decodes": 157,
-    "cached_beam5_hits": 4,
+    "physical_beam5_decodes": 390,
+    "cached_beam5_hits": 11,
     "physical_u_idf_passes": 0,
     "cached_u_idf_hits": 0,
     "physical_backward_steps": 0,
     "physical_llm_backward_steps": 0,
     "llm_backward_failures": 0,
-    "physical_retriever_backward_steps": 0,
+    "physical_retriever_backward_steps": 16,
     "retriever_backward_failures": 0,
     "xclip_full_scans": 0,
     "xclip_stage1_queries": 0
   },
-  "retriever_backward_by_arm": {},
+  "retriever_backward_by_arm": {
+    "explore_expansion_setdpo_expansion_setdpo_round1": 16
+  },
   "timings_sec": {
-    "cumulative_beam5_gpu_sec": 186.4835,
+    "cumulative_beam5_gpu_sec": 485.43823,
     "cumulative_u_idf_gpu_sec": 0.0,
     "cumulative_backward_gpu_sec": 0.0,
     "cumulative_llm_backward_gpu_sec": 0.0,
-    "cumulative_retriever_backward_gpu_sec": 0.0,
+    "cumulative_retriever_backward_gpu_sec": 8.52333,
     "cumulative_xclip_gpu_sec": 0.0,
-    "elapsed_wall_sec": 284.3955
+    "elapsed_wall_sec": 595.4608
   },
-  "peak_cuda_vram_gib": 16.079176902770996,
+  "peak_cuda_vram_gib": 16.169665336608887,
   "output_disk_bytes": 0,
   "events": [],
-  "updated_utc": "2026-12-20T06:37:49Z"
+  "updated_utc": "2026-12-20T06:43:00Z"
 }
