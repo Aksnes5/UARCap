@@ -1,12 +1,12 @@
 {
   "schema_version": "uarcap_v42_unified_gpu_live_progress_v3",
-  "generated_at_utc": "2026-12-20T06:35:14Z",
+  "generated_at_utc": "2026-12-20T06:36:14Z",
   "host": {
     "disk_free_gib": 1567.15,
     "loadavg": [
-      "22.65",
-      "22.92",
-      "22.69"
+      "23.66",
+      "23.18",
+      "22.80"
     ]
   },
   "current_stage": "WAIT_CPU_ISOLATION",
@@ -993,8 +993,8 @@
     }
   },
   "gpu": {
-    "gpu_csv": "NVIDIA RTX A6000, 82, 17626, 49140, 73, 284.08",
-    "compute_apps_csv": "4134717, /home/bn/uarcap_v3_runtime/venv_preflight/bin/python, 17584 MiB"
+    "gpu_csv": "NVIDIA RTX A6000, 98, 17928, 49140, 85, 296.69",
+    "compute_apps_csv": "4134717, /home/bn/uarcap_v3_runtime/venv_preflight/bin/python, 17886 MiB"
   },
   "cpu_pipeline": {
     "exec_state": {
@@ -1003,34 +1003,34 @@
       "updated_at_utc": "2026-12-19T17:24:26Z"
     },
     "live_progress": {
-      "generated_at_utc": "2026-12-20T06:34:46Z",
+      "generated_at_utc": "2026-12-20T06:35:46Z",
       "current_stage": "S4",
       "overall_status": "RUNNING_S4",
       "extract_progress": {},
       "system": {
-        "iowait_pct": 1.731,
-        "cpu_busy_pct": 69.617,
-        "mem_available_gib": 62.84,
+        "iowait_pct": 0.02,
+        "cpu_busy_pct": 72.999,
+        "mem_available_gib": 62.54,
         "loadavg": [
-          "23.97",
-          "23.20",
-          "22.77"
+          "23.98",
+          "23.23",
+          "22.80"
         ],
         "disk_free_gib": 1567.15,
         "disk_rates_mb_s": {
           "nvme0n1": {
-            "read_mb_s": 2.363,
-            "write_mb_s": 0.12
+            "read_mb_s": 0.18,
+            "write_mb_s": 0.19
           },
           "sda": {
-            "read_mb_s": 194.774,
+            "read_mb_s": 0.0,
             "write_mb_s": 0.0
           }
         },
         "disk_cumulative_since_monitor_start_gib": {
           "nvme0n1": {
-            "read": 1321.755,
-            "write": 86.944
+            "read": 1321.768,
+            "write": 86.957
           },
           "sda": {
             "read": 59.743,

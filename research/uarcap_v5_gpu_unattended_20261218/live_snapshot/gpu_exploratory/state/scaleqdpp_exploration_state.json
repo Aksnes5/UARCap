@@ -1,8 +1,8 @@
 {
   "schema_version": "uarcap_gpu_exploratory_scaleqdpp_state_v1",
-  "updated_at_utc": "2026-12-20T06:35:18Z",
+  "updated_at_utc": "2026-12-20T06:35:57Z",
   "stage": "build_train",
-  "status": "BUILT_TRAIN_4/48",
+  "status": "BUILT_TRAIN_8/48",
   "pid": 4134717,
   "gate": "gpu_exploratory_scaleqdpp_scvrr_20261220_8h",
   "wall_cap_seconds": 28800.0,
@@ -27,8 +27,8 @@
       "max_vram_gib": 42.0
     },
     "counts": {
-      "physical_beam5_decodes": 32,
-      "cached_beam5_hits": 0,
+      "physical_beam5_decodes": 63,
+      "cached_beam5_hits": 1,
       "physical_u_idf_passes": 0,
       "cached_u_idf_hits": 0,
       "physical_backward_steps": 0,
@@ -41,21 +41,21 @@
     },
     "retriever_backward_by_arm": {},
     "timings_sec": {
-      "cumulative_beam5_gpu_sec": 36.1439,
+      "cumulative_beam5_gpu_sec": 74.87016,
       "cumulative_u_idf_gpu_sec": 0.0,
       "cumulative_backward_gpu_sec": 0.0,
       "cumulative_llm_backward_gpu_sec": 0.0,
       "cumulative_retriever_backward_gpu_sec": 0.0,
       "cumulative_xclip_gpu_sec": 0.0,
-      "elapsed_wall_sec": 132.7937
+      "elapsed_wall_sec": 171.8685
     },
-    "peak_cuda_vram_gib": 15.913126468658447,
+    "peak_cuda_vram_gib": 16.079176902770996,
     "output_disk_bytes": 0,
     "events": [],
-    "updated_utc": "2026-12-20T06:35:18Z"
+    "updated_utc": "2026-12-20T06:35:57Z"
   },
   "decodes": {
-    "decodes_attempted": 32,
+    "decodes_attempted": 64,
     "decode_cache_hits": 0
   }
 }
