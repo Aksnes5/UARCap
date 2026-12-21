@@ -1,11 +1,11 @@
 {
   "schema_version": "uarcap_v42_unattended_exec_live_status_v1",
-  "generated_at_utc": "2026-12-21T14:24:35Z",
+  "generated_at_utc": "2026-12-21T17:25:30Z",
   "host": "bn",
   "work_dir": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01",
   "pipeline": {
     "schema_version": "uarcap_v42_exec_pipeline_state_v3_pdqx_v21",
-    "pid": 3497658,
+    "pid": null,
     "started_at_utc": "2026-12-18T13:39:52Z",
     "approved_caps_seconds": {
       "S3a": 28800,
@@ -434,7 +434,7 @@
       },
       "S4": {
         "msvd_manifest_status": "msvd_manifest_passed_path=/home/bn/videoufo_research/v42_hardening_runs/inputs/msvd_authoritative_manifest.json_n=670",
-        "status": "GPU_EXACT_ACCEL_RUNNING",
+        "status": "STOPPED_S4_BUDGET_EXHAUSTED",
         "attempt": 2,
         "started_at_utc": "2026-12-19T17:24:26Z",
         "wall_cap_seconds": 172800,
@@ -474,14 +474,16 @@
         "finished_at_utc": "2026-12-19T17:24:02Z",
         "elapsed_seconds": 2.01,
         "receipt_status": null,
-        "chain_feasible": null,
-        "production_eligible": null,
+        "chain_feasible": false,
+        "production_eligible": false,
         "legacy_cpu_status_before_switch": "RUNNING",
-        "accel_pid": 56809,
-        "accel_started_at_utc": "2026-12-20T08:42:49Z"
+        "accel_pid": null,
+        "accel_started_at_utc": "2026-12-20T08:42:49Z",
+        "terminal_reason": "original_48h_s4_budget_exhausted_while_pid_alive_long_tail_stall",
+        "accel_receipt_path": null
       }
     },
-    "revision": 113,
+    "revision": 114,
     "events": [
       {
         "utc": "2026-12-18T13:39:52Z",
@@ -5345,7 +5347,7 @@
         }
       }
     ],
-    "overall_status": "ISOLATION_VERIFIED_SWITCHED_TO_S4_GPU_EXACT_ACCEL_RUNNING",
+    "overall_status": "STOPPED_S4_BUDGET_EXHAUSTED",
     "approved_by_user": true,
     "approval_summary": {
       "approval_text": "formal V4.2 CPU PDQ-X v2.1 (3aa4f07c) S3a/S3b/S4 approved; v1/v2 failures archived not mixed; budget inherited 18690.114s/unchanged caps",
@@ -5363,8 +5365,8 @@
       "old_v3_only_original_48_seal": true,
       "no_cap_reset_no_cap_increase": true
     },
-    "updated_at_utc": "2026-12-20T08:42:49Z",
-    "current_stage": "S4_GPU_EXACT_ACCEL_RUNNING",
+    "updated_at_utc": "2026-12-21T17:25:07Z",
+    "current_stage": "S4_COMPLETE",
     "s3a_prior_consumed_wall_seconds": 18690.114,
     "s3a_selected_workers": 16,
     "s3a_accel_branch": "antigravity/uarcap-v42-s3a-accel-20261219",
@@ -5537,12 +5539,16 @@
       "accel_live_progress_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_campaign_v2_1_pdqx/S4_ACCEL_LIVE_PROGRESS.json",
       "accel_ledger_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_campaign_v2_1_pdqx/cpu_budget_closure_accel_ledger.json",
       "accel_store_path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_isolation_store_v2_1_pdqx_accel.sqlite",
-      "budget_policy": "original_48h_s4_cumulative_cap_preserved_no_reset_no_increase"
-    }
+      "budget_policy": "original_48h_s4_cumulative_cap_preserved_no_reset_no_increase",
+      "budget_stop_utc": "2026-12-21T17:24:38Z",
+      "prod_stopped_utc": "2026-12-21T17:24:48Z",
+      "stop_reason": "original_48h_s4_budget_exhausted_while_pid_alive_long_tail_stall"
+    },
+    "terminal": true
   },
   "live_progress": {
     "schema_version": "uarcap_v42_exec_live_progress_v4_pdqx_v21",
-    "generated_at_utc": "2026-12-21T14:24:18Z",
+    "generated_at_utc": "2026-12-21T17:25:04Z",
     "current_stage": "S4_GPU_EXACT_ACCEL_RUNNING",
     "overall_status": "ISOLATION_VERIFIED_SWITCHED_TO_S4_GPU_EXACT_ACCEL_RUNNING",
     "isolation_protocol": "v2_1_pdqx",
@@ -6128,19 +6134,19 @@
       "npz_bytes": 5565678438
     },
     "system": {
-      "iowait_pct": 0.01,
-      "cpu_busy_pct": 3.658,
-      "mem_available_gib": 72.74,
+      "iowait_pct": 0.011,
+      "cpu_busy_pct": 0.908,
+      "mem_available_gib": 90.63,
       "loadavg": [
-        "2.09",
-        "2.08",
-        "2.09"
+        "1.90",
+        "2.03",
+        "2.06"
       ],
-      "disk_free_gib": 1565.89,
+      "disk_free_gib": 1566.0,
       "disk_rates_mb_s": {
         "nvme0n1": {
           "read_mb_s": 0.0,
-          "write_mb_s": 10.422
+          "write_mb_s": 0.203
         },
         "sda": {
           "read_mb_s": 0.0,
@@ -6149,8 +6155,8 @@
       },
       "disk_cumulative_since_monitor_start_gib": {
         "nvme0n1": {
-          "read": 1385.697,
-          "write": 142.218
+          "read": 1385.698,
+          "write": 147.466
         },
         "sda": {
           "read": 60.47,
@@ -6168,7 +6174,7 @@
         "worker_activity": "RESEARCH_HOLD"
       },
       "watchdog": {
-        "utc": "2026-12-21T14:20:09.942950+00:00",
+        "utc": "2026-12-21T17:20:10.186964+00:00",
         "worker_alive": false,
         "worker_pid": 2414430,
         "health_status": "AUTHORIZED_RESEARCH_HOLD",
@@ -6176,7 +6182,7 @@
         "actions_taken": [
           "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
         ],
-        "heartbeat_age_sec": 260613.4,
+        "heartbeat_age_sec": 271413.7,
         "actual_completed_gpu_hours": 233.087,
         "remaining_runnable_tasks": 43,
         "remaining_runnable_est_gpu_hours": 53.62,
@@ -6483,8 +6489,8 @@
     {
       "rel": "pdq_campaign_v2_1_pdqx/cpu_budget_closure_accel_ledger.json",
       "skipped": false,
-      "bytes": 2680,
-      "sha256": "b55f898e5177e08b371224f692670da8f8c50d94b2ba4bf7b1da34ce8e69f4b2"
+      "bytes": 3045,
+      "sha256": "824276fac5dd1de273f642f21694692970f7b748298d39148fb9888bd6991104"
     },
     {
       "rel": "pdq_campaign_v2_1_pdqx/cpu_budget_closure_ledger.json",
@@ -6519,8 +6525,8 @@
     {
       "rel": "LIVE_PROGRESS.json",
       "skipped": false,
-      "bytes": 20752,
-      "sha256": "f3a91b24baa36fdfe618ec1c7bce7843cf6142d221cfc0e358d780dd0a92788d"
+      "bytes": 20751,
+      "sha256": "956ff58772c2f264040cce6e5be970c683a562c5c0d796f291d425b4ef635e34"
     },
     {
       "rel": "V42_EXEC_EVENTS.jsonl",
@@ -6531,8 +6537,8 @@
     {
       "rel": "V42_EXEC_PUSH_HISTORY.jsonl",
       "skipped": false,
-      "bytes": 9004,
-      "sha256": "ad316c8ec1360b9ccc4bfee3334555f6da42e83523b80b2a30e1e18f65ba95c9"
+      "bytes": 9401,
+      "sha256": "40e3f643b3b5d8a0394002f8ab51a518638403f2aa03f4cc94649d8cbfb074c4"
     },
     {
       "rel": "GPU_PREREQ_ASSET_RESOLUTION.json",

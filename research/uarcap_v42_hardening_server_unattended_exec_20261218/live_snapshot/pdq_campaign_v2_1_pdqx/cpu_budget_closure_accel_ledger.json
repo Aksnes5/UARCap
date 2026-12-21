@@ -2,11 +2,11 @@
   "schema_version": "uarcap_v42_cpu_budget_ledger_v2",
   "phase": "pdq_closure_exact_accel",
   "created_at_utc": "2026-12-20T08:42:44Z",
-  "updated_at_utc": "2026-12-20T08:42:44Z",
+  "updated_at_utc": "2026-12-21T17:24:38Z",
   "authorized_wall_seconds": 172800.0,
   "inherited_prior_wall_seconds": 55098.7754,
   "inherited_wall_source": "legacy_cpu_s4_measured_wall_from_started_at_to_stop",
-  "cumulative_wall_seconds": 55098.7754,
+  "cumulative_wall_seconds": 172800.0,
   "cumulative_cpu_seconds": 0.0,
   "prior_ledgers": [
     {
@@ -45,9 +45,20 @@
   "combined_cumulative_wall_seconds": 86094.9091,
   "combined_cumulative_cpu_seconds": 732549.8785,
   "resume_count": 0,
-  "last_pause_reason": null,
+  "last_pause_reason": "original_48h_s4_budget_exhausted_while_pid_alive",
   "resumable_cursor": {},
-  "stage_events": [],
+  "stage_events": [
+    {
+      "utc": "2026-12-21T17:24:38Z",
+      "stage": "accel_supervisor_stop_accounting",
+      "cumulative_wall_seconds": 172800.0,
+      "remaining_wall_seconds": 0.0,
+      "detail": {
+        "reason": "original_48h_s4_budget_exhausted_while_pid_alive",
+        "session_elapsed_sec": 117709.015
+      }
+    }
+  ],
   "s4_original_wall_cap_seconds": 172800.0,
   "s4_legacy_started_at_utc": "2026-12-19T17:24:26Z",
   "s4_legacy_stopped_at_utc": "2026-12-20T08:42:44Z",
