@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_s4_gpu_exact_accel_production_state_v1",
-  "status": "RUNNING",
+  "status": "STOPPED_BUDGET_EXHAUSTED",
   "pid": 56809,
   "started_at_utc": "2026-12-20T08:42:49Z",
   "started_at_epoch": 1797756169.0186696,
@@ -70,10 +70,10 @@
   "session_started_at_epoch": 1797756169.0186696,
   "session_base_cumulative_wall_seconds": 55098.7754,
   "consecutive_engineering_fixes": 0,
-  "last_alive_check_utc": "2026-12-21T13:04:53Z",
-  "cumulative_wall_budget_used_sec": 157223.539,
-  "remaining_s4_wall_budget_sec": 15576.461,
-  "live_progress_age_sec": 83305.8,
+  "last_alive_check_utc": "2026-12-21T17:24:38Z",
+  "cumulative_wall_budget_used_sec": 172800.0,
+  "remaining_s4_wall_budget_sec": 0.0,
+  "live_progress_age_sec": 98890.0,
   "live_status_snapshot": {
     "status": "RUNNING",
     "updated_at_utc": "2026-12-20T13:56:27Z",
@@ -112,5 +112,8 @@
       "sqlite_disk_gib": 1.2542
     }
   },
-  "stall_warning": true
+  "stall_warning": true,
+  "terminal": true,
+  "stop_detected_at_utc": "2026-12-21T17:24:48Z",
+  "stop_reason": "original_48h_s4_budget_exhausted_while_pid_alive"
 }

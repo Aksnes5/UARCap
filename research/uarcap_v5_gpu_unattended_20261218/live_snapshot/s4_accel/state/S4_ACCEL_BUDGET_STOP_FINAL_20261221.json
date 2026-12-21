@@ -1,0 +1,48 @@
+{
+  "schema_version": "uarcap_s4_gpu_accel_budget_stop_final_20261221",
+  "generated_utc": "2026-12-21T17:25:07Z",
+  "status": "STOPPED_S4_BUDGET_EXHAUSTED_NO_RECEIPT",
+  "production_process_exited_utc": "2026-12-21T17:24:46Z",
+  "stopped_by": "accel_supervisor budget-cap guard",
+  "stop_reason": "original_48h_s4_budget_exhausted_while_pid_alive_long_tail_stall",
+  "legacy_cpu_s4_consumed_wall_sec": 55098.7754,
+  "accel_production_consumed_wall_sec": 117709.015,
+  "total_s4_consumed_wall_sec": 172800.0,
+  "original_s4_wall_cap_sec": 172800.0,
+  "remaining_s4_budget_sec": 0.0,
+  "budget_reset_or_increase": false,
+  "global_deadline_epoch": 1798205992.0,
+  "global_deadline_utc": "2026-12-25T13:39:52Z",
+  "completed_work_units": 18,
+  "total_work_units": 1760,
+  "pct_complete": 1.023,
+  "verified_pairs_total": 3084372,
+  "verified_pairs_by_verdict": {
+    "NO_MATCH": 2209174,
+    "STRONG": 354121,
+    "SUSPECT": 521077
+  },
+  "last_live_progress_utc": "2026-12-20T13:56:27Z",
+  "stall_duration_hours_before_stop": 27.47,
+  "stuck_worker_pid": 57353,
+  "db_files": {
+    "main": {
+      "path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_isolation_store_v2_1_pdqx_accel.sqlite",
+      "bytes": 1054003200,
+      "mtime_utc": "2026-12-20T13:56:27Z"
+    },
+    "-wal": {
+      "path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_isolation_store_v2_1_pdqx_accel.sqlite-wal",
+      "bytes": 292079192,
+      "mtime_utc": "2026-12-20T13:56:27Z"
+    },
+    "-shm": {
+      "path": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/pdq_isolation_store_v2_1_pdqx_accel.sqlite-shm",
+      "bytes": 131072,
+      "mtime_utc": "2026-12-21T17:25:07Z"
+    }
+  },
+  "receipt_emitted": false,
+  "downstream": "BLOCKED_S4_NOT_ISOLATED; V4.2/SC-VRR/Scale-QDPP Q1/Q2 not started",
+  "note": "Original 48h S4 budget preserved exactly; no reset/increase. SQLite/WAL/checkpoints preserved for forensics/possible future protocol amendment; no scientific gate lowered and no pairs skipped."
+}
