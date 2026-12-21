@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_scale_qdpp_queue_state_v1",
-  "revision": 8171,
+  "revision": 8172,
   "queue_priority": [
     "S4_v2_1_pdqx_final_isolation",
     "V4.2_formal_4h_GPU",
@@ -31,10 +31,11 @@
   "server_config_path": "/home/bn/videoufo_research/scale_qdpp_formal_workspace/repo/research/uarcap_v42_frozen_pilot/configs/server_asset_paths_from_handoff.json",
   "s4_receipt_expected": "/home/bn/videoufo_research/v42_frozen_pilot_runs/pdq_iso_01/receipts/receipt_pdq_isolation_v2_1_pdqx.json",
   "dependency_audit_path": "/home/bn/videoufo_research/scale_qdpp_formal_workspace/logs/SCALE_QDPP_Q1_Q2_DEPENDENCY_AND_EVIDENCE_AUDIT.json",
-  "terminal": false,
+  "terminal": true,
   "daemon_started_utc": "2026-12-19T19:59:10Z",
-  "updated_at_utc": "2026-12-21T17:25:04Z",
+  "updated_at_utc": "2026-12-21T17:25:24Z",
   "pid": 3626276,
-  "status": "WAIT_S4_ISOLATION",
-  "last_s4_status": "ISOLATION_VERIFIED_SWITCHED_TO_S4_GPU_EXACT_ACCEL_RUNNING/GPU_EXACT_ACCEL_RUNNING"
+  "status": "BLOCKED_S4_NOT_ISOLATED",
+  "last_s4_status": "ISOLATION_VERIFIED_SWITCHED_TO_S4_GPU_EXACT_ACCEL_RUNNING/GPU_EXACT_ACCEL_RUNNING",
+  "s4_block_reason": "cpu_state=STOPPED_S4_BUDGET_EXHAUSTED/s4=STOPPED_S4_BUDGET_EXHAUSTED"
 }
