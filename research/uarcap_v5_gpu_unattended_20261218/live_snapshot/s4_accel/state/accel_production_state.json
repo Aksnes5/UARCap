@@ -70,5 +70,47 @@
   "session_started_at_epoch": 1797756169.0186696,
   "session_base_cumulative_wall_seconds": 55098.7754,
   "consecutive_engineering_fixes": 0,
-  "last_alive_check_utc": "2026-12-21T09:18:58Z"
+  "last_alive_check_utc": "2026-12-21T13:04:53Z",
+  "cumulative_wall_budget_used_sec": 157223.539,
+  "remaining_s4_wall_budget_sec": 15576.461,
+  "live_progress_age_sec": 83305.8,
+  "live_status_snapshot": {
+    "status": "RUNNING",
+    "updated_at_utc": "2026-12-20T13:56:27Z",
+    "elapsed_session_sec": 18792.734,
+    "current_position": {
+      "phase": "narrow_donor_mih",
+      "subpass": "orig_self_canonical",
+      "seg_idx": 0,
+      "block_idx": 17
+    },
+    "verification_stats": {
+      "raw_pairs_emitted": 3562685,
+      "unique_new_pairs": 3084372,
+      "ub_fast_rejected": 1953493,
+      "ub_fast_reject_rate_pct": 63.335,
+      "dp_verified": 1130879,
+      "verified_counts": {
+        "STRONG": 354121,
+        "SUSPECT": 521077,
+        "NO_MATCH": 2209174
+      }
+    },
+    "stage_seconds": {
+      "upload_pack_sec": 0.8295,
+      "exact_equijoins_sec": 2.7587,
+      "index_build_sec": 0.0373,
+      "mih_probe_sec": 27.5842,
+      "dedup_sec": 0.2649,
+      "stage_a_ub_sec": 0.8995,
+      "stage_b_dp_sec": 18737.6466,
+      "sqlite_commit_sec": 14.4425
+    },
+    "resources": {
+      "peak_gpu_vram_gib": 8.1877,
+      "current_host_rss_gib": 19.2579,
+      "sqlite_disk_gib": 1.2542
+    }
+  },
+  "stall_warning": true
 }

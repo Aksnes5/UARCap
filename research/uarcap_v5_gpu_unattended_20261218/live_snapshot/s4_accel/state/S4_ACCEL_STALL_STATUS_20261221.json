@@ -1,0 +1,97 @@
+{
+  "schema_version": "uarcap_s4_gpu_accel_stall_status_20261221",
+  "generated_utc": "2026-12-21T13:05:15Z",
+  "status": "STALLED_ON_SINGLE_LONG_TAIL_TEMPORAL_DP_TASK_BUDGET_RISK",
+  "production_pid": 56809,
+  "production_started_at_utc": "2026-12-20T08:42:49Z",
+  "live_progress_last_update_utc": "2026-12-20T13:56:27Z",
+  "live_progress_stale_sec": 83327.9,
+  "completed_units": 18,
+  "total_units": 1760,
+  "pct_complete": 1.023,
+  "last_completed_unit": {
+    "seg": 0,
+    "block": 17,
+    "completed_utc": "2026-12-20T13:56:27Z"
+  },
+  "stuck_worker": {
+    "pid": 57353,
+    "parent_pid": 56809,
+    "cpu_time": "23:55:45",
+    "state": "R",
+    "rss_bytes": 1176154112,
+    "note": "single worker busy ~24h on one long-tail DP chunk; other 24 workers idle; parent waits in futex; GPU 0% util while holding 9.7GiB"
+  },
+  "live_progress_snapshot": {
+    "verification_stats": {
+      "raw_pairs_emitted": 3562685,
+      "unique_new_pairs": 3084372,
+      "ub_fast_rejected": 1953493,
+      "ub_fast_reject_rate_pct": 63.335,
+      "dp_verified": 1130879,
+      "verified_counts": {
+        "STRONG": 354121,
+        "SUSPECT": 521077,
+        "NO_MATCH": 2209174
+      }
+    },
+    "stage_seconds": {
+      "upload_pack_sec": 0.8295,
+      "exact_equijoins_sec": 2.7587,
+      "index_build_sec": 0.0373,
+      "mih_probe_sec": 27.5842,
+      "dedup_sec": 0.2649,
+      "stage_a_ub_sec": 0.8995,
+      "stage_b_dp_sec": 18737.6466,
+      "sqlite_commit_sec": 14.4425
+    },
+    "resources": {
+      "peak_gpu_vram_gib": 8.1877,
+      "current_host_rss_gib": 19.2579,
+      "sqlite_disk_gib": 1.2542
+    },
+    "hot_bucket_telemetry": {
+      "max_bucket_size_seen": 240863,
+      "total_hot_probes_gt_256": 82608491,
+      "total_out_retries": 5,
+      "total_hot_retries": 18
+    },
+    "narrow_progress": {
+      "units_completed": 18,
+      "units_total": 1760,
+      "units_remaining": 1742,
+      "pct_complete": 1.023,
+      "query_frame_passes_completed": 18000000,
+      "query_frame_passes_total": 1748573772,
+      "sustained_frame_passes_per_sec": 958.06,
+      "recent_frame_passes_per_sec": 625.69,
+      "eta_narrow_remaining_sec_sustained": 1806329.0,
+      "eta_narrow_remaining_hours_sustained": 501.7581,
+      "eta_narrow_remaining_sec_recent": 2765853.35
+    }
+  },
+  "budget": {
+    "original_s4_cap_sec": 172800.0,
+    "legacy_consumed_wall_sec": 55098.7754,
+    "production_elapsed_sec": 102146.9,
+    "total_s4_consumed_wall_sec": 157245.7,
+    "remaining_s4_budget_sec": 15554.3,
+    "remaining_s4_budget_hours": 4.321,
+    "cap_stop_utc_if_no_completion": "2026-12-21T17:24:30Z",
+    "global_deadline_epoch": 1798205992.0,
+    "global_remaining_hours": 96.577
+  },
+  "root_cause_assessment": "Frozen exact temporal verification on long-duration clips (some 1000-2661 frames) with high match density falls into a single-pair quadratic/superlinear Python alignment workload; one worker has consumed ~24 CPU-hours with ~1.15GB RSS. UB screening conservatively passes long-clip pairs. Because units commit only after all pairs in a unit finish, this single pair blocks all remaining 1742 units; live progress and engine-internal budget checks do not advance during the blocked unit.",
+  "actions_taken": [
+    "Supervisor patched to report stall_warning and enforce original 48h cap even while worker is alive: will SIGTERM process group at 2026-12-21T17:24:30Z if still blocked, settle ledger wall and preserve checkpoints; no budget reset",
+    "No scientific gate lowered, no pairs skipped, no results deleted",
+    "Current production kept running until cap pending user decision"
+  ],
+  "downstream_status": "GPU orchestrator still WAIT_S4_FINAL_ISOLATION; Scale-QDPP formal queue WAIT_S4_ISOLATION; V4.2/SC-VRR/Q1/Q2 not started because no ISOLATION_VERIFIED receipt",
+  "options_for_decision": [
+    "A: allow current stuck worker to run until 48h cap stop at 17:24:30Z; preserves all partial checkpoints (18 units / 1.03M DP pairs) and stops cleanly",
+    "B: stop now, preserve SQLite/WAL/ledger, and authorize engineering optimization/parallelization of long-tail exact temporal DP without changing frozen rules or thresholds",
+    "C: stop now and declare S4 exact-accel infeasible under original 48h budget; preserve evidence and keep downstream blocked"
+  ],
+  "pushed_monitoring": "supervisor heartbeat now contains cumulative_wall_budget_used_sec, remaining_s4_wall_budget_sec, live_progress_age_sec, stall_warning=true"
+}
