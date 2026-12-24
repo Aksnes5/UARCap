@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_v42_unified_gpu_unattended_live_status_v2",
-  "generated_at_utc": "2026-12-24T17:28:38Z",
+  "generated_at_utc": "2026-12-24T23:29:06Z",
   "host": "bn",
   "pipeline": {
     "schema_version": "uarcap_v42_unified_gpu_orchestrator_state_v4",
@@ -2137,13 +2137,13 @@
   },
   "live_progress": {
     "schema_version": "uarcap_v42_unified_gpu_live_progress_v3",
-    "generated_at_utc": "2026-12-24T17:28:35Z",
+    "generated_at_utc": "2026-12-24T23:28:57Z",
     "host": {
-      "disk_free_gib": 1564.29,
+      "disk_free_gib": 1564.31,
       "loadavg": [
-        "1.25",
         "1.22",
-        "1.42"
+        "1.26",
+        "1.27"
       ]
     },
     "current_stage": "WAIT_CPU_ISOLATION",
@@ -3130,7 +3130,7 @@
       }
     },
     "gpu": {
-      "gpu_csv": "NVIDIA RTX A6000, 0, 33, 49140, 40, 27.77",
+      "gpu_csv": "NVIDIA RTX A6000, 0, 33, 49140, 40, 27.05",
       "compute_apps_csv": ""
     },
     "cpu_pipeline": {
@@ -3140,38 +3140,38 @@
         "updated_at_utc": "2026-12-21T17:25:07Z"
       },
       "live_progress": {
-        "generated_at_utc": "2026-12-24T17:28:15Z",
+        "generated_at_utc": "2026-12-24T23:28:47Z",
         "current_stage": "S4_COMPLETE",
         "overall_status": "STOPPED_S4_BUDGET_EXHAUSTED",
         "extract_progress": {},
         "system": {
-          "iowait_pct": 0.012,
-          "cpu_busy_pct": 0.322,
-          "mem_available_gib": 89.77,
+          "iowait_pct": 0.01,
+          "cpu_busy_pct": 0.31,
+          "mem_available_gib": 89.78,
           "loadavg": [
-            "1.23",
-            "1.22",
-            "1.42"
+            "1.17",
+            "1.25",
+            "1.27"
           ],
-          "disk_free_gib": 1564.29,
+          "disk_free_gib": 1564.31,
           "disk_rates_mb_s": {
             "nvme0n1": {
               "read_mb_s": 0.0,
-              "write_mb_s": 0.148
+              "write_mb_s": 0.171
             },
             "sda": {
               "read_mb_s": 0.0,
-              "write_mb_s": 0.006
+              "write_mb_s": 0.003
             }
           },
           "disk_cumulative_since_monitor_start_gib": {
             "nvme0n1": {
-              "read": 1386.825,
-              "write": 310.087
+              "read": 1386.893,
+              "write": 324.44
             },
             "sda": {
               "read": 63.1,
-              "write": 4.471
+              "write": 4.534
             }
           }
         },
@@ -3185,7 +3185,7 @@
             "worker_activity": "RESEARCH_HOLD"
           },
           "watchdog": {
-            "utc": "2026-12-24T17:24:51.932012+00:00",
+            "utc": "2026-12-24T23:25:20.429641+00:00",
             "worker_alive": false,
             "worker_pid": 2414430,
             "health_status": "AUTHORIZED_RESEARCH_HOLD",
@@ -3193,7 +3193,7 @@
             "actions_taken": [
               "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
             ],
-            "heartbeat_age_sec": 530895.4,
+            "heartbeat_age_sec": 552523.9,
             "actual_completed_gpu_hours": 233.087,
             "remaining_runnable_tasks": 43,
             "remaining_runnable_est_gpu_hours": 53.62,
@@ -3209,7 +3209,7 @@
     },
     "old_v3": {
       "watchdog": {
-        "utc": "2026-12-24T17:24:51.932012+00:00",
+        "utc": "2026-12-24T23:25:20.429641+00:00",
         "research_hold_active": true,
         "health_status": "AUTHORIZED_RESEARCH_HOLD",
         "recommended_action": "RESEARCH_HOLD_NO_RESTART",
@@ -3250,8 +3250,8 @@
     {
       "rel": "gpu_live_progress.json",
       "skipped": false,
-      "bytes": 42140,
-      "sha256": "50be8a5a2c28ae4ecaaa1f421574195b9c9bd0ab0c16adb179765060c6b3dc2c"
+      "bytes": 42137,
+      "sha256": "ba3e6fe84eea5467110773ef61e6e738aa2627a91398932a056d371bd83d441b"
     },
     {
       "rel": "GPU_ORCH_EVENTS.jsonl",
@@ -3262,8 +3262,8 @@
     {
       "rel": "GPU_PUSH_HISTORY.jsonl",
       "skipped": false,
-      "bytes": 20951,
-      "sha256": "6a881650a1c3dfdcf7094ce8401de5e0c6651bf01eb5c009c735748fb803322b"
+      "bytes": 21316,
+      "sha256": "5c016a610dc10788114fc8b4e38a23d8db04383f13ffe75cd06ab499d47ccd5e"
     },
     {
       "rel": "legacy_v5_archive/V5_FORMAL_EXECUTION_BLOCK.json",
@@ -3605,7 +3605,7 @@
       "rel": "scale_qdpp/heartbeat.json",
       "skipped": false,
       "bytes": 144,
-      "sha256": "7872c22ded0d13b5edd913382a8f4e856c0980776a759595b9b5e0e43f7fc5ca"
+      "sha256": "89b06dd6c9b72936dfa147b8d090b00e0d23152e10197903d33fa93811956430"
     },
     {
       "rel": "scale_qdpp/q1/auth_stage_q1.json",
