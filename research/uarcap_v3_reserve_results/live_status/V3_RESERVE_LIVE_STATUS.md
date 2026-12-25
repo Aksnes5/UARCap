@@ -1,6 +1,6 @@
 # UARCap V3 Reserve Selective Recovery Live Status
 
-- Updated (UTC): `2026-12-25T10:48:53Z`
+- Updated (UTC): `2026-12-25T11:03:54Z`
 - Authorized: `48` | States: `{"COMPLETE_VERIFIED": 48}`
 - Authorized GPU h: `72.0469h` | Total GPU h: `233.0866h` | Remaining est: `0h`
 - Current Task(s): `[]` | Worker PID: `2414430` alive=`False`
