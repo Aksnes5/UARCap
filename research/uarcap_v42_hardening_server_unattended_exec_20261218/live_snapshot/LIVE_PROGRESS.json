@@ -1,6 +1,6 @@
 {
   "schema_version": "uarcap_v42_exec_live_progress_v4_pdqx_v21",
-  "generated_at_utc": "2026-12-26T20:31:01Z",
+  "generated_at_utc": "2026-12-27T02:31:02Z",
   "current_stage": "S4_COMPLETE",
   "overall_status": "STOPPED_S4_BUDGET_EXHAUSTED",
   "isolation_protocol": "v2_1_pdqx",
@@ -586,33 +586,33 @@
     "npz_bytes": 5565678438
   },
   "system": {
-    "iowait_pct": 0.043,
-    "cpu_busy_pct": 4.987,
-    "mem_available_gib": 69.06,
+    "iowait_pct": 0.015,
+    "cpu_busy_pct": 0.323,
+    "mem_available_gib": 90.05,
     "loadavg": [
-      "2.61",
-      "2.62",
-      "2.64"
+      "1.09",
+      "1.21",
+      "1.24"
     ],
-    "disk_free_gib": 1564.04,
+    "disk_free_gib": 1564.17,
     "disk_rates_mb_s": {
       "nvme0n1": {
         "read_mb_s": 0.0,
-        "write_mb_s": 0.066
+        "write_mb_s": 0.173
       },
       "sda": {
         "read_mb_s": 0.0,
-        "write_mb_s": 2.575
+        "write_mb_s": 0.006
       }
     },
     "disk_cumulative_since_monitor_start_gib": {
       "nvme0n1": {
-        "read": 1389.727,
-        "write": 420.4
+        "read": 1390.148,
+        "write": 434.955
       },
       "sda": {
-        "read": 67.171,
-        "write": 15.569
+        "read": 73.609,
+        "write": 17.218
       }
     }
   },
@@ -626,7 +626,7 @@
       "worker_activity": "RESEARCH_HOLD"
     },
     "watchdog": {
-      "utc": "2026-12-26T20:29:10.189324+00:00",
+      "utc": "2026-12-27T02:29:42.426603+00:00",
       "worker_alive": false,
       "worker_pid": 2414430,
       "health_status": "AUTHORIZED_RESEARCH_HOLD",
@@ -634,15 +634,15 @@
       "actions_taken": [
         "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
       ],
-      "heartbeat_age_sec": 714753.7,
+      "heartbeat_age_sec": 736385.9,
       "actual_completed_gpu_hours": 233.087,
       "remaining_runnable_tasks": 43,
       "remaining_runnable_est_gpu_hours": 53.62,
       "gpu": {
         "available": true,
-        "gpu_util_pct": 99.0,
+        "gpu_util_pct": 0.0,
         "mem_total_mb": 49140.0,
-        "mem_used_mb": 32086.0
+        "mem_used_mb": 33.0
       }
     }
   }
