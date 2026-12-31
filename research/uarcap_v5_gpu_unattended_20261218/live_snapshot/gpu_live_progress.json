@@ -1,12 +1,12 @@
 {
   "schema_version": "uarcap_v42_unified_gpu_live_progress_v3",
-  "generated_at_utc": "2026-12-31T17:39:02Z",
+  "generated_at_utc": "2026-12-31T23:39:22Z",
   "host": {
-    "disk_free_gib": 1563.05,
+    "disk_free_gib": 1563.28,
     "loadavg": [
-      "2.14",
-      "2.27",
-      "2.56"
+      "1.02",
+      "1.04",
+      "1.08"
     ]
   },
   "current_stage": "WAIT_CPU_ISOLATION",
@@ -993,8 +993,8 @@
     }
   },
   "gpu": {
-    "gpu_csv": "NVIDIA RTX A6000, 100, 9708, 49140, 86, 297.33",
-    "compute_apps_csv": "1419795, /media/bn/37b77782-9321-42a0-8a20-f53b4ec9179d1/xyl/drivesense/repo/.venv/bin/python, 9666 MiB"
+    "gpu_csv": "NVIDIA RTX A6000, 0, 33, 49140, 37, 25.74",
+    "compute_apps_csv": ""
   },
   "cpu_pipeline": {
     "exec_state": {
@@ -1003,24 +1003,24 @@
       "updated_at_utc": "2026-12-21T17:25:07Z"
     },
     "live_progress": {
-      "generated_at_utc": "2026-12-31T17:38:46Z",
+      "generated_at_utc": "2026-12-31T23:39:16Z",
       "current_stage": "S4_COMPLETE",
       "overall_status": "STOPPED_S4_BUDGET_EXHAUSTED",
       "extract_progress": {},
       "system": {
-        "iowait_pct": 0.014,
-        "cpu_busy_pct": 3.995,
-        "mem_available_gib": 84.84,
+        "iowait_pct": 0.025,
+        "cpu_busy_pct": 0.318,
+        "mem_available_gib": 89.9,
         "loadavg": [
-          "2.09",
-          "2.27",
-          "2.57"
+          "1.02",
+          "1.04",
+          "1.08"
         ],
-        "disk_free_gib": 1563.05,
+        "disk_free_gib": 1563.28,
         "disk_rates_mb_s": {
           "nvme0n1": {
-            "read_mb_s": 0.0,
-            "write_mb_s": 0.144
+            "read_mb_s": 0.005,
+            "write_mb_s": 0.166
           },
           "sda": {
             "read_mb_s": 0.0,
@@ -1029,12 +1029,12 @@
         },
         "disk_cumulative_since_monitor_start_gib": {
           "nvme0n1": {
-            "read": 1391.733,
-            "write": 687.385
+            "read": 1392.303,
+            "write": 704.432
           },
           "sda": {
-            "read": 73.689,
-            "write": 55.363
+            "read": 74.677,
+            "write": 71.649
           }
         }
       },
@@ -1048,7 +1048,7 @@
           "worker_activity": "RESEARCH_HOLD"
         },
         "watchdog": {
-          "utc": "2026-12-31T17:33:48.437533+00:00",
+          "utc": "2026-12-31T23:34:16.932394+00:00",
           "worker_alive": false,
           "worker_pid": 2414430,
           "health_status": "AUTHORIZED_RESEARCH_HOLD",
@@ -1056,15 +1056,15 @@
           "actions_taken": [
             "OBSERVED_AUTHORIZED_RESEARCH_HOLD_NO_RESTART"
           ],
-          "heartbeat_age_sec": 1136231.9,
+          "heartbeat_age_sec": 1157860.4,
           "actual_completed_gpu_hours": 233.087,
           "remaining_runnable_tasks": 43,
           "remaining_runnable_est_gpu_hours": 53.62,
           "gpu": {
             "available": true,
-            "gpu_util_pct": 100.0,
+            "gpu_util_pct": 0.0,
             "mem_total_mb": 49140.0,
-            "mem_used_mb": 9530.0
+            "mem_used_mb": 33.0
           }
         }
       }
@@ -1072,7 +1072,7 @@
   },
   "old_v3": {
     "watchdog": {
-      "utc": "2026-12-31T17:38:48.931398+00:00",
+      "utc": "2026-12-31T23:39:17.180252+00:00",
       "research_hold_active": true,
       "health_status": "AUTHORIZED_RESEARCH_HOLD",
       "recommended_action": "RESEARCH_HOLD_NO_RESTART",
